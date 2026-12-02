@@ -1,0 +1,817 @@
+(() => {
+    'use strict';
+
+    // Layout-Referenzen: LSSM v3 Layout 01 und Redesign 01 (LSS-Manager/lss-manager-v3).
+    // Richtlinie: https://forum.leitstellenspiel.de/index.php?thread/30427-skript-vs-bot-was-ist-erlaubt-was-nicht/
+    // Das Skript arbeitet mit vorhandenen Seitenelementen und speichert nur Ansichtsoptionen.
+    const documentBody = document.body;
+    const modeKey = 'ansichtsmodus';
+    const missionStyleKey = 'einsatzfensterOptik';
+    const inFrame = window.top !== window.self;
+    if (/^\/missions\/\d+\/?$/.test(location.pathname)) {
+        if (inFrame) {
+            try {
+                if (window.top.location.origin !== location.origin) return;
+            } catch {
+                return;
+            }
+        }
+        styleMissionWindow();
+        return;
+    }
+    if (inFrame || location.pathname !== '/' || new URLSearchParams(location.search).has('mapview')) return;
+
+    const mapOuter = document.getElementById('map_outer');
+    const mapElement = document.getElementById('map');
+    if (!mapOuter?.contains(mapElement)) return;
+
+    const translations = {
+        de: {
+            missions: 'Einsätze', buildings: 'Gebäude', chat: 'Chat', radio: 'Funk',
+            tabs: 'Seitenleiste', view: 'Ansicht', layout: 'Kartenlayout',
+            appearance: 'Nur Optik', off: 'Originalansicht',
+            width: 'Breite der Seitenleiste', narrow: 'Schmal', standard: 'Standard', wide: 'Breit',
+            gameLinks: 'Spielinfos & Links', display: 'Darstellung', missionStyle: 'Einsatzfenster gestalten',
+            narrowScreen: 'Das Kartenlayout braucht mindestens 992 Pixel Fensterbreite.',
+            windowDesign: 'Das Kartenlayout ist im Standardlayout des Spiels verfügbar.',
+            legacyLayout: 'Für das Kartenlayout bitte „Layout 1“ und „Redesign 1“ in LSSM v3 deaktivieren.',
+        },
+        en: {
+            missions: 'Missions', buildings: 'Buildings', chat: 'Chat', radio: 'Radio',
+            tabs: 'Sidebar', view: 'View', layout: 'Map layout',
+            appearance: 'Restyle only', off: 'Original view',
+            width: 'Sidebar width', narrow: 'Narrow', standard: 'Standard', wide: 'Wide',
+            gameLinks: 'Game info & links', display: 'Display mode', missionStyle: 'Restyle mission windows',
+            narrowScreen: 'The map layout needs a window at least 992 pixels wide.',
+            windowDesign: 'The map layout is available with the standard game layout.',
+            legacyLayout: 'Turn off Layout 1 and Redesign 1 in LSSM v3 to use the map layout.',
+        },
+        nl: {
+            missions: 'Inzetten', buildings: 'Gebouwen', chat: 'Chat', radio: 'Radio',
+            tabs: 'Zijbalk', view: 'Weergave', layout: 'Kaartindeling',
+            appearance: 'Alleen stijl', off: 'Oorspronkelijke weergave',
+            width: 'Breedte van de zijbalk', narrow: 'Smal', standard: 'Standaard', wide: 'Breed',
+            gameLinks: 'Spelinfo & links', display: 'Weergavemodus', missionStyle: 'Inzetvensters opmaken',
+            narrowScreen: 'De kaartindeling vereist een venster van minstens 992 pixels breed.',
+            windowDesign: 'De kaartindeling is beschikbaar met de standaardindeling van het spel.',
+            legacyLayout: 'Schakel Layout 1 en Redesign 1 in LSSM v3 uit om de kaartindeling te gebruiken.',
+        },
+    };
+    const preferredLanguages = navigator.languages.length ? navigator.languages : [navigator.language];
+    const language = preferredLanguages.map(tag => tag.split('-')[0].toLowerCase())
+        .find(code => Object.hasOwn(translations, code)) ?? 'en';
+    const strings = translations[language];
+    const panelDefinitions = [
+        ['missions', 'missions-panel-body', 'list-alt'],
+        ['buildings', 'building_panel_body', 'home'],
+        ['chat', 'chat_panel_body', 'comment'],
+        ['radio', 'radio_panel_body', 'signal'],
+    ];
+    const panels = panelDefinitions.map(([id, scrollId, icon]) => ({
+        id, scrollId, icon, node: document.getElementById(`${id}_outer`),
+    })).filter(({ node }) => documentBody.contains(node));
+    if (panels[0]?.id !== 'missions' || panels.length < 2) return;
+
+    GM_addStyle(`
+        body.lssw-tone, .lssw-settings-dock {
+            --lssw-surface: #fff;
+            --lssw-soft: #f4f4f5;
+            --lssw-text: #18181b;
+            --lssw-muted: #52525b;
+            --lssw-line: #e4e4e7;
+            --lssw-selected: #fff;
+            --lssw-focus: #2563a6;
+            --lssw-shadow: 0 1px 2px #18181b18;
+            --lssw-red: #b6383f;
+            --lssw-yellow: #a56a16;
+            --lssw-green: #287358;
+        }
+        body.lssw-tone:is(.dark, .bigMapDark), body:is(.dark, .bigMapDark) .lssw-settings-dock {
+            --lssw-surface: #27272a;
+            --lssw-soft: #18181b;
+            --lssw-text: #fafafa;
+            --lssw-muted: #c4c4cc;
+            --lssw-line: #48484f;
+            --lssw-selected: #3f3f46;
+            --lssw-focus: #93c5fd;
+            --lssw-shadow: 0 1px 2px #0005;
+            --lssw-raised: #323237;
+            --lssw-control-line: #65656f;
+            --lssw-link: #bfdbfe;
+            --lssw-red: #f88389;
+            --lssw-yellow: #f4c469;
+            --lssw-green: #79cba8;
+        }
+        body.lssw-tone #missions_outer .missionSideBarEntry > .panel {
+            border-radius: 8px;
+            box-shadow: none;
+        }
+        body.lssw-tone #missions_outer .mission_panel_red { border-left: 4px solid var(--lssw-red) !important; }
+        body.lssw-tone #missions_outer .mission_panel_yellow { border-left: 4px solid var(--lssw-yellow) !important; }
+        body.lssw-tone #missions_outer .mission_panel_green { border-left: 4px solid var(--lssw-green) !important; }
+
+        .lssw-workspace {
+            --lssw-sidebar-width: clamp(350px, 36%, 550px);
+            position: relative;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) var(--lssw-sidebar-width);
+            gap: 12px;
+            block-size: max(280px, calc(100dvh - var(--lssw-top, 75px) - 16px));
+            margin: 0 0 16px;
+            clear: both;
+        }
+        .lssw-workspace[data-width="narrow"] { --lssw-sidebar-width: clamp(340px, 31%, 480px); }
+        .lssw-workspace[data-width="wide"] { --lssw-sidebar-width: clamp(400px, 44%, 660px); }
+        .row > .lssw-workspace { margin-inline: 15px; }
+        .lssw-workspace.lssw-map-away {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0;
+        }
+        .lssw-workspace.lssw-map-away > .lssw-map-slot { display: none; }
+        .lssw-map-slot, .lssw-sidebar {
+            min-inline-size: 0;
+            min-block-size: 0;
+            border: 1px solid var(--lssw-line);
+            border-radius: 12px;
+            background: var(--lssw-surface);
+            box-shadow: var(--lssw-shadow);
+        }
+        .lssw-map-slot { padding: 3px; }
+        .lssw-workspace #map_outer,
+        .lssw-workspace .lssw-outer {
+            position: relative;
+            inset: auto;
+            float: none;
+            inline-size: 100% !important;
+            block-size: 100% !important;
+            min-inline-size: 0;
+            min-block-size: 0;
+            padding: 0;
+            margin: 0;
+        }
+        .lssw-workspace .lssw-map-fill, .lssw-workspace #map {
+            inline-size: 100% !important;
+            block-size: 100% !important;
+            margin: 0;
+        }
+        .lssw-workspace #map { border-radius: 8px; }
+        .lssw-sidebar {
+            display: flex;
+            flex-direction: column;
+            color: var(--lssw-text);
+            font-family: system-ui, sans-serif;
+        }
+        .lssw-toolbar {
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+            padding: 7px;
+            border-bottom: 1px solid var(--lssw-line);
+            border-radius: 11px 11px 0 0;
+        }
+        .lssw-tabs {
+            display: flex;
+            flex: 1;
+            flex-wrap: wrap;
+            gap: 3px;
+            min-inline-size: 0;
+            padding: 2px;
+            border: 1px solid var(--lssw-line);
+            border-radius: 9px;
+            background: var(--lssw-soft);
+        }
+        .lssw-tab, .lssw-view summary, .lssw-view button {
+            border: 1px solid transparent;
+            border-radius: 7px;
+            background: transparent;
+            color: var(--lssw-muted);
+            cursor: pointer;
+            font: 600 12px/1.3 system-ui, sans-serif;
+        }
+        .lssw-tab {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 7px 6px;
+        }
+        .lssw-tab:hover { color: var(--lssw-text); }
+        .lssw-tab[aria-selected="true"] {
+            background: var(--lssw-selected);
+            border-color: var(--lssw-line);
+            color: var(--lssw-text);
+            box-shadow: var(--lssw-shadow);
+        }
+        .lssw-toolbar :focus-visible, .lssw-pane:focus-visible {
+            outline: 2px solid var(--lssw-focus);
+            outline-offset: -2px;
+        }
+        .lssw-view { position: relative; flex: none; }
+        .lssw-settings-dock {
+            position: fixed;
+            inset-inline-end: 14px;
+            inset-block-end: 14px;
+            z-index: 1031;
+            color: var(--lssw-text);
+            font-family: system-ui, sans-serif;
+        }
+        .lssw-settings-dock[hidden], .lssw-game-links[hidden], .lssw-view-hint[hidden] { display: none !important; }
+        @media (max-width: 767px) {
+            .lssw-settings-dock { inset-block-end: 68px; }
+        }
+        .lssw-settings-dock .lssw-view > summary {
+            background: var(--lssw-surface);
+            box-shadow: var(--lssw-shadow);
+        }
+        .lssw-settings-dock .lssw-choices {
+            inset-block-end: calc(100% + 5px);
+            max-block-size: calc(100dvh - 120px);
+            margin-top: 0;
+        }
+        .lssw-view summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: 8px;
+            list-style: none;
+        }
+        .lssw-view summary::-webkit-details-marker { display: none; }
+        .lssw-view summary::after {
+            content: "";
+            inline-size: 5px;
+            block-size: 5px;
+            border: solid currentColor;
+            border-width: 0 1px 1px 0;
+            transform: translateY(-1px) rotate(45deg);
+        }
+        .lssw-view details[open] > summary::after, .lssw-view[open] > summary::after {
+            transform: translateY(1px) rotate(225deg);
+        }
+        .lssw-view > summary { border-color: var(--lssw-line); }
+        .lssw-view summary:hover, .lssw-view details[open] > summary,
+        .lssw-view[open] > summary { background: var(--lssw-soft); color: var(--lssw-text); }
+        .lssw-choices {
+            position: absolute;
+            inset-inline-end: 0;
+            z-index: 20;
+            inline-size: clamp(235px, 28vw, 320px);
+            max-block-size: max(100px, calc(100dvh - var(--lssw-top, 75px) - 62px));
+            overflow-y: auto;
+            overscroll-behavior-y: contain;
+            margin-top: 5px;
+            padding: 5px;
+            background: var(--lssw-surface);
+            border: 1px solid var(--lssw-line);
+            border-radius: 8px;
+            box-shadow: 0 9px 24px #18181b26;
+        }
+        .lssw-view button { display: block; width: 100%; padding: 8px; text-align: start; }
+        .lssw-view button:hover { background: var(--lssw-soft); color: var(--lssw-text); }
+        .lssw-setting-group {
+            margin: 4px 4px 2px;
+            padding: 0 0 6px;
+            border: 0;
+            border-bottom: 1px solid var(--lssw-line);
+        }
+        .lssw-setting-group legend {
+            margin-bottom: 4px;
+            border: 0;
+            color: var(--lssw-muted);
+            font: 600 12px/1.3 system-ui, sans-serif;
+        }
+        .lssw-width-options { display: flex; gap: 2px; }
+        .lssw-width-options button { width: auto; }
+        .lssw-view button[aria-pressed="true"] {
+            background: var(--lssw-selected);
+            border-color: var(--lssw-line);
+            color: var(--lssw-text);
+            box-shadow: var(--lssw-shadow);
+        }
+        .lssw-view :focus-visible { outline: 2px solid var(--lssw-focus); outline-offset: -2px; }
+        .lssw-view-hint {
+            margin: 4px 8px 6px;
+            color: var(--lssw-muted);
+            font-size: 12px;
+        }
+        .lssw-mission-setting {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            margin: 0;
+            padding: 8px;
+            color: var(--lssw-text);
+            cursor: pointer;
+            font: 600 12px/1.3 system-ui, sans-serif;
+        }
+        .lssw-mission-setting input { margin: 0; }
+        .lssw-mission-setting:has(input:disabled) { opacity: 0.65; cursor: default; }
+        .lssw-game-links { margin: 3px 0 0; padding-top: 3px; border-top: 1px solid var(--lssw-line); }
+        .lssw-footer-divider { display: none; }
+        .lssw-site-footer { margin: 0; padding: 7px 8px 4px; color: var(--lssw-muted); }
+        .lssw-site-footer :is(.pull-left, .pull-right) {
+            display: block;
+            float: none !important;
+            margin-bottom: 6px;
+        }
+        .lssw-site-footer :is(.clearfix, br) { display: none; }
+        .lssw-site-footer > div:has(.social-media-links) { text-align: start !important; }
+        .lssw-site-footer .social-media-links { display: flex; flex-wrap: wrap; gap: 4px; }
+        .lssw-site-footer .social-media-links a {
+            display: inline-grid;
+            place-items: center;
+            inline-size: 28px;
+            block-size: 28px;
+            border: 1px solid var(--lssw-line);
+            border-radius: 6px;
+        }
+        .lssw-site-footer .social-media-links img { inline-size: 18px; }
+        .lssw-site-footer a { display: inline-block; line-height: 1.65; }
+        .lssw-site-footer a:hover { background: var(--lssw-soft); }
+        .client-id.lssw-client-id {
+            inline-size: auto;
+            margin: 4px 8px;
+            padding-block: 6px 2px;
+            border-top: 1px solid var(--lssw-line);
+            color: var(--lssw-muted);
+            text-align: start;
+            font: 11px/1.5 ui-monospace, monospace;
+            overflow-wrap: anywhere;
+        }
+        .lssw-client-id::before {
+            content: "Client-ID";
+            display: block;
+            font: 600 11px/1.5 system-ui, sans-serif;
+        }
+        .lssw-workspace .lssw-pane .form-control {
+            border-radius: 7px;
+            box-shadow: none;
+        }
+        .lssw-workspace .lssw-pane .form-control:focus-visible {
+            outline: 2px solid var(--lssw-focus);
+            outline-offset: -1px;
+        }
+        body.lssw-tone:is(.dark, .bigMapDark) .lssw-sidebar { color-scheme: dark; }
+        body.lssw-tone:is(.dark, .bigMapDark) .lssw-pane :is(.panel-default, .panel-default > .panel-body) {
+            background-color: var(--lssw-surface);
+            border-color: var(--lssw-line);
+        }
+        body.lssw-tone:is(.dark, .bigMapDark) .lssw-pane .panel-default > :is(.panel-heading, .panel-footer) {
+            background: var(--lssw-raised);
+            border-color: var(--lssw-line);
+            color: var(--lssw-text);
+        }
+        body.lssw-tone:is(.dark, .bigMapDark) .lssw-pane .form-control:not(:disabled, [readonly]) {
+            background-color: var(--lssw-soft);
+            border-color: var(--lssw-control-line);
+            color: var(--lssw-text);
+        }
+        body.lssw-tone:is(.dark, .bigMapDark) .lssw-pane .form-control::placeholder {
+            color: var(--lssw-muted);
+        }
+        body.lssw-tone:is(.dark, .bigMapDark) .lssw-pane .missionSideBarEntryScrollInvisible {
+            background-color: var(--lssw-soft);
+        }
+        body.lssw-tone:is(.dark, .bigMapDark) .lssw-site-footer a { color: var(--lssw-link); }
+        .lssw-pane {
+            flex: 1;
+            min-block-size: 0;
+            min-inline-size: 0;
+            overflow: auto;
+            overscroll-behavior-y: contain;
+            padding: 9px;
+        }
+        .lssw-pane[hidden] { display: none !important; }
+        .lssw-flex {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            min-inline-size: 0;
+            min-block-size: 0;
+            block-size: auto !important;
+            margin-bottom: 0;
+        }
+        .lssw-flex > :not(.lssw-flex, .lssw-scroll) { flex-shrink: 0; }
+        .lssw-workspace .lssw-outer.lssw-flex { block-size: 100% !important; }
+        .lssw-workspace .lssw-scroll {
+            flex: 1 1 auto;
+            block-size: auto !important;
+            min-block-size: 0;
+            max-block-size: none !important;
+            margin-bottom: 0;
+            padding-bottom: 8px;
+            overflow-y: auto;
+            overscroll-behavior-y: contain;
+        }
+        .lssw-workspace :is(.missions-panel-head, #building_panel_heading, #chat_panel_heading, #radio_panel_heading) {
+            margin-bottom: 7px;
+        }
+    `);
+
+    const desktop = matchMedia('(min-width: 992px)');
+    const modes = ['layout', 'appearance', 'off'];
+    const widths = ['narrow', 'standard', 'wide'];
+    const legacy = '#lss-layout-01, #lssm_layout01_menu, #lss-redesign-01, .lssmv3-redesign-01';
+    const storedMode = GM_getValue(modeKey, 'layout');
+    let mode = modes.includes(storedMode) ? storedMode : 'layout';
+    const storedWidth = GM_getValue('seitenleistenbreite', 'standard');
+    let sidebarWidth = widths.includes(storedWidth) ? storedWidth : 'standard';
+    let active = panels[0].id;
+    let workspace;
+    let scheduled = 0;
+    let lastMapSize;
+    const navbar = document.getElementById('col_navbar_holder');
+    const settings = createSettings();
+
+    function setMode(next) {
+        mode = next;
+        GM_setValue(modeKey, next);
+        applyMode();
+    }
+
+    // Das Menü bleibt auch bei abgeschalteter Optik verfügbar.
+    for (const option of modes) {
+        GM_registerMenuCommand(`${strings.view} · ${strings[option]}`, () => setMode(option));
+    }
+
+    function updateDimensions() {
+        scheduled = 0;
+        if (workspace) {
+            const top = Math.max(0, Math.round(workspace.shell.getBoundingClientRect().top + scrollY));
+            workspace.shell.style.setProperty('--lssw-top', `${top}px`);
+            // Auch prüfen, wenn der Kartenrahmen wegen des ausgekoppelten Fensters weggeklappt ist.
+            const outerHidden = mapOuter.hidden || mapOuter.style.display === 'none';
+            const mapHidden = mapElement.hidden || mapElement.style.display === 'none';
+            const restoreInSlot = mapOuter.contains(document.getElementById('restore_map'));
+            const mapAway = outerHidden || (mapHidden && !restoreInSlot);
+            workspace.shell.classList.toggle('lssw-map-away', mapAway);
+        }
+        const width = mapElement.clientWidth;
+        const height = mapElement.clientHeight;
+        if (!width || !height) {
+            lastMapSize = undefined;
+            return;
+        }
+        const size = `${width}×${height}`;
+        if (size === lastMapSize) return;
+        lastMapSize = size;
+
+        // Leaflet benötigt nach einer Änderung seines Containers eine neue Größenberechnung.
+        // MapKit passt sich über seinen Container an.
+        const map = unsafeWindow.map;
+        if (map?.getContainer?.() === mapElement) map.invalidateSize({ debounceMoveend: true });
+    }
+
+    function scheduleDimensions() {
+        if (!scheduled) scheduled = requestAnimationFrame(updateDimensions);
+    }
+
+    const dimensions = new ResizeObserver(scheduleDimensions);
+    const popout = new MutationObserver(scheduleDimensions);
+
+    function tag(element, name, marked) {
+        element.classList.add(name);
+        marked.push([element, name]);
+    }
+
+    function selectPanel(id, focus = false) {
+        if (!workspace?.tabs.has(id)) return;
+        active = id;
+        for (const [key, { button, pane }] of workspace.tabs) {
+            const selected = id === key;
+            button.setAttribute('aria-selected', String(selected));
+            button.tabIndex = selected ? 0 : -1;
+            pane.hidden = !selected;
+            if (selected && focus) button.focus();
+        }
+    }
+
+    function setPressed(buttons, selected) {
+        for (const [option, button] of buttons) {
+            button.setAttribute('aria-pressed', String(option === selected));
+        }
+    }
+
+    function createSettings() {
+        const dock = document.createElement('div');
+        dock.className = 'lssw-settings-dock';
+        const view = document.createElement('details');
+        view.className = 'lssw-view';
+        const label = document.createElement('summary');
+        label.textContent = strings.view;
+        const choices = document.createElement('div');
+        choices.className = 'lssw-choices';
+
+        function addGroup(title, options, onSelect, inline = false) {
+            const group = document.createElement('fieldset');
+            group.className = 'lssw-setting-group';
+            const legend = document.createElement('legend');
+            legend.textContent = title;
+            const controls = document.createElement('div');
+            if (inline) controls.className = 'lssw-width-options';
+            const buttons = new Map();
+            for (const option of options) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = strings[option];
+                button.addEventListener('click', () => onSelect(option));
+                controls.append(button);
+                buttons.set(option, button);
+            }
+            group.append(legend, controls);
+            choices.append(group);
+            return buttons;
+        }
+
+        const modeButtons = addGroup(strings.display, modes, option => {
+            view.open = false;
+            setMode(option);
+            label.focus({ preventScroll: true });
+        });
+        const hint = document.createElement('p');
+        hint.className = 'lssw-view-hint';
+        hint.hidden = true;
+        choices.append(hint);
+
+        const widthButtons = addGroup(strings.width, widths, width => {
+            sidebarWidth = width;
+            GM_setValue('seitenleistenbreite', width);
+            if (workspace) workspace.shell.dataset.width = width;
+            setPressed(widthButtons, width);
+        }, true);
+        setPressed(widthButtons, sidebarWidth);
+
+        const missionLabel = document.createElement('label');
+        missionLabel.className = 'lssw-mission-setting';
+        const missionToggle = document.createElement('input');
+        missionToggle.type = 'checkbox';
+        missionToggle.checked = GM_getValue(missionStyleKey, true) !== false;
+        missionToggle.addEventListener('change', () => GM_setValue(missionStyleKey, missionToggle.checked));
+        missionLabel.append(missionToggle, strings.missionStyle);
+        choices.append(missionLabel);
+
+        const gameLinks = document.createElement('details');
+        gameLinks.className = 'lssw-game-links';
+        gameLinks.hidden = true;
+        const linksLabel = document.createElement('summary');
+        linksLabel.textContent = strings.gameLinks;
+        gameLinks.append(linksLabel);
+        choices.append(gameLinks);
+
+        view.append(label, choices);
+        view.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || !view.open) return;
+            event.preventDefault();
+            event.stopPropagation();
+            view.open = false;
+            label.focus({ preventScroll: true });
+        });
+        dock.append(view);
+        documentBody.append(dock);
+        return { dock, view, label, modeButtons, hint, gameLinks, missionToggle };
+    }
+
+    function placeSettings(target) {
+        const focused = settings.view.contains(document.activeElement);
+        target.append(settings.view);
+        settings.dock.hidden = target !== settings.dock;
+        if (focused) settings.label.focus({ preventScroll: true });
+    }
+
+    function mount() {
+        const shell = document.createElement('div');
+        shell.className = 'lssw-workspace';
+        shell.dataset.width = sidebarWidth;
+        const mapSlot = document.createElement('div');
+        mapSlot.className = 'lssw-map-slot';
+        const sidebar = document.createElement('div');
+        sidebar.className = 'lssw-sidebar';
+        const toolbar = document.createElement('div');
+        toolbar.className = 'lssw-toolbar';
+        const tablist = document.createElement('div');
+        tablist.className = 'lssw-tabs';
+        tablist.setAttribute('role', 'tablist');
+        tablist.setAttribute('aria-label', strings.tabs);
+
+        const footerDivider = document.getElementById('footer_hr');
+        const nextToDivider = footerDivider?.nextElementSibling;
+        const siteFooter = nextToDivider?.matches('footer.footer') ? nextToDivider
+            : document.querySelector('#main_container > footer.footer');
+        const clientId = documentBody.querySelector(':scope > .client-id');
+        const { gameLinks } = settings;
+        gameLinks.hidden = !(siteFooter || clientId);
+        toolbar.append(tablist);
+        sidebar.append(toolbar);
+        shell.append(mapSlot, sidebar);
+
+        // Den gemeinsamen Elternknoten beibehalten, damit die nativen delegierten Handler greifen.
+        let parent = mapOuter.parentElement;
+        while (panels.some(({ node }) => !parent.contains(node))) parent = parent.parentElement;
+        let anchor = mapOuter;
+        while (anchor.parentElement !== parent) anchor = anchor.parentElement;
+        parent.insertBefore(shell, anchor);
+        placeSettings(toolbar);
+
+        const moved = [];
+        const marked = [];
+        const tabs = new Map();
+        function move(node, target) {
+            const marker = document.createComment('lssw');
+            node.before(marker);
+            moved.push({ node, marker });
+            target.append(node);
+        }
+        if (siteFooter) {
+            if (nextToDivider === siteFooter) tag(footerDivider, 'lssw-footer-divider', marked);
+            move(siteFooter, gameLinks);
+            tag(siteFooter, 'lssw-site-footer', marked);
+        }
+        if (clientId) {
+            move(clientId, gameLinks);
+            tag(clientId, 'lssw-client-id', marked);
+        }
+        move(mapOuter, mapSlot);
+        for (let element = mapElement.parentElement; element !== mapOuter; element = element.parentElement) {
+            tag(element, 'lssw-map-fill', marked);
+        }
+
+        for (const { id, scrollId, icon, node } of panels) {
+            const button = document.createElement('button');
+            button.id = `lssw-tab-${id}`;
+            button.className = 'lssw-tab';
+            button.type = 'button';
+            button.setAttribute('role', 'tab');
+            button.setAttribute('aria-controls', `lssw-pane-${id}`);
+            const symbol = document.createElement('span');
+            symbol.className = `glyphicon glyphicon-${icon}`;
+            symbol.setAttribute('aria-hidden', 'true');
+            button.append(symbol, strings[id]);
+            button.addEventListener('click', () => selectPanel(id));
+            tablist.append(button);
+
+            const pane = document.createElement('div');
+            pane.id = `lssw-pane-${id}`;
+            pane.className = 'lssw-pane';
+            pane.setAttribute('role', 'tabpanel');
+            pane.setAttribute('aria-labelledby', button.id);
+            pane.tabIndex = 0;
+            sidebar.append(pane);
+            move(node, pane);
+            tag(node, 'lssw-outer', marked);
+
+            const scroll = document.getElementById(scrollId);
+            if (scroll && node.contains(scroll)) {
+                tag(scroll, 'lssw-scroll', marked);
+                for (let element = scroll.parentElement; element !== pane; element = element.parentElement) {
+                    tag(element, 'lssw-flex', marked);
+                }
+            }
+            tabs.set(id, { button, pane });
+        }
+
+        tablist.addEventListener('keydown', event => {
+            const ids = [...tabs.keys()];
+            const index = ids.indexOf(active);
+            const next = {
+                ArrowLeft: ids[(index + ids.length - 1) % ids.length],
+                ArrowRight: ids[(index + 1) % ids.length],
+                Home: ids[0],
+                End: ids.at(-1),
+            }[event.key];
+            if (!next) return;
+            event.preventDefault();
+            event.stopPropagation();
+            selectPanel(next, true);
+        });
+
+        workspace = { shell, tabs, moved, marked };
+        selectPanel(active);
+        dimensions.observe(mapElement);
+        if (navbar) dimensions.observe(navbar);
+        for (const node of [mapOuter, mapElement]) {
+            popout.observe(node, { attributes: true, attributeFilter: ['style', 'hidden'] });
+        }
+        scheduleDimensions();
+    }
+
+    function unmount() {
+        if (!workspace) return;
+        dimensions.disconnect();
+        popout.disconnect();
+        for (const { node, marker } of workspace.moved) marker.replaceWith(node);
+        for (const [element, name] of workspace.marked) element.classList.remove(name);
+        settings.gameLinks.hidden = true;
+        settings.gameLinks.open = false;
+        placeSettings(settings.dock);
+        workspace.shell.remove();
+        workspace = undefined;
+        scheduleDimensions();
+    }
+
+    function applyMode() {
+        const nativeWindows = documentBody.classList.contains('bigMap');
+        const legacyActive = Boolean(document.querySelector(legacy));
+        const styled = mode !== 'off' && !legacyActive;
+        documentBody.classList.toggle('lssw-tone', styled);
+        setPressed(settings.modeButtons, mode);
+        settings.missionToggle.disabled = mode === 'off';
+        const hint = mode !== 'layout' ? '' : legacyActive ? strings.legacyLayout
+            : nativeWindows ? strings.windowDesign : !desktop.matches ? strings.narrowScreen : '';
+        settings.hint.hidden = !hint;
+        settings.hint.textContent = hint;
+        if (styled && mode === 'layout' && desktop.matches && !nativeWindows) {
+            if (!workspace) mount();
+        } else {
+            unmount();
+        }
+    }
+
+    document.addEventListener('click', event => {
+        if (!(event.target instanceof Element)) return;
+        const { view } = settings;
+        if (view.open && !view.contains(event.target)) view.open = false;
+        // Normale Klicks auf die vorhandenen Verbandsfunktionen dürfen das passende Panel zeigen.
+        if (event.target.closest('#btn-alliance-new-mission, #btn-alliance-new-event')) {
+            selectPanel('buildings');
+        }
+    });
+    desktop.addEventListener('change', applyMode);
+    window.addEventListener('resize', () => { if (workspace) scheduleDimensions(); }, { passive: true });
+    const layoutChanges = new MutationObserver(applyMode);
+    layoutChanges.observe(documentBody, { attributes: true, attributeFilter: ['class'] });
+    layoutChanges.observe(document.head, { childList: true });
+    applyMode();
+
+    function styleMissionWindow() {
+        if (!document.getElementById('missionH1')) return;
+
+        GM_addStyle(`
+            body.lssw-mission {
+                --lssw-window-surface: #fff;
+                --lssw-window-raised: #f4f4f5;
+                --lssw-window-text: #18181b;
+                --lssw-window-line: #d4d4d8;
+                --lssw-window-focus: #2563a6;
+                --lssw-window-shadow: #18181b16;
+            }
+            body.lssw-mission:is(.dark, .bigMapDark) {
+                color-scheme: dark;
+                --lssw-window-surface: #27272a;
+                --lssw-window-raised: #323237;
+                --lssw-window-text: #fafafa;
+                --lssw-window-line: #56565e;
+                --lssw-window-focus: #93c5fd;
+                --lssw-window-shadow: #0005;
+            }
+            .lssw-mission .mission_header_info {
+                margin: 0 0 10px;
+                padding: 8px 0;
+                border: 1px solid var(--lssw-window-line);
+                border-radius: 10px;
+                background: var(--lssw-window-surface);
+                color: var(--lssw-window-text);
+                box-shadow: 0 1px 3px var(--lssw-window-shadow);
+            }
+            .lssw-mission #missionH1 {
+                margin-block: 0 5px;
+                font: 650 clamp(17px, 2.2vw, 22px)/1.3 system-ui, sans-serif;
+                overflow-wrap: anywhere;
+            }
+            .lssw-mission #missing_text { border-radius: 8px; }
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs { border-color: var(--lssw-window-line); }
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li:not(.disabled) > a {
+                border-radius: 7px 7px 0 0;
+            }
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li.active > a {
+                background: var(--lssw-window-surface);
+                color: var(--lssw-window-text);
+                border-color: var(--lssw-window-line) var(--lssw-window-line) transparent;
+            }
+            .lssw-mission table[id^="vehicle_show_table_"] > thead > tr > th {
+                background-color: var(--lssw-window-raised);
+                color: var(--lssw-window-text);
+                border-bottom-color: var(--lssw-window-line);
+            }
+            .lssw-mission #container_navbar_alarm {
+                background-color: var(--lssw-window-surface);
+                background-image: none;
+                border-top-color: var(--lssw-window-line);
+                box-shadow: 0 -3px 12px var(--lssw-window-shadow);
+            }
+            .lssw-mission #lightbox_close_inside { border-radius: 7px; }
+            .lssw-mission :is(#mission-form, #aao-tabs, #container_navbar_alarm) :focus-visible,
+            .lssw-mission #lightbox_close_inside:focus-visible {
+                outline: 2px solid var(--lssw-window-focus);
+                outline-offset: -2px;
+            }
+        `);
+
+        const syncStyle = () => {
+            const enabled = GM_getValue(modeKey, 'layout') !== 'off' && GM_getValue(missionStyleKey, true) !== false;
+            documentBody.classList.toggle('lssw-mission', enabled);
+        };
+        GM_addValueChangeListener(modeKey, syncStyle);
+        GM_addValueChangeListener(missionStyleKey, syncStyle);
+        syncStyle();
+    }
+})();

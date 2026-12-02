@@ -1,0 +1,27 @@
+// ==UserScript==
+// @name         Leitstellenspiel – Kartenlayout
+// @name:en      MissionChief – Map layout
+// @name:nl      Meldkamerspel – Kaartindeling
+// @namespace    lss-kartenlayout
+// @version      __VERSION__
+// @description  LSS-Redesign für Leitstellenspiel. Karte und wechselbare Seitenleiste mit Einsätzen, Gebäuden, Chat und Funk.
+// @description:en LSS-Redesign. A map and tabbed sidebar for missions, buildings, chat and radio.
+// @description:nl LSS-Redesign. Kaart met tabbladen voor inzetten, gebouwen, chat en radio.
+// @match        https://www.leitstellenspiel.de/*
+// @match        https://www.missionchief.com/*
+// @match        https://www.missionchief.co.uk/*
+// @match        https://www.missionchief-australia.com/*
+// @match        https://www.meldkamerspel.com/*
+// @run-at       document-idle
+// @grant        GM_addStyle
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM_addValueChangeListener
+// @grant        GM_registerMenuCommand
+// @grant        unsafeWindow
+// @updateURL    __INSTALLER_URL__
+// @downloadURL  __INSTALLER_URL__
+// @require      __SOURCE_URL__#sha256=__SOURCE_SHA256__
+// ==/UserScript==
+
+// Tampermonkey führt den geprüften Funktionscode aus @require aus.
