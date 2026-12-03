@@ -60,6 +60,7 @@
         },
     }, {
         addStyle,
+        featureSettings: config.featureSettings === true,
         getValue: (key, fallback) => call('get', key) ?? fallback,
         setValue: (key, value) => call('set', key, value),
         addValueChangeListener(key, listener) {

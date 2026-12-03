@@ -77,7 +77,7 @@
         return;
     }
 
-    const installerVersion = '1.8.2';
+    const installerVersion = '1.8.3';
     const packageVersion = '__PACKAGE_VERSION__';
     const fallbackVersion = '__FALLBACK_LAYOUT_VERSION__';
     const pages = '__PAGES_BASE__';
@@ -216,7 +216,7 @@
         script.referrerPolicy = 'no-referrer';
         const digest = String.fromCharCode(...release.sha256.match(/.{2}/g).map(byte => Number.parseInt(byte, 16)));
         script.integrity = 'sha256-' + btoa(digest);
-        script.dataset.lsswConfig = JSON.stringify({ installerVersion, packageVersion, updateUrl });
+        script.dataset.lsswConfig = JSON.stringify({ installerVersion, packageVersion, updateUrl, featureSettings: true });
         script.src = `${pages}/layouts/${release.version}-${release.sha256}.js`;
 
         const modes = ['layout', 'appearance', 'off'];
@@ -231,13 +231,15 @@
         };
         const readable = new Map(Object.entries(rules));
         const writable = new Map(Object.entries(rules).map(([key, check]) => [scoped(key), check]));
+        const featureKeys = ['einsatzEckdaten', 'einsatzFahrzeugbedarf', 'einsatzSpalten', 'einsatzkartenOptik', 'spielbuttonsOptik'];
+        for (const key of featureKeys) writable.set(scoped(key), value => typeof value === 'boolean');
         writable.set('lssw-update-notice-v1', validVersion);
         writable.set('lssw-update-check-v1', value => value !== null && typeof value === 'object' &&
             Number.isFinite(value.checkedAt) && value.checkedAt >= 0 && value.checkedAt <= Date.now() + 60000 &&
             (value.version === undefined || validVersion(value.version)) &&
             Object.keys(value).every(key => key === 'checkedAt' || key === 'version'));
         for (const [key, validate] of writable) readable.set(key, validate);
-        const watchable = [scoped('ansichtsmodus'), scoped('einsatzfensterOptik')];
+        const watchable = ['ansichtsmodus', 'einsatzfensterOptik', ...featureKeys].map(scoped);
         const watches = new Set();
         const menu = new Set();
         let watchingRelease = false;

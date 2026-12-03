@@ -17,9 +17,11 @@ Karte, Einsatzliste und Einsatzfenster für Leitstellenspiel, MissionChief, Meld
 | **Kartenlayout** | Karte mit einer Seitenleiste für Einsätze, Gebäude, Chat und Funk. Ab 992 Pixeln Fensterbreite verfügbar. |
 | **Nur Optik** | Überarbeitet Farben und Abstände bei der Anordnung des Spiels. |
 | **Originalansicht** | Zeigt die Oberfläche des Spiels. |
-| **Einsatzfenster gestalten** | Beginn, Dauer und Verdienst vorgeplanter Einsätze stehen beim Einsatznamen. Der Fahrzeugbedarf lässt sich darunter aufklappen. Ab 1.080 Pixeln stehen AAO und Fahrzeugliste nebeneinander. |
+| **Einsatzfenster gestalten** | Beginn, Dauer und Verdienst vorgeplanter Einsätze stehen im Kopf auf einer Höhe mit dem Einsatzstatus. Der Fahrzeugbedarf lässt sich darunter aufklappen. Ab 1.080 Pixeln stehen AAO und Fahrzeugliste nebeneinander. |
 
 Das Farbschema folgt der Spieleinstellung **Hell**, **Dunkel** oder **Automatisch**. Bei **Automatisch** nutzt das Spiel das Systemfarbschema. Ansichtsoptionen werden pro Spieladresse gespeichert. Das Menü nutzt je nach Browsersprache Deutsch, Englisch oder Niederländisch.
+
+Mit **Installer 1.8.3** lassen sich unter **Ansicht** Einsatzkarten und Spielbuttons einzeln gestalten. Unter **Einsatzfenster** schaltest du Eckdaten im Kopf, den einklappbaren Fahrzeugbedarf und die Anordnung von AAO und Fahrzeugliste separat um. Die Änderungen werden auch in bereits geöffneten Einsatzfenstern übernommen.
 
 ## Spielversionen
 
@@ -37,6 +39,11 @@ Vorgeplante Einsätze übernehmen die Beschriftungen aus dem Spiel. Die Übersic
 ## Changelog
 
 ### Layout
+
+#### 1.8.5
+
+- Die Statusleiste und die Eckdaten vorgeplanter Einsätze stehen im breiten Einsatzfenster auf einer Höhe.
+- Fünf eigene Schalter für Einsatzkarten, Spielbuttons, Eckdaten, Fahrzeugbedarf und Spalten.
 
 #### 1.8.4
 
@@ -102,6 +109,10 @@ Vorgeplante Einsätze übernehmen die Beschriftungen aus dem Spiel. Die Übersic
 </details>
 
 ### Tampermonkey-Installer
+
+#### 1.8.3
+
+- Speichert die fünf neuen Schalter je Spieladresse und gibt Änderungen an offene Einsatzfenster weiter.
 
 #### 1.8.2
 
