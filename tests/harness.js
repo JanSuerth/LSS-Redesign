@@ -22,7 +22,6 @@ const packageUrl = 'https://updates.test/installer.user.js';
 const installer = read('installer.user.js.in')
     .replace('__VERSION_PICKER_SOURCE__', () => read('src/version-picker.js'))
     .replace('__LAYOUT_CATALOG__', () => JSON.stringify({ schema: 1, releases: historical }))
-    .replaceAll('__PACKAGE_VERSION__', '1.8.6')
     .replaceAll('__INSTALLER_URL__', packageUrl)
     .replaceAll('__PAGES_BASE__', 'https://updates.test')
     .replaceAll('__PAGES_PUBLIC_KEY__', JSON.stringify(publicKey.export({ format: 'jwk' })))
@@ -30,7 +29,7 @@ const installer = read('installer.user.js.in')
 
 export async function prepare(context, { bridge = false, holdFirstUpdate = false, badModule = false,
     catalogFailure = false, tamperCatalog = false, initialSelection, badPinnedModule = false, invalidSelection = false,
-    packageAvailable = false } = {}) {
+    packageAvailable = false, packageVersion = '1.8.6' } = {}) {
     const saved = { 'lssw-pages-release-v1': manifest, 'lssw-pages-checked-v1': Date.now() };
     if (initialSelection) saved['https://game.test:lssw-layout-selection-v1'] = historical.find(release => release.version === initialSelection);
     if (invalidSelection) saved['https://game.test:lssw-layout-selection-v1'] = { ...manifest, version: '1.8.4' };
@@ -94,7 +93,7 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
             requests.push({ path: url.pathname, at: Date.now() });
             if (url.pathname === '/installer.user.js') {
                 if (holdFirstUpdate && requests.filter(item => item.path === url.pathname).length === 1) await firstUpdate;
-                return fulfill(`// ==UserScript==\n// @version ${packageAvailable ? '9.0.0' : '1.8.6'}\n// ==/UserScript==`);
+                return fulfill(`// ==UserScript==\n// @version ${packageAvailable ? '9.0.0' : packageVersion}\n// ==/UserScript==`);
             }
             if (url.pathname === '/layout-release.json') return fulfill(JSON.stringify(manifest), 'application/json');
             if (url.pathname === '/layout-catalog.json') {
@@ -110,7 +109,7 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
             if (url.pathname === '/missions/1') return fulfill(read('tests/fixtures/mission.html'), 'text/html');
             if (url.pathname === '/frame') return fulfill(`<!doctype html><html><title>Synthetic frame host</title><link rel="stylesheet" href="/fixture/native.css"><iframe title="Mission" src="/missions/1${url.search}"></iframe></html>`, 'text/html');
             if (url.pathname === '/layout.js') return fulfill(layout);
-            if (url.pathname === '/installer.js') return fulfill(installer);
+            if (url.pathname === '/installer.js') return fulfill(installer.replaceAll('__PACKAGE_VERSION__', packageVersion));
             if (url.pathname === '/fixture/native.js') return fulfill(read('tests/fixtures/native.js'));
             if (url.pathname === '/fixture/native.css') return fulfill(read('tests/fixtures/native.css'), 'text/css');
             if (url.pathname === '/favicon.ico') return route.fulfill({ status: 204 });
@@ -118,5 +117,6 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
         unexpected.push(route.request().url());
         return route.abort();
     });
-    return { saved, requests, errors, unexpected, releaseFirstUpdate };
+    return { saved, requests, errors, unexpected, releaseFirstUpdate,
+        upgradeInstaller: nextVersion => { packageVersion = nextVersion; } };
 }

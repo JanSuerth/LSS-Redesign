@@ -27,12 +27,17 @@ for (const version of ['1.8.4', '1.8.5']) {
         await page.reload();
         await openPicker(page);
         await expect(page.locator('#lssw-version-select')).toHaveValue(version);
+        harness.upgradeInstaller('1.8.7');
+        await page.reload();
+        await openPicker(page);
+        await expect(page.locator('#lssw-version-select')).toHaveValue(version);
+        await expect(page.locator('.lssw-versions dd').first()).toHaveText(version);
         const mission = await context.newPage();
         await mission.goto('https://game.test/frame');
         await expect(mission.frameLocator('iframe').locator('html')).toHaveAttribute('data-lssw-runtime', 'pages');
         await expect(mission.frameLocator('iframe').locator('.lssw-scheduled-facts')).toBeVisible();
         await page.getByRole('button', { name: 'Check for updates', exact: true }).click();
-        await expect(page.locator('.lssw-update-notice [role="status"]')).not.toContainText('is ready');
+        await expect(page.locator('.lssw-update-notice [role="status"]')).toHaveText('LSS-Redesign is up to date.');
         await page.locator('.lssw-view > summary').click();
         await choose(page, 'auto');
         await openPicker(page);
