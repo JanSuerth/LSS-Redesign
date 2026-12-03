@@ -91,6 +91,7 @@
             appearance: 'Nur Optik', off: 'Originalansicht',
             width: 'Breite der Seitenleiste', narrow: 'Schmal', standard: 'Standard', wide: 'Breit',
             gameLinks: 'Spielinfos & Links', display: 'Darstellung', missionStyle: 'Einsatzfenster gestalten',
+            changelog: 'Changelog', close: 'Schließen', olderReleases: 'Frühere Versionen',
             narrowScreen: 'Das Kartenlayout braucht mindestens 992 Pixel Fensterbreite.',
             windowDesign: 'Das Kartenlayout ist im Standardlayout des Spiels verfügbar.',
             legacyLayout: 'Für das Kartenlayout bitte „Layout 1“ und „Redesign 1“ in LSSM v3 deaktivieren.',
@@ -101,6 +102,7 @@
             appearance: 'Restyle only', off: 'Original view',
             width: 'Sidebar width', narrow: 'Narrow', standard: 'Standard', wide: 'Wide',
             gameLinks: 'Game info & links', display: 'Display mode', missionStyle: 'Restyle mission windows',
+            changelog: 'Changelog', close: 'Close', olderReleases: 'Previous versions',
             narrowScreen: 'The map layout needs a window at least 992 pixels wide.',
             windowDesign: 'The map layout is available with the standard game layout.',
             legacyLayout: 'Turn off Layout 1 and Redesign 1 in LSSM v3 to use the map layout.',
@@ -111,6 +113,7 @@
             appearance: 'Alleen stijl', off: 'Oorspronkelijke weergave',
             width: 'Breedte van de zijbalk', narrow: 'Smal', standard: 'Standaard', wide: 'Breed',
             gameLinks: 'Spelinfo & links', display: 'Weergavemodus', missionStyle: 'Inzetvensters opmaken',
+            changelog: 'Wijzigingen', close: 'Sluiten', olderReleases: 'Eerdere versies',
             narrowScreen: 'De kaartindeling vereist een venster van minstens 992 pixels breed.',
             windowDesign: 'De kaartindeling is beschikbaar met de standaardindeling van het spel.',
             legacyLayout: 'Schakel Layout 1 en Redesign 1 in LSSM v3 uit om de kaartindeling te gebruiken.',
@@ -120,6 +123,45 @@
     const language = preferredLanguages.map(tag => tag.split('-')[0].toLowerCase())
         .find(code => Object.hasOwn(translations, code)) ?? 'en';
     const strings = translations[language];
+    // Neueste Version zuerst. Die Versionsnummer bestimmt, ob der Hinweis erneut erscheint.
+    const releases = [
+        {
+            version: '1.6.0',
+            de: [
+                'Beim ersten Öffnen der Spielübersicht nach dem Update erscheint dieses Changelog.',
+                'Über das Ansichtsmenü kannst du es jederzeit wieder öffnen.',
+            ],
+            en: [
+                'The changelog appears the first time you open the game overview after an update.',
+                'You can reopen it from the View menu at any time.',
+            ],
+            nl: [
+                'Bij de eerste keer openen van het speloverzicht na een update verschijnen deze wijzigingen.',
+                'Je kunt ze altijd opnieuw bekijken via het menu Weergave.',
+            ],
+        },
+        {
+            version: '1.5.0',
+            de: [
+                'Ansichtsmodus, Seitenleistenbreite und Einsatzfenster-Optik werden je Spieladresse gespeichert.',
+                'Überarbeitete Buttons, breitere Fahrzeuglisten und besser lesbare Einsatzkarten im Dunkelmodus.',
+            ],
+            en: [
+                'Display mode, sidebar width and mission-window styling are saved separately for each game site.',
+                'Updated buttons, wider vehicle lists and more readable mission cards in dark mode.',
+            ],
+            nl: [
+                'Weergavemodus, zijbalkbreedte en de opmaak van inzetvensters worden per speladres opgeslagen.',
+                'Vernieuwde knoppen, bredere voertuiglijsten en beter leesbare inzetten in de donkere modus.',
+            ],
+        },
+        {
+            version: '1.4.1',
+            de: ['Erste GitHub-Veröffentlichung mit einem Tampermonkey-Installer für Updates.'],
+            en: ['First GitHub release with a Tampermonkey installer for updates.'],
+            nl: ['Eerste GitHub-release met een Tampermonkey-installatiescript voor updates.'],
+        },
+    ];
     const panelDefinitions = [
         ['missions', 'missions-panel-body', 'list-alt'],
         ['buildings', 'building_panel_body', 'home'],
@@ -133,7 +175,7 @@
 
     GM_addStyle(`
         ${buttonStyles}
-        body.lssw-tone, .lssw-settings-dock {
+        body.lssw-tone, .lssw-settings-dock, .lssw-changelog {
             --lssw-surface: #fff;
             --lssw-soft: #f4f4f5;
             --lssw-text: #18181b;
@@ -146,7 +188,7 @@
             --lssw-yellow: #a56a16;
             --lssw-green: #287358;
         }
-        body.lssw-tone:is(.dark, .bigMapDark), body:is(.dark, .bigMapDark) .lssw-settings-dock {
+        body.lssw-tone:is(.dark, .bigMapDark), body:is(.dark, .bigMapDark) :is(.lssw-settings-dock, .lssw-changelog) {
             --lssw-surface: #242c37;
             --lssw-soft: #1c222b;
             --lssw-text: #e9edf3;
@@ -404,6 +446,51 @@
         .lssw-mission-setting input { margin: 0; }
         .lssw-mission-setting:has(input:disabled) { opacity: 0.65; cursor: default; }
         .lssw-game-links { margin: 3px 0 0; padding-top: 3px; border-top: 1px solid var(--lssw-line); }
+        .lssw-changelog {
+            --lssw-changelog-bottom: 56px;
+            position: fixed;
+            z-index: 1032;
+            inset-inline-end: 14px;
+            inset-block-end: var(--lssw-changelog-bottom);
+            display: flex;
+            flex-direction: column;
+            inline-size: min(390px, calc(100vw - 28px));
+            max-block-size: min(420px, calc(100dvh - var(--lssw-changelog-bottom) - 14px));
+            background: var(--lssw-surface);
+            color: var(--lssw-text);
+            border: 1px solid var(--lssw-line);
+            border-radius: 12px;
+            box-shadow: 0 9px 24px #0004;
+            font: 14px/1.5 system-ui, sans-serif;
+        }
+        .lssw-changelog[hidden] { display: none; }
+        @media (max-width: 767px) {
+            .lssw-changelog { --lssw-changelog-bottom: 114px; }
+        }
+        .lssw-changelog-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--lssw-line);
+        }
+        .lssw-changelog-header h2 { margin: 0; color: inherit; font: 650 14px/1.3 system-ui, sans-serif; }
+        .lssw-changelog-header button {
+            min-block-size: 32px;
+            padding-inline: 8px;
+            border: 1px solid var(--lssw-line);
+            border-radius: 6px;
+            background: var(--lssw-surface);
+            color: inherit;
+        }
+        .lssw-changelog-header button:hover { background: var(--lssw-soft); }
+        .lssw-changelog :focus-visible { outline: 2px solid var(--lssw-focus); outline-offset: -2px; }
+        .lssw-changelog-notes { overflow-y: auto; overscroll-behavior-y: contain; padding: 10px; }
+        .lssw-changelog-notes h3 { margin: 0 0 5px; color: inherit; font: 650 13px/1.3 system-ui, sans-serif; }
+        .lssw-changelog-notes ul { padding-inline-start: 20px; margin-block: 0 10px; }
+        .lssw-changelog-notes summary { cursor: pointer; color: var(--lssw-muted); }
+        .lssw-changelog-notes details > section { margin-block-start: 10px; }
         .lssw-footer-divider { display: none; }
         .lssw-site-footer { margin: 0; padding: 7px 8px 4px; color: var(--lssw-muted); }
         .lssw-site-footer :is(.pull-left, .pull-right) {
@@ -652,6 +739,11 @@
         gameLinks.append(linksLabel);
         choices.append(gameLinks);
 
+        const changelogButton = document.createElement('button');
+        changelogButton.type = 'button';
+        changelogButton.textContent = strings.changelog;
+        choices.append(changelogButton);
+
         view.append(label, choices);
         view.addEventListener('keydown', event => {
             if (event.key !== 'Escape' || !view.open) return;
@@ -662,7 +754,82 @@
         });
         dock.append(view);
         documentBody.append(dock);
+        setupChangelog(changelogButton, view, label);
         return { dock, view, label, modeButtons, hint, gameLinks, missionToggle };
+    }
+
+    function setupChangelog(trigger, view, viewLabel) {
+        const panel = document.createElement('aside');
+        panel.id = 'lssw-changelog';
+        panel.className = 'lssw-changelog';
+        panel.hidden = true;
+        const header = document.createElement('header');
+        header.className = 'lssw-changelog-header';
+        const title = document.createElement('h2');
+        title.id = 'lssw-changelog-title';
+        title.textContent = `LSS-Redesign · ${strings.changelog}`;
+        panel.setAttribute('aria-labelledby', title.id);
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.textContent = strings.close;
+        header.append(title, close);
+
+        const notes = document.createElement('div');
+        notes.className = 'lssw-changelog-notes';
+        const older = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = strings.olderReleases;
+        older.append(summary);
+        const latest = releases[0];
+        for (const release of releases) {
+            const section = document.createElement('section');
+            const heading = document.createElement('h3');
+            heading.textContent = release.version;
+            const list = document.createElement('ul');
+            for (const change of release[language]) {
+                const item = document.createElement('li');
+                item.textContent = change;
+                list.append(item);
+            }
+            section.append(heading, list);
+            (release === latest ? notes : older).append(section);
+        }
+        if (releases.length > 1) notes.append(older);
+        panel.append(header, notes);
+        documentBody.append(panel);
+        trigger.setAttribute('aria-controls', panel.id);
+
+        function setOpen(open) {
+            panel.hidden = !open;
+            trigger.setAttribute('aria-expanded', String(open));
+        }
+
+        function dismiss() {
+            const restoreFocus = panel.contains(document.activeElement);
+            setOpen(false);
+            if (restoreFocus) viewLabel.focus({ preventScroll: true });
+        }
+
+        trigger.addEventListener('click', () => {
+            view.open = false;
+            setOpen(true);
+            close.focus({ preventScroll: true });
+        });
+        view.addEventListener('toggle', () => {
+            if (view.open) setOpen(false);
+        });
+        close.addEventListener('click', dismiss);
+        panel.addEventListener('keydown', event => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
+            dismiss();
+        });
+
+        const seenKey = 'changelogVersion';
+        const isNew = getSetting(seenKey, '') !== latest.version;
+        setOpen(isNew);
+        if (isNew) setSetting(seenKey, latest.version);
     }
 
     function placeSettings(target) {
