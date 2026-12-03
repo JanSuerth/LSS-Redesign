@@ -3,16 +3,49 @@
 // @name:en      MissionChief – Map layout
 // @name:nl      Meldkamerspel – Kaartindeling
 // @namespace    lss-kartenlayout
-// @version      1.8.2
+// @version      1.8.4
 // @description  LSS-Redesign für Leitstellenspiel. Karte und wechselbare Seitenleiste mit Einsätzen, Gebäuden, Chat und Funk.
 // @description:en LSS-Redesign. A map and tabbed sidebar for missions, buildings, chat and radio.
 // @description:nl LSS-Redesign. Kaart met tabbladen voor inzetten, gebouwen, chat en radio.
 // @icon         https://jansuerth.github.io/LSS-Redesign/icon.png
+// @match        https://www.operacni-stredisko.cz/*
+// @match        https://policie.operacni-stredisko.cz/*
+// @match        https://www.alarmcentral-spil.dk/*
+// @match        https://politi.alarmcentral-spil.dk/*
 // @match        https://www.leitstellenspiel.de/*
-// @match        https://www.missionchief.com/*
-// @match        https://www.missionchief.co.uk/*
+// @match        https://polizei.leitstellenspiel.de/*
 // @match        https://www.missionchief-australia.com/*
+// @match        https://police.missionchief-australia.com/*
+// @match        https://www.missionchief.co.uk/*
+// @match        https://police.missionchief.co.uk/*
+// @match        https://www.missionchief.com/*
+// @match        https://police.missionchief.com/*
+// @match        https://www.centro-de-mando.es/*
+// @match        https://www.centro-de-mando-americas.com/*
+// @match        https://www.hatakeskuspeli.com/*
+// @match        https://poliisi.hatakeskuspeli.com/*
+// @match        https://www.operateur112.fr/*
+// @match        https://police.operateur112.fr/*
+// @match        https://www.operatore112.it/*
+// @match        https://polizia.operatore112.it/*
+// @match        https://www.missionchief-japan.com/*
+// @match        https://www.missionchief-korea.com/*
+// @match        https://www.nodsentralspillet.com/*
+// @match        https://politiet.nodsentralspillet.com/*
 // @match        https://www.meldkamerspel.com/*
+// @match        https://politie.meldkamerspel.com/*
+// @match        https://www.operatorratunkowy.pl/*
+// @match        https://policja.operatorratunkowy.pl/*
+// @match        https://www.operador193.com/*
+// @match        https://www.jogo-operador112.com/*
+// @match        https://policia.jogo-operador112.com/*
+// @match        https://www.jocdispecerat112.com/*
+// @match        https://www.dispetcher-112.com/*
+// @match        https://www.dispecerske-centrum.com/*
+// @match        https://www.larmcentralen-spelet.se/*
+// @match        https://polis.larmcentralen-spelet.se/*
+// @match        https://www.112-merkez.com/*
+// @match        https://www.dyspetcher101-game.com/*
 // @run-at       document-idle
 // @grant        GM_addStyle
 // @grant        GM_getValue
@@ -25,7 +58,7 @@
 // @connect      jansuerth.github.io
 // @updateURL    https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
 // @downloadURL  https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
-// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/317b7ea1dc9351ba6a2d251438db9220f5d1afba/src/kartenlayout.js#sha256=3e409e6e52b283b76d0f3cb3797d6c7d6b9bdb2b721b0c9d86dbb23ab4a7cc24
+// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/b60859b9fc29b7ddfddc95d283c4f2537d72a6d8/src/kartenlayout.js#sha256=653b822159f5490bfd86c34633d414f0cadf7d57bfab938585b3c65631579908
 // ==/UserScript==
 
 (() => {
@@ -44,9 +77,9 @@
         return;
     }
 
-    const installerVersion = '1.8.1';
-    const packageVersion = '1.8.2';
-    const fallbackVersion = '1.8.2';
+    const installerVersion = '1.8.2';
+    const packageVersion = '1.8.4';
+    const fallbackVersion = '1.8.4';
     const pages = 'https://jansuerth.github.io/LSS-Redesign';
     const publicKey = {"kty":"EC","crv":"P-256","x":"pTcfeP4HhRDqW0vxzfZ9_zpQPD7ooFKlmIGzcQ9lQ7E","y":"9arF5vwOzEj8FaCRz4uIU_sphXgCTbykSZqqOjSH0Sw"};
     const updateUrl = 'https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js';
