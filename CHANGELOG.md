@@ -1,0 +1,107 @@
+# Changelog
+
+## Layout
+
+### 1.8.5
+
+- Align scheduled mission details and the status bar within the mission header.
+- Add independent settings for mission cards, game buttons, header details, collapsible requirements, and mission columns.
+
+### 1.8.4
+
+- Place the countdown, duration, and reward by the mission title, with a collapsible requirements list below.
+- Read scheduled mission labels from the relevant game edition.
+
+### 1.8.3
+
+- Summarize the countdown, duration, and reward below the mission header.
+- Add collapsible requirements that follow the game theme and scroll with a fixed LSSM v4 header.
+
+### 1.8.2
+
+- Check layout updates from **View** and offer to reload the game when the update is ready.
+- Show the source of the active layout.
+
+### 1.8.1
+
+- Improve the contrast of notices and vehicle details in dark mission windows.
+- Put dispatch rules and the vehicle list side by side from 1,080 pixels.
+
+### 1.8.0
+
+- Serve signed, independent layout releases from GitHub Pages.
+- Keep existing view preferences and changelog state in Tampermonkey.
+
+### 1.7.4
+
+- Notify players about available updates, with a direct install link.
+- Add a manual update check in **View**.
+
+### 1.7.3
+
+- Improve the spacing of mission cards and filter and action buttons. Allow long mission names to wrap.
+- Show layout and installer versions separately.
+
+### 1.7.2
+
+- Add separate view-menu rows for the layout and installer versions.
+
+### 1.7.1
+
+- Follow the game's scheme independently of the dark window headers.
+- Apply theme changes without recalculating the map layout.
+
+### 1.7.0
+
+- Show the active layout version in **View**.
+
+### 1.6.0
+
+- Show the changelog once per game address after an update.
+- Add **View → Changelog** for quick access to release notes.
+
+### 1.5.0
+
+- Store display mode, sidebar width, and mission window styling per game address.
+- Improve buttons, vehicle list width, and dark mission card readability.
+
+## Tampermonkey installer
+
+### 1.8.3
+
+- Save five individual display preferences per game address and relay changes to open mission windows.
+
+### 1.8.2
+
+- Match the 38 game addresses in the LSSM v4 installer, including Police editions.
+
+### 1.8.1
+
+- Shorten the background refresh interval and use a fresh request during manual checks.
+- Add the project icon to Tampermonkey metadata.
+
+### 1.8.0
+
+- Verify signed Pages manifests and load content-addressed modules with SHA-256 integrity checking.
+- Fall back to the bundled layout if the network request or module load fails.
+
+### 1.7.2
+
+- Let the UI check the public package anonymously for update notifications. Tampermonkey handles installation and verification.
+
+### 1.7.1
+
+- Use Tampermonkey's native update mechanism for layout updates, including in browsers that block runtime loading.
+- Track the package's technical version separately from the visible installer version.
+
+### 1.7.0
+
+- Introduce a verified layout update channel with cached and bundled fallbacks.
+
+### 1.5.0 and 1.6.0
+
+- Pin the layout to a specific commit. Tampermonkey updates the userscript entry for each layout update.
+
+### 1.4.1
+
+- Publish the first GitHub installer for Tampermonkey.

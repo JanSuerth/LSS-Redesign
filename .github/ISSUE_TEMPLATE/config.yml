@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Contributing and setup
+    url: https://github.com/JanSuerth/LSS-Redesign/blob/main/CONTRIBUTING.md
+    about: Find local setup instructions and contribution guidelines.
+  - name: Security or privacy
+    url: https://github.com/JanSuerth/LSS-Redesign/blob/main/SECURITY.md
+    about: Find a private reporting route before sharing technical details.

@@ -1,0 +1,16 @@
+name: Feature suggestion
+description: Suggest an improvement in any language.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What would you like to do?
+      description: Describe the situation in the game and what you want to make easier.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would the change look like?
+      description: Include your game edition if it affects the idea. Use sample data in screenshots.

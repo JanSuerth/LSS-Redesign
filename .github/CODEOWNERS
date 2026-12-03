@@ -1,0 +1,11 @@
+# Changes to the update and release path
+/.github/ @JanSuerth
+/installer.user.js.in @JanSuerth
+/src/pages-runtime.js @JanSuerth
+/pages-public-key.json @JanSuerth
+/scripts/build-installer.mjs @JanSuerth
+/scripts/build-pages.mjs @JanSuerth
+/docs/layout-release.json @JanSuerth
+/docs/layouts/ @JanSuerth
+/leitstellenspiel-kartenlayout.user.js @JanSuerth
+/release.json @JanSuerth

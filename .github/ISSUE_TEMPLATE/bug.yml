@@ -1,0 +1,30 @@
+name: Bug report
+description: Report a problem with LSS-Redesign in any language.
+labels: [bug]
+body:
+  - type: input
+    id: game
+    attributes:
+      label: Game hostname and browser
+      description: Use the hostname only. Include your browser, Tampermonkey, and LSSM v4 versions if relevant.
+      placeholder: www.leitstellenspiel.de, Firefox, Tampermonkey, LSSM v4 enabled
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Layout and installer versions
+      description: Both are shown in the View menu.
+      placeholder: Layout 1.8.5, installer 1.8.3, source GitHub Pages
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: What happened and how can we reproduce it?
+      description: Include the expected result, your theme, and any relevant view settings.
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or logs
+      description: Optional. Use sample data or redact player names, mission IDs, locations, and account data.
