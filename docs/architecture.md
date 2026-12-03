@@ -1,0 +1,30 @@
+# Architecture and checks
+
+LSS-Redesign arranges the game's existing interface. The player still uses the game's controls for dispatching, chatting, and other game actions. The game supplies its theme and the text and numbers in scheduled mission details.
+
+## Entry points
+
+| File | Role |
+|---|---|
+| [src/kartenlayout.js](../src/kartenlayout.js) | Overview, mission-window styles, preference controls, translations, and in-game release notes |
+| [installer.user.js.in](../installer.user.js.in) | Tampermonkey metadata, scoped settings bridge, update discovery, and bundled fallback |
+| [src/pages-runtime.js](../src/pages-runtime.js) | The browser-side bridge for the signed Pages layout |
+| [scripts/](../scripts/) | Local development build, checks, and release builders |
+
+The overview runs on the game home page when the native map exists. Mission styling runs on the mission detail path and in same-origin mission frames. Preferences use the game origin as their storage prefix. The installer only exposes explicitly allowed settings and operations to the Pages module.
+
+On startup, a compatible installer can load the last valid signed Pages release. It verifies the manifest using the public key in the installer and loads the content-addressed module with Subresource Integrity. If that path is unavailable, the installer runs its bundled layout. The [release guide](releasing.md) explains the independent version numbers.
+
+## Before opening a pull request
+
+Run `node scripts/check.mjs` to check JavaScript syntax, release integrity, and the pinned fallback against Git history. Build a no-network development userscript with `node scripts/build-dev.mjs`.
+
+| Changed area | Check in a browser |
+|---|---|
+| Game overview | Map resizing, sidebar tabs, native controls, and switching between appearance modes |
+| Mission window | Standalone and framed views, native countdown, expanded requirements, and narrow widths |
+| Native theme | Light, Dark, and Automatic with the OS scheme switched |
+| Preferences | Reopen the view, reload it, and verify isolation on a second game hostname |
+| LSSM v4 compatibility | Check the affected feature with LSSM v4 active, including the fixed mission header if relevant |
+
+Use synthetic data when recording evidence. A screenshot or a DOM fixture with no player data can help a contributor reproduce a layout issue without account access. Note the host, browser, and versions next to the evidence.

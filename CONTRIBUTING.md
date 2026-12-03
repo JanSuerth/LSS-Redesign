@@ -1,0 +1,32 @@
+# Contributing to LSS-Redesign
+
+Player reports, translations, documentation, and code are welcome. Use the language you are comfortable with. When feasible, add a short English summary so contributors from other game editions can follow.
+
+## Find work
+
+1. Search [open issues](https://github.com/JanSuerth/LSS-Redesign/issues) and check the [roadmap](ROADMAP.md).
+2. For a larger change, add the use case and approach to the relevant issue so others can coordinate there.
+3. Fork the repository, create a branch, and open a pull request against `main`. Link the issue, describe what changed, and include what you actually tested.
+
+## Develop locally
+
+Use Git with full history and Node.js 24 LTS. The default checks have no package dependencies.
+
+```sh
+node scripts/check.mjs
+node scripts/build-dev.mjs
+```
+
+Open `.local/lss-redesign.dev.user.js` in Tampermonkey or paste it into a new userscript. Enable it in a test profile or temporarily pause the production script in that profile to avoid applying both layouts. The development build has a separate Tampermonkey namespace and uses the working copy directly. Rebuild and reinstall the dev script after editing. [Architecture and test scenarios](docs/architecture.md)
+
+For a UI change, check the normal entry point, light and dark modes, and at least one narrow window. For mission-window changes, add a standalone and a same-origin frame check. Mention the game hostname and whether you tested with LSSM v4. Use synthetic data for screenshots and fixtures, or redact player names, mission IDs, locations, and account data.
+
+## Translate
+
+- Keep the existing keys. Use the terminology shown in your game edition, including the distinction between layout and installer versions.
+- The translation groups are in [the layout](src/kartenlayout.js). For a new View menu language, check the Tampermonkey menu labels and language selection in [the installer template](installer.user.js.in) too.
+- Add a [translation issue](https://github.com/JanSuerth/LSS-Redesign/issues/new?template=translation.yml) with the locale, game hostname, and proposed wording. [German and Dutch user guides](docs/locales/) live alongside the English README.
+
+## Review and release
+
+Keep generated production artifacts for the [release process](docs/releasing.md). Record user-visible changes under the appropriate Layout or Installer heading in the [changelog](CHANGELOG.md). Link follow-up decisions to the issue so future contributors can find the reasoning. See the [community guidelines](CODE_OF_CONDUCT.md) and [security reporting instructions](SECURITY.md).
