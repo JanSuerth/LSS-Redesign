@@ -2,7 +2,7 @@
 
 # LSS-Redesign
 
-Karte, Einsatzliste und Einsatzfenster für Leitstellenspiel, MissionChief und Meldkamerspel.
+Karte, Einsatzliste und Einsatzfenster für Leitstellenspiel, MissionChief, Meldkamerspel und weitere Länderfassungen.
 
 ## Installation
 
@@ -17,9 +17,15 @@ Karte, Einsatzliste und Einsatzfenster für Leitstellenspiel, MissionChief und M
 | **Kartenlayout** | Karte mit einer Seitenleiste für Einsätze, Gebäude, Chat und Funk. Ab 992 Pixeln Fensterbreite verfügbar. |
 | **Nur Optik** | Überarbeitet Farben und Abstände bei der Anordnung des Spiels. |
 | **Originalansicht** | Zeigt die Oberfläche des Spiels. |
-| **Einsatzfenster gestalten** | Gestaltet Einsatzfenster separat. Vorgeplante Einsätze im deutschen Leitstellenspiel zeigen Beginn, Dauer, Verdienst und einen aufklappbaren Fahrzeugbedarf unter dem Einsatzkopf. Ab 1.080 Pixeln stehen AAO und Fahrzeugliste nebeneinander. |
+| **Einsatzfenster gestalten** | Beginn, Dauer und Verdienst vorgeplanter Einsätze stehen beim Einsatznamen. Der Fahrzeugbedarf lässt sich darunter aufklappen. Ab 1.080 Pixeln stehen AAO und Fahrzeugliste nebeneinander. |
 
 Das Farbschema folgt der Spieleinstellung **Hell**, **Dunkel** oder **Automatisch**. Bei **Automatisch** nutzt das Spiel das Systemfarbschema. Ansichtsoptionen werden pro Spieladresse gespeichert. Das Menü nutzt je nach Browsersprache Deutsch, Englisch oder Niederländisch.
+
+## Spielversionen
+
+Der Installer deckt die 38 Spieladressen des [LSSM-v4-Installers](https://v4.lss-manager.de/lssm-v4.user.js) ab, darunter 14 Polizei-Varianten. Die 24 Länderfassungen umfassen Australien, Brasilien, Dänemark, Deutschland, Finnland, Frankreich, Italien, Japan, Korea, Niederlande, Norwegen, Polen, Portugal, Rumänien, Russland, Schweden, Slowakei, Spanien, Spanisch-Amerika, Tschechien, Türkei, Ukraine, Vereinigtes Königreich und USA.
+
+Vorgeplante Einsätze übernehmen die Beschriftungen aus dem Spiel. Die Übersicht setzt das gemeinsame Seitenformat für Countdown, Dauer und Verdienst voraus.
 
 ## Updates
 
@@ -31,6 +37,11 @@ Das Farbschema folgt der Spieleinstellung **Hell**, **Dunkel** oder **Automatisc
 ## Changelog
 
 ### Layout
+
+#### 1.8.4
+
+- Countdown, Dauer und Verdienst stehen im Einsatzkopf beim Namen. Der aufklappbare Fahrzeugbedarf scrollt im Einsatzfenster mit.
+- Die Übersicht übernimmt die Beschriftungen vorgeplanter Einsätze aus der jeweiligen Spielversion.
 
 #### 1.8.3
 
@@ -91,6 +102,10 @@ Das Farbschema folgt der Spieleinstellung **Hell**, **Dunkel** oder **Automatisc
 </details>
 
 ### Tampermonkey-Installer
+
+#### 1.8.2
+
+- Der Installer nutzt die 38 aktuellen Spieladressen aus LSSM v4, einschließlich der Polizei-Varianten.
 
 #### 1.8.1
 

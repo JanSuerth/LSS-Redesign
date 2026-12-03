@@ -1,7 +1,7 @@
 function lssRedesignStart(installerVersion, updates, platform) {
     'use strict';
 
-    const releaseVersion = '1.8.3';
+    const releaseVersion = '1.8.4';
     const {
         getValue = (...args) => GM_getValue(...args),
         setValue = (...args) => GM_setValue(...args),
@@ -20,9 +20,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const settingKey = name => `${location.origin}:${name}`;
     const getSetting = (name, fallback) => getValue(settingKey(name), getValue(name, fallback));
     const setSetting = (name, value) => setValue(settingKey(name), value);
-    const preferredLanguages = navigator.languages.length ? navigator.languages : [navigator.language];
-    const language = preferredLanguages.map(tag => tag.split('-')[0].toLowerCase())
-        .find(code => ['de', 'en', 'nl'].includes(code)) ?? 'en';
+    const preferredLanguages = (navigator.languages.length ? navigator.languages : [navigator.language])
+        .map(tag => tag.split('-')[0].toLowerCase());
+    const language = preferredLanguages.find(code => ['de', 'en', 'nl'].includes(code)) ?? 'en';
 
     // Das Spiel wertet „Automatisch“ selbst aus. bigMapDark färbt nur die Fenster-Kopfzeilen.
     const nativeDark = '.dark:not(.bright)';
@@ -175,6 +175,21 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const releases = [
         {
             version: releaseVersion,
+            de: [
+                'Countdown, Dauer und Verdienst stehen im Einsatzkopf beim Einsatznamen.',
+                'Die Übersicht erkennt das gemeinsame Format vorgeplanter Einsätze auch auf anderen Spielversionen.',
+            ],
+            en: [
+                'The countdown, duration and reward appear in the mission header beside the title.',
+                'Scheduled mission details are recognized in other game versions that use the same format.',
+            ],
+            nl: [
+                'De afteltimer, duur en beloning staan bij de titel in de inzetkop.',
+                'De gegevens van geplande inzetten worden ook herkend in andere spelversies met hetzelfde formaat.',
+            ],
+        },
+        {
+            version: '1.8.3',
             de: [
                 'Vorgeplante Einsätze im deutschen Leitstellenspiel zeigen Countdown, Dauer und Verdienst direkt unter dem Einsatzkopf.',
                 'Der Fahrzeugbedarf lässt sich aufklappen. Lange Fahrzeugnamen können umbrechen.',
@@ -1482,11 +1497,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 background: var(--lssw-window-surface);
                 color: var(--lssw-window-text);
             }
-            .lssw-scheduled-mission dl { margin: 0; }
-            .lssw-scheduled-facts {
+            .lssw-mission dl.lssw-scheduled-facts {
                 display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
-                gap: 8px;
+                grid-template-columns: repeat(auto-fit, minmax(min(100%, 90px), 1fr));
+                gap: 6px;
+                margin: 8px 0 0;
             }
             .lssw-scheduled-facts > div {
                 min-width: 0;
@@ -1500,13 +1515,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 font-size: 12px;
                 font-weight: 500;
             }
-            .lssw-scheduled-mission dd {
+            .lssw-mission :is(.lssw-scheduled-facts, .lssw-scheduled-requirements) dd {
                 font-weight: 650;
                 font-variant-numeric: tabular-nums;
             }
             .lssw-scheduled-mission summary {
-                margin-top: 6px;
-                padding: 8px 4px 4px;
+                padding: 2px 4px;
                 font-weight: 600;
                 cursor: pointer;
             }
@@ -1515,10 +1529,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 outline-offset: -2px;
                 border-radius: 5px;
             }
-            .lssw-scheduled-requirements {
+            .lssw-mission dl.lssw-scheduled-requirements {
                 display: grid;
                 grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
                 gap: 5px 12px;
+                margin: 0;
                 padding-top: 6px;
             }
             .lssw-scheduled-requirements > div {
@@ -1600,14 +1615,19 @@ function lssRedesignStart(installerVersion, updates, platform) {
     }
 
     function mountScheduledMissionSummary() {
+        const title = document.querySelector('.mission_header_info > #mission_general_info > #missionH1');
+        if (!title) return;
+        const generalInfo = title.parentElement;
+        const header = generalInfo.parentElement;
         const columns = document.querySelector('.row:has(> #col_left.col-lg-6):has(> #col_right.col-lg-6)');
         const countdown = columns?.querySelector('#col_left > span[id^="mission_countdown_start_in"]');
         const startLabel = countdown?.previousSibling;
         const startEnd = countdown?.nextSibling;
-        if (startLabel?.nodeType !== Node.TEXT_NODE || startLabel.textContent.trim() !== 'Beginn in:' ||
-            startEnd?.nodeName !== 'BR') return;
+        const start = startLabel?.nodeType === Node.TEXT_NODE &&
+            /^([^:\uFF1A\r\n]+)[:\uFF1A]$/u.exec(startLabel.textContent.trim());
+        if (!start || startEnd?.nodeName !== 'BR') return;
 
-        const facts = [{ label: 'Beginn in', value: countdown, nodes: [startLabel, countdown, startEnd] }];
+        const facts = [{ label: start[1].trim(), value: countdown, nodes: [startLabel, countdown, startEnd] }];
         const requirements = [];
         let node = startEnd.nextSibling;
         while (node) {
@@ -1618,20 +1638,24 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
             const end = node.nextSibling;
             if (node.nodeType !== Node.TEXT_NODE || end?.nodeName !== 'BR') break;
-            const line = node.textContent.trim();
-            const fact = /^(Dauer|Verdienst):\s+(.+)$/u.exec(line);
-            const needed = /^Benötigte[rsn]?\s+(.+):\s+(\d+)$/u.exec(line);
-            if (!fact && !needed) break;
-            const [, label, value] = fact ?? needed;
-            (fact ? facts : requirements).push({ label, value, nodes: [node, end] });
+            const line = /^([^:\uFF1A\r\n]+)[:\uFF1A]([^\r\n]+)$/u.exec(node.textContent.trim());
+            if (!line) break;
+            const label = line[1].trim();
+            const value = line[2].trim();
+            // Auf den Countdown folgen Dauer und Verdienst, anschließend die Mengenangaben.
+            if (facts.length < 3) {
+                if (!/\p{Nd}/u.test(value)) break;
+                facts.push({ label, value, nodes: [node, end] });
+            } else {
+                if (!/^\p{Nd}+(?:[.,\p{Zs}]\p{Nd}{3})*$/u.test(value)) break;
+                requirements.push({ label: label.replace(/^Benötigte[rsn]?\s+(?=\S)/u, ''), value, nodes: [node, end] });
+            }
             node = end.nextSibling;
         }
-        if (facts.length !== 3 || facts[1].label !== 'Dauer' || facts[2].label !== 'Verdienst') return;
+        if (facts.length !== 3) return;
 
-        const summary = document.createElement('section');
-        summary.className = 'lssw-scheduled-mission';
         const restoreRows = [];
-        const appendRows = (parent, className, rows) => {
+        const createList = (className, rows) => {
             const list = document.createElement('dl');
             list.className = className;
             for (const { label, value, nodes } of rows) {
@@ -1649,24 +1673,45 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 row.append(term, description);
                 list.append(row);
             }
-            parent.append(list);
+            return list;
         };
-        appendRows(summary, 'lssw-scheduled-facts', facts);
+        const factList = createList('lssw-scheduled-facts', facts);
+        generalInfo.append(factList);
+        let details;
         if (requirements.length) {
-            const details = document.createElement('details');
+            details = document.createElement('details');
+            details.className = 'lssw-scheduled-mission';
             const toggle = document.createElement('summary');
-            const caption = { de: 'Fahrzeugbedarf', en: 'Required vehicles', nl: 'Benodigde voertuigen' };
-            toggle.textContent = `${caption[language]} (${requirements.length})`;
-            details.append(toggle);
-            appendRows(details, 'lssw-scheduled-requirements', requirements);
-            summary.append(details);
+            const captions = {
+                cs: 'Potřebná vozidla', da: 'Nødvendige køretøjer', de: 'Fahrzeugbedarf',
+                en: 'Required vehicles', es: 'Vehículos requeridos', fi: 'Tarvittavat ajoneuvot',
+                fr: 'Véhicules requis', it: 'Veicoli richiesti', ja: '必要車両', ko: '필요 차량',
+                nb: 'Nødvendige kjøretøy', no: 'Nødvendige kjøretøy', nn: 'Nødvendige køyretøy',
+                nl: 'Benodigde voertuigen', pl: 'Wymagane pojazdy', pt: 'Veículos necessários',
+                ro: 'Vehicule necesare', ru: 'Необходимые машины', sk: 'Potrebné vozidlá',
+                sv: 'Nödvändiga fordon', tr: 'Gerekli araçlar', uk: 'Необхідні автомобілі',
+            };
+            const captionLanguage = preferredLanguages.find(code => Object.hasOwn(captions, code)) ?? 'en';
+            toggle.textContent = `${captions[captionLanguage]} (${requirements.length})`;
+            details.append(toggle, createList('lssw-scheduled-requirements', requirements));
+            columns.before(details);
         }
-        // Der Zusatz bleibt scrollbar, auch wenn LSSM v4 den Einsatzkopf fixiert.
-        columns.before(summary);
+
+        // Der fixierte LSSM-v4-Kopf erhält über sein resize-Ereignis einen passenden Platzhalter.
+        const refreshStickyHeader = () => {
+            if (header.nextElementSibling?.id.endsWith('ecw-sticky_header-heightdiv')) {
+                header.dispatchEvent(new Event('resize'));
+            }
+        };
+        const headerSize = new ResizeObserver(refreshStickyHeader);
+        headerSize.observe(header);
 
         return () => {
+            headerSize.disconnect();
             restoreRows.forEach(restore => restore());
-            summary.remove();
+            factList.remove();
+            details?.remove();
+            refreshStickyHeader();
         };
     }
 }
