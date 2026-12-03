@@ -1,7 +1,7 @@
 function lssRedesignStart() {
     'use strict';
 
-    const releaseVersion = '1.7.0';
+    const releaseVersion = '1.7.1';
     // Layout-Referenzen: LSSM v3 Layout 01 und Redesign 01 (LSS-Manager/lss-manager-v3).
     // Richtlinie: https://forum.leitstellenspiel.de/index.php?thread/30427-skript-vs-bot-was-ist-erlaubt-was-nicht/
     // Das Skript arbeitet mit vorhandenen Seitenelementen und speichert nur Ansichtsoptionen.
@@ -12,6 +12,9 @@ function lssRedesignStart() {
     const settingKey = name => `${location.origin}:${name}`;
     const getSetting = (name, fallback) => GM_getValue(settingKey(name), GM_getValue(name, fallback));
     const setSetting = (name, value) => GM_setValue(settingKey(name), value);
+
+    // Das Spiel wertet „Automatisch“ selbst aus. bigMapDark färbt nur die Fenster-Kopfzeilen.
+    const nativeDark = '.dark:not(.bright)';
 
     // Spielnavigation und Kartensteuerung verwenden ihre eigenen Button-Stile.
     const gameButton = `:is(
@@ -36,7 +39,7 @@ function lssRedesignStart() {
             --lssw-btn-fg: #18181b;
             --lssw-btn-line: #a1a1aa;
         }
-        ${gameButton}.btn-default:is(body.dark *, body.bigMapDark *) {
+        ${gameButton}.btn-default:is(body${nativeDark} *) {
             --lssw-btn-bg: #303845;
             --lssw-btn-hover: #414e60;
             --lssw-btn-fg: #f0f3f8;
@@ -61,7 +64,7 @@ function lssRedesignStart() {
             border-color: var(--lssw-btn-line);
             color: var(--lssw-btn-fg);
         }
-        ${gameButton}.btn-link:is(body.dark *, body.bigMapDark *) { color: #c4ddff; }
+        ${gameButton}.btn-link:is(body${nativeDark} *) { color: #c4ddff; }
         ${gameButton}:focus-visible {
             outline: 2px solid currentColor;
             outline-offset: -3px;
@@ -128,6 +131,21 @@ function lssRedesignStart() {
     const releases = [
         {
             version: releaseVersion,
+            de: [
+                'Das Layout folgt Hell, Dunkel und Automatisch aus den Spieleinstellungen.',
+                'Ein Farbwechsel berechnet das Kartenlayout nicht mehr neu.',
+            ],
+            en: [
+                'The layout follows Light, Dark and Automatic in the game settings.',
+                'Theme changes no longer recalculate the map layout.',
+            ],
+            nl: [
+                'De lay-out volgt Licht, Donker en Automatisch in de spelinstellingen.',
+                'Een themawisseling berekent de kaartindeling niet meer opnieuw.',
+            ],
+        },
+        {
+            version: '1.7.0',
             de: [
                 'Layout-Updates werden automatisch von GitHub geladen. Der Installer bleibt bei normalen Layout-Updates gleich.',
                 'Das Ansichtsmenü zeigt die geladene Layout-Version.',
@@ -204,7 +222,7 @@ function lssRedesignStart() {
             --lssw-yellow: #a56a16;
             --lssw-green: #287358;
         }
-        body.lssw-tone:is(.dark, .bigMapDark), body:is(.dark, .bigMapDark) :is(.lssw-settings-dock, .lssw-changelog) {
+        body.lssw-tone${nativeDark}, body${nativeDark} :is(.lssw-settings-dock, .lssw-changelog) {
             --lssw-surface: #242c37;
             --lssw-soft: #1c222b;
             --lssw-text: #e9edf3;
@@ -228,40 +246,40 @@ function lssRedesignStart() {
         body.lssw-tone #missions_outer .mission_panel_yellow { border-left: 4px solid var(--lssw-yellow) !important; }
         body.lssw-tone #missions_outer .mission_panel_green { border-left: 4px solid var(--lssw-green) !important; }
 
-        body.lssw-tone:is(.dark, .bigMapDark) #missions_outer {
+        body.lssw-tone${nativeDark} #missions_outer {
             background-color: var(--lssw-soft);
             color: var(--lssw-text);
         }
-        body.lssw-tone:is(.dark, .bigMapDark) #missions_outer .missionSideBarEntry > .panel {
+        body.lssw-tone${nativeDark} #missions_outer .missionSideBarEntry > .panel {
             --lssw-mission-heading: var(--lssw-raised);
             background: var(--lssw-surface);
             border-color: var(--lssw-line);
             color: var(--lssw-text);
         }
-        body.lssw-tone:is(.dark, .bigMapDark) #missions_outer .missionSideBarEntry > .panel-success {
+        body.lssw-tone${nativeDark} #missions_outer .missionSideBarEntry > .panel-success {
             --lssw-mission-heading: #294239;
         }
-        body.lssw-tone:is(.dark, .bigMapDark) #missions_outer .missionSideBarEntry > .panel > .panel-heading {
+        body.lssw-tone${nativeDark} #missions_outer .missionSideBarEntry > .panel > .panel-heading {
             background: var(--lssw-mission-heading);
             border-color: var(--lssw-line);
             color: inherit;
         }
-        body.lssw-tone:is(.dark, .bigMapDark) #missions_outer .missionSideBarEntry > .panel > .panel-body {
+        body.lssw-tone${nativeDark} #missions_outer .missionSideBarEntry > .panel > .panel-body {
             background: transparent;
             color: inherit;
         }
-        body.lssw-tone:is(.dark, .bigMapDark) #missions_outer .missionSideBarEntry .map_position_mover {
+        body.lssw-tone${nativeDark} #missions_outer .missionSideBarEntry .map_position_mover {
             color: var(--lssw-link);
         }
-        body.lssw-tone:is(.dark, .bigMapDark) #missions_outer .missionSideBarEntry .alert-danger {
+        body.lssw-tone${nativeDark} #missions_outer .missionSideBarEntry .alert-danger {
             background: #4a2932;
             border-color: #89515e;
             color: #ffe2e7;
         }
-        body.lssw-tone:is(.dark, .bigMapDark) #missions_outer .mission_progress {
+        body.lssw-tone${nativeDark} #missions_outer .mission_progress {
             background: #171d25;
         }
-        body.lssw-tone:is(.dark, .bigMapDark) #missions_outer .missionSideBarEntryScrollInvisible {
+        body.lssw-tone${nativeDark} #missions_outer .missionSideBarEntryScrollInvisible {
             background-color: transparent;
         }
 
@@ -558,25 +576,25 @@ function lssRedesignStart() {
             outline: 2px solid var(--lssw-focus);
             outline-offset: -1px;
         }
-        body.lssw-tone:is(.dark, .bigMapDark) .lssw-sidebar { color-scheme: dark; }
-        body.lssw-tone:is(.dark, .bigMapDark) .lssw-pane :is(.panel-default, .panel-default > .panel-body) {
+        body.lssw-tone${nativeDark} .lssw-sidebar { color-scheme: dark; }
+        body.lssw-tone${nativeDark} .lssw-pane :is(.panel-default, .panel-default > .panel-body) {
             background-color: var(--lssw-surface);
             border-color: var(--lssw-line);
         }
-        body.lssw-tone:is(.dark, .bigMapDark) .lssw-pane .panel-default > :is(.panel-heading, .panel-footer) {
+        body.lssw-tone${nativeDark} .lssw-pane .panel-default > :is(.panel-heading, .panel-footer) {
             background: var(--lssw-raised);
             border-color: var(--lssw-line);
             color: var(--lssw-text);
         }
-        body.lssw-tone:is(.dark, .bigMapDark) .lssw-pane .form-control:not(:disabled, [readonly]) {
+        body.lssw-tone${nativeDark} .lssw-pane .form-control:not(:disabled, [readonly]) {
             background-color: var(--lssw-soft);
             border-color: var(--lssw-control-line);
             color: var(--lssw-text);
         }
-        body.lssw-tone:is(.dark, .bigMapDark) .lssw-pane .form-control::placeholder {
+        body.lssw-tone${nativeDark} .lssw-pane .form-control::placeholder {
             color: var(--lssw-muted);
         }
-        body.lssw-tone:is(.dark, .bigMapDark) .lssw-site-footer a { color: var(--lssw-link); }
+        body.lssw-tone${nativeDark} .lssw-site-footer a { color: var(--lssw-link); }
         .lssw-pane {
             flex: 1;
             min-block-size: 0;
@@ -624,6 +642,8 @@ function lssRedesignStart() {
     let workspace;
     let scheduled = 0;
     let lastMapSize;
+    let nativeWindows;
+    let legacyActive;
     const navbar = document.getElementById('col_navbar_holder');
     const settings = createSettings();
 
@@ -997,8 +1017,8 @@ function lssRedesignStart() {
     }
 
     function applyMode() {
-        const nativeWindows = documentBody.classList.contains('bigMap');
-        const legacyActive = Boolean(document.querySelector(legacy));
+        nativeWindows = documentBody.classList.contains('bigMap');
+        legacyActive = Boolean(document.querySelector(legacy));
         const styled = mode !== 'off' && !legacyActive;
         documentBody.classList.toggle('lssw-tone', styled);
         setPressed(settings.modeButtons, mode);
@@ -1025,7 +1045,13 @@ function lssRedesignStart() {
     });
     desktop.addEventListener('change', applyMode);
     window.addEventListener('resize', () => { if (workspace) scheduleDimensions(); }, { passive: true });
-    const layoutChanges = new MutationObserver(applyMode);
+    const layoutChanges = new MutationObserver(records => {
+        const headChanged = records.some(record => record.target === document.head);
+        if (documentBody.classList.contains('bigMap') !== nativeWindows ||
+            (headChanged && Boolean(document.querySelector(legacy)) !== legacyActive)) {
+            applyMode();
+        }
+    });
     layoutChanges.observe(documentBody, { attributes: true, attributeFilter: ['class'] });
     layoutChanges.observe(document.head, { childList: true });
     applyMode();
@@ -1045,7 +1071,7 @@ function lssRedesignStart() {
                 --lssw-window-focus: #2563a6;
                 --lssw-window-shadow: #18181b16;
             }
-            body.lssw-mission:is(.dark, .bigMapDark) {
+            body.lssw-mission${nativeDark} {
                 color-scheme: dark;
                 --lssw-window-surface: #242c37;
                 --lssw-window-raised: #2e3846;
@@ -1103,7 +1129,7 @@ function lssRedesignStart() {
                 overflow-wrap: anywhere;
             }
             .lssw-mission #missing_text { border-radius: 8px; }
-            body.lssw-mission:is(.dark, .bigMapDark) #missing_text.alert-danger {
+            body.lssw-mission${nativeDark} #missing_text.alert-danger {
                 background: #4a2932;
                 border-color: #89515e;
                 color: #ffe2e7;

@@ -14,11 +14,17 @@ Wenn dein alter Installer noch auf Version 1.6.0 oder früher steht, übernimmt 
 
 - **Kartenlayout** zeigt ab 992 Pixel Fensterbreite die Karte neben den Reitern für Einsätze, Gebäude, Chat und Funk. Die Seitenleiste hat drei Breiten. Spielinfos und Client-ID liegen im Ansichtsmenü.
 - **Nur Optik** gestaltet die Spielbereiche bei unveränderter Anordnung. **Originalansicht** schaltet die Gestaltung ab. Die Gestaltung der Einsatzfenster lässt sich in beiden aktiven Modi separat abschalten.
-- **Einsatzfenster** haben bei ausreichend Platz breitere Fahrzeugspalten. In schmalen Fenstern liegen die Bereiche untereinander. Der Dunkelmodus folgt der Spieleinstellung und unterscheidet in der Einsatzliste eigene Einsätze und Verbandseinsätze.
+- **Einsatzfenster** haben bei ausreichend Platz breitere Fahrzeugspalten. In schmalen Fenstern liegen die Bereiche untereinander. Im Dunkelmodus bleiben eigene Einsätze und Verbandseinsätze in der Einsatzliste unterscheidbar.
+- **Farbschema** folgt der Spieleinstellung **Hell**, **Dunkel** oder **Automatisch**. Bei **Automatisch** wertet das Spiel das Systemfarbschema aus. Das Redesign übernimmt das angezeigte Farbschema direkt von der Spielseite.
 - **Spielversionen** speichern Modus, Seitenleistenbreite und Einsatzfenster-Option getrennt je Domain, etwa für Leitstellenspiel und MissionChief. Bisherige skriptweite Werte dienen als Ausgangspunkt für jede Domain. Die Beschriftung folgt der Browsersprache auf Deutsch, Englisch oder Niederländisch.
 - Unten im Menü **Ansicht** steht die gerade geladene Layout-Version.
 
 ## Changelog
+
+### 1.7.1
+
+- Die Gestaltung folgt dem im Spiel angezeigten Farbschema. Die dunklen Kopfzeilen im Fenstermodus sind davon unabhängig.
+- Ein Farbwechsel berechnet das Kartenlayout nicht mehr neu.
 
 ### 1.7.0
 
