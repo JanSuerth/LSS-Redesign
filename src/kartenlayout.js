@@ -1,6 +1,7 @@
-(() => {
+function lssRedesignStart() {
     'use strict';
 
+    const releaseVersion = '1.7.0';
     // Layout-Referenzen: LSSM v3 Layout 01 und Redesign 01 (LSS-Manager/lss-manager-v3).
     // Richtlinie: https://forum.leitstellenspiel.de/index.php?thread/30427-skript-vs-bot-was-ist-erlaubt-was-nicht/
     // Das Skript arbeitet mit vorhandenen Seitenelementen und speichert nur Ansichtsoptionen.
@@ -91,7 +92,7 @@
             appearance: 'Nur Optik', off: 'Originalansicht',
             width: 'Breite der Seitenleiste', narrow: 'Schmal', standard: 'Standard', wide: 'Breit',
             gameLinks: 'Spielinfos & Links', display: 'Darstellung', missionStyle: 'Einsatzfenster gestalten',
-            changelog: 'Changelog', close: 'Schließen', olderReleases: 'Frühere Versionen',
+            changelog: 'Changelog', close: 'Schließen', olderReleases: 'Frühere Versionen', version: 'Version',
             narrowScreen: 'Das Kartenlayout braucht mindestens 992 Pixel Fensterbreite.',
             windowDesign: 'Das Kartenlayout ist im Standardlayout des Spiels verfügbar.',
             legacyLayout: 'Für das Kartenlayout bitte „Layout 1“ und „Redesign 1“ in LSSM v3 deaktivieren.',
@@ -102,7 +103,7 @@
             appearance: 'Restyle only', off: 'Original view',
             width: 'Sidebar width', narrow: 'Narrow', standard: 'Standard', wide: 'Wide',
             gameLinks: 'Game info & links', display: 'Display mode', missionStyle: 'Restyle mission windows',
-            changelog: 'Changelog', close: 'Close', olderReleases: 'Previous versions',
+            changelog: 'Changelog', close: 'Close', olderReleases: 'Previous versions', version: 'Version',
             narrowScreen: 'The map layout needs a window at least 992 pixels wide.',
             windowDesign: 'The map layout is available with the standard game layout.',
             legacyLayout: 'Turn off Layout 1 and Redesign 1 in LSSM v3 to use the map layout.',
@@ -113,7 +114,7 @@
             appearance: 'Alleen stijl', off: 'Oorspronkelijke weergave',
             width: 'Breedte van de zijbalk', narrow: 'Smal', standard: 'Standaard', wide: 'Breed',
             gameLinks: 'Spelinfo & links', display: 'Weergavemodus', missionStyle: 'Inzetvensters opmaken',
-            changelog: 'Wijzigingen', close: 'Sluiten', olderReleases: 'Eerdere versies',
+            changelog: 'Wijzigingen', close: 'Sluiten', olderReleases: 'Eerdere versies', version: 'Versie',
             narrowScreen: 'De kaartindeling vereist een venster van minstens 992 pixels breed.',
             windowDesign: 'De kaartindeling is beschikbaar met de standaardindeling van het spel.',
             legacyLayout: 'Schakel Layout 1 en Redesign 1 in LSSM v3 uit om de kaartindeling te gebruiken.',
@@ -125,6 +126,21 @@
     const strings = translations[language];
     // Neueste Version zuerst. Die Versionsnummer bestimmt, ob der Hinweis erneut erscheint.
     const releases = [
+        {
+            version: releaseVersion,
+            de: [
+                'Layout-Updates werden automatisch von GitHub geladen. Der Installer bleibt bei normalen Layout-Updates gleich.',
+                'Das Ansichtsmenü zeigt die geladene Layout-Version.',
+            ],
+            en: [
+                'Layout updates load automatically from GitHub without changing the installer.',
+                'The View menu shows the layout version currently running.',
+            ],
+            nl: [
+                'Lay-outupdates worden automatisch opgehaald van GitHub zonder het installatiescript te wijzigen.',
+                'Het menu Weergave toont de actieve lay-outversie.',
+            ],
+        },
         {
             version: '1.6.0',
             de: [
@@ -446,6 +462,13 @@
         .lssw-mission-setting input { margin: 0; }
         .lssw-mission-setting:has(input:disabled) { opacity: 0.65; cursor: default; }
         .lssw-game-links { margin: 3px 0 0; padding-top: 3px; border-top: 1px solid var(--lssw-line); }
+        .lssw-version {
+            margin: 3px 0 0;
+            padding: 6px 8px 3px;
+            border-top: 1px solid var(--lssw-line);
+            color: var(--lssw-muted);
+            font-size: 11px;
+        }
         .lssw-changelog {
             --lssw-changelog-bottom: 56px;
             position: fixed;
@@ -743,6 +766,10 @@
         changelogButton.type = 'button';
         changelogButton.textContent = strings.changelog;
         choices.append(changelogButton);
+        const version = document.createElement('p');
+        version.className = 'lssw-version';
+        version.textContent = `${strings.version} ${releaseVersion}`;
+        choices.append(version);
 
         view.append(label, choices);
         view.addEventListener('keydown', event => {
@@ -1117,4 +1144,4 @@
         GM_addValueChangeListener(settingKey(missionStyleKey), syncStyle);
         syncStyle();
     }
-})();
+}
