@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synthetic scheduled mission</title>
+<link rel="stylesheet" href="/fixture/native.css">
+<script src="/fixture/native.js" defer></script>
+<body>
+<main id="iframe-inside-container">
+    <div class="mission_header_info row">
+        <div id="mission_general_info"><h1 id="missionH1">Training exercise</h1></div>
+        <div id="mission_progress_info"><progress max="100" value="25">25%</progress></div>
+    </div>
+    <div class="row">
+        <div id="col_left" class="col-lg-6"></div>
+        <div id="col_right" class="col-lg-6">
+            <table id="vehicle_show_table_sample"><thead><tr><th>Vehicle</th></tr></thead>
+                <tbody><tr><td class="text-muted">Training vehicle</td></tr></tbody></table>
+        </div>
+    </div>
+    <form id="mission-form"><button type="button" class="btn btn-success" data-native-action>Native dispatch control</button></form>
+    <div id="container_navbar_alarm"><button type="button" id="lightbox_close_inside" class="btn btn-default" data-native-action>Native close control</button></div>
+</main>
+</body>
+</html>

@@ -16,7 +16,8 @@ const layoutAt = commit => execFileSync('git', ['show', `${commit}:src/kartenlay
 
 const scripts = readdirSync(new URL('scripts/', root)).filter(name => name.endsWith('.mjs'));
 for (const path of [
-    'src/kartenlayout.js', 'src/pages-runtime.js', 'leitstellenspiel-kartenlayout.user.js',
+    'src/kartenlayout.js', 'src/pages-runtime.js', 'src/behavior-probe.js', 'leitstellenspiel-kartenlayout.user.js',
+    'docs/pages-test.user.js', 'docs/module-probe.js',
     ...scripts.map(name => `scripts/${name}`),
 ]) {
     execFileSync(process.execPath, ['--check', fileURLToPath(new URL(path, root))]);
@@ -33,6 +34,20 @@ assert.equal(sha256(published), pages.sha256, 'Published module digest');
 assert.equal(versionIn(published), pages.version, 'Published layout version');
 execFileSync(process.execPath, ['--input-type=module', '--check'], { input: published });
 
+for (const name of readdirSync(new URL('docs/layouts/', root))) {
+    const match = /^(\d+\.\d+\.\d+)-([a-f0-9]{64})\.js$/.exec(name);
+    assert(match, `Unexpected layout artifact: ${name}`);
+    const content = read(`docs/layouts/${name}`);
+    assert.equal(sha256(content), match[2], `Retained module digest: ${name}`);
+    assert.equal(versionIn(content), match[1], `Retained module version: ${name}`);
+    execFileSync(process.execPath, ['--input-type=module', '--check'], { input: content });
+}
+const diagnostic = read('docs/pages-test.user.js').toString('utf8');
+const probeDigest = createHash('sha256').update(read('docs/module-probe.js')).digest('base64');
+assert(diagnostic.includes(`module.integrity = 'sha256-${probeDigest}'`), 'Diagnostic module integrity');
+const hosts = source => [...source.matchAll(/^\/\/ @match\s+(\S+)/gm)].map(match => match[1]).sort();
+assert.deepEqual(hosts(diagnostic), hosts(read('installer.user.js.in').toString('utf8')), 'Diagnostic game hosts');
+
 const key = createPublicKey({ format: 'jwk', key: readJSON('pages-public-key.json') });
 assert(verify('sha256', Buffer.from(JSON.stringify([pages.schema, pages.version, pages.sha256])),
     { key, dsaEncoding: 'ieee-p1363' }, Buffer.from(pages.signature, 'base64')), 'Pages signature');
@@ -47,6 +62,8 @@ assert.equal(sha256(legacyLayout), legacy.sha256, 'Legacy release digest');
 assert.equal(versionIn(legacyLayout), legacy.version, 'Legacy layout version');
 
 const installer = read('leitstellenspiel-kartenlayout.user.js').toString('utf8');
+const embeddedKey = JSON.parse(installer.match(/const publicKey = (\{[^\n]+\});/)?.[1] ?? 'null');
+assert.deepEqual(embeddedKey, readJSON('pages-public-key.json'), 'Installer verification key');
 const pin = installer.match(/^\/\/ @require +https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/([a-f0-9]{40})\/src\/kartenlayout\.js#sha256=([a-f0-9]{64})$/m);
 assert(pin, 'Installer fallback pin');
 const fallback = pin[1] === legacy.commit ? legacyLayout : layoutAt(pin[1]);

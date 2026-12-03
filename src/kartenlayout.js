@@ -1,7 +1,7 @@
 function lssRedesignStart(installerVersion, updates, platform) {
     'use strict';
 
-    const releaseVersion = '1.8.5';
+    const releaseVersion = '1.8.6';
     const {
         getValue = (...args) => GM_getValue(...args),
         setValue = (...args) => GM_setValue(...args),
@@ -198,6 +198,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const releases = [
         {
             version: releaseVersion,
+            de: ['Ansichtsmodus und Seitenleistenbreite werden zwischen offenen Übersichten derselben Spieladresse synchronisiert.'],
+            en: ['Display mode and sidebar width stay synchronized between open overviews on the same game site.'],
+            nl: ['Weergavemodus en zijbalkbreedte blijven gelijk tussen geopende overzichten op hetzelfde speladres.'],
+        },
+        {
+            version: '1.8.5',
             de: [
                 'Die Statusleiste steht bei vorgeplanten Einsätzen auf einer Höhe mit Countdown, Dauer und Credits.',
                 'Unter Ansicht kannst du Einsatzkarten, Spielbuttons, Eckdaten, Fahrzeugbedarf und Spalten einzeln umschalten.',
@@ -1061,7 +1067,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         dock.append(view);
         documentBody.append(dock);
         setupChangelog(changelogButton, view, label, updateButton);
-        return { dock, view, label, modeButtons, hint, gameLinks, appearanceToggles, missionToggles };
+        return { dock, view, label, modeButtons, widthButtons, hint, gameLinks, appearanceToggles, missionToggles };
     }
 
     function setupChangelog(trigger, view, viewLabel, updateButton) {
@@ -1252,7 +1258,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             const timer = setTimeout(() => {
                 finish();
                 request?.abort();
-            }, 6000);
+            }, 15000); // Queue plus an in-flight discovery and a fresh check (six seconds each).
             try {
                 request = updates.request({
                     url: updates.url,
@@ -1504,6 +1510,17 @@ function lssRedesignStart(installerVersion, updates, platform) {
     for (const key of [...settings.appearanceToggles.keys(), ...settings.missionToggles.keys()]) {
         addValueChangeListener(settingKey(key), syncFeatures);
     }
+    addValueChangeListener(settingKey(modeKey), () => {
+        const saved = getSetting(modeKey, 'layout');
+        mode = modes.includes(saved) ? saved : 'layout';
+        applyMode();
+    });
+    addValueChangeListener(settingKey(widthKey), () => {
+        const saved = getSetting(widthKey, 'standard');
+        sidebarWidth = widths.includes(saved) ? saved : 'standard';
+        if (workspace) workspace.shell.dataset.width = sidebarWidth;
+        setPressed(settings.widthButtons, sidebarWidth);
+    });
     applyMode();
 
     function styleMissionWindow() {

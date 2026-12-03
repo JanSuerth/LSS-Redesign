@@ -77,7 +77,7 @@
         return;
     }
 
-    const installerVersion = '1.8.3';
+    const installerVersion = '1.8.4';
     const packageVersion = '__PACKAGE_VERSION__';
     const fallbackVersion = '__FALLBACK_LAYOUT_VERSION__';
     const pages = '__PAGES_BASE__';
@@ -239,7 +239,7 @@
             (value.version === undefined || validVersion(value.version)) &&
             Object.keys(value).every(key => key === 'checkedAt' || key === 'version'));
         for (const [key, validate] of writable) readable.set(key, validate);
-        const watchable = ['ansichtsmodus', 'einsatzfensterOptik', ...featureKeys].map(scoped);
+        const watchable = ['ansichtsmodus', 'seitenleistenbreite', 'einsatzfensterOptik', ...featureKeys].map(scoped);
         const watches = new Set();
         const menu = new Set();
         let watchingRelease = false;
@@ -253,6 +253,7 @@
         let active = false;
         let finished = false;
         let lastRequest = 0;
+        let updatePending = false;
         const timer = setTimeout(fallback, 650);
         const reply = value => { script.dataset.lsswReply = JSON.stringify(value); };
         const signal = (name, detail) => script.dispatchEvent(new CustomEvent(`lssw-pages-${name}`, { detail }));
@@ -298,10 +299,17 @@
             } else if (action === 'watch-layout-release' && !missionPage && !watchingRelease) {
                 watchingRelease = true;
                 onLayoutRelease(version => signal('layout-release', version));
-            } else if (action === 'check-update' && !missionPage && Number.isSafeInteger(key) && key > 0 && Date.now() - lastRequest > 1000) {
-                lastRequest = Date.now();
+            } else if (action === 'check-update' && !missionPage && Number.isSafeInteger(key) && key > 0 && !updatePending) {
+                // Keep one request at most, but queue a manual follow-up inside the rate limit.
+                updatePending = true;
                 reply(true);
-                checkUpdates(value === true, response => signal('update', JSON.stringify({ id: key, response })));
+                setTimeout(() => {
+                    lastRequest = Date.now();
+                    checkUpdates(value === true, response => {
+                        updatePending = false;
+                        signal('update', JSON.stringify({ id: key, response }));
+                    });
+                }, Math.max(0, 1001 - (Date.now() - lastRequest)));
             }
         }
 

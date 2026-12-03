@@ -2,6 +2,12 @@
 
 ## Layout
 
+### 1.8.6 (unreleased)
+
+- Synchronize display mode and sidebar width between open overview tabs on the same game address.
+- Allow time for a queued installer update check before reporting a timeout.
+- Add synthetic Chromium and Firefox behavior checks and an optional read-only live-game observer. See [testing](docs/testing.md) and [#2](https://github.com/JanSuerth/LSS-Redesign/issues/2).
+
 ### 1.8.5
 
 - Align scheduled mission details and the status bar within the mission header.
@@ -66,6 +72,11 @@
 - Improve buttons, vehicle list width, and dark mission card readability.
 
 ## Tampermonkey installer
+
+### 1.8.4 (unreleased)
+
+- Queue one update request inside the rate limit so manual checks following background checks can complete.
+- Relay sidebar-width changes to open overview tabs.
 
 ### 1.8.3
 

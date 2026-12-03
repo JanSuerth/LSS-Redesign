@@ -1,0 +1,58 @@
+# Testing behavior
+
+The system has two parts: repeatable browser regressions on synthetic game pages, and player-run observations on a real game page. Related work: [#2](https://github.com/JanSuerth/LSS-Redesign/issues/2).
+
+## Automated browser checks
+
+Use Node.js 24 LTS:
+
+```sh
+npm ci
+npx playwright install chromium firefox
+npm test
+```
+
+On Linux, use `npx playwright install --with-deps chromium firefox` if browser system libraries are missing. Dependency and browser installation require internet access; the tests themselves fulfill all fixture and update requests locally and abort unexpected requests. No game login, server, credentials, or production signing key is needed.
+
+Use `npm run test:headed` to watch the fixtures, `npm test -- --project=chromium` for one browser, or `npm test -- --debug --project=chromium -g 'mission: en, standalone, 390px'` to inspect a narrow mission step by step. `npm run test:report` opens the local HTML report. Failed tests retain synthetic screenshots and traces under `test-results/`. GitHub Actions runs both browsers and uploads failure evidence for seven days.
+
+| Area | Automated evidence |
+|---|---|
+| Scheduled missions | English/German labels, live countdown node identity and changing value, requirements expansion, native control handlers, restoration after disabling styling |
+| Layout | Standalone/same-origin frame, 390/1280px widths, column alignment, horizontal overflow, overview mount/unmount, map resize calls |
+| Theme | Automatic theme following simulated native classes when OS light/dark preference changes |
+| Settings | Mode, width and mission feature synchronization; reload persistence; isolation between two synthetic origins |
+| Updates | Actual installer and Pages bridge, test-signed manifest, Subresource Integrity failure/fallback, manual check during a background check and request spacing |
+| LSSM-style header | Synthetic sticky-header spacer responding to the resize event |
+| Live observer | Safe report fields, ticking countdown observation, no game action or update request |
+
+Fixtures in `tests/fixtures/` intentionally contain only sample data. `tests/harness.js` supplies a synchronous Tampermonkey storage mock with cross-document notifications, mocked network transport, and an ephemeral signing key. Game URLs are `https://game.test` and `https://other-game.test`; no request reaches those hosts. The CSS approximates the native structure and is not the game's Bootstrap stylesheet. The suite does not automate or load an actual Tampermonkey or LSSM extension.
+
+## Observe a real game view
+
+Build the optional observer:
+
+```sh
+node scripts/build-probe.mjs
+```
+
+Install `.local/lss-redesign.behavior.user.js` as a separate Tampermonkey script. It derives its supported hosts from the installer template. Keep the layout you want to test enabled; the observer does not apply a second layout. Open an overview or mission, then choose **LSS-Redesign · Check this view** from Tampermonkey's menu. In framed missions, select the mission frame's command if your userscript manager exposes commands per frame; otherwise use a standalone mission for the observer and check the frame manually.
+
+The command observes layout structure and, where present, watches the countdown for 1.5 seconds. It adds a report panel but never clicks game controls, sends requests, saves settings, or uploads data. Copy the report manually with **Select report to copy**. Reports include only the hostname, broad view/viewport/theme/runtime categories and check results. They omit the URL path, mission identifiers, page text, account details and countdown values. The observer remains idle until invoked; disable it when finished.
+
+`pass` describes that observation only. `review` asks for a manual check and can be expected, for example when the countdown has finished, the map is popped out, or the game is replacing the mission. `not-applicable` means the observed view has no relevant element. The observer cannot certify dispatching, game correctness, or extension compatibility.
+
+## Manual acceptance record
+
+Before a UI release, test the affected view with the real game's current markup and record:
+
+- Game hostname, browser and Tampermonkey version, layout and installer versions from View.
+- LSSM v4 enabled/disabled and its version; check the real fixed mission header.
+- Standalone and framed mission, wide and narrow window, Light/Dark/Automatic modes.
+- Countdown stays live; expand requirements; switch each feature off/on; verify original controls remain usable. The player performs any gameplay action deliberately.
+- Map pan/zoom and pop-out/restore; sidebar keyboard navigation; preferences in another tab, after reload, and on another game origin.
+- Observer report, expected behavior, actual result, and any unverified scenarios. Use synthetic screenshots or redact all player information before sharing.
+
+Keep this evidence on the relevant GitHub issue or PR. If a live regression exposes a different DOM shape, reproduce only the necessary anonymized structure in the fixtures and add an assertion before changing the layout.
+
+Source fixes are available in the development build. Production users keep the published signed layout and installer until the separate [release process](releasing.md) publishes new artifacts.

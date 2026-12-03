@@ -1,0 +1,18 @@
+/* Minimal synthetic Bootstrap-like structure, not a copy of the game's stylesheet. */
+* { box-sizing: border-box; }
+body { margin: 0; padding: 16px; color: #222; background: white; font: 14px/1.5 system-ui; }
+body.dark:not(.bright) { color: #eee; background: #18202b; }
+nav { height: 48px; }
+.row::before, .row::after { display: table; content: ''; clear: both; }
+.col-lg-6 { width: 50%; float: left; padding: 15px; }
+#mission_general_info, #mission_progress_info { width: 50%; float: left; }
+#map_outer { height: 400px; }
+#map { width: 100%; height: 100%; background: #a7bba2; }
+.panel { border: 1px solid #aaa; }
+.panel-heading, .panel-body { padding: 10px; }
+.btn { display: inline-block; padding: 6px 12px; border: 1px solid #888; background: white; color: #222; }
+dt { font-weight: bold; } dd { margin: 0 0 0 40px; }
+table { width: 100%; }
+iframe { width: 100%; height: 850px; border: 0; }
+.fixture-sticky { position: sticky; top: 0; }
+@media (max-width: 767px) { .col-lg-6 { width: 100%; } }

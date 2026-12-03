@@ -1,0 +1,104 @@
+import { readFileSync } from 'node:fs';
+import { createHash, generateKeyPairSync, sign } from 'node:crypto';
+
+const root = new URL('../', import.meta.url);
+const read = path => readFileSync(new URL(path, root), 'utf8');
+const layout = read('src/kartenlayout.js');
+const moduleSource = `${layout}\n${read('src/pages-runtime.js')}`;
+const version = /const releaseVersion = '([^']+)'/.exec(layout)[1];
+// Test-only, ephemeral key. Production signing material is never used.
+const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+const sha256 = createHash('sha256').update(moduleSource).digest('hex');
+const manifest = { schema: 1, version, sha256,
+    signature: sign('sha256', Buffer.from(JSON.stringify([1, version, sha256])),
+        { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64') };
+const packageUrl = 'https://updates.test/installer.user.js';
+const installer = read('installer.user.js.in')
+    .replaceAll('__PACKAGE_VERSION__', '1.8.5')
+    .replaceAll('__INSTALLER_URL__', packageUrl)
+    .replaceAll('__PAGES_BASE__', 'https://updates.test')
+    .replaceAll('__PAGES_PUBLIC_KEY__', JSON.stringify(publicKey.export({ format: 'jwk' })))
+    .replaceAll('__FALLBACK_LAYOUT_VERSION__', '1.8.5');
+
+export async function prepare(context, { bridge = false, holdFirstUpdate = false, badModule = false } = {}) {
+    const saved = { 'lssw-pages-release-v1': manifest, 'lssw-pages-checked-v1': Date.now() };
+    const requests = [];
+    const errors = [];
+    const unexpected = [];
+    let releaseFirstUpdate;
+    const firstUpdate = new Promise(resolve => { releaseFirstUpdate = resolve; });
+    context.on('page', page => page.on('pageerror', error => errors.push(error.message)));
+    await context.exposeBinding('__readValues', () => saved);
+    await context.exposeBinding('__writeValue', async ({ frame: sender }, key, value) => {
+        saved[key] = value;
+        await Promise.all(context.pages().flatMap(page => page.frames()).filter(frame => frame !== sender)
+            .map(frame => frame.evaluate(({ key, value }) => window.__receiveValue?.(key, value), { key, value })
+                .catch(error => { if (!frame.isDetached()) throw error; })));
+    });
+    await context.addInitScript(({ bridge }) => {
+        let values = {};
+        const listeners = new Map();
+        window.__gmReady = window.__readValues().then(saved => { values = saved; });
+        window.__receiveValue = (key, value) => {
+            const old = values[key];
+            values[key] = value;
+            for (const listener of listeners.get(key) ?? []) listener(key, old, value, true);
+        };
+        window.GM_getValue = (key, fallback) => values[key] ?? fallback;
+        window.GM_setValue = (key, value) => {
+            window.__receiveValue(key, value);
+            window.__writeValue(key, value);
+        };
+        window.GM_addValueChangeListener = (key, listener) => {
+            if (!listeners.has(key)) listeners.set(key, []);
+            listeners.get(key).push(listener);
+        };
+        window.GM_addStyle = css => {
+            const style = document.createElement('style');
+            style.textContent = css;
+            document.head.append(style);
+            return style;
+        };
+        window.__menuCommands = new Map();
+        window.GM_registerMenuCommand = (label, action) => window.__menuCommands.set(label, action);
+        window.unsafeWindow = window;
+        window.__testInstaller = bridge;
+        window.__transportRequests = [];
+        window.GM_xmlhttpRequest = details => {
+            window.__transportRequests.push({ url: details.url, at: Date.now() });
+            const controller = new AbortController();
+            fetch(details.url, { signal: controller.signal }).then(async response => {
+                details.onload({ status: response.status, finalUrl: response.url, responseText: await response.text() });
+            }).catch(() => details.onerror?.());
+            return { abort: () => controller.abort() };
+        };
+    }, { bridge });
+    await context.route('**/*', async route => {
+        const url = new URL(route.request().url());
+        const fulfill = (body, contentType = 'application/javascript') => route.fulfill({
+            body, contentType, headers: { 'access-control-allow-origin': '*' },
+        });
+        if (url.origin === 'https://updates.test') {
+            requests.push({ path: url.pathname, at: Date.now() });
+            if (url.pathname === '/installer.user.js') {
+                if (holdFirstUpdate && requests.filter(item => item.path === url.pathname).length === 1) await firstUpdate;
+                return fulfill('// ==UserScript==\n// @version 1.8.5\n// ==/UserScript==');
+            }
+            if (url.pathname === '/layout-release.json') return fulfill(JSON.stringify(manifest), 'application/json');
+            if (url.pathname === `/layouts/${version}-${sha256}.js`) return fulfill(badModule ? '/* corrupted */' : moduleSource);
+        }
+        if (['https://game.test', 'https://other-game.test'].includes(url.origin)) {
+            if (url.pathname === '/') return fulfill(read('tests/fixtures/overview.html'), 'text/html');
+            if (url.pathname === '/missions/1') return fulfill(read('tests/fixtures/mission.html'), 'text/html');
+            if (url.pathname === '/frame') return fulfill(`<!doctype html><html><title>Synthetic frame host</title><link rel="stylesheet" href="/fixture/native.css"><iframe title="Mission" src="/missions/1${url.search}"></iframe></html>`, 'text/html');
+            if (url.pathname === '/layout.js') return fulfill(layout);
+            if (url.pathname === '/installer.js') return fulfill(installer);
+            if (url.pathname === '/fixture/native.js') return fulfill(read('tests/fixtures/native.js'));
+            if (url.pathname === '/fixture/native.css') return fulfill(read('tests/fixtures/native.css'), 'text/css');
+            if (url.pathname === '/favicon.ico') return route.fulfill({ status: 204 });
+        }
+        unexpected.push(route.request().url());
+        return route.abort();
+    });
+    return { saved, requests, errors, unexpected, releaseFirstUpdate };
+}
