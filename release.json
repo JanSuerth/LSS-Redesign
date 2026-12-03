@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "1.7.4",
-  "commit": "890e8aed61a31e513f135464e40cf9ebc47d23b7",
-  "sha256": "09495b42e83b02f831e7781c41bcaa442b299a92ab4c8978defaf29c30e1ba73"
+  "version": "1.8.0",
+  "commit": "c71844faedc40527ea1cd552a5a182d38d59a67b",
+  "sha256": "8db7d48a387d8ab7e153f939b9cbdb67654fd5c814826608aabf6e475e11d354"
 }

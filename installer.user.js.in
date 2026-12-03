@@ -51,6 +51,7 @@
     const updateUrl = '__INSTALLER_URL__';
     const releaseKey = 'lssw-pages-release-v1';
     const checkedKey = 'lssw-pages-checked-v1';
+    const failedKey = `lssw-pages-load-failure-v1:${location.origin}`;
     const interval = 15 * 60 * 1000;
     const versionPattern = /^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
 
@@ -192,6 +193,7 @@
             clearTimeout(timer);
             script.removeEventListener('lssw-pages-request', serve);
             script.remove();
+            GM_setValue(failedKey, { version: release.version, at: Date.now() });
             startFallback();
         }
 
@@ -237,7 +239,10 @@
     }
 
     verify(GM_getValue(releaseKey, null)).then(release => {
-        if (release) startModule(release);
+        const failure = GM_getValue(failedKey, null);
+        const elapsed = Date.now() - failure?.at;
+        const retryLater = failure?.version === release?.version && elapsed >= 0 && elapsed < 5 * 60 * 1000;
+        if (release && !retryLater) startModule(release);
         else startFallback();
         checkForRelease();
     });
