@@ -37,7 +37,7 @@ if (releaseOnly) {
     const rawUrl = `https://raw.githubusercontent.com/${repository}`;
     const template = readFileSync(new URL('installer.user.js.in', root), 'utf8');
     const installer = template
-        .replace('__VERSION__', installerVersion)
+        .replaceAll('__VERSION__', installerVersion)
         .replaceAll('__INSTALLER_URL__', `${rawUrl}/main/${installerName}`)
         .replace('__RELEASE_ROOT__', rawUrl)
         .replace('__FALLBACK_VERSION__', layoutVersion)

@@ -1,7 +1,7 @@
-function lssRedesignStart() {
+function lssRedesignStart(installerVersion) {
     'use strict';
 
-    const releaseVersion = '1.7.1';
+    const releaseVersion = '1.7.2';
     // Layout-Referenzen: LSSM v3 Layout 01 und Redesign 01 (LSS-Manager/lss-manager-v3).
     // Richtlinie: https://forum.leitstellenspiel.de/index.php?thread/30427-skript-vs-bot-was-ist-erlaubt-was-nicht/
     // Das Skript arbeitet mit vorhandenen Seitenelementen und speichert nur Ansichtsoptionen.
@@ -95,7 +95,8 @@ function lssRedesignStart() {
             appearance: 'Nur Optik', off: 'Originalansicht',
             width: 'Breite der Seitenleiste', narrow: 'Schmal', standard: 'Standard', wide: 'Breit',
             gameLinks: 'Spielinfos & Links', display: 'Darstellung', missionStyle: 'Einsatzfenster gestalten',
-            changelog: 'Changelog', close: 'Schließen', olderReleases: 'Frühere Versionen', version: 'Version',
+            changelog: 'Changelog', close: 'Schließen', olderReleases: 'Frühere Versionen',
+            layoutVersion: 'Layout-Version', installerVersion: 'Installer-Version',
             narrowScreen: 'Das Kartenlayout braucht mindestens 992 Pixel Fensterbreite.',
             windowDesign: 'Das Kartenlayout ist im Standardlayout des Spiels verfügbar.',
             legacyLayout: 'Für das Kartenlayout bitte „Layout 1“ und „Redesign 1“ in LSSM v3 deaktivieren.',
@@ -106,7 +107,8 @@ function lssRedesignStart() {
             appearance: 'Restyle only', off: 'Original view',
             width: 'Sidebar width', narrow: 'Narrow', standard: 'Standard', wide: 'Wide',
             gameLinks: 'Game info & links', display: 'Display mode', missionStyle: 'Restyle mission windows',
-            changelog: 'Changelog', close: 'Close', olderReleases: 'Previous versions', version: 'Version',
+            changelog: 'Changelog', close: 'Close', olderReleases: 'Previous versions',
+            layoutVersion: 'Layout version', installerVersion: 'Installer version',
             narrowScreen: 'The map layout needs a window at least 992 pixels wide.',
             windowDesign: 'The map layout is available with the standard game layout.',
             legacyLayout: 'Turn off Layout 1 and Redesign 1 in LSSM v3 to use the map layout.',
@@ -117,7 +119,8 @@ function lssRedesignStart() {
             appearance: 'Alleen stijl', off: 'Oorspronkelijke weergave',
             width: 'Breedte van de zijbalk', narrow: 'Smal', standard: 'Standaard', wide: 'Breed',
             gameLinks: 'Spelinfo & links', display: 'Weergavemodus', missionStyle: 'Inzetvensters opmaken',
-            changelog: 'Wijzigingen', close: 'Sluiten', olderReleases: 'Eerdere versies', version: 'Versie',
+            changelog: 'Wijzigingen', close: 'Sluiten', olderReleases: 'Eerdere versies',
+            layoutVersion: 'Lay-outversie', installerVersion: 'Installatieversie',
             narrowScreen: 'De kaartindeling vereist een venster van minstens 992 pixels breed.',
             windowDesign: 'De kaartindeling is beschikbaar met de standaardindeling van het spel.',
             legacyLayout: 'Schakel Layout 1 en Redesign 1 in LSSM v3 uit om de kaartindeling te gebruiken.',
@@ -131,6 +134,12 @@ function lssRedesignStart() {
     const releases = [
         {
             version: releaseVersion,
+            de: ['Das Ansichtsmenü zeigt die Layout- und Installer-Version getrennt an.'],
+            en: ['The View menu shows the layout and installer versions separately.'],
+            nl: ['Het menu Weergave toont de lay-out- en installatieversie apart.'],
+        },
+        {
+            version: '1.7.1',
             de: [
                 'Das Layout folgt Hell, Dunkel und Automatisch aus den Spieleinstellungen.',
                 'Ein Farbwechsel berechnet das Kartenlayout nicht mehr neu.',
@@ -146,18 +155,9 @@ function lssRedesignStart() {
         },
         {
             version: '1.7.0',
-            de: [
-                'Layout-Updates werden automatisch von GitHub geladen. Der Installer bleibt bei normalen Layout-Updates gleich.',
-                'Das Ansichtsmenü zeigt die geladene Layout-Version.',
-            ],
-            en: [
-                'Layout updates load automatically from GitHub without changing the installer.',
-                'The View menu shows the layout version currently running.',
-            ],
-            nl: [
-                'Lay-outupdates worden automatisch opgehaald van GitHub zonder het installatiescript te wijzigen.',
-                'Het menu Weergave toont de actieve lay-outversie.',
-            ],
+            de: ['Das Ansichtsmenü zeigt die geladene Layout-Version.'],
+            en: ['The View menu shows the layout version currently running.'],
+            nl: ['Het menu Weergave toont de actieve lay-outversie.'],
         },
         {
             version: '1.6.0',
@@ -188,12 +188,6 @@ function lssRedesignStart() {
                 'Weergavemodus, zijbalkbreedte en de opmaak van inzetvensters worden per speladres opgeslagen.',
                 'Vernieuwde knoppen, bredere voertuiglijsten en beter leesbare inzetten in de donkere modus.',
             ],
-        },
-        {
-            version: '1.4.1',
-            de: ['Erste GitHub-Veröffentlichung mit einem Tampermonkey-Installer für Updates.'],
-            en: ['First GitHub release with a Tampermonkey installer for updates.'],
-            nl: ['Eerste GitHub-release met een Tampermonkey-installatiescript voor updates.'],
         },
     ];
     const panelDefinitions = [
@@ -480,13 +474,18 @@ function lssRedesignStart() {
         .lssw-mission-setting input { margin: 0; }
         .lssw-mission-setting:has(input:disabled) { opacity: 0.65; cursor: default; }
         .lssw-game-links { margin: 3px 0 0; padding-top: 3px; border-top: 1px solid var(--lssw-line); }
-        .lssw-version {
+        .lssw-versions {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 2px 8px;
             margin: 3px 0 0;
             padding: 6px 8px 3px;
             border-top: 1px solid var(--lssw-line);
             color: var(--lssw-muted);
             font-size: 11px;
         }
+        .lssw-versions dt { font-weight: 400; }
+        .lssw-versions dd { margin: 0; font-variant-numeric: tabular-nums; }
         .lssw-changelog {
             --lssw-changelog-bottom: 56px;
             position: fixed;
@@ -786,10 +785,20 @@ function lssRedesignStart() {
         changelogButton.type = 'button';
         changelogButton.textContent = strings.changelog;
         choices.append(changelogButton);
-        const version = document.createElement('p');
-        version.className = 'lssw-version';
-        version.textContent = `${strings.version} ${releaseVersion}`;
-        choices.append(version);
+        const versions = document.createElement('dl');
+        versions.className = 'lssw-versions';
+        // Installer 1.7.0 hat den ersten Updatekanal eingeführt und übergibt noch keine Versionsnummer.
+        for (const [name, number] of [
+            [strings.layoutVersion, releaseVersion],
+            [strings.installerVersion, installerVersion ?? '1.7.0'],
+        ]) {
+            const term = document.createElement('dt');
+            term.textContent = name;
+            const value = document.createElement('dd');
+            value.textContent = number;
+            versions.append(term, value);
+        }
+        choices.append(versions);
 
         view.append(label, choices);
         view.addEventListener('keydown', event => {

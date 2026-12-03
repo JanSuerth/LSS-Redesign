@@ -150,5 +150,5 @@
             // Bei Netz- oder Prüfungsfehlern bleibt der zuletzt gültige Stand nutzbar.
         }
     }
-    (active?.start ?? lssRedesignStart)();
+    (active?.start ?? lssRedesignStart)('__VERSION__');
 })();
