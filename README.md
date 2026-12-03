@@ -10,6 +10,8 @@ Ein anpassbares Kartenlayout und übersichtlichere Einsatzfenster für Leitstell
 
 Wenn im Spiel unter **Ansicht** nur **Version 1.7.0** steht, läuft noch das mitgelieferte Layout des alten Installers. Tampermonkey übernimmt die Umstellung bei seiner nächsten Skriptaktualisierung. Über den Installationslink in Schritt 2 kannst du das Update sofort auslösen.
 
+Wenn ein neues Paket verfügbar ist, erscheint in der Spielübersicht der Hinweis **Update verfügbar**. Öffne den Link im Hinweis, bestätige das Update in Tampermonkey und lade die Spielseite neu. Unter **Ansicht → Nach Updates suchen** kannst du den Stand jederzeit manuell prüfen oder einen bereits gefundenen Hinweis erneut öffnen.
+
 ## Ansicht und Einstellungen
 
 - **Kartenlayout** zeigt ab 992 Pixel Fensterbreite die Karte neben den Reitern für Einsätze, Gebäude, Chat und Funk. Die Seitenleiste hat drei Breiten. Spielinfos und Client-ID liegen im Ansichtsmenü.
@@ -22,6 +24,11 @@ Wenn im Spiel unter **Ansicht** nur **Version 1.7.0** steht, läuft noch das mit
 ## Changelog
 
 ### Layout
+
+#### 1.7.4
+
+- Die Spielübersicht meldet verfügbare Updates und bietet einen direkten Installationslink.
+- Unter **Ansicht** lässt sich die Updateprüfung auch manuell starten.
 
 #### 1.7.3
 
@@ -53,6 +60,10 @@ Wenn im Spiel unter **Ansicht** nur **Version 1.7.0** steht, läuft noch das mit
 
 ### Tampermonkey-Installer
 
+#### 1.7.2
+
+- Der Installer ermöglicht der Layout-Oberfläche einen anonymen Abruf des öffentlichen Pakets für den Update-Hinweis. Das Installieren und Prüfen des Layout-Codes übernimmt weiterhin Tampermonkey.
+
 #### 1.7.1
 
 - Tampermonkey prüft und lädt das GitHub-Layout über seinen eingebauten Update-Mechanismus. Das funktioniert auch bei Browser-Einstellungen, die das Ausführen nachgeladenen Codes durch den Installer blockieren.
@@ -75,7 +86,7 @@ Wenn im Spiel unter **Ansicht** nur **Version 1.7.0** steht, läuft noch das mit
 
 Der Layout-Code bearbeitet vorhandene Seitenelemente und merkt sich die Ansichtsoptionen und die zuletzt angezeigte Changelog-Version im Userscript-Speicher. Tampermonkey bezieht das Skriptpaket und dessen Layout-Datei von GitHub. Bei diesen Abrufen fallen die üblichen Verbindungsdaten beim Hosting-Anbieter an.
 
-Tampermonkey prüft Updates im eingestellten Intervall. Das Paket verweist über `@require` auf einen festen Git-Commit und enthält die SHA-256-Prüfsumme des Layout-Codes. Beim Öffnen des Spiels verwendet Tampermonkey die gespeicherte Layout-Fassung. Im Spiel fallen für das Update keine zusätzlichen Netzwerkanfragen an.
+Tampermonkey prüft Updates im eingestellten Intervall. Das Paket verweist über `@require` auf einen festen Git-Commit und enthält die SHA-256-Prüfsumme des Layout-Codes. Die sichtbare Spielübersicht prüft zusätzlich beim Öffnen oder Wiederanzeigen des Tabs die Versionsnummer des öffentlichen Pakets. Automatische Prüfungen sind auf einen Abruf pro 30 Minuten begrenzt. Der Abruf läuft im Hintergrund, ohne Spielerdaten oder Cookies zu senden.
 
 ## Layout veröffentlichen
 

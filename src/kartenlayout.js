@@ -1,7 +1,7 @@
-function lssRedesignStart(installerVersion) {
+function lssRedesignStart(installerVersion, updates) {
     'use strict';
 
-    const releaseVersion = '1.7.3';
+    const releaseVersion = '1.7.4';
     // Layout-Referenzen: LSSM v3 Layout 01 und Redesign 01 (LSS-Manager/lss-manager-v3).
     // Richtlinie: https://forum.leitstellenspiel.de/index.php?thread/30427-skript-vs-bot-was-ist-erlaubt-was-nicht/
     // Das Skript arbeitet mit vorhandenen Seitenelementen und speichert nur Ansichtsoptionen.
@@ -97,6 +97,13 @@ function lssRedesignStart(installerVersion) {
             gameLinks: 'Spielinfos & Links', display: 'Darstellung', missionStyle: 'Einsatzfenster gestalten',
             changelog: 'Changelog', close: 'Schließen', olderReleases: 'Frühere Versionen',
             layoutVersion: 'Layout-Version', installerVersion: 'Installer-Version',
+            update: {
+                check: 'Nach Updates suchen', available: 'Update verfügbar',
+                checking: 'Update wird geprüft…', current: 'LSS-Redesign ist aktuell.',
+                unavailable: 'Die Updateprüfung ist gerade fehlgeschlagen.',
+                install: 'Update in Tampermonkey öffnen',
+                instructions: 'Bestätige die Aktualisierung in Tampermonkey und lade danach die Spielseite neu.',
+            },
             narrowScreen: 'Das Kartenlayout braucht mindestens 992 Pixel Fensterbreite.',
             windowDesign: 'Das Kartenlayout ist im Standardlayout des Spiels verfügbar.',
             legacyLayout: 'Für das Kartenlayout bitte „Layout 1“ und „Redesign 1“ in LSSM v3 deaktivieren.',
@@ -109,6 +116,13 @@ function lssRedesignStart(installerVersion) {
             gameLinks: 'Game info & links', display: 'Display mode', missionStyle: 'Restyle mission windows',
             changelog: 'Changelog', close: 'Close', olderReleases: 'Previous versions',
             layoutVersion: 'Layout version', installerVersion: 'Installer version',
+            update: {
+                check: 'Check for updates', available: 'Update available',
+                checking: 'Checking for an update…', current: 'LSS-Redesign is up to date.',
+                unavailable: 'Could not check for updates right now.',
+                install: 'Open update in Tampermonkey',
+                instructions: 'Confirm the update in Tampermonkey, then reload the game page.',
+            },
             narrowScreen: 'The map layout needs a window at least 992 pixels wide.',
             windowDesign: 'The map layout is available with the standard game layout.',
             legacyLayout: 'Turn off Layout 1 and Redesign 1 in LSSM v3 to use the map layout.',
@@ -121,6 +135,13 @@ function lssRedesignStart(installerVersion) {
             gameLinks: 'Spelinfo & links', display: 'Weergavemodus', missionStyle: 'Inzetvensters opmaken',
             changelog: 'Wijzigingen', close: 'Sluiten', olderReleases: 'Eerdere versies',
             layoutVersion: 'Lay-outversie', installerVersion: 'Installatieversie',
+            update: {
+                check: 'Controleren op updates', available: 'Update beschikbaar',
+                checking: 'Controleren op een update…', current: 'LSS-Redesign is bijgewerkt.',
+                unavailable: 'Controleren op updates is op dit moment mislukt.',
+                install: 'Update openen in Tampermonkey',
+                instructions: 'Bevestig de update in Tampermonkey en laad de spelpagina opnieuw.',
+            },
             narrowScreen: 'De kaartindeling vereist een venster van minstens 992 pixels breed.',
             windowDesign: 'De kaartindeling is beschikbaar met de standaardindeling van het spel.',
             legacyLayout: 'Schakel Layout 1 en Redesign 1 in LSSM v3 uit om de kaartindeling te gebruiken.',
@@ -134,6 +155,12 @@ function lssRedesignStart(installerVersion) {
     const releases = [
         {
             version: releaseVersion,
+            de: ['Die Spielübersicht meldet verfügbare Updates und bietet einen direkten Installationslink.'],
+            en: ['The game overview reports available updates and offers a direct installation link.'],
+            nl: ['Het speloverzicht meldt beschikbare updates en biedt een directe installatielink.'],
+        },
+        {
+            version: '1.7.3',
             de: [
                 'Einsatzkarten und ihre Buttons haben mehr Innenabstand.',
                 'Die Layout-Version und die Installer-Version erscheinen getrennt unter Ansicht.',
@@ -570,6 +597,20 @@ function lssRedesignStart(installerVersion) {
         .lssw-changelog-notes ul { padding-inline-start: 20px; margin-block: 0 10px; }
         .lssw-changelog-notes summary { cursor: pointer; color: var(--lssw-muted); }
         .lssw-changelog-notes details > section { margin-block-start: 10px; }
+        .lssw-update-notice {
+            margin-block-end: 10px;
+            padding: 8px 10px;
+            border: 1px solid var(--lssw-line);
+            border-radius: 8px;
+            background: var(--lssw-soft);
+        }
+        .lssw-update-notice p { margin: 0; }
+        .lssw-update-notice a {
+            display: inline-block;
+            margin-block: 4px;
+            color: var(--lssw-link, var(--lssw-focus));
+            text-decoration: underline;
+        }
         .lssw-footer-divider { display: none; }
         .lssw-site-footer { margin: 0; padding: 7px 8px 4px; color: var(--lssw-muted); }
         .lssw-site-footer :is(.pull-left, .pull-right) {
@@ -824,6 +865,11 @@ function lssRedesignStart(installerVersion) {
         changelogButton.type = 'button';
         changelogButton.textContent = strings.changelog;
         choices.append(changelogButton);
+        const updateButton = updates && document.createElement('button');
+        if (updateButton) {
+            updateButton.type = 'button';
+            choices.append(updateButton);
+        }
         const versions = document.createElement('dl');
         versions.className = 'lssw-versions';
         // Installer 1.7.0 hat den ersten Updatekanal eingeführt und übergibt noch keine Versionsnummer.
@@ -849,11 +895,11 @@ function lssRedesignStart(installerVersion) {
         });
         dock.append(view);
         documentBody.append(dock);
-        setupChangelog(changelogButton, view, label);
+        setupChangelog(changelogButton, view, label, updateButton);
         return { dock, view, label, modeButtons, hint, gameLinks, missionToggle };
     }
 
-    function setupChangelog(trigger, view, viewLabel) {
+    function setupChangelog(trigger, view, viewLabel, updateButton) {
         const panel = document.createElement('aside');
         panel.id = 'lssw-changelog';
         panel.className = 'lssw-changelog';
@@ -925,6 +971,156 @@ function lssRedesignStart(installerVersion) {
         const isNew = getSetting(seenKey, '') !== latest.version;
         setOpen(isNew);
         if (isNew) setSetting(seenKey, latest.version);
+
+        if (updateButton) {
+            updateButton.setAttribute('aria-controls', panel.id);
+            setupUpdateNotice(updateButton, notes, manual => {
+                if (!manual && view.open) return false;
+                view.open = false;
+                setOpen(true);
+                if (manual) close.focus({ preventScroll: true });
+                return true;
+            });
+        }
+    }
+
+    function setupUpdateNotice(button, notes, openNotice) {
+        const text = strings.update;
+        const section = document.createElement('section');
+        section.className = 'lssw-update-notice';
+        section.hidden = true;
+        const message = document.createElement('p');
+        message.setAttribute('role', 'status');
+        const action = document.createElement('div');
+        const link = document.createElement('a');
+        link.href = updates.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = text.install;
+        const instructions = document.createElement('p');
+        instructions.textContent = text.instructions;
+        action.append(link, instructions);
+        section.append(message, action);
+        notes.prepend(section);
+        button.textContent = text.check;
+
+        // Der veröffentlichte Paketstand gilt für alle Spieladressen.
+        const cacheKey = 'lssw-update-check-v1';
+        const seenKey = 'lssw-update-notice-v1';
+        const interval = 30 * 60 * 1000;
+        const versionPattern = /^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
+        const localVersion = updates.packageVersion.split('.').map(Number);
+        let cached = GM_getValue(cacheKey, null) ?? {};
+        let checking = false;
+        let manualCheck = false;
+
+        function isNewer(version) {
+            if (typeof version !== 'string' || !versionPattern.test(version)) return false;
+            const parts = version.split('.').map(Number);
+            const change = parts.findIndex((part, i) => part !== localVersion[i]);
+            return change >= 0 && parts[change] > localVersion[change];
+        }
+
+        function show(state) {
+            message.textContent = text[state];
+            action.hidden = state !== 'available';
+            section.hidden = false;
+        }
+
+        function report(version, manual) {
+            const available = isNewer(version);
+            button.textContent = available ? text.available : text.check;
+            if (available) {
+                show('available');
+                if (manual || (GM_getValue(seenKey, '') !== version && openNotice(false))) {
+                    GM_setValue(seenKey, version);
+                }
+            } else if (manual || !section.hidden) {
+                show('current');
+            }
+        }
+
+        function check(manual) {
+            if (manual) {
+                manualCheck = true;
+                show('checking');
+                openNotice(true);
+            }
+            if (checking) return;
+            checking = true;
+            cached = { ...cached, checkedAt: Date.now() };
+            GM_setValue(cacheKey, cached);
+
+            let settled = false;
+            function finish(version) {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                checking = false;
+                if (version) {
+                    cached = { ...cached, version };
+                    GM_setValue(cacheKey, cached);
+                    report(version, manualCheck);
+                } else if (isNewer(cached.version)) {
+                    report(cached.version, manualCheck);
+                } else if (manualCheck) {
+                    show('unavailable');
+                }
+                manualCheck = false;
+            }
+
+            let request;
+            const timer = setTimeout(() => {
+                finish();
+                request?.abort();
+            }, 6000);
+            try {
+                request = updates.request({
+                    url: updates.url,
+                    method: 'GET',
+                    anonymous: true,
+                    redirect: 'error',
+                    onload(response) {
+                        if (response.status !== 200 || response.finalUrl !== updates.url) {
+                            finish();
+                            return;
+                        }
+                        const header = /^\/\/ ==UserScript==\r?\n([\s\S]*?)^\/\/ ==\/UserScript==/m
+                            .exec(response.responseText)?.[1];
+                        const version = /^\/\/[ \t]+@version[ \t]+([^\s]+)/m.exec(header ?? '')?.[1];
+                        finish(version && versionPattern.test(version) ? version : undefined);
+                    },
+                    onerror: () => finish(),
+                    ontimeout: () => finish(),
+                    onabort: () => finish(),
+                });
+            } catch {
+                finish();
+            }
+        }
+
+        button.addEventListener('click', () => {
+            if (isNewer(cached.version)) {
+                openNotice(true);
+                report(cached.version, true);
+            } else {
+                check(true);
+            }
+        });
+
+        function checkWhenVisible() {
+            if (document.hidden || checking) return;
+            cached = GM_getValue(cacheKey, null) ?? {};
+            const elapsed = Date.now() - cached.checkedAt;
+            if (elapsed >= 0 && elapsed < interval) {
+                if (cached.version) report(cached.version, false);
+            } else {
+                check(false);
+            }
+        }
+
+        document.addEventListener('visibilitychange', checkWhenVisible);
+        checkWhenVisible();
     }
 
     function placeSettings(target) {

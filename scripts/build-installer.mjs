@@ -38,7 +38,7 @@ if (!releaseOnly) {
     const rawUrl = `https://raw.githubusercontent.com/${repository}`;
     const template = readFileSync(new URL('installer.user.js.in', root), 'utf8');
     const installer = template
-        .replace('__PACKAGE_VERSION__', packageVersion)
+        .replaceAll('__PACKAGE_VERSION__', packageVersion)
         .replaceAll('__INSTALLER_URL__', `${rawUrl}/main/${installerName}`)
         .replace('__SOURCE_URL__', `${rawUrl}/${commit}/${sourcePath}`)
         .replace('__SOURCE_SHA256__', sha256);

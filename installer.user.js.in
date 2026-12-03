@@ -18,11 +18,17 @@
 // @grant        GM_setValue
 // @grant        GM_addValueChangeListener
 // @grant        GM_registerMenuCommand
+// @grant        GM_xmlhttpRequest
 // @grant        unsafeWindow
+// @connect      raw.githubusercontent.com
 // @updateURL    __INSTALLER_URL__
 // @downloadURL  __INSTALLER_URL__
 // @require      __SOURCE_URL__#sha256=__SOURCE_SHA256__
 // ==/UserScript==
 
 // Tampermonkey lädt und prüft das Layout über @require.
-lssRedesignStart('1.7.1');
+lssRedesignStart('1.7.2', typeof GM_xmlhttpRequest === 'function' ? {
+    packageVersion: '__PACKAGE_VERSION__',
+    url: '__INSTALLER_URL__',
+    request: GM_xmlhttpRequest,
+} : null);
