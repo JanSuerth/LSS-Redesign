@@ -3,7 +3,7 @@
 // @name:en      MissionChief – Map layout
 // @name:nl      Meldkamerspel – Kaartindeling
 // @namespace    lss-kartenlayout
-// @version      1.4.1
+// @version      1.5.0
 // @description  LSS-Redesign für Leitstellenspiel. Karte und wechselbare Seitenleiste mit Einsätzen, Gebäuden, Chat und Funk.
 // @description:en LSS-Redesign. A map and tabbed sidebar for missions, buildings, chat and radio.
 // @description:nl LSS-Redesign. Kaart met tabbladen voor inzetten, gebouwen, chat en radio.
@@ -21,7 +21,7 @@
 // @grant        unsafeWindow
 // @updateURL    https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
 // @downloadURL  https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
-// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/fa1ca8d372f21e3b5ea97e322c352bfe5dcc94cb/src/kartenlayout.js#sha256=36ec3d630442ef29b1814786fd0ae2691f6074483f8e1088f233a798badbce05
+// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/9313cf998bc166dca4080f90cb083381ee8e93c0/src/kartenlayout.js#sha256=fb79df120806de6b04536e8273de45c8e93b0aa2b81d0ce11ca9afd75f4b4823
 // ==/UserScript==
 
 // Tampermonkey führt den geprüften Funktionscode aus @require aus.
