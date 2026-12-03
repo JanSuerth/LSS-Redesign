@@ -36,10 +36,18 @@ console.log(`Erstellt: release.json (${layoutVersion})`);
 
 if (!releaseOnly) {
     const rawUrl = `https://raw.githubusercontent.com/${repository}`;
+    const [owner, shortName] = repository.split('/');
+    const pagesHost = `${owner.toLowerCase()}.github.io`;
+    const { kty, crv, x, y } = JSON.parse(readFileSync(new URL('pages-public-key.json', root), 'utf8'));
+    const publicKey = { kty, crv, x, y };
     const template = readFileSync(new URL('installer.user.js.in', root), 'utf8');
     const installer = template
         .replaceAll('__PACKAGE_VERSION__', packageVersion)
         .replaceAll('__INSTALLER_URL__', `${rawUrl}/main/${installerName}`)
+        .replace('__PAGES_HOST__', pagesHost)
+        .replace('__PAGES_BASE__', `https://${pagesHost}/${shortName}`)
+        .replace('__PAGES_PUBLIC_KEY__', JSON.stringify(publicKey))
+        .replace('__FALLBACK_LAYOUT_VERSION__', layoutVersion)
         .replace('__SOURCE_URL__', `${rawUrl}/${commit}/${sourcePath}`)
         .replace('__SOURCE_SHA256__', sha256);
     writeFileSync(new URL(installerName, root), installer, 'utf8');

@@ -1,7 +1,15 @@
-function lssRedesignStart(installerVersion, updates) {
+function lssRedesignStart(installerVersion, updates, platform) {
     'use strict';
 
-    const releaseVersion = '1.7.4';
+    const releaseVersion = '1.8.0';
+    const {
+        getValue = (...args) => GM_getValue(...args),
+        setValue = (...args) => GM_setValue(...args),
+        addValueChangeListener = (...args) => GM_addValueChangeListener(...args),
+        addStyle = css => GM_addStyle(css),
+        registerMenuCommand = (label, action) => GM_registerMenuCommand(label, action),
+        getMap = () => unsafeWindow.map,
+    } = platform ?? {};
     // Layout-Referenzen: LSSM v3 Layout 01 und Redesign 01 (LSS-Manager/lss-manager-v3).
     // Richtlinie: https://forum.leitstellenspiel.de/index.php?thread/30427-skript-vs-bot-was-ist-erlaubt-was-nicht/
     // Das Skript arbeitet mit vorhandenen Seitenelementen und speichert nur Ansichtsoptionen.
@@ -10,8 +18,8 @@ function lssRedesignStart(installerVersion, updates) {
     const widthKey = 'seitenleistenbreite';
     const missionStyleKey = 'einsatzfensterOptik';
     const settingKey = name => `${location.origin}:${name}`;
-    const getSetting = (name, fallback) => GM_getValue(settingKey(name), GM_getValue(name, fallback));
-    const setSetting = (name, value) => GM_setValue(settingKey(name), value);
+    const getSetting = (name, fallback) => getValue(settingKey(name), getValue(name, fallback));
+    const setSetting = (name, value) => setValue(settingKey(name), value);
 
     // Das Spiel wertet „Automatisch“ selbst aus. bigMapDark färbt nur die Fenster-Kopfzeilen.
     const nativeDark = '.dark:not(.bright)';
@@ -155,6 +163,12 @@ function lssRedesignStart(installerVersion, updates) {
     const releases = [
         {
             version: releaseVersion,
+            de: ['Neue Layout-Versionen werden nach einer Signaturprüfung von GitHub Pages geladen.'],
+            en: ['New layout versions load from GitHub Pages after signature verification.'],
+            nl: ['Nieuwe lay-outversies worden na controle van de handtekening geladen via GitHub Pages.'],
+        },
+        {
+            version: '1.7.4',
             de: ['Die Spielübersicht meldet verfügbare Updates und bietet einen direkten Installationslink.'],
             en: ['The game overview reports available updates and offers a direct installation link.'],
             nl: ['Het speloverzicht meldt beschikbare updates en biedt een directe installatielink.'],
@@ -243,7 +257,7 @@ function lssRedesignStart(installerVersion, updates) {
     })).filter(({ node }) => documentBody.contains(node));
     if (panels[0]?.id !== 'missions' || panels.length < 2) return;
 
-    GM_addStyle(`
+    addStyle(`
         ${buttonStyles}
         body.lssw-tone, .lssw-settings-dock, .lssw-changelog {
             --lssw-surface: #fff;
@@ -734,7 +748,7 @@ function lssRedesignStart(installerVersion, updates) {
 
     // Das Menü bleibt auch bei abgeschalteter Optik verfügbar.
     for (const option of modes) {
-        GM_registerMenuCommand(`${strings.view} · ${strings[option]}`, () => setMode(option));
+        registerMenuCommand(`${strings.view} · ${strings[option]}`, () => setMode(option), option);
     }
 
     function updateDimensions() {
@@ -761,7 +775,7 @@ function lssRedesignStart(installerVersion, updates) {
 
         // Leaflet benötigt nach einer Änderung seines Containers eine neue Größenberechnung.
         // MapKit passt sich über seinen Container an.
-        const map = unsafeWindow.map;
+        const map = getMap();
         if (map?.getContainer?.() === mapElement) map.invalidateSize({ debounceMoveend: true });
     }
 
@@ -1010,7 +1024,7 @@ function lssRedesignStart(installerVersion, updates) {
         const interval = 30 * 60 * 1000;
         const versionPattern = /^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
         const localVersion = updates.packageVersion.split('.').map(Number);
-        let cached = GM_getValue(cacheKey, null) ?? {};
+        let cached = getValue(cacheKey, null) ?? {};
         let checking = false;
         let manualCheck = false;
 
@@ -1032,8 +1046,8 @@ function lssRedesignStart(installerVersion, updates) {
             button.textContent = available ? text.available : text.check;
             if (available) {
                 show('available');
-                if (manual || (GM_getValue(seenKey, '') !== version && openNotice(false))) {
-                    GM_setValue(seenKey, version);
+                if (manual || (getValue(seenKey, '') !== version && openNotice(false))) {
+                    setValue(seenKey, version);
                 }
             } else if (manual || !section.hidden) {
                 show('current');
@@ -1049,7 +1063,7 @@ function lssRedesignStart(installerVersion, updates) {
             if (checking) return;
             checking = true;
             cached = { ...cached, checkedAt: Date.now() };
-            GM_setValue(cacheKey, cached);
+            setValue(cacheKey, cached);
 
             let settled = false;
             function finish(version) {
@@ -1059,7 +1073,7 @@ function lssRedesignStart(installerVersion, updates) {
                 checking = false;
                 if (version) {
                     cached = { ...cached, version };
-                    GM_setValue(cacheKey, cached);
+                    setValue(cacheKey, cached);
                     report(version, manualCheck);
                 } else if (isNewer(cached.version)) {
                     report(cached.version, manualCheck);
@@ -1110,7 +1124,7 @@ function lssRedesignStart(installerVersion, updates) {
 
         function checkWhenVisible() {
             if (document.hidden || checking) return;
-            cached = GM_getValue(cacheKey, null) ?? {};
+            cached = getValue(cacheKey, null) ?? {};
             const elapsed = Date.now() - cached.checkedAt;
             if (elapsed >= 0 && elapsed < interval) {
                 if (cached.version) report(cached.version, false);
@@ -1305,7 +1319,7 @@ function lssRedesignStart(installerVersion, updates) {
 
         const missionHeader = '.lssw-mission .mission_header_info:has(> #mission_general_info):has(> #mission_progress_info)';
         const missionColumns = '.lssw-mission .row:has(> #col_left.col-lg-6):has(> #col_right.col-lg-6)';
-        GM_addStyle(`
+        addStyle(`
             ${buttonStyles}
             body.lssw-mission {
                 --lssw-window-surface: #fff;
@@ -1410,8 +1424,8 @@ function lssRedesignStart(installerVersion, updates) {
             const enabled = getSetting(modeKey, 'layout') !== 'off' && getSetting(missionStyleKey, true) !== false;
             documentBody.classList.toggle('lssw-mission', enabled);
         };
-        GM_addValueChangeListener(settingKey(modeKey), syncStyle);
-        GM_addValueChangeListener(settingKey(missionStyleKey), syncStyle);
+        addValueChangeListener(settingKey(modeKey), syncStyle);
+        addValueChangeListener(settingKey(missionStyleKey), syncStyle);
         syncStyle();
     }
 }

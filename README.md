@@ -12,6 +12,8 @@ Wenn im Spiel unter **Ansicht** nur **Version 1.7.0** steht, läuft noch das mit
 
 Wenn ein neues Paket verfügbar ist, erscheint in der Spielübersicht der Hinweis **Update verfügbar**. Öffne den Link im Hinweis, bestätige das Update in Tampermonkey und lade die Spielseite neu. Unter **Ansicht → Nach Updates suchen** kannst du den Stand jederzeit manuell prüfen oder einen bereits gefundenen Hinweis erneut öffnen.
 
+Neue Layout-Versionen werden über GitHub Pages ausgeliefert. Beim ersten Start ist das mitgelieferte Layout sofort verfügbar, während die erste Versionsprüfung im Hintergrund läuft. Eine geprüfte Pages-Version kann beim nächsten Seitenaufruf starten.
+
 ## Ansicht und Einstellungen
 
 - **Kartenlayout** zeigt ab 992 Pixel Fensterbreite die Karte neben den Reitern für Einsätze, Gebäude, Chat und Funk. Die Seitenleiste hat drei Breiten. Spielinfos und Client-ID liegen im Ansichtsmenü.
@@ -24,6 +26,11 @@ Wenn ein neues Paket verfügbar ist, erscheint in der Spielübersicht der Hinwei
 ## Changelog
 
 ### Layout
+
+#### 1.8.0
+
+- Das Layout kann als signiertes Modul von GitHub Pages gestartet und unabhängig vom Installer veröffentlicht werden.
+- Die bestehenden Ansichtsoptionen und das Changelog werden weiterhin im Tampermonkey-Speicher geführt.
 
 #### 1.7.4
 
@@ -60,6 +67,11 @@ Wenn ein neues Paket verfügbar ist, erscheint in der Spielübersicht der Hinwei
 
 ### Tampermonkey-Installer
 
+#### 1.8.0
+
+- Der Installer prüft eine signierte Freigabedatei und lädt die referenzierte Moduldatei mit SHA-256-Integritätsprüfung.
+- Bei einem blockierten Abruf, fehlender Freigabe oder Zeitüberschreitung startet das mitgelieferte Layout.
+
 #### 1.7.2
 
 - Der Installer ermöglicht der Layout-Oberfläche einen anonymen Abruf des öffentlichen Pakets für den Update-Hinweis. Das Installieren und Prüfen des Layout-Codes übernimmt weiterhin Tampermonkey.
@@ -84,20 +96,27 @@ Wenn ein neues Paket verfügbar ist, erscheint in der Spielübersicht der Hinwei
 
 ## Datenschutz und Updates
 
-Der Layout-Code bearbeitet vorhandene Seitenelemente und merkt sich die Ansichtsoptionen und die zuletzt angezeigte Changelog-Version im Userscript-Speicher. Tampermonkey bezieht das Skriptpaket und dessen Layout-Datei von GitHub. Bei diesen Abrufen fallen die üblichen Verbindungsdaten beim Hosting-Anbieter an.
+Der Layout-Code bearbeitet vorhandene Seitenelemente und merkt sich die Ansichtsoptionen und die zuletzt angezeigte Changelog-Version im Userscript-Speicher. Das Pages-Modul erhält über eine begrenzte Schnittstelle Zugriff auf diese Ansichtsoptionen, die Ansichtsmenüs und die Updateprüfung an einer festen öffentlichen URL. Bei den Abrufen von GitHub und GitHub Pages fallen die üblichen Verbindungsdaten beim Hosting-Anbieter an. Das Modul wird ohne Cookies oder die vollständige Spieladresse als Referrer abgerufen.
 
-Tampermonkey prüft Updates im eingestellten Intervall. Das Paket verweist über `@require` auf einen festen Git-Commit und enthält die SHA-256-Prüfsumme des Layout-Codes. Die sichtbare Spielübersicht prüft zusätzlich beim Öffnen oder Wiederanzeigen des Tabs die Versionsnummer des öffentlichen Pakets. Automatische Prüfungen sind auf einen Abruf pro 30 Minuten begrenzt. Der Abruf läuft im Hintergrund, ohne Spielerdaten oder Cookies zu senden.
+Der Installer prüft beim Öffnen oder Wiederanzeigen eines Spieltabs höchstens alle 15 Minuten, ob eine neuere signierte Layout-Version verfügbar ist. Die Moduladresse enthält den SHA-256-Hash und kann vom Browser im Cache gehalten werden. Für Installer-Updates prüft Tampermonkey weiterhin das Skriptpaket. Die Spielübersicht bietet dafür eine zusätzliche Prüfung als Hinweis an.
 
 ## Layout veröffentlichen
 
-Erhöhe `releaseVersion` in `src/kartenlayout.js` und ergänze die Änderung in der Liste `releases` sowie im Layout-Changelog dieser README. Committe beide Dateien und erzeuge das Paket aus diesem Commit. Wähle eine Paketversion, die höher ist als der letzte `@version`-Eintrag.
+Erhöhe `releaseVersion` in `src/kartenlayout.js` und ergänze die Änderungen im Layout und in der README. Committe den Quellstand und baue das signierte Modul aus diesem Commit.
+
+```sh
+LSS_REDESIGN_SIGNING_KEY_FILE=/pfad/zum/privaten-schluessel.pem \
+  node scripts/build-pages.mjs VOLLSTÄNDIGER-COMMIT
+```
+
+Committe die neu erzeugte Datei in `docs/layouts/` und `docs/layout-release.json` gemeinsam auf `main`. GitHub Pages veröffentlicht beide Dateien aus `/docs`. Verwahre den privaten Schlüssel außerhalb des Repositorys. Der öffentliche Schlüssel in `pages-public-key.json` gehört zum Installer. Bereits veröffentlichte Moduldateien bleiben über ihre festen Adressen abrufbar.
+
+## Installer aktualisieren
+
+Wenn sich der Installer-Code oder seine Berechtigungen ändern, erhöhe `installerVersion` in `installer.user.js.in` und ergänze das Installer-Changelog. Baue anschließend ein Paket mit höherem `@version`-Eintrag. Der angegebene Layout-Commit dient als mitgelieferte Fassung.
 
 ```sh
 node scripts/build-installer.mjs JanSuerth/LSS-Redesign VOLLSTÄNDIGER-COMMIT PAKET-VERSION
 ```
 
-Committe `leitstellenspiel-kartenlayout.user.js` und `release.json` und veröffentliche beide Commits gemeinsam auf `main`. Die Release-Datei versorgt bereits installierte Fassungen mit dem älteren Updatekanal.
-
-## Installer aktualisieren
-
-Wenn sich der Installer-Code oder seine Berechtigungen ändern, erhöhe die **Installer-Version** am Ende von `installer.user.js.in` und ergänze das Installer-Changelog. Baue anschließend wie oben ein Paket mit höherem `@version`-Eintrag. Dafür kannst du den zuletzt veröffentlichten Layout-Commit verwenden.
+Committe das erzeugte `leitstellenspiel-kartenlayout.user.js` und `release.json`. Die Release-Datei versorgt ältere Installer mit ihrem bisherigen Updatekanal.
