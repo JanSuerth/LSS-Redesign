@@ -12,16 +12,28 @@ const sha256 = createHash('sha256').update(moduleSource).digest('hex');
 const manifest = { schema: 1, version, sha256,
     signature: sign('sha256', Buffer.from(JSON.stringify([1, version, sha256])),
         { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64') };
+const historical = JSON.parse(read('docs/layout-catalog.json')).releases.map(release => ({
+    ...release,
+    signature: sign('sha256', Buffer.from(JSON.stringify([1, release.version, release.sha256])),
+        { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64'),
+}));
+const catalog = { schema: 1, releases: [manifest, ...historical.filter(release => release.version !== version)] };
 const packageUrl = 'https://updates.test/installer.user.js';
 const installer = read('installer.user.js.in')
-    .replaceAll('__PACKAGE_VERSION__', '1.8.5')
+    .replace('__VERSION_PICKER_SOURCE__', () => read('src/version-picker.js'))
+    .replace('__LAYOUT_CATALOG__', () => JSON.stringify({ schema: 1, releases: historical }))
+    .replaceAll('__PACKAGE_VERSION__', '1.8.6')
     .replaceAll('__INSTALLER_URL__', packageUrl)
     .replaceAll('__PAGES_BASE__', 'https://updates.test')
     .replaceAll('__PAGES_PUBLIC_KEY__', JSON.stringify(publicKey.export({ format: 'jwk' })))
-    .replaceAll('__FALLBACK_LAYOUT_VERSION__', '1.8.5');
+    .replaceAll('__FALLBACK_LAYOUT_VERSION__', version);
 
-export async function prepare(context, { bridge = false, holdFirstUpdate = false, badModule = false } = {}) {
+export async function prepare(context, { bridge = false, holdFirstUpdate = false, badModule = false,
+    catalogFailure = false, tamperCatalog = false, initialSelection, badPinnedModule = false, invalidSelection = false,
+    packageAvailable = false } = {}) {
     const saved = { 'lssw-pages-release-v1': manifest, 'lssw-pages-checked-v1': Date.now() };
+    if (initialSelection) saved['https://game.test:lssw-layout-selection-v1'] = historical.find(release => release.version === initialSelection);
+    if (invalidSelection) saved['https://game.test:lssw-layout-selection-v1'] = { ...manifest, version: '1.8.4' };
     const requests = [];
     const errors = [];
     const unexpected = [];
@@ -82,10 +94,16 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
             requests.push({ path: url.pathname, at: Date.now() });
             if (url.pathname === '/installer.user.js') {
                 if (holdFirstUpdate && requests.filter(item => item.path === url.pathname).length === 1) await firstUpdate;
-                return fulfill('// ==UserScript==\n// @version 1.8.5\n// ==/UserScript==');
+                return fulfill(`// ==UserScript==\n// @version ${packageAvailable ? '9.0.0' : '1.8.6'}\n// ==/UserScript==`);
             }
             if (url.pathname === '/layout-release.json') return fulfill(JSON.stringify(manifest), 'application/json');
+            if (url.pathname === '/layout-catalog.json') {
+                if (catalogFailure) return route.fulfill({ status: 503, body: 'Unavailable' });
+                return fulfill(JSON.stringify(tamperCatalog ? { schema: 1, releases: [{ ...manifest, version: '9.9.9' }] } : catalog), 'application/json');
+            }
             if (url.pathname === `/layouts/${version}-${sha256}.js`) return fulfill(badModule ? '/* corrupted */' : moduleSource);
+            const old = historical.find(release => url.pathname === `/layouts/${release.version}-${release.sha256}.js`);
+            if (old) return fulfill(badPinnedModule ? '/* corrupted */' : read(`docs/layouts/${old.version}-${old.sha256}.js`));
         }
         if (['https://game.test', 'https://other-game.test'].includes(url.origin)) {
             if (url.pathname === '/') return fulfill(read('tests/fixtures/overview.html'), 'text/html');

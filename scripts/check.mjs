@@ -16,7 +16,7 @@ const layoutAt = commit => execFileSync('git', ['show', `${commit}:src/kartenlay
 
 const scripts = readdirSync(new URL('scripts/', root)).filter(name => name.endsWith('.mjs'));
 for (const path of [
-    'src/kartenlayout.js', 'src/pages-runtime.js', 'src/behavior-probe.js', 'leitstellenspiel-kartenlayout.user.js',
+    'src/kartenlayout.js', 'src/pages-runtime.js', 'src/behavior-probe.js', 'src/version-picker.js', 'leitstellenspiel-kartenlayout.user.js',
     'docs/pages-test.user.js', 'docs/module-probe.js',
     ...scripts.map(name => `scripts/${name}`),
 ]) {
@@ -52,6 +52,21 @@ const key = createPublicKey({ format: 'jwk', key: readJSON('pages-public-key.jso
 assert(verify('sha256', Buffer.from(JSON.stringify([pages.schema, pages.version, pages.sha256])),
     { key, dsaEncoding: 'ieee-p1363' }, Buffer.from(pages.signature, 'base64')), 'Pages signature');
 
+const catalog = readJSON('docs/layout-catalog.json');
+assert.equal(catalog.schema, 1, 'Catalog schema');
+assert(Array.isArray(catalog.releases) && catalog.releases.length > 0 && catalog.releases.length <= 100, 'Catalog entries');
+assert.equal(new Set(catalog.releases.map(release => release.version)).size, catalog.releases.length, 'Unique catalog versions');
+for (const release of catalog.releases) {
+    assert.equal(release.schema, 1);
+    assert.match(release.version, versionFormat);
+    assert.match(release.sha256, hashFormat);
+    assert.match(release.signature, /^[A-Za-z0-9+/]{86}==$/);
+    assert(verify('sha256', Buffer.from(JSON.stringify([1, release.version, release.sha256])),
+        { key, dsaEncoding: 'ieee-p1363' }, Buffer.from(release.signature, 'base64')), `Catalog signature: ${release.version}`);
+    assert.equal(sha256(read(`docs/layouts/${release.version}-${release.sha256}.js`)), release.sha256, 'Catalog module');
+}
+assert(catalog.releases.some(release => release.version === pages.version && release.sha256 === pages.sha256), 'Current Pages release in catalog');
+
 const legacy = readJSON('release.json');
 assert.equal(legacy.schema, 1, 'Legacy manifest schema');
 assert.match(legacy.commit, /^[a-f0-9]{40}$/);
@@ -64,6 +79,14 @@ assert.equal(versionIn(legacyLayout), legacy.version, 'Legacy layout version');
 const installer = read('leitstellenspiel-kartenlayout.user.js').toString('utf8');
 const embeddedKey = JSON.parse(installer.match(/const publicKey = (\{[^\n]+\});/)?.[1] ?? 'null');
 assert.deepEqual(embeddedKey, readJSON('pages-public-key.json'), 'Installer verification key');
+const embeddedCatalog = installer.match(/const bundledCatalog = (\{[^\n]+\});/);
+if (embeddedCatalog) {
+    for (const release of JSON.parse(embeddedCatalog[1]).releases) {
+        assert(catalog.releases.some(item => item.version === release.version && item.sha256 === release.sha256 &&
+            item.signature === release.signature), 'Installer embeds published signed catalog entries');
+    }
+    assert(installer.includes('function lssRedesignVersionPicker('), 'Installer includes independent recovery picker');
+}
 const pin = installer.match(/^\/\/ @require +https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/([a-f0-9]{40})\/src\/kartenlayout\.js#sha256=([a-f0-9]{64})$/m);
 assert(pin, 'Installer fallback pin');
 const fallback = pin[1] === legacy.commit ? legacyLayout : layoutAt(pin[1]);

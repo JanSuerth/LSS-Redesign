@@ -61,6 +61,8 @@
 // @require      __SOURCE_URL__#sha256=__SOURCE_SHA256__
 // ==/UserScript==
 
+__VERSION_PICKER_SOURCE__
+
 (() => {
     'use strict';
 
@@ -86,6 +88,15 @@
     const releaseKey = 'lssw-pages-release-v1';
     const checkedKey = 'lssw-pages-checked-v1';
     const failedKey = `lssw-pages-load-failure-v1:${location.origin}`;
+    const selectionKey = `${location.origin}:lssw-layout-selection-v1`;
+    const catalogKey = 'lssw-layout-catalog-v1';
+    const bundledCatalog = __LAYOUT_CATALOG__;
+    const minimumSelectableVersion = '1.8.4';
+    let pinnedRelease = null;
+    let activeVersion = null;
+    let activeSource = null;
+    let loadFailed = false;
+    let picker;
     const interval = 5 * 60 * 1000;
     const versionPattern = /^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
 
@@ -97,9 +108,9 @@
         return 0;
     }
 
-    async function verify(release) {
+    async function verify(release, minimum = fallbackVersion) {
         if (release?.schema !== 1 || typeof release.version !== 'string' ||
-            !versionPattern.test(release.version) || compare(release.version, fallbackVersion) < 0 ||
+            !versionPattern.test(release.version) || compare(release.version, minimum) < 0 ||
             typeof release.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(release.sha256) ||
             typeof release.signature !== 'string' || !/^[A-Za-z0-9+/]{86}==$/.test(release.signature)) return null;
         try {
@@ -108,10 +119,38 @@
             const data = new TextEncoder().encode(JSON.stringify([1, release.version, release.sha256]));
             const signature = Uint8Array.from(atob(release.signature), char => char.charCodeAt(0));
             const verified = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, signature, data);
-            return verified ? release : null;
+            return verified ? { schema: 1, version: release.version, sha256: release.sha256, signature: release.signature } : null;
         } catch {
             return null;
         }
+    }
+
+    async function verifiedCatalog(value) {
+        if (value?.schema !== 1 || !Array.isArray(value.releases) || value.releases.length > 100) return [];
+        const releases = await Promise.all(value.releases.map(release => verify(release, minimumSelectableVersion)));
+        return releases.filter(Boolean);
+    }
+
+    let catalogRequest;
+    function loadCatalog() {
+        if (catalogRequest) return catalogRequest;
+        catalogRequest = (async () => {
+            const local = [...await verifiedCatalog(bundledCatalog), ...await verifiedCatalog(GM_getValue(catalogKey, null))];
+            const response = await new Promise(resolve => requestText(`${pages}/layout-catalog.json`, 32768, resolve));
+            let remote = [];
+            try { remote = await verifiedCatalog(JSON.parse(response?.responseText)); } catch { /* use verified local entries */ }
+            if (remote.length) GM_setValue(catalogKey, { schema: 1, releases: remote });
+            const latest = await verify(GM_getValue(releaseKey, null), minimumSelectableVersion);
+            const selected = await verify(GM_getValue(selectionKey, null), minimumSelectableVersion);
+            const entries = [...local, ...remote, latest, selected].filter(Boolean);
+            const byVersion = new Map();
+            for (const entry of entries) {
+                const previous = byVersion.get(entry.version);
+                if (!previous || previous.sha256 === entry.sha256) byVersion.set(entry.version, entry);
+            }
+            return { releases: [...byVersion.values()].sort((a, b) => compare(b.version, a.version)), offline: !remote.length };
+        })().finally(() => { catalogRequest = null; });
+        return catalogRequest;
     }
 
     function requestText(url, maxLength, done) {
@@ -178,7 +217,7 @@
                 GM_setValue(releaseKey, release);
                 if (!manual) {
                     announcedVersion = release.version;
-                    for (const listener of releaseListeners) listener(announcedVersion);
+                    if (!pinnedRelease) for (const listener of releaseListeners) listener(announcedVersion);
                 }
             }
             if (manual) GM_setValue(failedKey, null);
@@ -189,17 +228,20 @@
 
     function onLayoutRelease(listener) {
         releaseListeners.add(listener);
-        if (announcedVersion) listener(announcedVersion);
+        if (announcedVersion && !pinnedRelease) listener(announcedVersion);
     }
 
     function checkUpdates(manual, done) {
         const layout = manual ? checkForRelease(true) : Promise.resolve(null);
         return requestText(updateUrl, 65536, response => {
-            layout.then(release => done({ ...response, layoutVersion: release?.version ?? null }));
+            layout.then(release => done({ ...response, layoutVersion: pinnedRelease?.version ?? release?.version ?? null }));
         });
     }
 
     function startFallback() {
+        activeVersion = fallbackVersion;
+        activeSource = 'bundled';
+        picker?.refresh();
         document.documentElement.dataset.lsswRuntime = 'bundled';
         lssRedesignStart(installerVersion, {
             packageVersion, url: updateUrl,
@@ -265,6 +307,7 @@
             script.removeEventListener('lssw-pages-request', serve);
             script.remove();
             GM_setValue(failedKey, { version: release.version, at: Date.now() });
+            loadFailed = true;
             startFallback();
         }
 
@@ -281,6 +324,9 @@
                 clearTimeout(timer);
                 delete script.dataset.lsswConfig;
                 document.documentElement.dataset.lsswRuntime = 'pages';
+                activeVersion = release.version;
+                activeSource = 'pages';
+                picker?.refresh();
                 reply(true);
                 return;
             }
@@ -319,13 +365,35 @@
         document.head.append(script);
     }
 
-    verify(GM_getValue(releaseKey, null)).then(release => {
+    picker = lssRedesignVersionPicker({
+        getState() {
+            const selection = GM_getValue(selectionKey, null);
+            const selected = versionPattern.test(selection?.version ?? '') ? selection.version : selection ? 'invalid' : 'auto';
+            return { selected, activeVersion, activeSource, loadFailed, pinned: Boolean(pinnedRelease) };
+        },
+        loadCatalog,
+        async apply(release) {
+            const valid = release === null ? null : await verify(release, minimumSelectableVersion);
+            if (release !== null && !valid) throw new Error('Invalid release');
+            GM_setValue(selectionKey, valid);
+            GM_setValue(failedKey, null);
+            location.reload();
+        },
+    });
+    GM_addValueChangeListener(selectionKey, () => picker.refresh());
+
+    (async () => {
+        const selected = GM_getValue(selectionKey, null);
+        pinnedRelease = await verify(selected, minimumSelectableVersion);
+        const release = selected ? pinnedRelease : await verify(GM_getValue(releaseKey, null));
+        loadFailed = Boolean(selected && !pinnedRelease);
         const failure = GM_getValue(failedKey, null);
         const elapsed = Date.now() - failure?.at;
         const retryLater = failure?.version === release?.version && elapsed >= 0 && elapsed < 5 * 60 * 1000;
+        if (retryLater) loadFailed = true;
         if (release && !retryLater) startModule(release);
         else startFallback();
         checkForRelease();
-    });
+    })();
     document.addEventListener('visibilitychange', () => checkForRelease());
 })();

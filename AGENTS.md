@@ -9,9 +9,10 @@ Start with the linked issue, [CONTRIBUTING.md](CONTRIBUTING.md), and [docs/archi
 | Layout, preferences, UI strings, and in-game changelog | `src/kartenlayout.js` |
 | Tampermonkey hosts, permissions, fallback, and permitted settings bridge | `installer.user.js.in` |
 | GitHub Pages module bridge | `src/pages-runtime.js` |
+| Installer-owned version selection and recovery | `src/version-picker.js` |
 | Public keys and build checks | `pages-public-key.json`, `scripts/` |
 
-The root `*.user.js`, `release.json`, and the modules and manifest in `docs/layouts/` and `docs/layout-release.json` are generated release artifacts. Make ordinary fixes in source. Follow [docs/releasing.md](docs/releasing.md) for a release task.
+The root `*.user.js`, `release.json`, and the modules, manifest and catalog in `docs/layouts/`, `docs/layout-release.json` and `docs/layout-catalog.json` are generated release artifacts. Make ordinary fixes in source. Follow [docs/releasing.md](docs/releasing.md) for a release task.
 
 ## Verification
 

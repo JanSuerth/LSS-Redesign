@@ -9,11 +9,15 @@ LSS-Redesign arranges the game's existing interface. The player still uses the g
 | [src/kartenlayout.js](../src/kartenlayout.js) | Overview, mission-window styles, preference controls, translations, and in-game release notes |
 | [installer.user.js.in](../installer.user.js.in) | Tampermonkey metadata, scoped settings bridge, update discovery, and bundled fallback |
 | [src/pages-runtime.js](../src/pages-runtime.js) | The browser-side bridge for the signed Pages layout |
+| [src/version-picker.js](../src/version-picker.js) | Installer-owned dropdown and independent recovery dialog |
+| [docs/layout-catalog.json](layout-catalog.json) | Generated catalog of individually signed retained releases |
 | [scripts/](../scripts/) | Local development build, checks, and release builders |
 
 The overview runs on the game home page when the native map exists. Mission styling runs on the mission detail path and in same-origin mission frames. Preferences use the game origin as their storage prefix. The installer only exposes explicitly allowed settings and operations to the Pages module.
 
 On startup, a compatible installer can load the last valid signed Pages release. It verifies the manifest using the public key in the installer and loads the content-addressed module with Subresource Integrity. If that path is unavailable, the installer runs its bundled layout. The [release guide](releasing.md) explains the independent version numbers.
+
+A per-origin fixed selection takes precedence over automatic discovery. Explicit selections permit supported signed versions below the bundled layout; Automatic retains the downgrade guard. The independent picker survives loading an immutable older module. [Selection, compatibility and recovery](version-selection.md)
 
 ## Before opening a pull request
 

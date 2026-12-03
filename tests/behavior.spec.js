@@ -113,7 +113,7 @@ test('Pages bridge queues a manual follow-up and keeps request throttling', asyn
     await page.locator('.lssw-view > summary').click();
     await page.getByRole('button', { name: 'Check for updates', exact: true }).click();
     harness.releaseFirstUpdate();
-    await expect(page.getByRole('status')).toHaveText('LSS-Redesign is up to date.');
+    await expect(page.locator('.lssw-update-notice [role="status"]')).toHaveText('LSS-Redesign is up to date.');
     const updates = await page.evaluate(() => window.__transportRequests.filter(r => r.url.endsWith('/installer.user.js')));
     expect(updates).toHaveLength(2);
     expect(updates[1].at - updates[0].at).toBeGreaterThanOrEqual(1000);

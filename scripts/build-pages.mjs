@@ -47,3 +47,4 @@ const data = Buffer.from(JSON.stringify([1, version, sha256]));
 const signature = sign('sha256', data, { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64');
 writeFileSync(manifestPath, JSON.stringify({ schema: 1, version, sha256, signature }, null, 2) + '\n');
 console.log(`Signiertes Pages-Layout ${version} erstellt.`);
+execFileSync(process.execPath, [fileURLToPath(new URL('scripts/build-catalog.mjs', root))], { stdio: 'inherit' });

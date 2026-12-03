@@ -3,10 +3,10 @@
       - any-glob-to-any-file: src/kartenlayout.js
 'area: installer':
   - changed-files:
-      - any-glob-to-any-file: [installer.user.js.in, src/pages-runtime.js, 'scripts/build-installer.mjs']
+      - any-glob-to-any-file: [installer.user.js.in, src/pages-runtime.js, src/version-picker.js, 'scripts/build-installer.mjs']
 'area: release':
   - changed-files:
-      - any-glob-to-any-file: ['docs/layouts/**', 'docs/layout-release.json', pages-public-key.json, release.json, leitstellenspiel-kartenlayout.user.js, 'scripts/build-pages.mjs']
+      - any-glob-to-any-file: ['docs/layouts/**', 'docs/layout-release.json', 'docs/layout-catalog.json', pages-public-key.json, release.json, leitstellenspiel-kartenlayout.user.js, 'scripts/build-pages.mjs', 'scripts/build-catalog.mjs']
 documentation:
   - changed-files:
       - any-glob-to-any-file: ['**/*.md', docs/index.html]

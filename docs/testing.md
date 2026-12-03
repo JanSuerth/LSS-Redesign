@@ -23,6 +23,7 @@ Use `npm run test:headed` to watch the fixtures, `npm test -- --project=chromium
 | Theme | Automatic theme following simulated native classes when OS light/dark preference changes |
 | Settings | Mode, width and mission feature synchronization; reload persistence; isolation between two synthetic origins |
 | Updates | Actual installer and Pages bridge, test-signed manifest, Subresource Integrity failure/fallback, manual check during a background check and request spacing |
+| Version selection | Actual retained 1.8.4/1.8.5 modules, persistent pins, return to Automatic, per-origin selection, existing-tab notification, tampered/offline catalog, invalid pin, fallback and installer-owned recovery |
 | LSSM-style header | Synthetic sticky-header spacer responding to the resize event |
 | Live observer | Safe report fields, ticking countdown observation, no game action or update request |
 
@@ -55,4 +56,4 @@ Before a UI release, test the affected view with the real game's current markup 
 
 Keep this evidence on the relevant GitHub issue or PR. If a live regression exposes a different DOM shape, reproduce only the necessary anonymized structure in the fixtures and add an assertion before changing the layout.
 
-Source fixes are available in the development build. Production users keep the published signed layout and installer until the separate [release process](releasing.md) publishes new artifacts.
+The development build exercises the layout source directly. To test installer-owned version selection, run the signed-bridge fixtures or install the generated production installer in a test profile. The published package can bundle a newer layout than the signed Pages channel; the View menu reports the active version and source. [Release process](releasing.md)

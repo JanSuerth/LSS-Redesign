@@ -14,6 +14,12 @@ Ein Tampermonkey-Skript für Karte, Einsatzliste und Einsatzfenster in Leitstell
 
 Layout-Updates kommen signiert von GitHub Pages. Bestätige **Spielseite mit neuem Layout laden**, sobald der Button erscheint. Tampermonkey aktualisiert den Installer separat. Die [Versionshistorie](../../../CHANGELOG.md) führt Layout und Installer getrennt.
 
+## Layout-Version auswählen
+
+Unter **Ansicht → Layout-Version** kannst du **Automatisch – neueste Version** oder eine geprüfte ältere Version wählen. **Übernehmen und neu laden** speichert die Auswahl für diese Spieladresse. Eine feste Version bleibt auch nach Installer-Updates ausgewählt. Zunächst stehen 1.8.4 und 1.8.5 zur Verfügung.
+
+Die Anzeige unterscheidet gespeicherte Auswahl und tatsächlich aktive Version. Bei einem Ladefehler läuft die mitgelieferte Version. Über **Tampermonkey → LSS-Redesign · Layout-Version** erreichst du die Auswahl auch ohne Ansichtsmenü. Bereits offene Einsatzfenster wechseln erst beim nächsten Laden. [Details und Wiederherstellung (Englisch)](../../version-selection.md)
+
 ## Mitwirken
 
 - [Melde einen Fehler oder schlage eine Änderung vor](https://github.com/JanSuerth/LSS-Redesign/issues/new/choose). Deutsch und andere Sprachen sind willkommen. Eine kurze englische Zusammenfassung hilft, wenn sie dir möglich ist.

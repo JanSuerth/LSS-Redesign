@@ -1,0 +1,124 @@
+import { test, expect } from '@playwright/test';
+import { prepare } from './harness.js';
+
+async function openPicker(page) {
+    await page.locator('.lssw-view > summary').click();
+    await expect(page.locator('#lssw-version-select option[value="1.8.4"]')).toHaveCount(1);
+    await expect(page.getByRole('button', { name: 'Refresh version list', exact: true })).toBeEnabled();
+}
+async function choose(page, value) {
+    await page.locator('#lssw-version-select').selectOption(value);
+    await Promise.all([
+        page.waitForEvent('load'),
+        page.getByRole('button', { name: 'Apply and reload', exact: true }).click(),
+    ]);
+    await expect(page.locator('.lssw-workspace')).toBeVisible();
+}
+
+for (const version of ['1.8.4', '1.8.5']) {
+    test(`select actual ${version}, persist, load missions and return to automatic`, async ({ context, page }) => {
+        const harness = await prepare(context, { bridge: true });
+        await page.goto('https://game.test/');
+        await openPicker(page);
+        await choose(page, version);
+        await openPicker(page);
+        await expect(page.locator('#lssw-version-picker [role="status"]')).toContainText(`Active: ${version} (GitHub Pages)`);
+        await expect(page.locator('.lssw-versions dd').first()).toHaveText(version);
+        await page.reload();
+        await openPicker(page);
+        await expect(page.locator('#lssw-version-select')).toHaveValue(version);
+        const mission = await context.newPage();
+        await mission.goto('https://game.test/frame');
+        await expect(mission.frameLocator('iframe').locator('html')).toHaveAttribute('data-lssw-runtime', 'pages');
+        await expect(mission.frameLocator('iframe').locator('.lssw-scheduled-facts')).toBeVisible();
+        await page.getByRole('button', { name: 'Check for updates', exact: true }).click();
+        await expect(page.locator('.lssw-update-notice [role="status"]')).not.toContainText('is ready');
+        await page.locator('.lssw-view > summary').click();
+        await choose(page, 'auto');
+        await openPicker(page);
+        await expect(page.locator('#lssw-version-select')).toHaveValue('auto');
+        await expect(page.locator('.lssw-versions dd').first()).toHaveText('1.8.6');
+        expect(harness.errors).toEqual([]);
+        expect(harness.unexpected).toEqual([]);
+    });
+}
+
+test('selection is per origin, notifies existing tabs, and never reloads them', async ({ context, page }) => {
+    const harness = await prepare(context, { bridge: true });
+    const second = await context.newPage(), other = await context.newPage();
+    await Promise.all([page.goto('https://game.test/'), second.goto('https://game.test/'), other.goto('https://other-game.test/')]);
+    await expect(second.locator('.lssw-workspace')).toBeVisible();
+    await openPicker(page);
+    await choose(page, '1.8.4');
+    await openPicker(second);
+    await expect(second.locator('#lssw-version-picker [role="status"]')).toContainText('Applies on the next page load');
+    await expect(second.locator('.lssw-versions dd').first()).toHaveText('1.8.6');
+    await second.reload();
+    await openPicker(second);
+    await expect(second.locator('.lssw-versions dd').first()).toHaveText('1.8.4');
+    await openPicker(other);
+    await expect(other.locator('#lssw-version-select')).toHaveValue('auto');
+    expect(harness.unexpected).toEqual([]);
+});
+
+for (const failure of ['catalogFailure', 'tamperCatalog']) {
+    test(`${failure}: only verified embedded choices remain usable`, async ({ context, page }) => {
+        const harness = await prepare(context, { bridge: true, [failure]: true });
+        await page.goto('https://game.test/');
+        await openPicker(page);
+        await expect(page.locator('#lssw-version-picker')).toContainText('Online list unavailable');
+        await expect(page.locator('#lssw-version-select option[value="9.9.9"]')).toHaveCount(0);
+        await choose(page, '1.8.4');
+        await expect(page.locator('.lssw-versions dd').first()).toHaveText('1.8.4');
+        expect(harness.unexpected).toEqual([]);
+    });
+}
+
+test('failed pinned module reports actual fallback and menu can restore automatic', async ({ context, page }) => {
+    const harness = await prepare(context, { bridge: true, initialSelection: '1.8.4', badPinnedModule: true });
+    await page.goto('https://game.test/');
+    await openPicker(page);
+    await expect(page.locator('#lssw-version-picker')).toContainText('selected version could not load');
+    await expect(page.locator('#lssw-version-picker [role="status"]')).toContainText('Active: 1.8.6 (Bundled)');
+    // Recovery must not depend on the layout's own View menu.
+    await page.evaluate(() => {
+        document.querySelector('.lssw-view').remove();
+        window.__menuCommands.get('LSS-Redesign · Layout version')();
+    });
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await choose(page, 'auto');
+    await expect(page.locator('html')).toHaveAttribute('data-lssw-runtime', 'pages');
+    expect(harness.unexpected).toEqual([]);
+});
+
+test('tampered stored selection cannot load a downgrade', async ({ context, page }) => {
+    const harness = await prepare(context, { bridge: true, invalidSelection: true });
+    await page.goto('https://game.test/');
+    await openPicker(page);
+    await expect(page.locator('html')).toHaveAttribute('data-lssw-runtime', 'bundled');
+    expect(harness.requests.some(request => request.path.startsWith('/layouts/'))).toBe(false);
+    await expect(page.locator('#lssw-version-picker')).toContainText('selected version could not load');
+});
+
+test('installer updates remain available while an older layout is pinned', async ({ context, page }) => {
+    await prepare(context, { bridge: true, initialSelection: '1.8.4', packageAvailable: true });
+    await page.goto('https://game.test/');
+    await expect(page.locator('.lssw-update-notice a')).toBeVisible();
+    await expect(page.locator('.lssw-versions dd').first()).toHaveText('1.8.4');
+});
+
+test('picker supports keyboard, narrow dark layout and German browser language', async ({ browser }) => {
+    const context = await browser.newContext({ locale: 'de-DE', viewport: { width: 390, height: 900 } });
+    await prepare(context, { bridge: true });
+    const page = await context.newPage();
+    await page.goto('https://game.test/?theme=dark');
+    await page.locator('.lssw-view > summary').click();
+    await expect(page.getByRole('combobox', { name: 'Layout-Version', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Versionsliste aktualisieren', exact: true })).toBeEnabled();
+    await page.getByRole('combobox', { name: 'Layout-Version', exact: true }).focus();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect(page.locator('#lssw-version-select')).toHaveCSS('background-color', 'rgb(36, 44, 55)');
+    await context.close();
+});

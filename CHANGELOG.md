@@ -2,11 +2,12 @@
 
 ## Layout
 
-### 1.8.6 (unreleased)
+### 1.8.6
 
 - Synchronize display mode and sidebar width between open overview tabs on the same game address.
 - Allow time for a queued installer update check before reporting a timeout.
 - Add synthetic Chromium and Firefox behavior checks and an optional read-only live-game observer. See [testing](docs/testing.md) and [#2](https://github.com/JanSuerth/LSS-Redesign/issues/2).
+- Distributed as the fallback in installer package 1.8.6. The signed Pages channel remains at 1.8.5.
 
 ### 1.8.5
 
@@ -73,10 +74,13 @@
 
 ## Tampermonkey installer
 
-### 1.8.4 (unreleased)
+### 1.8.4
 
 - Queue one update request inside the rate limit so manual checks following background checks can complete.
 - Relay sidebar-width changes to open overview tabs.
+- Add an installer-owned layout-version dropdown and a Tampermonkey recovery command. Fixed selections are saved per game origin and survive installer updates. [#7](https://github.com/JanSuerth/LSS-Redesign/issues/7)
+- Offer retained 1.8.4 and 1.8.5 modules through a catalog of individually signed manifests. Show the actual fallback version when a selection cannot load.
+- Package version: 1.8.6; bundled layout: 1.8.6. Existing signed modules are unchanged.
 
 ### 1.8.3
 
