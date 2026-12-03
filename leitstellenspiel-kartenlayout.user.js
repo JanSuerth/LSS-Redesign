@@ -3,10 +3,11 @@
 // @name:en      MissionChief – Map layout
 // @name:nl      Meldkamerspel – Kaartindeling
 // @namespace    lss-kartenlayout
-// @version      1.8.0
+// @version      1.8.2
 // @description  LSS-Redesign für Leitstellenspiel. Karte und wechselbare Seitenleiste mit Einsätzen, Gebäuden, Chat und Funk.
 // @description:en LSS-Redesign. A map and tabbed sidebar for missions, buildings, chat and radio.
 // @description:nl LSS-Redesign. Kaart met tabbladen voor inzetten, gebouwen, chat en radio.
+// @icon         https://jansuerth.github.io/LSS-Redesign/icon.png
 // @match        https://www.leitstellenspiel.de/*
 // @match        https://www.missionchief.com/*
 // @match        https://www.missionchief.co.uk/*
@@ -24,7 +25,7 @@
 // @connect      jansuerth.github.io
 // @updateURL    https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
 // @downloadURL  https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
-// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/c71844faedc40527ea1cd552a5a182d38d59a67b/src/kartenlayout.js#sha256=8db7d48a387d8ab7e153f939b9cbdb67654fd5c814826608aabf6e475e11d354
+// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/317b7ea1dc9351ba6a2d251438db9220f5d1afba/src/kartenlayout.js#sha256=3e409e6e52b283b76d0f3cb3797d6c7d6b9bdb2b721b0c9d86dbb23ab4a7cc24
 // ==/UserScript==
 
 (() => {
@@ -43,16 +44,16 @@
         return;
     }
 
-    const installerVersion = '1.8.0';
-    const packageVersion = '1.8.0';
-    const fallbackVersion = '1.8.0';
+    const installerVersion = '1.8.1';
+    const packageVersion = '1.8.2';
+    const fallbackVersion = '1.8.2';
     const pages = 'https://jansuerth.github.io/LSS-Redesign';
     const publicKey = {"kty":"EC","crv":"P-256","x":"pTcfeP4HhRDqW0vxzfZ9_zpQPD7ooFKlmIGzcQ9lQ7E","y":"9arF5vwOzEj8FaCRz4uIU_sphXgCTbykSZqqOjSH0Sw"};
     const updateUrl = 'https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js';
     const releaseKey = 'lssw-pages-release-v1';
     const checkedKey = 'lssw-pages-checked-v1';
     const failedKey = `lssw-pages-load-failure-v1:${location.origin}`;
-    const interval = 15 * 60 * 1000;
+    const interval = 5 * 60 * 1000;
     const versionPattern = /^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
 
     function compare(a, b) {
@@ -110,23 +111,58 @@
         return { abort };
     }
 
-    function checkForRelease() {
-        if (document.hidden) return;
+    let checkingRelease;
+    let checkingReleaseManually = false;
+    let announcedVersion;
+    const releaseListeners = new Set();
+    function checkForRelease(manual = false) {
+        if (checkingRelease) {
+            return manual && !checkingReleaseManually
+                ? checkingRelease.then(() => checkForRelease(true))
+                : checkingRelease;
+        }
+        if (!manual && document.hidden) return Promise.resolve(null);
         const now = Date.now();
         const checked = GM_getValue(checkedKey, 0);
-        if (Number.isFinite(checked) && checked <= now && now - checked < interval) return;
+        if (!manual && Number.isFinite(checked) && checked <= now && now - checked < interval) {
+            return Promise.resolve(null);
+        }
         GM_setValue(checkedKey, now);
-        requestText(`${pages}/layout-release.json`, 2048, async response => {
-            if (!response) return;
+        const cacheKey = manual ? now : Math.floor(now / interval);
+        const url = `${pages}/layout-release.json?check=${cacheKey}`;
+        checkingReleaseManually = manual;
+        checkingRelease = new Promise(resolve => requestText(url, 2048, resolve)).then(async response => {
+            if (!response) return null;
             let release;
             try {
                 release = await verify(JSON.parse(response.responseText));
             } catch {
-                return;
+                return null;
             }
-            if (!release) return;
+            if (!release) return null;
             const saved = await verify(GM_getValue(releaseKey, null));
-            if (!saved || compare(release.version, saved.version) > 0) GM_setValue(releaseKey, release);
+            if (!saved || compare(release.version, saved.version) > 0) {
+                GM_setValue(releaseKey, release);
+                if (!manual) {
+                    announcedVersion = release.version;
+                    for (const listener of releaseListeners) listener(announcedVersion);
+                }
+            }
+            if (manual) GM_setValue(failedKey, null);
+            return saved && compare(saved.version, release.version) > 0 ? saved : release;
+        }).finally(() => { checkingRelease = null; });
+        return checkingRelease;
+    }
+
+    function onLayoutRelease(listener) {
+        releaseListeners.add(listener);
+        if (announcedVersion) listener(announcedVersion);
+    }
+
+    function checkUpdates(manual, done) {
+        const layout = manual ? checkForRelease(true) : Promise.resolve(null);
+        return requestText(updateUrl, 65536, response => {
+            layout.then(release => done({ ...response, layoutVersion: release?.version ?? null }));
         });
     }
 
@@ -134,10 +170,8 @@
         document.documentElement.dataset.lsswRuntime = 'bundled';
         lssRedesignStart(installerVersion, {
             packageVersion, url: updateUrl,
-            request: details => requestText(updateUrl, 65536, response => {
-                if (response) details.onload(response);
-                else details.onerror();
-            }),
+            request: details => checkUpdates(details.checkLayout === true, details.onload),
+            onLayoutRelease,
         });
     }
 
@@ -173,6 +207,7 @@
         const watchable = [scoped('ansichtsmodus'), scoped('einsatzfensterOptik')];
         const watches = new Set();
         const menu = new Set();
+        let watchingRelease = false;
         const labels = {
             de: ['Ansicht', 'Kartenlayout', 'Nur Optik', 'Originalansicht'],
             en: ['View', 'Map layout', 'Restyle only', 'Original view'],
@@ -225,10 +260,13 @@
             } else if (action === 'menu' && !missionPage && modes.includes(key) && !menu.has(key)) {
                 menu.add(key);
                 GM_registerMenuCommand(`${labels[lang][0]} · ${labels[lang][modes.indexOf(key) + 1]}`, () => signal('menu', key));
+            } else if (action === 'watch-layout-release' && !missionPage && !watchingRelease) {
+                watchingRelease = true;
+                onLayoutRelease(version => signal('layout-release', version));
             } else if (action === 'check-update' && !missionPage && Number.isSafeInteger(key) && key > 0 && Date.now() - lastRequest > 1000) {
                 lastRequest = Date.now();
                 reply(true);
-                requestText(updateUrl, 65536, response => signal('update', JSON.stringify({ id: key, response })));
+                checkUpdates(value === true, response => signal('update', JSON.stringify({ id: key, response })));
             }
         }
 
@@ -246,5 +284,5 @@
         else startFallback();
         checkForRelease();
     });
-    document.addEventListener('visibilitychange', checkForRelease);
+    document.addEventListener('visibilitychange', () => checkForRelease());
 })();
