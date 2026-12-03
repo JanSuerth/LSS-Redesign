@@ -5,16 +5,15 @@ Ein anpassbares Kartenlayout und übersichtlichere Einsatzfenster für Leitstell
 ## Installation
 
 1. Installiere [Tampermonkey](https://www.tampermonkey.net/).
-2. Öffne den [LSS-Redesign-Installer](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js) und installiere ihn in Tampermonkey. Wenn du das Kartenlayout schon als Userscript hast, kannst du den Inhalt im vorhandenen Tampermonkey-Eintrag durch den Installer ersetzen. Er verwendet zur Zuordnung den Namen „Leitstellenspiel – Kartenlayout“ und den Namensraum `lss-kartenlayout`.
-3. Lade die Spielübersicht neu. Das Kartenlayout ist im Standardlayout ab 992 Pixel Fensterbreite verfügbar. Unter **Ansicht** findest du die Darstellungsmodi, die Breite der Seitenleiste und die Gestaltung der Einsatzfenster.
+2. Öffne den [LSS-Redesign-Installer](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js) und installiere ihn in Tampermonkey. Wenn du noch die ältere Einzeldatei nutzt, ersetze den Inhalt des vorhandenen Tampermonkey-Eintrags durch den Installer, damit deine Einstellungen erhalten bleiben.
+3. Lade die Spielübersicht neu. Unter **Ansicht** kannst du das Layout einstellen.
 
-## Funktionen
+## Ansicht und Einstellungen
 
-- Karte neben den Reitern für Einsätze, Gebäude, Chat und Funk.
-- Drei speicherbare Breiten für die Seitenleiste.
-- Spielinfos und der vorhandene Client-ID-Bereich im Ansichtsmenü.
-- Überarbeitete Einsatzfenster im Hell- und Dunkelmodus des Spiels.
-- Deutsche, englische oder niederländische Beschriftung nach Browsersprache.
+- **Kartenlayout** zeigt ab 992 Pixel Fensterbreite die Karte neben den Reitern für Einsätze, Gebäude, Chat und Funk. Die Seitenleiste hat drei Breiten. Spielinfos und Client-ID liegen im Ansichtsmenü.
+- **Nur Optik** gestaltet die Spielbereiche bei unveränderter Anordnung. **Originalansicht** schaltet die Gestaltung ab. Die Gestaltung der Einsatzfenster lässt sich in beiden aktiven Modi separat abschalten.
+- **Einsatzfenster** haben bei ausreichend Platz breitere Fahrzeugspalten. In schmalen Fenstern liegen die Bereiche untereinander. Der Dunkelmodus folgt der Spieleinstellung und unterscheidet in der Einsatzliste eigene Einsätze und Verbandseinsätze.
+- **Spielversionen** speichern Modus, Seitenleistenbreite und Einsatzfenster-Option getrennt je Domain, etwa für Leitstellenspiel und MissionChief. Bisherige skriptweite Werte dienen als Ausgangspunkt für jede Domain. Die Beschriftung folgt der Browsersprache auf Deutsch, Englisch oder Niederländisch.
 
 ## Datenschutz und Updates
 

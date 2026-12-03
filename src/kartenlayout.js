@@ -6,7 +6,66 @@
     // Das Skript arbeitet mit vorhandenen Seitenelementen und speichert nur Ansichtsoptionen.
     const documentBody = document.body;
     const modeKey = 'ansichtsmodus';
+    const widthKey = 'seitenleistenbreite';
     const missionStyleKey = 'einsatzfensterOptik';
+    const settingKey = name => `${location.origin}:${name}`;
+    const getSetting = (name, fallback) => GM_getValue(settingKey(name), GM_getValue(name, fallback));
+    const setSetting = (name, value) => GM_setValue(settingKey(name), value);
+
+    // Spielnavigation und Kartensteuerung verwenden ihre eigenen Button-Stile.
+    const gameButton = `:is(
+        body.lssw-tone :where(#missions_outer, #buildings_outer, #chat_outer, #radio_outer),
+        body.lssw-mission :where(#iframe-inside-container, .mission_header_info, #col_left, #col_right, #container_navbar_alarm)
+    ) .btn`;
+    const filledButton = `${gameButton}:is(.btn-default, .btn-primary, .btn-success, .btn-info, .btn-warning, .btn-danger)`;
+    const buttonColors = {
+        primary: ['#245782', '#1b456b'],
+        success: ['#236b50', '#19543e'],
+        info: ['#1b6075', '#144c5d'],
+        warning: ['#8c4d15', '#6e3c11'],
+        danger: ['#a33346', '#832638'],
+    };
+    const buttonStyles = `
+        ${gameButton}:not(.btn-group .btn, .btn-group-vertical .btn, .input-group .btn) {
+            border-radius: 7px;
+        }
+        ${gameButton}.btn-default {
+            --lssw-btn-bg: #fff;
+            --lssw-btn-hover: #ededf1;
+            --lssw-btn-fg: #18181b;
+            --lssw-btn-line: #a1a1aa;
+        }
+        ${gameButton}.btn-default:is(body.dark *, body.bigMapDark *) {
+            --lssw-btn-bg: #303845;
+            --lssw-btn-hover: #414e60;
+            --lssw-btn-fg: #f0f3f8;
+            --lssw-btn-line: #748196;
+        }
+        ${Object.entries(buttonColors).map(([variant, [base, hover]]) => `
+            ${gameButton}.btn-${variant} {
+                --lssw-btn-bg: ${base};
+                --lssw-btn-hover: ${hover};
+                --lssw-btn-fg: #fff;
+                --lssw-btn-line: ${hover};
+            }
+        `).join('')}
+        ${filledButton} {
+            background: var(--lssw-btn-bg);
+            border-color: var(--lssw-btn-line);
+            color: var(--lssw-btn-fg);
+            text-shadow: none;
+        }
+        ${filledButton}:not(:disabled, .disabled, [aria-disabled="true"]):is(:hover, :focus-visible, :active, .active, [aria-pressed="true"], .open > .dropdown-toggle) {
+            background: var(--lssw-btn-hover);
+            border-color: var(--lssw-btn-line);
+            color: var(--lssw-btn-fg);
+        }
+        ${gameButton}.btn-link:is(body.dark *, body.bigMapDark *) { color: #c4ddff; }
+        ${gameButton}:focus-visible {
+            outline: 2px solid currentColor;
+            outline-offset: -3px;
+        }
+    `;
     const inFrame = window.top !== window.self;
     if (/^\/missions\/\d+\/?$/.test(location.pathname)) {
         if (inFrame) {
@@ -73,6 +132,7 @@
     if (panels[0]?.id !== 'missions' || panels.length < 2) return;
 
     GM_addStyle(`
+        ${buttonStyles}
         body.lssw-tone, .lssw-settings-dock {
             --lssw-surface: #fff;
             --lssw-soft: #f4f4f5;
@@ -87,17 +147,17 @@
             --lssw-green: #287358;
         }
         body.lssw-tone:is(.dark, .bigMapDark), body:is(.dark, .bigMapDark) .lssw-settings-dock {
-            --lssw-surface: #27272a;
-            --lssw-soft: #18181b;
-            --lssw-text: #fafafa;
-            --lssw-muted: #c4c4cc;
-            --lssw-line: #48484f;
-            --lssw-selected: #3f3f46;
+            --lssw-surface: #242c37;
+            --lssw-soft: #1c222b;
+            --lssw-text: #e9edf3;
+            --lssw-muted: #bec9d8;
+            --lssw-line: #465365;
+            --lssw-selected: #39475a;
             --lssw-focus: #93c5fd;
             --lssw-shadow: 0 1px 2px #0005;
-            --lssw-raised: #323237;
-            --lssw-control-line: #65656f;
-            --lssw-link: #bfdbfe;
+            --lssw-raised: #2e3846;
+            --lssw-control-line: #748196;
+            --lssw-link: #c4ddff;
             --lssw-red: #f88389;
             --lssw-yellow: #f4c469;
             --lssw-green: #79cba8;
@@ -109,6 +169,43 @@
         body.lssw-tone #missions_outer .mission_panel_red { border-left: 4px solid var(--lssw-red) !important; }
         body.lssw-tone #missions_outer .mission_panel_yellow { border-left: 4px solid var(--lssw-yellow) !important; }
         body.lssw-tone #missions_outer .mission_panel_green { border-left: 4px solid var(--lssw-green) !important; }
+
+        body.lssw-tone:is(.dark, .bigMapDark) #missions_outer {
+            background-color: var(--lssw-soft);
+            color: var(--lssw-text);
+        }
+        body.lssw-tone:is(.dark, .bigMapDark) #missions_outer .missionSideBarEntry > .panel {
+            --lssw-mission-heading: var(--lssw-raised);
+            background: var(--lssw-surface);
+            border-color: var(--lssw-line);
+            color: var(--lssw-text);
+        }
+        body.lssw-tone:is(.dark, .bigMapDark) #missions_outer .missionSideBarEntry > .panel-success {
+            --lssw-mission-heading: #294239;
+        }
+        body.lssw-tone:is(.dark, .bigMapDark) #missions_outer .missionSideBarEntry > .panel > .panel-heading {
+            background: var(--lssw-mission-heading);
+            border-color: var(--lssw-line);
+            color: inherit;
+        }
+        body.lssw-tone:is(.dark, .bigMapDark) #missions_outer .missionSideBarEntry > .panel > .panel-body {
+            background: transparent;
+            color: inherit;
+        }
+        body.lssw-tone:is(.dark, .bigMapDark) #missions_outer .missionSideBarEntry .map_position_mover {
+            color: var(--lssw-link);
+        }
+        body.lssw-tone:is(.dark, .bigMapDark) #missions_outer .missionSideBarEntry .alert-danger {
+            background: #4a2932;
+            border-color: #89515e;
+            color: #ffe2e7;
+        }
+        body.lssw-tone:is(.dark, .bigMapDark) #missions_outer .mission_progress {
+            background: #171d25;
+        }
+        body.lssw-tone:is(.dark, .bigMapDark) #missions_outer .missionSideBarEntryScrollInvisible {
+            background-color: transparent;
+        }
 
         .lssw-workspace {
             --lssw-sidebar-width: clamp(350px, 36%, 550px);
@@ -369,9 +466,6 @@
         body.lssw-tone:is(.dark, .bigMapDark) .lssw-pane .form-control::placeholder {
             color: var(--lssw-muted);
         }
-        body.lssw-tone:is(.dark, .bigMapDark) .lssw-pane .missionSideBarEntryScrollInvisible {
-            background-color: var(--lssw-soft);
-        }
         body.lssw-tone:is(.dark, .bigMapDark) .lssw-site-footer a { color: var(--lssw-link); }
         .lssw-pane {
             flex: 1;
@@ -412,9 +506,9 @@
     const modes = ['layout', 'appearance', 'off'];
     const widths = ['narrow', 'standard', 'wide'];
     const legacy = '#lss-layout-01, #lssm_layout01_menu, #lss-redesign-01, .lssmv3-redesign-01';
-    const storedMode = GM_getValue(modeKey, 'layout');
+    const storedMode = getSetting(modeKey, 'layout');
     let mode = modes.includes(storedMode) ? storedMode : 'layout';
-    const storedWidth = GM_getValue('seitenleistenbreite', 'standard');
+    const storedWidth = getSetting(widthKey, 'standard');
     let sidebarWidth = widths.includes(storedWidth) ? storedWidth : 'standard';
     let active = panels[0].id;
     let workspace;
@@ -425,7 +519,7 @@
 
     function setMode(next) {
         mode = next;
-        GM_setValue(modeKey, next);
+        setSetting(modeKey, next);
         applyMode();
     }
 
@@ -535,7 +629,7 @@
 
         const widthButtons = addGroup(strings.width, widths, width => {
             sidebarWidth = width;
-            GM_setValue('seitenleistenbreite', width);
+            setSetting(widthKey, width);
             if (workspace) workspace.shell.dataset.width = width;
             setPressed(widthButtons, width);
         }, true);
@@ -545,8 +639,8 @@
         missionLabel.className = 'lssw-mission-setting';
         const missionToggle = document.createElement('input');
         missionToggle.type = 'checkbox';
-        missionToggle.checked = GM_getValue(missionStyleKey, true) !== false;
-        missionToggle.addEventListener('change', () => GM_setValue(missionStyleKey, missionToggle.checked));
+        missionToggle.checked = getSetting(missionStyleKey, true) !== false;
+        missionToggle.addEventListener('change', () => setSetting(missionStyleKey, missionToggle.checked));
         missionLabel.append(missionToggle, strings.missionStyle);
         choices.append(missionLabel);
 
@@ -745,7 +839,10 @@
     function styleMissionWindow() {
         if (!document.getElementById('missionH1')) return;
 
+        const missionHeader = '.lssw-mission .mission_header_info:has(> #mission_general_info):has(> #mission_progress_info)';
+        const missionColumns = '.lssw-mission .row:has(> #col_left.col-lg-6):has(> #col_right.col-lg-6)';
         GM_addStyle(`
+            ${buttonStyles}
             body.lssw-mission {
                 --lssw-window-surface: #fff;
                 --lssw-window-raised: #f4f4f5;
@@ -756,10 +853,10 @@
             }
             body.lssw-mission:is(.dark, .bigMapDark) {
                 color-scheme: dark;
-                --lssw-window-surface: #27272a;
-                --lssw-window-raised: #323237;
-                --lssw-window-text: #fafafa;
-                --lssw-window-line: #56565e;
+                --lssw-window-surface: #242c37;
+                --lssw-window-raised: #2e3846;
+                --lssw-window-text: #e9edf3;
+                --lssw-window-line: #465365;
                 --lssw-window-focus: #93c5fd;
                 --lssw-window-shadow: #0005;
             }
@@ -772,12 +869,51 @@
                 color: var(--lssw-window-text);
                 box-shadow: 0 1px 3px var(--lssw-window-shadow);
             }
+            ${missionHeader}, ${missionColumns} {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr);
+                gap: 12px;
+                margin-inline: 0;
+            }
+            ${missionHeader} {
+                padding: 12px;
+                align-items: start;
+            }
+            :is(${missionHeader}, ${missionColumns})::before,
+            :is(${missionHeader}, ${missionColumns})::after { display: none; }
+            ${missionHeader} > :is(#mission_general_info, #mission_progress_info),
+            ${missionColumns} > :is(#col_left, #col_right) {
+                width: auto;
+                min-width: 0;
+                padding: 0;
+            }
+            ${missionHeader} > #mission_progress_info {
+                padding: 9px 11px;
+                border-radius: 7px;
+                background: var(--lssw-window-raised);
+            }
+            @media (min-width: 768px) {
+                ${missionHeader} {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                }
+            }
+            @media (min-width: 1200px) {
+                ${missionColumns} {
+                    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+                    gap: 16px;
+                }
+            }
             .lssw-mission #missionH1 {
                 margin-block: 0 5px;
                 font: 650 clamp(17px, 2.2vw, 22px)/1.3 system-ui, sans-serif;
                 overflow-wrap: anywhere;
             }
             .lssw-mission #missing_text { border-radius: 8px; }
+            body.lssw-mission:is(.dark, .bigMapDark) #missing_text.alert-danger {
+                background: #4a2932;
+                border-color: #89515e;
+                color: #ffe2e7;
+            }
             .lssw-mission :is(#tabs, #aao-tabs).nav-tabs { border-color: var(--lssw-window-line); }
             .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li:not(.disabled) > a {
                 border-radius: 7px 7px 0 0;
@@ -807,11 +943,11 @@
         `);
 
         const syncStyle = () => {
-            const enabled = GM_getValue(modeKey, 'layout') !== 'off' && GM_getValue(missionStyleKey, true) !== false;
+            const enabled = getSetting(modeKey, 'layout') !== 'off' && getSetting(missionStyleKey, true) !== false;
             documentBody.classList.toggle('lssw-mission', enabled);
         };
-        GM_addValueChangeListener(modeKey, syncStyle);
-        GM_addValueChangeListener(missionStyleKey, syncStyle);
+        GM_addValueChangeListener(settingKey(modeKey), syncStyle);
+        GM_addValueChangeListener(settingKey(missionStyleKey), syncStyle);
         syncStyle();
     }
 })();
