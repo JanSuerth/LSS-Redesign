@@ -1,7 +1,7 @@
 function lssRedesignStart(installerVersion, updates, platform) {
     'use strict';
 
-    const releaseVersion = '1.8.2';
+    const releaseVersion = '1.8.3';
     const {
         getValue = (...args) => GM_getValue(...args),
         setValue = (...args) => GM_setValue(...args),
@@ -20,6 +20,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const settingKey = name => `${location.origin}:${name}`;
     const getSetting = (name, fallback) => getValue(settingKey(name), getValue(name, fallback));
     const setSetting = (name, value) => setValue(settingKey(name), value);
+    const preferredLanguages = navigator.languages.length ? navigator.languages : [navigator.language];
+    const language = preferredLanguages.map(tag => tag.split('-')[0].toLowerCase())
+        .find(code => ['de', 'en', 'nl'].includes(code)) ?? 'en';
 
     // Das Spiel wertet „Automatisch“ selbst aus. bigMapDark färbt nur die Fenster-Kopfzeilen.
     const nativeDark = '.dark:not(.bright)';
@@ -167,14 +170,26 @@ function lssRedesignStart(installerVersion, updates, platform) {
             legacyLayout: 'Schakel Layout 1 en Redesign 1 in LSSM v3 uit om de kaartindeling te gebruiken.',
         },
     };
-    const preferredLanguages = navigator.languages.length ? navigator.languages : [navigator.language];
-    const language = preferredLanguages.map(tag => tag.split('-')[0].toLowerCase())
-        .find(code => Object.hasOwn(translations, code)) ?? 'en';
     const strings = translations[language];
     // Neueste Version zuerst. Die Versionsnummer bestimmt, ob der Hinweis erneut erscheint.
     const releases = [
         {
             version: releaseVersion,
+            de: [
+                'Vorgeplante Einsätze im deutschen Leitstellenspiel zeigen Countdown, Dauer und Verdienst direkt unter dem Einsatzkopf.',
+                'Der Fahrzeugbedarf lässt sich aufklappen. Lange Fahrzeugnamen können umbrechen.',
+            ],
+            en: [
+                'Scheduled missions in German Leitstellenspiel show the countdown, duration and reward just below the header.',
+                'Open the vehicle requirements to see counts and full vehicle names.',
+            ],
+            nl: [
+                'Geplande inzetten in het Duitse Leitstellenspiel tonen de afteltimer, duur en beloning direct onder de kop.',
+                'Klap de voertuigvereisten uit om de aantallen en volledige voertuignamen te zien.',
+            ],
+        },
+        {
+            version: '1.8.2',
             de: [
                 'Unter Ansicht kannst du Layout-Updates direkt prüfen und die Spielseite mit der neuen Version laden.',
                 'Das Ansichtsmenü zeigt, ob das Layout von GitHub Pages stammt oder aus dem Installer geladen wurde.',
@@ -1396,6 +1411,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 --lssw-window-surface: #fff;
                 --lssw-window-raised: #f4f4f5;
                 --lssw-window-text: #18181b;
+                --lssw-window-muted: #52525b;
                 --lssw-window-line: #d4d4d8;
                 --lssw-window-focus: #2563a6;
                 --lssw-window-shadow: #18181b16;
@@ -1405,6 +1421,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 --lssw-window-surface: #242c37;
                 --lssw-window-raised: #2e3846;
                 --lssw-window-text: #e9edf3;
+                --lssw-window-muted: #c0cddd;
                 --lssw-window-line: #465365;
                 --lssw-window-focus: #93c5fd;
                 --lssw-window-shadow: #0005;
@@ -1457,6 +1474,68 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 font: 650 clamp(17px, 2.2vw, 22px)/1.3 system-ui, sans-serif;
                 overflow-wrap: anywhere;
             }
+            .lssw-scheduled-mission {
+                margin-block: 0 12px;
+                padding: 10px 12px;
+                border: 1px solid var(--lssw-window-line);
+                border-radius: 10px;
+                background: var(--lssw-window-surface);
+                color: var(--lssw-window-text);
+            }
+            .lssw-scheduled-mission dl { margin: 0; }
+            .lssw-scheduled-facts {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+                gap: 8px;
+            }
+            .lssw-scheduled-facts > div {
+                min-width: 0;
+                padding: 6px 9px;
+                border-radius: 7px;
+                background: var(--lssw-window-raised);
+                overflow-wrap: anywhere;
+            }
+            .lssw-scheduled-facts dt {
+                color: var(--lssw-window-muted);
+                font-size: 12px;
+                font-weight: 500;
+            }
+            .lssw-scheduled-mission dd {
+                font-weight: 650;
+                font-variant-numeric: tabular-nums;
+            }
+            .lssw-scheduled-mission summary {
+                margin-top: 6px;
+                padding: 8px 4px 4px;
+                font-weight: 600;
+                cursor: pointer;
+            }
+            .lssw-scheduled-mission summary:focus-visible {
+                outline: 2px solid var(--lssw-window-focus);
+                outline-offset: -2px;
+                border-radius: 5px;
+            }
+            .lssw-scheduled-requirements {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+                gap: 5px 12px;
+                padding-top: 6px;
+            }
+            .lssw-scheduled-requirements > div {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                align-items: start;
+                gap: 8px;
+                padding: 5px 8px;
+                border-bottom: 1px solid var(--lssw-window-line);
+            }
+            .lssw-scheduled-requirements dt { font-weight: 500; overflow-wrap: anywhere; }
+            .lssw-scheduled-requirements dd {
+                min-width: 2em;
+                border-radius: 5px;
+                background: var(--lssw-window-raised);
+                text-align: center;
+            }
             .lssw-mission #missing_text { border-radius: 8px; }
             body.lssw-mission${nativeDark} #missing_text.alert-danger {
                 background: #4a2932;
@@ -1504,12 +1583,90 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
         `);
 
+        let restoreScheduledSummary;
         const syncStyle = () => {
             const enabled = getSetting(modeKey, 'layout') !== 'off' && getSetting(missionStyleKey, true) !== false;
             documentBody.classList.toggle('lssw-mission', enabled);
+            if (enabled) {
+                restoreScheduledSummary ??= mountScheduledMissionSummary();
+            } else {
+                restoreScheduledSummary?.();
+                restoreScheduledSummary = undefined;
+            }
         };
         addValueChangeListener(settingKey(modeKey), syncStyle);
         addValueChangeListener(settingKey(missionStyleKey), syncStyle);
         syncStyle();
+    }
+
+    function mountScheduledMissionSummary() {
+        const columns = document.querySelector('.row:has(> #col_left.col-lg-6):has(> #col_right.col-lg-6)');
+        const countdown = columns?.querySelector('#col_left > span[id^="mission_countdown_start_in"]');
+        const startLabel = countdown?.previousSibling;
+        const startEnd = countdown?.nextSibling;
+        if (startLabel?.nodeType !== Node.TEXT_NODE || startLabel.textContent.trim() !== 'Beginn in:' ||
+            startEnd?.nodeName !== 'BR') return;
+
+        const facts = [{ label: 'Beginn in', value: countdown, nodes: [startLabel, countdown, startEnd] }];
+        const requirements = [];
+        let node = startEnd.nextSibling;
+        while (node) {
+            // Das native Countdown-Skript bleibt an seiner Position.
+            if (node.nodeName === 'SCRIPT' || (node.nodeType === Node.TEXT_NODE && !node.textContent.trim())) {
+                node = node.nextSibling;
+                continue;
+            }
+            const end = node.nextSibling;
+            if (node.nodeType !== Node.TEXT_NODE || end?.nodeName !== 'BR') break;
+            const line = node.textContent.trim();
+            const fact = /^(Dauer|Verdienst):\s+(.+)$/u.exec(line);
+            const needed = /^Benötigte[rsn]?\s+(.+):\s+(\d+)$/u.exec(line);
+            if (!fact && !needed) break;
+            const [, label, value] = fact ?? needed;
+            (fact ? facts : requirements).push({ label, value, nodes: [node, end] });
+            node = end.nextSibling;
+        }
+        if (facts.length !== 3 || facts[1].label !== 'Dauer' || facts[2].label !== 'Verdienst') return;
+
+        const summary = document.createElement('section');
+        summary.className = 'lssw-scheduled-mission';
+        const restoreRows = [];
+        const appendRows = (parent, className, rows) => {
+            const list = document.createElement('dl');
+            list.className = className;
+            for (const { label, value, nodes } of rows) {
+                const marker = document.createComment('');
+                const [first, ...rest] = nodes;
+                first.replaceWith(marker);
+                rest.forEach(item => item.remove());
+                restoreRows.push(() => marker.replaceWith(...nodes));
+
+                const row = document.createElement('div');
+                const term = document.createElement('dt');
+                const description = document.createElement('dd');
+                term.textContent = label;
+                description.append(value);
+                row.append(term, description);
+                list.append(row);
+            }
+            parent.append(list);
+        };
+        appendRows(summary, 'lssw-scheduled-facts', facts);
+        if (requirements.length) {
+            const details = document.createElement('details');
+            const toggle = document.createElement('summary');
+            const caption = { de: 'Fahrzeugbedarf', en: 'Required vehicles', nl: 'Benodigde voertuigen' };
+            toggle.textContent = `${caption[language]} (${requirements.length})`;
+            details.append(toggle);
+            appendRows(details, 'lssw-scheduled-requirements', requirements);
+            summary.append(details);
+        }
+        // Der Zusatz bleibt scrollbar, auch wenn LSSM v4 den Einsatzkopf fixiert.
+        columns.before(summary);
+
+        return () => {
+            restoreRows.forEach(restore => restore());
+            summary.remove();
+        };
     }
 }

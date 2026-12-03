@@ -17,7 +17,7 @@ Karte, Einsatzliste und Einsatzfenster für Leitstellenspiel, MissionChief und M
 | **Kartenlayout** | Karte mit einer Seitenleiste für Einsätze, Gebäude, Chat und Funk. Ab 992 Pixeln Fensterbreite verfügbar. |
 | **Nur Optik** | Überarbeitet Farben und Abstände bei der Anordnung des Spiels. |
 | **Originalansicht** | Zeigt die Oberfläche des Spiels. |
-| **Einsatzfenster gestalten** | Gestaltet Einsatzfenster separat. Ab 1.080 Pixeln stehen AAO und Fahrzeugliste nebeneinander. |
+| **Einsatzfenster gestalten** | Gestaltet Einsatzfenster separat. Vorgeplante Einsätze im deutschen Leitstellenspiel zeigen Beginn, Dauer, Verdienst und einen aufklappbaren Fahrzeugbedarf unter dem Einsatzkopf. Ab 1.080 Pixeln stehen AAO und Fahrzeugliste nebeneinander. |
 
 Das Farbschema folgt der Spieleinstellung **Hell**, **Dunkel** oder **Automatisch**. Bei **Automatisch** nutzt das Spiel das Systemfarbschema. Ansichtsoptionen werden pro Spieladresse gespeichert. Das Menü nutzt je nach Browsersprache Deutsch, Englisch oder Niederländisch.
 
@@ -31,6 +31,11 @@ Das Farbschema folgt der Spieleinstellung **Hell**, **Dunkel** oder **Automatisc
 ## Changelog
 
 ### Layout
+
+#### 1.8.3
+
+- Countdown, Dauer und Verdienst vorgeplanter Einsätze stehen direkt unter dem Einsatzkopf.
+- Der Fahrzeugbedarf ist aufklappbar. Die Übersicht folgt dem Farbschema des Spiels und scrollt auch bei einem fixierten LSSM-v4-Einsatzkopf mit.
 
 #### 1.8.2
 
