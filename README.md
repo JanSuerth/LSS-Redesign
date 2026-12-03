@@ -18,7 +18,7 @@ Neue Layout-Versionen werden über GitHub Pages ausgeliefert. Beim ersten Start 
 
 - **Kartenlayout** zeigt ab 992 Pixel Fensterbreite die Karte neben den Reitern für Einsätze, Gebäude, Chat und Funk. Die Seitenleiste hat drei Breiten. Spielinfos und Client-ID liegen im Ansichtsmenü.
 - **Nur Optik** gestaltet die Spielbereiche bei unveränderter Anordnung. **Originalansicht** schaltet die Gestaltung ab. Die Gestaltung der Einsatzfenster lässt sich in beiden aktiven Modi separat abschalten.
-- **Einsatzfenster** haben bei ausreichend Platz breitere Fahrzeugspalten. In schmalen Fenstern liegen die Bereiche untereinander. Im Dunkelmodus bleiben eigene Einsätze und Verbandseinsätze in der Einsatzliste unterscheidbar.
+- **Einsatzfenster** zeigen ab 1.080 Pixeln Fensterbreite AAO und Fahrzeugliste nebeneinander. In schmalen Fenstern liegen die Bereiche untereinander. Im Dunkelmodus bleiben eigene Einsätze und Verbandseinsätze in der Einsatzliste unterscheidbar.
 - **Farbschema** folgt der Spieleinstellung **Hell**, **Dunkel** oder **Automatisch**. Bei **Automatisch** wertet das Spiel das Systemfarbschema aus. Das Redesign übernimmt das angezeigte Farbschema direkt von der Spielseite.
 - **Spielversionen** speichern Modus, Seitenleistenbreite und Einsatzfenster-Option getrennt je Domain, etwa für Leitstellenspiel und MissionChief. Bisherige skriptweite Werte dienen als Ausgangspunkt für jede Domain. Die Beschriftung folgt der Browsersprache auf Deutsch, Englisch oder Niederländisch.
 - Unten im Menü **Ansicht** stehen die geladene **Layout-Version** und die Version des installierten **Tampermonkey-Installers**.
@@ -26,6 +26,11 @@ Neue Layout-Versionen werden über GitHub Pages ausgeliefert. Beim ersten Start 
 ## Changelog
 
 ### Layout
+
+#### 1.8.1
+
+- Kontrastreichere Infohinweise und Fahrzeugdetails im Dunkelmodus des Einsatzfensters.
+- AAO und Fahrzeugliste stehen ab 1.080 Pixeln Fensterbreite nebeneinander.
 
 #### 1.8.0
 

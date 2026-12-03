@@ -1,7 +1,7 @@
 function lssRedesignStart(installerVersion, updates, platform) {
     'use strict';
 
-    const releaseVersion = '1.8.0';
+    const releaseVersion = '1.8.1';
     const {
         getValue = (...args) => GM_getValue(...args),
         setValue = (...args) => GM_setValue(...args),
@@ -163,6 +163,21 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const releases = [
         {
             version: releaseVersion,
+            de: [
+                'Infohinweise und Fahrzeugdetails sind im Dunkelmodus kontrastreicher.',
+                'AAO und Fahrzeugliste stehen ab 1.080 Pixeln Fensterbreite nebeneinander.',
+            ],
+            en: [
+                'Info notices and vehicle details have higher contrast in dark mode.',
+                'Dispatch rules and the vehicle list sit side by side from a window width of 1,080 pixels.',
+            ],
+            nl: [
+                'Infomeldingen en voertuigdetails hebben meer contrast in de donkere modus.',
+                'Uitrukvoorstellen en de voertuiglijst staan naast elkaar vanaf 1.080 pixels vensterbreedte.',
+            ],
+        },
+        {
+            version: '1.8.0',
             de: ['Neue Layout-Versionen werden nach einer Signaturprüfung von GitHub Pages geladen.'],
             en: ['New layout versions load from GitHub Pages after signature verification.'],
             nl: ['Nieuwe lay-outversies worden na controle van de handtekening geladen via GitHub Pages.'],
@@ -1375,7 +1390,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     grid-template-columns: repeat(2, minmax(0, 1fr));
                 }
             }
-            @media (min-width: 1200px) {
+            @media (min-width: 1080px) {
                 ${missionColumns} {
                     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
                     gap: 16px;
@@ -1391,6 +1406,19 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 background: #4a2932;
                 border-color: #89515e;
                 color: #ffe2e7;
+            }
+            body.lssw-mission${nativeDark} :is(#col_left, #col_right) .alert-info {
+                background: #183746;
+                border-color: #437285;
+                color: #e1f4ff;
+            }
+            body.lssw-mission${nativeDark} :is(#col_left, #col_right) .alert-info a:not(.btn) {
+                color: inherit;
+                text-decoration: underline;
+            }
+            body.lssw-mission${nativeDark} #col_right table[id^="vehicle_show_table_"]
+                > tbody > tr:not(.active, .success, .info, .warning, .danger) .text-muted {
+                color: #c0cddd;
             }
             .lssw-mission :is(#tabs, #aao-tabs).nav-tabs { border-color: var(--lssw-window-line); }
             .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li:not(.disabled) > a {
