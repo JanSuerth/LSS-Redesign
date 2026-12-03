@@ -1,7 +1,7 @@
 function lssRedesignStart(installerVersion, updates, platform) {
     'use strict';
 
-    const releaseVersion = '1.8.1';
+    const releaseVersion = '1.8.2';
     const {
         getValue = (...args) => GM_getValue(...args),
         setValue = (...args) => GM_setValue(...args),
@@ -105,10 +105,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
             gameLinks: 'Spielinfos & Links', display: 'Darstellung', missionStyle: 'Einsatzfenster gestalten',
             changelog: 'Changelog', close: 'Schließen', olderReleases: 'Frühere Versionen',
             layoutVersion: 'Layout-Version', installerVersion: 'Installer-Version',
+            layoutSource: 'Layout-Quelle', bundled: 'Mitgelieferte Fassung',
             update: {
                 check: 'Nach Updates suchen', available: 'Update verfügbar',
                 checking: 'Update wird geprüft…', current: 'LSS-Redesign ist aktuell.',
                 unavailable: 'Die Updateprüfung ist gerade fehlgeschlagen.',
+                layoutUnavailable: 'Die Layout-Version konnte gerade nicht geprüft werden.',
+                layoutReady: 'Layout {version} ist bereit.',
+                reload: 'Spielseite mit neuem Layout laden',
                 install: 'Update in Tampermonkey öffnen',
                 instructions: 'Bestätige die Aktualisierung in Tampermonkey und lade danach die Spielseite neu.',
             },
@@ -124,10 +128,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
             gameLinks: 'Game info & links', display: 'Display mode', missionStyle: 'Restyle mission windows',
             changelog: 'Changelog', close: 'Close', olderReleases: 'Previous versions',
             layoutVersion: 'Layout version', installerVersion: 'Installer version',
+            layoutSource: 'Layout source', bundled: 'Bundled version',
             update: {
                 check: 'Check for updates', available: 'Update available',
                 checking: 'Checking for an update…', current: 'LSS-Redesign is up to date.',
                 unavailable: 'Could not check for updates right now.',
+                layoutUnavailable: 'Could not check the layout version right now.',
+                layoutReady: 'Layout {version} is ready.',
+                reload: 'Reload the game with the new layout',
                 install: 'Open update in Tampermonkey',
                 instructions: 'Confirm the update in Tampermonkey, then reload the game page.',
             },
@@ -143,10 +151,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
             gameLinks: 'Spelinfo & links', display: 'Weergavemodus', missionStyle: 'Inzetvensters opmaken',
             changelog: 'Wijzigingen', close: 'Sluiten', olderReleases: 'Eerdere versies',
             layoutVersion: 'Lay-outversie', installerVersion: 'Installatieversie',
+            layoutSource: 'Lay-outbron', bundled: 'Meegeleverde versie',
             update: {
                 check: 'Controleren op updates', available: 'Update beschikbaar',
                 checking: 'Controleren op een update…', current: 'LSS-Redesign is bijgewerkt.',
                 unavailable: 'Controleren op updates is op dit moment mislukt.',
+                layoutUnavailable: 'De lay-outversie kon niet worden gecontroleerd.',
+                layoutReady: 'Lay-out {version} is beschikbaar.',
+                reload: 'Spelpagina met de nieuwe lay-out laden',
                 install: 'Update openen in Tampermonkey',
                 instructions: 'Bevestig de update in Tampermonkey en laad de spelpagina opnieuw.',
             },
@@ -163,6 +175,21 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const releases = [
         {
             version: releaseVersion,
+            de: [
+                'Unter Ansicht kannst du Layout-Updates direkt prüfen und die Spielseite mit der neuen Version laden.',
+                'Das Ansichtsmenü zeigt, ob das Layout von GitHub Pages stammt oder aus dem Installer geladen wurde.',
+            ],
+            en: [
+                'In View you can check for layout updates and reload the game with the new version.',
+                'The View menu shows where the layout came from.',
+            ],
+            nl: [
+                'Via Weergave kun je lay-outupdates zoeken en de spelpagina met de nieuwe versie laden.',
+                'Weergave toont waar de lay-out vandaan komt.',
+            ],
+        },
+        {
+            version: '1.8.1',
             de: [
                 'Infohinweise und Fahrzeugdetails sind im Dunkelmodus kontrastreicher.',
                 'AAO und Fahrzeugliste stehen ab 1.080 Pixeln Fensterbreite nebeneinander.',
@@ -611,7 +638,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             border-bottom: 1px solid var(--lssw-line);
         }
         .lssw-changelog-header h2 { margin: 0; color: inherit; font: 650 14px/1.3 system-ui, sans-serif; }
-        .lssw-changelog-header button {
+        :is(.lssw-changelog-header, .lssw-update-notice) button {
             min-block-size: 32px;
             padding-inline: 8px;
             border: 1px solid var(--lssw-line);
@@ -619,7 +646,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             background: var(--lssw-surface);
             color: inherit;
         }
-        .lssw-changelog-header button:hover { background: var(--lssw-soft); }
+        :is(.lssw-changelog-header, .lssw-update-notice) button:hover { background: var(--lssw-soft); }
         .lssw-changelog :focus-visible { outline: 2px solid var(--lssw-focus); outline-offset: -2px; }
         .lssw-changelog-notes { overflow-y: auto; overscroll-behavior-y: contain; padding: 10px; }
         .lssw-changelog-notes h3 { margin: 0 0 5px; color: inherit; font: 650 13px/1.3 system-ui, sans-serif; }
@@ -634,6 +661,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             background: var(--lssw-soft);
         }
         .lssw-update-notice p { margin: 0; }
+        .lssw-update-notice button { margin-block-start: 5px; }
         .lssw-update-notice a {
             display: inline-block;
             margin-block: 4px;
@@ -902,10 +930,15 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const versions = document.createElement('dl');
         versions.className = 'lssw-versions';
         // Installer 1.7.0 hat den ersten Updatekanal eingeführt und übergibt noch keine Versionsnummer.
-        for (const [name, number] of [
+        const versionRows = [
             [strings.layoutVersion, releaseVersion],
             [strings.installerVersion, installerVersion ?? '1.7.0'],
-        ]) {
+        ];
+        const runtime = document.documentElement.dataset.lsswRuntime;
+        if (runtime === 'pages' || runtime === 'bundled') {
+            versionRows.push([strings.layoutSource, runtime === 'pages' ? 'GitHub Pages' : strings.bundled]);
+        }
+        for (const [name, number] of versionRows) {
             const term = document.createElement('dt');
             term.textContent = name;
             const value = document.createElement('dd');
@@ -1029,7 +1062,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const instructions = document.createElement('p');
         instructions.textContent = text.instructions;
         action.append(link, instructions);
-        section.append(message, action);
+        const reload = document.createElement('button');
+        reload.type = 'button';
+        reload.textContent = text.reload;
+        reload.addEventListener('click', () => location.reload());
+        section.append(message, action, reload);
         notes.prepend(section);
         button.textContent = text.check;
 
@@ -1039,33 +1076,38 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const interval = 30 * 60 * 1000;
         const versionPattern = /^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
         const localVersion = updates.packageVersion.split('.').map(Number);
+        const localLayout = releaseVersion.split('.').map(Number);
         let cached = getValue(cacheKey, null) ?? {};
+        let availableLayout;
         let checking = false;
         let manualCheck = false;
 
-        function isNewer(version) {
+        function isNewer(version, installed = localVersion) {
             if (typeof version !== 'string' || !versionPattern.test(version)) return false;
             const parts = version.split('.').map(Number);
-            const change = parts.findIndex((part, i) => part !== localVersion[i]);
-            return change >= 0 && parts[change] > localVersion[change];
+            const change = parts.findIndex((part, i) => part !== installed[i]);
+            return change >= 0 && parts[change] > installed[change];
         }
 
         function show(state) {
-            message.textContent = text[state];
+            message.textContent = state === 'layoutReady' ? text.layoutReady.replace('{version}', availableLayout) : text[state];
             action.hidden = state !== 'available';
+            reload.hidden = state !== 'layoutReady';
             section.hidden = false;
         }
 
-        function report(version, manual) {
+        function report(version, manual, layoutFailed = false) {
             const available = isNewer(version);
-            button.textContent = available ? text.available : text.check;
+            button.textContent = available || availableLayout ? text.available : text.check;
             if (available) {
                 show('available');
                 if (manual || (getValue(seenKey, '') !== version && openNotice(false))) {
                     setValue(seenKey, version);
                 }
+            } else if (availableLayout) {
+                show('layoutReady');
             } else if (manual || !section.hidden) {
-                show('current');
+                show(layoutFailed ? 'layoutUnavailable' : 'current');
             }
         }
 
@@ -1081,16 +1123,21 @@ function lssRedesignStart(installerVersion, updates, platform) {
             setValue(cacheKey, cached);
 
             let settled = false;
-            function finish(version) {
+            function finish(version, latestLayout) {
                 if (settled) return;
                 settled = true;
                 clearTimeout(timer);
                 checking = false;
+                if (manualCheck && !manual && updates.onLayoutRelease) {
+                    check(true);
+                    return;
+                }
+                if (isNewer(latestLayout, localLayout)) availableLayout = latestLayout;
                 if (version) {
                     cached = { ...cached, version };
                     setValue(cacheKey, cached);
-                    report(version, manualCheck);
-                } else if (isNewer(cached.version)) {
+                    report(version, manualCheck, manualCheck && latestLayout === null);
+                } else if (isNewer(cached.version) || availableLayout) {
                     report(cached.version, manualCheck);
                 } else if (manualCheck) {
                     show('unavailable');
@@ -1109,15 +1156,16 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     method: 'GET',
                     anonymous: true,
                     redirect: 'error',
+                    checkLayout: manual,
                     onload(response) {
                         if (response.status !== 200 || response.finalUrl !== updates.url) {
-                            finish();
+                            finish(undefined, response.layoutVersion);
                             return;
                         }
                         const header = /^\/\/ ==UserScript==\r?\n([\s\S]*?)^\/\/ ==\/UserScript==/m
                             .exec(response.responseText)?.[1];
                         const version = /^\/\/[ \t]+@version[ \t]+([^\s]+)/m.exec(header ?? '')?.[1];
-                        finish(version && versionPattern.test(version) ? version : undefined);
+                        finish(version && versionPattern.test(version) ? version : undefined, response.layoutVersion);
                     },
                     onerror: () => finish(),
                     ontimeout: () => finish(),
@@ -1129,11 +1177,19 @@ function lssRedesignStart(installerVersion, updates, platform) {
         }
 
         button.addEventListener('click', () => {
-            if (isNewer(cached.version)) {
+            if (isNewer(cached.version) || availableLayout) {
                 openNotice(true);
                 report(cached.version, true);
             } else {
                 check(true);
+            }
+        });
+        updates.onLayoutRelease?.(version => {
+            if (!isNewer(version, localLayout)) return;
+            availableLayout = version;
+            if (!isNewer(cached.version)) {
+                report(cached.version, false);
+                openNotice(false);
             }
         });
 

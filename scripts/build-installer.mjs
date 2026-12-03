@@ -44,6 +44,7 @@ if (!releaseOnly) {
     const installer = template
         .replaceAll('__PACKAGE_VERSION__', packageVersion)
         .replaceAll('__INSTALLER_URL__', `${rawUrl}/main/${installerName}`)
+        .replace('__ICON_URL__', `https://${pagesHost}/${shortName}/icon.png`)
         .replace('__PAGES_HOST__', pagesHost)
         .replace('__PAGES_BASE__', `https://${pagesHost}/${shortName}`)
         .replace('__PAGES_PUBLIC_KEY__', JSON.stringify(publicKey))

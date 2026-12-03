@@ -35,6 +35,10 @@
     lssRedesignStart(config.installerVersion, {
         packageVersion: config.packageVersion,
         url: config.updateUrl,
+        onLayoutRelease(listener) {
+            target.addEventListener('lssw-pages-layout-release', event => listener(event.detail));
+            call('watch-layout-release');
+        },
         request(details) {
             const id = ++updateRequestId;
             function listener(event) {
@@ -48,7 +52,7 @@
                 target.removeEventListener('lssw-pages-update', listener);
             }
             target.addEventListener('lssw-pages-update', listener);
-            if (call('check-update', id) !== true) {
+            if (call('check-update', id, details.checkLayout === true) !== true) {
                 abort();
                 details.onerror();
             }

@@ -1,36 +1,49 @@
+<img align="left" src="docs/icon.png" width="64" height="64" alt="LSS-Redesign-Symbol">
+
 # LSS-Redesign
 
-Ein anpassbares Kartenlayout und übersichtlichere Einsatzfenster für Leitstellenspiel, MissionChief und Meldkamerspel.
+Karte, Einsatzliste und Einsatzfenster für Leitstellenspiel, MissionChief und Meldkamerspel.
 
 ## Installation
 
 1. Installiere [Tampermonkey](https://www.tampermonkey.net/).
-2. Öffne den [LSS-Redesign-Installer](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js) und installiere ihn in Tampermonkey. Wenn du noch die ältere Einzeldatei nutzt, ersetze den Inhalt des vorhandenen Tampermonkey-Eintrags durch den Installer, damit deine Einstellungen erhalten bleiben.
-3. Lade die Spielübersicht neu. Unter **Ansicht** kannst du das Layout einstellen.
+2. Öffne den [LSS-Redesign-Installer](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js) und bestätige die Installation.
+3. Lade die Spielübersicht neu. Das Menü **Ansicht** enthält die Optionen und Versionsangaben.
 
-Wenn im Spiel unter **Ansicht** nur **Version 1.7.0** steht, läuft noch das mitgelieferte Layout des alten Installers. Tampermonkey übernimmt die Umstellung bei seiner nächsten Skriptaktualisierung. Über den Installationslink in Schritt 2 kannst du das Update sofort auslösen.
+## Funktionen
 
-Wenn ein neues Paket verfügbar ist, erscheint in der Spielübersicht der Hinweis **Update verfügbar**. Öffne den Link im Hinweis, bestätige das Update in Tampermonkey und lade die Spielseite neu. Unter **Ansicht → Nach Updates suchen** kannst du den Stand jederzeit manuell prüfen oder einen bereits gefundenen Hinweis erneut öffnen.
+| Option | Verhalten |
+|---|---|
+| **Kartenlayout** | Karte mit einer Seitenleiste für Einsätze, Gebäude, Chat und Funk. Ab 992 Pixeln Fensterbreite verfügbar. |
+| **Nur Optik** | Überarbeitet Farben und Abstände bei der Anordnung des Spiels. |
+| **Originalansicht** | Zeigt die Oberfläche des Spiels. |
+| **Einsatzfenster gestalten** | Gestaltet Einsatzfenster separat. Ab 1.080 Pixeln stehen AAO und Fahrzeugliste nebeneinander. |
 
-Neue Layout-Versionen werden über GitHub Pages ausgeliefert. Beim ersten Start ist das mitgelieferte Layout sofort verfügbar, während die erste Versionsprüfung im Hintergrund läuft. Eine geprüfte Pages-Version kann beim nächsten Seitenaufruf starten.
+Das Farbschema folgt der Spieleinstellung **Hell**, **Dunkel** oder **Automatisch**. Bei **Automatisch** nutzt das Spiel das Systemfarbschema. Ansichtsoptionen werden pro Spieladresse gespeichert. Das Menü nutzt je nach Browsersprache Deutsch, Englisch oder Niederländisch.
 
-## Ansicht und Einstellungen
+## Updates
 
-- **Kartenlayout** zeigt ab 992 Pixel Fensterbreite die Karte neben den Reitern für Einsätze, Gebäude, Chat und Funk. Die Seitenleiste hat drei Breiten. Spielinfos und Client-ID liegen im Ansichtsmenü.
-- **Nur Optik** gestaltet die Spielbereiche bei unveränderter Anordnung. **Originalansicht** schaltet die Gestaltung ab. Die Gestaltung der Einsatzfenster lässt sich in beiden aktiven Modi separat abschalten.
-- **Einsatzfenster** zeigen ab 1.080 Pixeln Fensterbreite AAO und Fahrzeugliste nebeneinander. In schmalen Fenstern liegen die Bereiche untereinander. Im Dunkelmodus bleiben eigene Einsätze und Verbandseinsätze in der Einsatzliste unterscheidbar.
-- **Farbschema** folgt der Spieleinstellung **Hell**, **Dunkel** oder **Automatisch**. Bei **Automatisch** wertet das Spiel das Systemfarbschema aus. Das Redesign übernimmt das angezeigte Farbschema direkt von der Spielseite.
-- **Spielversionen** speichern Modus, Seitenleistenbreite und Einsatzfenster-Option getrennt je Domain, etwa für Leitstellenspiel und MissionChief. Bisherige skriptweite Werte dienen als Ausgangspunkt für jede Domain. Die Beschriftung folgt der Browsersprache auf Deutsch, Englisch oder Niederländisch.
-- Unten im Menü **Ansicht** stehen die geladene **Layout-Version** und die Version des installierten **Tampermonkey-Installers**.
+- **Layout.** Signierte Releases kommen über GitHub Pages. Der Installer prüft beim Öffnen oder Wiederanzeigen des Spieltabs im Hintergrund höchstens alle fünf Minuten. Sobald das neue Layout bereit ist, erscheint ein Hinweis zum Neuladen.
+- **Sofort prüfen.** Wähle **Ansicht → Nach Updates suchen**, um direkt nach einem Layout- und Installer-Update zu suchen. Wenn ein Layout bereitsteht, wähle **Spielseite mit neuem Layout laden**.
+- **Installer.** Tampermonkey aktualisiert den Installer über seinen eigenen Update-Mechanismus. Du kannst das Paket auch direkt über den Installationslink öffnen.
+- **Versionsanzeige.** Unter **Ansicht** siehst du die geladene Layout-Version, die Installer-Version und die Layout-Quelle. **Mitgelieferte Fassung** bedeutet, dass das Layout aus dem Installer gestartet ist. Das kann beim ersten Start oder bei einem fehlgeschlagenen Pages-Abruf vorkommen.
 
 ## Changelog
 
 ### Layout
 
+#### 1.8.2
+
+- **Nach Updates suchen** prüft auch den Layout-Stand. Ein bestätigtes Update bietet einen Button zum Neuladen.
+- **Ansicht** zeigt die Layout-Quelle.
+
 #### 1.8.1
 
 - Kontrastreichere Infohinweise und Fahrzeugdetails im Dunkelmodus des Einsatzfensters.
 - AAO und Fahrzeugliste stehen ab 1.080 Pixeln Fensterbreite nebeneinander.
+
+<details>
+<summary>Frühere Layout-Versionen</summary>
 
 #### 1.8.0
 
@@ -70,7 +83,17 @@ Neue Layout-Versionen werden über GitHub Pages ausgeliefert. Beim ersten Start 
 - Ansichtsmodus, Seitenleistenbreite und Einsatzfenster-Optik werden je Spieladresse gespeichert.
 - Überarbeitete Buttons, breitere Fahrzeuglisten und besser lesbare Einsatzkarten im Dunkelmodus.
 
+</details>
+
 ### Tampermonkey-Installer
+
+#### 1.8.1
+
+- Kürzeres Intervall für die Hintergrundprüfung und ein frischer Abruf bei manueller Prüfung.
+- Projektsymbol für die Tampermonkey-Übersicht.
+
+<details>
+<summary>Frühere Installer-Versionen</summary>
 
 #### 1.8.0
 
@@ -99,13 +122,18 @@ Neue Layout-Versionen werden über GitHub Pages ausgeliefert. Beim ersten Start 
 
 - Erste GitHub-Veröffentlichung mit einem Tampermonkey-Installer für Updates.
 
-## Datenschutz und Updates
+</details>
 
-Der Layout-Code bearbeitet vorhandene Seitenelemente und merkt sich die Ansichtsoptionen und die zuletzt angezeigte Changelog-Version im Userscript-Speicher. Das Pages-Modul erhält über eine begrenzte Schnittstelle Zugriff auf diese Ansichtsoptionen, die Ansichtsmenüs und die Updateprüfung an einer festen öffentlichen URL. Bei den Abrufen von GitHub und GitHub Pages fallen die üblichen Verbindungsdaten beim Hosting-Anbieter an. Das Modul wird ohne Cookies oder die vollständige Spieladresse als Referrer abgerufen.
+## Datenschutz
 
-Der Installer prüft beim Öffnen oder Wiederanzeigen eines Spieltabs höchstens alle 15 Minuten, ob eine neuere signierte Layout-Version verfügbar ist. Die Moduladresse enthält den SHA-256-Hash und kann vom Browser im Cache gehalten werden. Für Installer-Updates prüft Tampermonkey weiterhin das Skriptpaket. Die Spielübersicht bietet dafür eine zusätzliche Prüfung als Hinweis an.
+Das Layout verwendet die vorhandenen Seitenelemente und speichert Ansichtsoptionen in Tampermonkey. Der Installer und das Modul werden über GitHub bezogen. Beim Modulabruf werden weder Spiel-Cookies noch die vollständige Spieladresse als Referrer mitgesendet.
 
-## Layout veröffentlichen
+## Veröffentlichung
+
+<details>
+<summary>Build- und Release-Schritte</summary>
+
+### Layout veröffentlichen
 
 Erhöhe `releaseVersion` in `src/kartenlayout.js` und ergänze die Änderungen im Layout und in der README. Committe den Quellstand und baue das signierte Modul aus diesem Commit.
 
@@ -116,7 +144,7 @@ LSS_REDESIGN_SIGNING_KEY_FILE=/pfad/zum/privaten-schluessel.pem \
 
 Committe die neu erzeugte Datei in `docs/layouts/` und `docs/layout-release.json` gemeinsam auf `main`. GitHub Pages veröffentlicht beide Dateien aus `/docs`. Verwahre den privaten Schlüssel außerhalb des Repositorys. Der öffentliche Schlüssel in `pages-public-key.json` gehört zum Installer. Bereits veröffentlichte Moduldateien bleiben über ihre festen Adressen abrufbar.
 
-## Installer aktualisieren
+### Installer aktualisieren
 
 Wenn sich der Installer-Code oder seine Berechtigungen ändern, erhöhe `installerVersion` in `installer.user.js.in` und ergänze das Installer-Changelog. Baue anschließend ein Paket mit höherem `@version`-Eintrag. Der angegebene Layout-Commit dient als mitgelieferte Fassung.
 
@@ -125,3 +153,5 @@ node scripts/build-installer.mjs JanSuerth/LSS-Redesign VOLLSTÄNDIGER-COMMIT PA
 ```
 
 Committe das erzeugte `leitstellenspiel-kartenlayout.user.js` und `release.json`. Die Release-Datei versorgt ältere Installer mit ihrem bisherigen Updatekanal.
+
+</details>
