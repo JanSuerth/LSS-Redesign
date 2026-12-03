@@ -1,7 +1,7 @@
 function lssRedesignStart(installerVersion) {
     'use strict';
 
-    const releaseVersion = '1.7.2';
+    const releaseVersion = '1.7.3';
     // Layout-Referenzen: LSSM v3 Layout 01 und Redesign 01 (LSS-Manager/lss-manager-v3).
     // Richtlinie: https://forum.leitstellenspiel.de/index.php?thread/30427-skript-vs-bot-was-ist-erlaubt-was-nicht/
     // Das Skript arbeitet mit vorhandenen Seitenelementen und speichert nur Ansichtsoptionen.
@@ -134,6 +134,21 @@ function lssRedesignStart(installerVersion) {
     const releases = [
         {
             version: releaseVersion,
+            de: [
+                'Einsatzkarten und ihre Buttons haben mehr Innenabstand.',
+                'Die Layout-Version und die Installer-Version erscheinen getrennt unter Ansicht.',
+            ],
+            en: [
+                'Mission cards and their buttons have more padding.',
+                'View lists the layout version and installer version separately.',
+            ],
+            nl: [
+                'Inzetkaarten en hun knoppen hebben meer binnenruimte.',
+                'Weergave toont de lay-out- en installatieversie apart.',
+            ],
+        },
+        {
+            version: '1.7.2',
             de: ['Das Ansichtsmenü zeigt die Layout- und Installer-Version getrennt an.'],
             en: ['The View menu shows the layout and installer versions separately.'],
             nl: ['Het menu Weergave toont de lay-out- en installatieversie apart.'],
@@ -235,6 +250,30 @@ function lssRedesignStart(installerVersion) {
         body.lssw-tone #missions_outer .missionSideBarEntry > .panel {
             border-radius: 8px;
             box-shadow: none;
+        }
+        body.lssw-tone #missions-panel-body .missionSideBarEntry > .panel {
+            margin-bottom: 8px;
+        }
+        body.lssw-tone #missions_outer .missionSideBarEntry > .panel > .panel-heading {
+            padding: 7px 10px !important;
+        }
+        body.lssw-tone #missions_outer .missionSideBarEntry > .panel > .panel-body {
+            padding: 6px 10px !important;
+        }
+        body.lssw-tone #missions_outer .missionSideBarEntry .map_position_mover {
+            overflow-wrap: anywhere;
+        }
+        body.lssw-tone #missions_outer .btn {
+            min-height: 32px;
+            padding: 5px 10px;
+        }
+        body.lssw-tone #missions_outer .btn-xs {
+            min-height: 28px;
+            padding: 3px 8px;
+        }
+        body.lssw-tone #missions_outer .btn-lg {
+            min-height: 38px;
+            padding: 7px 12px;
         }
         body.lssw-tone #missions_outer .mission_panel_red { border-left: 4px solid var(--lssw-red) !important; }
         body.lssw-tone #missions_outer .mission_panel_yellow { border-left: 4px solid var(--lssw-yellow) !important; }

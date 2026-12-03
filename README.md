@@ -8,7 +8,7 @@ Ein anpassbares Kartenlayout und übersichtlichere Einsatzfenster für Leitstell
 2. Öffne den [LSS-Redesign-Installer](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js) und installiere ihn in Tampermonkey. Wenn du noch die ältere Einzeldatei nutzt, ersetze den Inhalt des vorhandenen Tampermonkey-Eintrags durch den Installer, damit deine Einstellungen erhalten bleiben.
 3. Lade die Spielübersicht neu. Unter **Ansicht** kannst du das Layout einstellen.
 
-Wenn dein alter Installer noch auf Version 1.6.0 oder früher steht, übernimmt Tampermonkey die Umstellung bei seiner nächsten Skriptaktualisierung. Du kannst dieselbe Aktualisierung auch über den Installationslink auslösen.
+Wenn im Spiel unter **Ansicht** nur **Version 1.7.0** steht, läuft noch das mitgelieferte Layout des alten Installers. Tampermonkey übernimmt die Umstellung bei seiner nächsten Skriptaktualisierung. Über den Installationslink in Schritt 2 kannst du das Update sofort auslösen.
 
 ## Ansicht und Einstellungen
 
@@ -22,6 +22,11 @@ Wenn dein alter Installer noch auf Version 1.6.0 oder früher steht, übernimmt 
 ## Changelog
 
 ### Layout
+
+#### 1.7.3
+
+- Einsatzkarten sowie ihre Filter- und Aktionsbuttons haben mehr Innenabstand. Lange Einsatznamen können umbrechen.
+- Das Ansichtsmenü zeigt die Layout- und Installer-Version getrennt an.
 
 #### 1.7.2
 
@@ -48,6 +53,11 @@ Wenn dein alter Installer noch auf Version 1.6.0 oder früher steht, übernimmt 
 
 ### Tampermonkey-Installer
 
+#### 1.7.1
+
+- Tampermonkey prüft und lädt das GitHub-Layout über seinen eingebauten Update-Mechanismus. Das funktioniert auch bei Browser-Einstellungen, die das Ausführen nachgeladenen Codes durch den Installer blockieren.
+- Die technische Paketversion (`@version`) erlaubt automatische Layout-Updates. Bei einem normalen Layout-Update ändert sich nur das Paket, der Installer-Code und seine im Spiel angezeigte Versionsnummer bleiben gleich.
+
 #### 1.7.0
 
 - Ein eigener Updatekanal lädt und prüft neue Layout-Versionen von GitHub. Der Installer behält bei diesen Updates seine Versionsnummer.
@@ -63,26 +73,20 @@ Wenn dein alter Installer noch auf Version 1.6.0 oder früher steht, übernimmt 
 
 ## Datenschutz und Updates
 
-Der Layout-Code bearbeitet vorhandene Seitenelemente und merkt sich die Ansichtsoptionen und die zuletzt angezeigte Changelog-Version im Userscript-Speicher. Der Installer ruft die öffentliche Release-Datei und bei Bedarf den Layout-Code von GitHub ab. Die Layout-Abrufe laufen ohne Cookies und ohne Spielerdaten. Dabei fallen die üblichen Verbindungsdaten beim Hosting-Anbieter an.
+Der Layout-Code bearbeitet vorhandene Seitenelemente und merkt sich die Ansichtsoptionen und die zuletzt angezeigte Changelog-Version im Userscript-Speicher. Tampermonkey bezieht das Skriptpaket und dessen Layout-Datei von GitHub. Bei diesen Abrufen fallen die üblichen Verbindungsdaten beim Hosting-Anbieter an.
 
-Beim Öffnen oder Neuladen einer Spielübersicht oder eines Einsatzfensters prüft der Installer höchstens alle 15 Minuten, ob eine neuere Layout-Version verfügbar ist. `release.json` verweist auf einen festen Git-Commit und enthält die SHA-256-Prüfsumme. Bei einem fehlgeschlagenen Abruf oder einer ungültigen Prüfsumme nutzt der Installer die letzte gültige Fassung aus dem lokalen Speicher oder die fest hinterlegte Fassung. Wenn die Browser- oder Tampermonkey-Einstellungen das Ausführen nachgeladenen Codes blockieren, startet ebenfalls die fest hinterlegte Fassung.
+Tampermonkey prüft Updates im eingestellten Intervall. Das Paket verweist über `@require` auf einen festen Git-Commit und enthält die SHA-256-Prüfsumme des Layout-Codes. Beim Öffnen des Spiels verwendet Tampermonkey die gespeicherte Layout-Fassung. Im Spiel fallen für das Update keine zusätzlichen Netzwerkanfragen an.
 
 ## Layout veröffentlichen
 
-Erhöhe `releaseVersion` in `src/kartenlayout.js` und ergänze die Änderung in der Liste `releases` sowie im Layout-Changelog dieser README. Committe beide Dateien und erzeuge aus diesem Commit die Release-Datei.
+Erhöhe `releaseVersion` in `src/kartenlayout.js` und ergänze die Änderung in der Liste `releases` sowie im Layout-Changelog dieser README. Committe beide Dateien und erzeuge das Paket aus diesem Commit. Wähle eine Paketversion, die höher ist als der letzte `@version`-Eintrag.
 
 ```sh
-node scripts/build-installer.mjs --release VOLLSTÄNDIGER-COMMIT
+node scripts/build-installer.mjs JanSuerth/LSS-Redesign VOLLSTÄNDIGER-COMMIT PAKET-VERSION
 ```
 
-Committe `release.json` und veröffentliche beide Commits gemeinsam auf `main`.
+Committe `leitstellenspiel-kartenlayout.user.js` und `release.json` und veröffentliche beide Commits gemeinsam auf `main`. Die Release-Datei versorgt bereits installierte Fassungen mit dem älteren Updatekanal.
 
 ## Installer aktualisieren
 
-Wenn sich der Installer oder seine Berechtigungen ändern, baue ihn mit einer höheren **Installer-Version**. Der angegebene Layout-Commit dient als fest hinterlegte Fassung für den Start ohne Netzwerk.
-
-```sh
-node scripts/build-installer.mjs JanSuerth/LSS-Redesign VOLLSTÄNDIGER-COMMIT INSTALLER-VERSION
-```
-
-Ergänze die Änderung im Installer-Changelog dieser README und committe die README und die erzeugte `leitstellenspiel-kartenlayout.user.js` auf `main`.
+Wenn sich der Installer-Code oder seine Berechtigungen ändern, erhöhe die **Installer-Version** am Ende von `installer.user.js.in` und ergänze das Installer-Changelog. Baue anschließend wie oben ein Paket mit höherem `@version`-Eintrag. Dafür kannst du den zuletzt veröffentlichten Layout-Commit verwenden.

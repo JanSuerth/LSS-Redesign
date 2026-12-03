@@ -5,16 +5,16 @@ import { fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2);
 const releaseOnly = args[0] === '--release';
-const [repository, commit, installerVersion] = args;
+const [repository, commit, packageVersion] = args;
 const repositoryPattern = /^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?\/[a-z\d_.-]+$/i;
 const commitPattern = /^[a-f\d]{40}$/;
 const versionPattern = /^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
 
 if (!commitPattern.test(commit ?? '') || (releaseOnly ? args.length !== 2 :
     args.length !== 3 || !repositoryPattern.test(repository ?? '') ||
-    !versionPattern.test(installerVersion ?? ''))) {
+    !versionPattern.test(packageVersion ?? ''))) {
     console.error('Aufruf: node scripts/build-installer.mjs --release VOLLSTÄNDIGER-COMMIT');
-    console.error('Oder:   node scripts/build-installer.mjs BESITZER/REPO VOLLSTÄNDIGER-COMMIT INSTALLER-VERSION');
+    console.error('Oder:   node scripts/build-installer.mjs BESITZER/REPO VOLLSTÄNDIGER-COMMIT PAKET-VERSION');
     process.exit(1);
 }
 
@@ -29,20 +29,19 @@ if (!versionPattern.test(layoutVersion ?? '')) {
     process.exit(1);
 }
 
-if (releaseOnly) {
-    const release = { schema: 1, version: layoutVersion, commit, sha256 };
-    writeFileSync(new URL('release.json', root), `${JSON.stringify(release, null, 2)}\n`, 'utf8');
-    console.log(`Erstellt: release.json (${layoutVersion})`);
-} else {
+// release.json bleibt für bereits installierte Fassungen mit eigenem Updatekanal verfügbar.
+const release = { schema: 1, version: layoutVersion, commit, sha256 };
+writeFileSync(new URL('release.json', root), `${JSON.stringify(release, null, 2)}\n`, 'utf8');
+console.log(`Erstellt: release.json (${layoutVersion})`);
+
+if (!releaseOnly) {
     const rawUrl = `https://raw.githubusercontent.com/${repository}`;
     const template = readFileSync(new URL('installer.user.js.in', root), 'utf8');
     const installer = template
-        .replaceAll('__VERSION__', installerVersion)
+        .replace('__PACKAGE_VERSION__', packageVersion)
         .replaceAll('__INSTALLER_URL__', `${rawUrl}/main/${installerName}`)
-        .replace('__RELEASE_ROOT__', rawUrl)
-        .replace('__FALLBACK_VERSION__', layoutVersion)
         .replace('__SOURCE_URL__', `${rawUrl}/${commit}/${sourcePath}`)
         .replace('__SOURCE_SHA256__', sha256);
     writeFileSync(new URL(installerName, root), installer, 'utf8');
-    console.log(`Erstellt: ${installerName} (${installerVersion})`);
+    console.log(`Erstellt: ${installerName} (Paket ${packageVersion}, Layout ${layoutVersion})`);
 }
