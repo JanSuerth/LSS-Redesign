@@ -3,7 +3,7 @@
 // @name:en      MissionChief – Map layout
 // @name:nl      Meldkamerspel – Kaartindeling
 // @namespace    lss-kartenlayout
-// @version      1.8.4
+// @version      1.8.5
 // @description  LSS-Redesign für Leitstellenspiel. Karte und wechselbare Seitenleiste mit Einsätzen, Gebäuden, Chat und Funk.
 // @description:en LSS-Redesign. A map and tabbed sidebar for missions, buildings, chat and radio.
 // @description:nl LSS-Redesign. Kaart met tabbladen voor inzetten, gebouwen, chat en radio.
@@ -58,7 +58,7 @@
 // @connect      jansuerth.github.io
 // @updateURL    https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
 // @downloadURL  https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
-// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/b60859b9fc29b7ddfddc95d283c4f2537d72a6d8/src/kartenlayout.js#sha256=653b822159f5490bfd86c34633d414f0cadf7d57bfab938585b3c65631579908
+// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/8ec7a93454e45eef18c0ad7eabf157beeda065b4/src/kartenlayout.js#sha256=4ef02d4f85a7acb649798b8cb8298282da35461e7a2f376983b673c6df7fc6c0
 // ==/UserScript==
 
 (() => {
@@ -77,9 +77,9 @@
         return;
     }
 
-    const installerVersion = '1.8.2';
-    const packageVersion = '1.8.4';
-    const fallbackVersion = '1.8.4';
+    const installerVersion = '1.8.3';
+    const packageVersion = '1.8.5';
+    const fallbackVersion = '1.8.5';
     const pages = 'https://jansuerth.github.io/LSS-Redesign';
     const publicKey = {"kty":"EC","crv":"P-256","x":"pTcfeP4HhRDqW0vxzfZ9_zpQPD7ooFKlmIGzcQ9lQ7E","y":"9arF5vwOzEj8FaCRz4uIU_sphXgCTbykSZqqOjSH0Sw"};
     const updateUrl = 'https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js';
@@ -216,7 +216,7 @@
         script.referrerPolicy = 'no-referrer';
         const digest = String.fromCharCode(...release.sha256.match(/.{2}/g).map(byte => Number.parseInt(byte, 16)));
         script.integrity = 'sha256-' + btoa(digest);
-        script.dataset.lsswConfig = JSON.stringify({ installerVersion, packageVersion, updateUrl });
+        script.dataset.lsswConfig = JSON.stringify({ installerVersion, packageVersion, updateUrl, featureSettings: true });
         script.src = `${pages}/layouts/${release.version}-${release.sha256}.js`;
 
         const modes = ['layout', 'appearance', 'off'];
@@ -231,13 +231,15 @@
         };
         const readable = new Map(Object.entries(rules));
         const writable = new Map(Object.entries(rules).map(([key, check]) => [scoped(key), check]));
+        const featureKeys = ['einsatzEckdaten', 'einsatzFahrzeugbedarf', 'einsatzSpalten', 'einsatzkartenOptik', 'spielbuttonsOptik'];
+        for (const key of featureKeys) writable.set(scoped(key), value => typeof value === 'boolean');
         writable.set('lssw-update-notice-v1', validVersion);
         writable.set('lssw-update-check-v1', value => value !== null && typeof value === 'object' &&
             Number.isFinite(value.checkedAt) && value.checkedAt >= 0 && value.checkedAt <= Date.now() + 60000 &&
             (value.version === undefined || validVersion(value.version)) &&
             Object.keys(value).every(key => key === 'checkedAt' || key === 'version'));
         for (const [key, validate] of writable) readable.set(key, validate);
-        const watchable = [scoped('ansichtsmodus'), scoped('einsatzfensterOptik')];
+        const watchable = ['ansichtsmodus', 'einsatzfensterOptik', ...featureKeys].map(scoped);
         const watches = new Set();
         const menu = new Set();
         let watchingRelease = false;
