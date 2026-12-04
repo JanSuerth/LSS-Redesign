@@ -35,6 +35,46 @@ function lssRedesignStart(installerVersion, updates, platform) {
     // Das Spiel wertet „Automatisch“ selbst aus. bigMapDark färbt nur die Fenster-Kopfzeilen.
     const nativeDark = '.dark:not(.bright)';
 
+    // Shared palette: only the game decides the effective theme, including Automatic.
+    const themeStyles = `
+        body.lssw-tone, body.lssw-mission, .lssw-settings-dock, .lssw-changelog {
+            --lssw-surface: #fff;
+            --lssw-soft: #f1f5f9;
+            --lssw-raised: #eaf0f6;
+            --lssw-control-line: #8494a7;
+            --lssw-link: #245782;
+            --lssw-success-surface: #e5f2eb;
+            --lssw-shadow-color: #182b4414;
+            --lssw-text: #202c3c;
+            --lssw-muted: #526277;
+            --lssw-line: #cdd7e3;
+            --lssw-selected: #fff;
+            --lssw-focus: #2563a6;
+            --lssw-shadow: 0 2px 8px var(--lssw-shadow-color);
+            --lssw-red: #b6383f;
+            --lssw-yellow: #a56a16;
+            --lssw-green: #287358;
+        }
+        body.lssw-tone${nativeDark}, body.lssw-mission${nativeDark}, body${nativeDark} :is(.lssw-settings-dock, .lssw-changelog) {
+            --lssw-surface: #242c37;
+            --lssw-soft: #1c222b;
+            --lssw-text: #e9edf3;
+            --lssw-muted: #bec9d8;
+            --lssw-line: #465365;
+            --lssw-selected: #39475a;
+            --lssw-focus: #93c5fd;
+            --lssw-shadow-color: #0005;
+            --lssw-success-surface: #294239;
+            --lssw-shadow: 0 2px 8px var(--lssw-shadow-color);
+            --lssw-raised: #2e3846;
+            --lssw-control-line: #748196;
+            --lssw-link: #c4ddff;
+            --lssw-red: #f88389;
+            --lssw-yellow: #f4c469;
+            --lssw-green: #79cba8;
+        }
+    `;
+
     // Spielnavigation und Kartensteuerung verwenden ihre eigenen Button-Stile.
     const gameButton = `:is(
         body.lssw-tone.lssw-game-buttons :where(#missions_outer, #buildings_outer, #chat_outer, #radio_outer),
@@ -53,16 +93,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
             border-radius: 7px;
         }
         ${gameButton}.btn-default {
-            --lssw-btn-bg: #fff;
-            --lssw-btn-hover: #ededf1;
-            --lssw-btn-fg: #18181b;
-            --lssw-btn-line: #a1a1aa;
-        }
-        ${gameButton}.btn-default:is(body${nativeDark} *) {
-            --lssw-btn-bg: #303845;
-            --lssw-btn-hover: #414e60;
-            --lssw-btn-fg: #f0f3f8;
-            --lssw-btn-line: #748196;
+            --lssw-btn-bg: var(--lssw-surface);
+            --lssw-btn-hover: var(--lssw-raised);
+            --lssw-btn-fg: var(--lssw-text);
+            --lssw-btn-line: var(--lssw-control-line);
         }
         ${Object.entries(buttonColors).map(([variant, [base, hover]]) => `
             ${gameButton}.btn-${variant} {
@@ -83,7 +117,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             border-color: var(--lssw-btn-line);
             color: var(--lssw-btn-fg);
         }
-        ${gameButton}.btn-link:is(body${nativeDark} *) { color: #c4ddff; }
+        ${gameButton}.btn-link { color: var(--lssw-link); }
         ${gameButton}:focus-visible {
             outline: 2px solid currentColor;
             outline-offset: -3px;
@@ -198,9 +232,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const releases = [
         {
             version: releaseVersion,
-            de: ['Ansichtsmodus und Seitenleistenbreite werden zwischen offenen Übersichten derselben Spieladresse synchronisiert.'],
-            en: ['Display mode and sidebar width stay synchronized between open overviews on the same game site.'],
-            nl: ['Weergavemodus en zijbalkbreedte blijven gelijk tussen geopende overzichten op hetzelfde speladres.'],
+            de: ['Die Einsatzfilter bleiben kompakt und behalten unabhängig vom Zählerstand gleich breite Buttons.', 'Einheitliche Farben für Übersicht und Einsatzfenster folgen dem Hell-, Dunkel- oder Automatikmodus des Spiels.', 'Ansichtsmodus und Seitenleistenbreite werden zwischen offenen Übersichten derselben Spieladresse synchronisiert.'],
+            en: ['Mission filters stay compact with equal button widths independent of their counters.', 'Consistent overview and mission colors follow the game’s Light, Dark or Automatic theme.', 'Display mode and sidebar width stay synchronized between open overviews on the same game site.'],
+            nl: ['Inzetfilters blijven compact met even brede knoppen, onafhankelijk van de tellerstand.', 'Gelijke kleuren voor overzicht en inzetvensters volgen het lichte, donkere of automatische spelthema.', 'Weergavemodus en zijbalkbreedte blijven gelijk tussen geopende overzichten op hetzelfde speladres.'],
         },
         {
             version: '1.8.5',
@@ -375,35 +409,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
     addStyle(`
         ${buttonStyles}
-        body.lssw-tone, .lssw-settings-dock, .lssw-changelog {
-            --lssw-surface: #fff;
-            --lssw-soft: #f4f4f5;
-            --lssw-text: #18181b;
-            --lssw-muted: #52525b;
-            --lssw-line: #e4e4e7;
-            --lssw-selected: #fff;
-            --lssw-focus: #2563a6;
-            --lssw-shadow: 0 1px 2px #18181b18;
-            --lssw-red: #b6383f;
-            --lssw-yellow: #a56a16;
-            --lssw-green: #287358;
-        }
-        body.lssw-tone${nativeDark}, body${nativeDark} :is(.lssw-settings-dock, .lssw-changelog) {
-            --lssw-surface: #242c37;
-            --lssw-soft: #1c222b;
-            --lssw-text: #e9edf3;
-            --lssw-muted: #bec9d8;
-            --lssw-line: #465365;
-            --lssw-selected: #39475a;
-            --lssw-focus: #93c5fd;
-            --lssw-shadow: 0 1px 2px #0005;
-            --lssw-raised: #2e3846;
-            --lssw-control-line: #748196;
-            --lssw-link: #c4ddff;
-            --lssw-red: #f88389;
-            --lssw-yellow: #f4c469;
-            --lssw-green: #79cba8;
-        }
+        ${themeStyles}
         body.lssw-tone.lssw-mission-cards #missions_outer .missionSideBarEntry > .panel {
             border-radius: 8px;
             box-shadow: none;
@@ -432,33 +438,116 @@ function lssRedesignStart(installerVersion, updates, platform) {
             min-height: 38px;
             padding: 7px 12px;
         }
+        /* Keep native filter nodes and counters intact; widths must not depend on counts. */
+        body.lssw-tone #missions-panel-head {
+            padding: 0;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            color: var(--lssw-text);
+        }
+        body.lssw-tone #missions-panel-main {
+            display: grid;
+            grid-template-columns: auto repeat(5, minmax(0, 1fr)) 22px;
+            gap: 3px;
+            align-items: stretch;
+        }
+        body.lssw-tone #missions-panel-main > .dropdown { grid-column: auto; }
+        body.lssw-tone #missions-panel-head .mission-filters-top { margin-top: 4px; }
+        body.lssw-tone #missions-panel-head .mission-filters {
+            display: flex;
+            flex-flow: row wrap;
+            align-items: center;
+            gap: 4px;
+            min-width: 0;
+        }
+        body.lssw-tone #missions-panel-head .mission-filters-row {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            flex: 1 1 210px;
+            gap: 3px;
+            margin: 0;
+        }
+        body.lssw-tone #missions-panel-head :is(.mission-state-filters, .mission-participation-filters) {
+            display: grid;
+            grid-column: span 3;
+            grid-template-columns: subgrid;
+            gap: 3px;
+            min-width: 0;
+            margin: 0;
+        }
+        body.lssw-tone #missions-panel-head .mission-participation-filters {
+            grid-column: span 2;
+        }
+        body.lssw-tone #missions_outer #missions-panel-head :is(.mission_selection, .filters-display-control) {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            min-width: 0;
+            min-height: 23px;
+            margin: 0;
+            padding: 2px 3px;
+            font-size: 11px;
+            border-radius: 4px;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.3;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+        body.lssw-tone #missions-panel-head .mission_selection > :is(.icon, .glyphicon) {
+            flex: 0 0 auto;
+        }
+        body.lssw-tone #missions-panel-head .counter {
+            min-width: 0;
+            font-weight: 650;
+        }
+        body.lssw-tone #missions-panel-head .mission-sorting { flex: 1 1 120px; width: auto; min-width: 0; }
+        body.lssw-tone #missions-panel-head :is(#missions-sortable-select, #search_input_field_missions) {
+            box-sizing: border-box;
+            width: 100%;
+            height: 24px;
+            min-height: 24px;
+            padding-block: 2px;
+            font-size: 12px;
+            border: 1px solid var(--lssw-control-line);
+            border-radius: 4px;
+            background-color: var(--lssw-soft);
+            color: var(--lssw-text);
+        }
+        body.lssw-tone #missions-panel-head #search_input_field_missions { margin: 4px 0 0; }
+        body.lssw-tone #missions-panel-head :focus-visible {
+            outline: 2px solid var(--lssw-focus);
+            outline-offset: -2px;
+        }
+
         body.lssw-tone.lssw-mission-cards #missions_outer .mission_panel_red { border-left: 4px solid var(--lssw-red) !important; }
         body.lssw-tone.lssw-mission-cards #missions_outer .mission_panel_yellow { border-left: 4px solid var(--lssw-yellow) !important; }
         body.lssw-tone.lssw-mission-cards #missions_outer .mission_panel_green { border-left: 4px solid var(--lssw-green) !important; }
 
-        body.lssw-tone.lssw-mission-cards${nativeDark} #missions_outer {
+        body.lssw-tone.lssw-mission-cards #missions_outer {
             background-color: var(--lssw-soft);
             color: var(--lssw-text);
         }
-        body.lssw-tone.lssw-mission-cards${nativeDark} #missions_outer .missionSideBarEntry > .panel {
+        body.lssw-tone.lssw-mission-cards #missions_outer .missionSideBarEntry > .panel:not(.panel-primary, .panel-info, .panel-warning, .panel-danger) {
             --lssw-mission-heading: var(--lssw-raised);
             background: var(--lssw-surface);
             border-color: var(--lssw-line);
             color: var(--lssw-text);
         }
-        body.lssw-tone.lssw-mission-cards${nativeDark} #missions_outer .missionSideBarEntry > .panel-success {
-            --lssw-mission-heading: #294239;
+        body.lssw-tone.lssw-mission-cards #missions_outer .missionSideBarEntry > .panel-success {
+            --lssw-mission-heading: var(--lssw-success-surface);
         }
-        body.lssw-tone.lssw-mission-cards${nativeDark} #missions_outer .missionSideBarEntry > .panel > .panel-heading {
+        body.lssw-tone.lssw-mission-cards #missions_outer .missionSideBarEntry > .panel:not(.panel-primary, .panel-info, .panel-warning, .panel-danger) > .panel-heading {
             background: var(--lssw-mission-heading);
             border-color: var(--lssw-line);
             color: inherit;
         }
-        body.lssw-tone.lssw-mission-cards${nativeDark} #missions_outer .missionSideBarEntry > .panel > .panel-body {
+        body.lssw-tone.lssw-mission-cards #missions_outer .missionSideBarEntry > .panel:not(.panel-primary, .panel-info, .panel-warning, .panel-danger) > .panel-body {
             background: transparent;
             color: inherit;
         }
-        body.lssw-tone.lssw-mission-cards${nativeDark} #missions_outer .missionSideBarEntry .map_position_mover {
+        body.lssw-tone.lssw-mission-cards #missions_outer .missionSideBarEntry .map_position_mover {
             color: var(--lssw-link);
         }
         body.lssw-tone.lssw-mission-cards${nativeDark} #missions_outer .missionSideBarEntry .alert-danger {
@@ -788,25 +877,26 @@ function lssRedesignStart(installerVersion, updates, platform) {
             outline: 2px solid var(--lssw-focus);
             outline-offset: -1px;
         }
+        body.lssw-tone .lssw-sidebar { color-scheme: light; }
         body.lssw-tone${nativeDark} .lssw-sidebar { color-scheme: dark; }
-        body.lssw-tone${nativeDark} .lssw-pane :is(.panel-default, .panel-default > .panel-body):where(:not(.missionSideBarEntry *)) {
+        body.lssw-tone :is(#missions_outer, #buildings_outer, #chat_outer, #radio_outer) :is(.panel-default, .panel-default > .panel-body):where(:not(.missionSideBarEntry *)) {
             background-color: var(--lssw-surface);
             border-color: var(--lssw-line);
         }
-        body.lssw-tone${nativeDark} .lssw-pane .panel-default > :is(.panel-heading, .panel-footer):where(:not(.missionSideBarEntry *)) {
+        body.lssw-tone :is(#missions_outer, #buildings_outer, #chat_outer, #radio_outer) .panel-default > :is(.panel-heading, .panel-footer):where(:not(.missionSideBarEntry *)) {
             background: var(--lssw-raised);
             border-color: var(--lssw-line);
             color: var(--lssw-text);
         }
-        body.lssw-tone${nativeDark} .lssw-pane .form-control:not(:disabled, [readonly]) {
+        body.lssw-tone :is(#missions_outer, #buildings_outer, #chat_outer, #radio_outer) .form-control:not(:disabled, [readonly]) {
             background-color: var(--lssw-soft);
             border-color: var(--lssw-control-line);
             color: var(--lssw-text);
         }
-        body.lssw-tone${nativeDark} .lssw-pane .form-control::placeholder {
+        body.lssw-tone :is(#missions_outer, #buildings_outer, #chat_outer, #radio_outer) .form-control::placeholder {
             color: var(--lssw-muted);
         }
-        body.lssw-tone${nativeDark} .lssw-site-footer a { color: var(--lssw-link); }
+        body.lssw-tone .lssw-site-footer a { color: var(--lssw-link); }
         .lssw-pane {
             flex: 1;
             min-block-size: 0;
@@ -1531,25 +1621,18 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const missionColumns = '.lssw-mission-columns .row:has(> #col_left.col-lg-6):has(> #col_right.col-lg-6)';
         addStyle(`
             ${buttonStyles}
+            ${themeStyles}
             body.lssw-mission {
-                --lssw-window-surface: #fff;
-                --lssw-window-raised: #f4f4f5;
-                --lssw-window-text: #18181b;
-                --lssw-window-muted: #52525b;
-                --lssw-window-line: #d4d4d8;
-                --lssw-window-focus: #2563a6;
-                --lssw-window-shadow: #18181b16;
+                color-scheme: light;
+                --lssw-window-surface: var(--lssw-surface);
+                --lssw-window-raised: var(--lssw-raised);
+                --lssw-window-text: var(--lssw-text);
+                --lssw-window-muted: var(--lssw-muted);
+                --lssw-window-line: var(--lssw-line);
+                --lssw-window-focus: var(--lssw-focus);
+                --lssw-window-shadow: var(--lssw-shadow-color);
             }
-            body.lssw-mission${nativeDark} {
-                color-scheme: dark;
-                --lssw-window-surface: #242c37;
-                --lssw-window-raised: #2e3846;
-                --lssw-window-text: #e9edf3;
-                --lssw-window-muted: #c0cddd;
-                --lssw-window-line: #465365;
-                --lssw-window-focus: #93c5fd;
-                --lssw-window-shadow: #0005;
-            }
+            body.lssw-mission${nativeDark} { color-scheme: dark; }
             .lssw-mission .mission_header_info {
                 margin: 0 0 10px;
                 padding: 8px 0;

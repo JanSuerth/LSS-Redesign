@@ -197,3 +197,36 @@ test('Pages bridge rejects writes outside the current origin and malformed prefe
     expect(harness.saved['unrelated-setting']).toBeUndefined();
     await expect(page.locator('.lssw-workspace')).toHaveAttribute('data-width', 'standard');
 });
+
+for (const width of [390, 1280]) {
+    for (const theme of ['light', 'dark', 'auto']) {
+        test(`theme follows game: ${theme}, ${width}px`, async ({ context, page }) => {
+            const harness = await prepare(context);
+            await page.setViewportSize({ width, height: 900 });
+            // Deliberately disagree with explicit game settings.
+            await page.emulateMedia({ colorScheme: theme === 'dark' ? 'light' : 'dark' });
+            await page.goto(`https://game.test/?theme=${theme}`);
+            const changelogClose = page.locator('.lssw-changelog-header button');
+            if (await changelogClose.isVisible()) await changelogClose.click();
+            const card = page.locator('.missionSideBarEntry > .panel');
+            const button = page.getByRole('button', { name: 'Native mission control' });
+            const dark = 'rgb(36, 44, 55)';
+            const light = 'rgb(255, 255, 255)';
+            await expect(card).toHaveCSS('background-color', theme === 'light' ? light : dark);
+            await expect(button).toHaveCSS('background-color', theme === 'light' ? light : dark);
+            // Native runtime setting changes must apply without reload or replacing controls.
+            await button.evaluate(node => { window.__themeControl = node; });
+            await page.evaluate(() => { document.body.classList.add('bright', 'dark'); });
+            await expect(card).toHaveCSS('background-color', light);
+            await page.evaluate(() => document.body.classList.remove('bright'));
+            await expect(card).toHaveCSS('background-color', dark);
+            await expect(button).toHaveCSS('background-color', dark);
+            expect(await button.evaluate(node => node === window.__themeControl)).toBe(true);
+            await button.click();
+            expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+            expect(harness.errors).toEqual([]);
+            expect(harness.unexpected).toEqual([]);
+        });
+    }
+}

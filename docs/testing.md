@@ -20,7 +20,7 @@ Use `npm run test:headed` to watch the fixtures, `npm test -- --project=chromium
 |---|---|
 | Scheduled missions | English/German labels, live countdown node identity and changing value, requirements expansion, native control handlers, restoration after disabling styling |
 | Layout | Standalone/same-origin frame, 390/1280px widths, column alignment, horizontal overflow, overview mount/unmount, map resize calls |
-| Theme | Automatic theme following simulated native classes when OS light/dark preference changes |
+| Theme | Explicit Light/Dark settings overriding the OS preference, Automatic following simulated native classes, live class changes, and matching neutral card/button surfaces at 390/1280px |
 | Settings | Mode, width and mission feature synchronization; reload persistence; isolation between two synthetic origins |
 | Updates | Actual installer and Pages bridge, test-signed manifest, Subresource Integrity failure/fallback, manual check during a background check and request spacing |
 | Version selection | Actual retained 1.8.4/1.8.5 modules, persistent pins, return to Automatic, per-origin selection, existing-tab notification, tampered/offline catalog, invalid pin, fallback and installer-owned recovery |

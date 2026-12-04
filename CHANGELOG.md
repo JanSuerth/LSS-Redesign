@@ -2,6 +2,11 @@
 
 ## Layout
 
+### Unreleased
+
+- Unify overview and mission palettes, neutral buttons, cards and form surfaces in Light and Dark mode, following the game’s effective theme (including Automatic).
+- Keep mission filters compact with equal-width buttons, stable numeric counters and inline sorting.
+
 ### 1.8.6
 
 - Synchronize display mode and sidebar width between open overview tabs on the same game address.
