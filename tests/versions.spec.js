@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { prepare } from './harness.js';
+import { prepare, version as layoutVersion } from './harness.js';
 
 async function openPicker(page) {
     await page.locator('.lssw-view > summary').click();
@@ -42,7 +42,7 @@ for (const version of ['1.8.4', '1.8.5']) {
         await choose(page, 'auto');
         await openPicker(page);
         await expect(page.locator('#lssw-version-select')).toHaveValue('auto');
-        await expect(page.locator('.lssw-versions dd').first()).toHaveText('1.8.6');
+        await expect(page.locator('.lssw-versions dd').first()).toHaveText(layoutVersion);
         expect(harness.errors).toEqual([]);
         expect(harness.unexpected).toEqual([]);
     });
@@ -57,7 +57,7 @@ test('selection is per origin, notifies existing tabs, and never reloads them', 
     await choose(page, '1.8.4');
     await openPicker(second);
     await expect(second.locator('#lssw-version-picker [role="status"]')).toContainText('Applies on the next page load');
-    await expect(second.locator('.lssw-versions dd').first()).toHaveText('1.8.6');
+    await expect(second.locator('.lssw-versions dd').first()).toHaveText(layoutVersion);
     await second.reload();
     await openPicker(second);
     await expect(second.locator('.lssw-versions dd').first()).toHaveText('1.8.4');
@@ -84,7 +84,7 @@ test('failed pinned module reports actual fallback and menu can restore automati
     await page.goto('https://game.test/');
     await openPicker(page);
     await expect(page.locator('#lssw-version-picker')).toContainText('selected version could not load');
-    await expect(page.locator('#lssw-version-picker [role="status"]')).toContainText('Active: 1.8.6 (Bundled)');
+    await expect(page.locator('#lssw-version-picker [role="status"]')).toContainText(`Active: ${layoutVersion} (Bundled)`);
     // Recovery must not depend on the layout's own View menu.
     await page.evaluate(() => {
         document.querySelector('.lssw-view').remove();
@@ -151,5 +151,24 @@ test('picker supports keyboard, narrow dark layout and German browser language',
     await page.keyboard.press('Enter');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expect(page.locator('#lssw-version-select')).toHaveCSS('background-color', 'rgb(36, 44, 55)');
+    await context.close();
+});
+
+test('German changelog opens once for players who saw an older version', async ({ browser }) => {
+    const context = await browser.newContext({ locale: 'de-DE' });
+    const harness = await prepare(context);
+    const seenKey = 'https://game.test:changelogVersion';
+    harness.saved[seenKey] = '1.8.6';
+    const page = await context.newPage();
+    await page.goto('https://game.test/');
+
+    const changelog = page.locator('.lssw-changelog');
+    await expect(changelog.getByRole('heading', { name: layoutVersion, exact: true })).toBeVisible();
+    await expect(changelog.locator('.lssw-changelog-notes > section li').first()).not.toBeEmpty();
+    await changelog.getByText('Frühere Versionen', { exact: true }).click();
+    await expect(changelog.getByRole('heading', { name: '1.8.6', exact: true })).toBeVisible();
+    await expect.poll(() => harness.saved[seenKey]).toBe(layoutVersion);
+    await page.reload();
+    await expect(changelog).toBeHidden();
     await context.close();
 });

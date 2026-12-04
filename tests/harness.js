@@ -5,7 +5,7 @@ const root = new URL('../', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
 const layout = read('src/kartenlayout.js');
 const moduleSource = `${layout}\n${read('src/pages-runtime.js')}`;
-const version = /const releaseVersion = '([^']+)'/.exec(layout)[1];
+export const version = /const releaseVersion = '([^']+)'/.exec(layout)[1];
 // Test-only, ephemeral key. Production signing material is never used.
 const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
 const sha256 = createHash('sha256').update(moduleSource).digest('hex');
