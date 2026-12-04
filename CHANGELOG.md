@@ -8,6 +8,7 @@
 - Keep mission filters compact with equal-width buttons, stable numeric counters and inline sorting.
 - Keep an open mission window inside the desktop browser when resized. Show dispatch rules and vehicles side by side from 900 pixels of mission width, and add keyboard-accessible jumps to both sections.
 - Emphasize the live start countdown in the scheduled mission header.
+- Show which common vehicle requirements in the German edition are covered by responding or selected units and what is still open. Include units on scene for scheduled missions.
 - Give the map filter, mission search and sort selector accessible names where needed. Expose active mission filters to assistive technology and mark excluded filters with a dashed edge.
 
 ### 1.8.6

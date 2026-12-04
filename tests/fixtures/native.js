@@ -99,7 +99,9 @@
         countdown.textContent = '120';
         window.__nativeCountdown = countdown;
         left.append(`${words[0]}: `, countdown, document.createElement('br'));
-        for (const text of [`${words[1]}: 30 minutes`, `${words[2]}: 1,000 credits`, `${words[3]}: 2`]) {
+        const needs = query.has('vehicleNeeds') ? ['Benötigte Löschfahrzeuge: 2', 'Benötigte RTW: 1',
+            'Benötigte Sonderfahrzeuge: 2'] : [`${words[3]}: 2`];
+        for (const text of [`${words[1]}: 30 minutes`, `${words[2]}: 1,000 credits`, ...needs]) {
             left.append(text, document.createElement('br'));
         }
         const button = document.createElement('button');
@@ -115,6 +117,25 @@
             const node = document.getElementById(countdown.id);
             node.textContent = String(Number(node.textContent) - 1);
         }, 250);
+    }
+    if (left && query.has('vehicleNeeds')) {
+        const fixture = document.getElementById('fixture-vehicle-needs').content.cloneNode(true);
+        if (!kind) fixture.querySelector('#missing_text').remove();
+        left.prepend(fixture);
+        const table = document.querySelector('#mission-form table[id^="vehicle_show_table_"] tbody');
+        if (!kind) table.innerHTML = '<tr><td>Auswahl</td></tr>';
+        const types = [3, 34, 3, 2, 28, 1];
+        for (const [index, type] of types.entries()) {
+            const row = table.rows[index] ?? table.insertRow();
+            const cell = row.cells[0] ?? row.insertCell();
+            const input = cell.querySelector('input') ?? document.createElement('input');
+            input.type = 'checkbox';
+            input.className = 'vehicle_checkbox';
+            input.value = String(index + 1);
+            input.setAttribute('vehicle_type_id', String(type));
+            input.setAttribute('aria-label', `Testfahrzeug ${index + 1}`);
+            cell.replaceChildren(input);
+        }
     }
     if (left && query.has('sticky')) {
         const header = document.querySelector('.mission_header_info');
