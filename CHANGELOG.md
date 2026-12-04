@@ -86,6 +86,11 @@
 
 ## Tampermonkey installer
 
+### 1.8.8
+
+- Show installer update notices once per game address. The game addresses still share the package version check.
+- Package version: 1.8.10. Bundled layout: 1.8.7. Signed Pages layout: 1.8.5.
+
 ### 1.8.7
 
 - Start preparing the selected layout while the mission page loads. Give the layout a brief head start before showing the mission when moving to the next dispatch.
