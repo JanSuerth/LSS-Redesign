@@ -73,6 +73,7 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
     document.body.append(dialog);
     let releases = [];
     let fetching = false;
+    let catalogRequested = false;
     let applying = false;
     let dirty = false;
     let listMessage = '';
@@ -102,6 +103,7 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
     async function updateList() {
         if (fetching) return;
         fetching = true;
+        catalogRequested = true;
         listMessage = text.loading;
         refresh();
         try {
@@ -122,11 +124,20 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
         catch { applying = false; listMessage = text.error; refresh(); }
     });
     reloadList.addEventListener('click', updateList);
+    function loadListOnFirstOpen() {
+        if (!catalogRequested) updateList();
+    }
+    function onViewToggle(event) {
+        if (event.currentTarget.open) loadListOnFirstOpen();
+    }
     function attach() {
         const target = document.querySelector('.lssw-choices');
         if (!dialog.open && target) {
             if (section.parentElement !== target) target.append(section);
             placement?.disconnect();
+            const view = target.closest('details.lssw-view');
+            view?.addEventListener('toggle', onViewToggle);
+            if (view?.open) loadListOnFirstOpen();
         }
     }
     dialog.addEventListener('close', () => { attach(); previousFocus?.focus?.({ preventScroll: true }); });
@@ -135,13 +146,13 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
         dialog.prepend(section);
         if (!dialog.open) dialog.showModal();
         select.focus();
-        updateList();
+        loadListOnFirstOpen();
     });
     if (!document.getElementById('missionH1')) {
         placement = new MutationObserver(attach);
         placement.observe(document.body, { childList: true, subtree: true });
     }
     attach();
-    updateList();
+    refresh();
     return { refresh };
 }

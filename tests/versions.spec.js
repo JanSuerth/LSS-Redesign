@@ -15,6 +15,29 @@ async function choose(page, value) {
     await expect(page.locator('.lssw-workspace')).toBeVisible();
 }
 
+test('catalog requests wait for the version picker to open', async ({ context, page }) => {
+    const harness = await prepare(context, { bridge: true });
+    const catalogRequests = () => harness.requests.filter(request => request.path === '/layout-catalog.json');
+    const mission = await context.newPage();
+    await mission.goto('https://game.test/frame');
+    const frame = mission.frameLocator('iframe');
+    await expect(frame.locator('html')).toHaveAttribute('data-lssw-runtime', 'pages');
+    await page.goto('https://game.test/');
+    await expect(page.locator('.lssw-choices #lssw-version-picker')).toBeAttached();
+    expect(await page.evaluate(() => window.__transportRequests.some(({ url }) => url.endsWith('/layout-catalog.json')))).toBe(false);
+    expect(await frame.locator('html').evaluate(() =>
+        window.__transportRequests.some(({ url }) => url.endsWith('/layout-catalog.json')))).toBe(false);
+    await openPicker(page);
+    expect(catalogRequests()).toHaveLength(1);
+    await frame.locator('html').evaluate(() => window.__menuCommands.get('LSS-Redesign · Layout version')());
+    await expect(frame.getByRole('dialog')).toBeVisible();
+    await expect(frame.locator('#lssw-version-select option[value="1.8.4"]')).toHaveCount(1);
+    expect(catalogRequests()).toHaveLength(2);
+    await page.getByRole('button', { name: 'Refresh version list', exact: true }).click();
+    await expect.poll(() => catalogRequests().length).toBe(3);
+    expect(harness.unexpected).toEqual([]);
+});
+
 for (const version of ['1.8.4', '1.8.5']) {
     test(`select actual ${version}, persist, load missions and return to automatic`, async ({ context, page }) => {
         const harness = await prepare(context, { bridge: true });

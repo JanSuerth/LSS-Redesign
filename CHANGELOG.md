@@ -82,7 +82,13 @@
 
 ## Tampermonkey installer
 
-### Unreleased
+### 1.8.6
+
+- Show the LSS-Redesign name across Tampermonkey and supported browser languages while preserving the installer identity used by existing installations.
+- Fetch the layout version list when the player opens View or the Tampermonkey recovery dialog.
+- Package version: 1.8.8. The bundled layout is 1.8.6 and the signed Pages channel is 1.8.5.
+
+### 1.8.5
 
 - Accept a valid signed Pages channel release when it is older than the bundled layout, so manual update checks report the installed layout accurately.
 - Keep the five-minute retry cooldown for a failed pinned module until the player reapplies a layout version.

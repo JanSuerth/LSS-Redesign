@@ -46,7 +46,8 @@ const diagnostic = read('docs/pages-test.user.js').toString('utf8');
 const probeDigest = createHash('sha256').update(read('docs/module-probe.js')).digest('base64');
 assert(diagnostic.includes(`module.integrity = 'sha256-${probeDigest}'`), 'Diagnostic module integrity');
 const hosts = source => [...source.matchAll(/^\/\/ @match\s+(\S+)/gm)].map(match => match[1]).sort();
-assert.deepEqual(hosts(diagnostic), hosts(read('installer.user.js.in').toString('utf8')), 'Diagnostic game hosts');
+const installerTemplate = read('installer.user.js.in').toString('utf8');
+assert.deepEqual(hosts(diagnostic), hosts(installerTemplate), 'Diagnostic game hosts');
 
 const key = createPublicKey({ format: 'jwk', key: readJSON('pages-public-key.json') });
 assert(verify('sha256', Buffer.from(JSON.stringify([pages.schema, pages.version, pages.sha256])),
@@ -77,6 +78,17 @@ assert.equal(sha256(legacyLayout), legacy.sha256, 'Legacy release digest');
 assert.equal(versionIn(legacyLayout), legacy.version, 'Legacy layout version');
 
 const installer = read('leitstellenspiel-kartenlayout.user.js').toString('utf8');
+const installerIdentity = source => [...source.matchAll(/^\/\/ @(name|namespace)[ \t]+(.+)$/gm)]
+    .map(([, key, value]) => `${key}: ${value.trim()}`).sort();
+const installedIdentity = ['name: Leitstellenspiel – Kartenlayout', 'namespace: lss-kartenlayout'];
+assert.deepEqual(installerIdentity(installerTemplate), installedIdentity,
+    'Tampermonkey direct updates use the published base name and namespace');
+assert.deepEqual(installerIdentity(installer), installedIdentity, 'Generated installer preserves the Tampermonkey identity');
+const displayNames = [...installerTemplate.matchAll(/^\/\/ @name:([^\s:]+)[ \t]+(.+)$/gm)];
+assert(displayNames.length > 0 && displayNames.every(([, , name]) => name === 'LSS-Redesign'),
+    'The Tampermonkey display name is LSS-Redesign in every listed language');
+assert.equal(new Set(displayNames.map(([, locale]) => locale)).size, displayNames.length,
+    'Each Tampermonkey display language appears once');
 const embeddedKey = JSON.parse(installer.match(/const publicKey = (\{[^\n]+\});/)?.[1] ?? 'null');
 assert.deepEqual(embeddedKey, readJSON('pages-public-key.json'), 'Installer verification key');
 const embeddedCatalog = installer.match(/const bundledCatalog = (\{[^\n]+\});/);

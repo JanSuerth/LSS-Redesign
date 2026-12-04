@@ -1,9 +1,112 @@
 // ==UserScript==
+// Tampermonkey uses the base name and namespace to match direct installer updates.
 // @name         Leitstellenspiel – Kartenlayout
-// @name:en      MissionChief – Map layout
-// @name:nl      Meldkamerspel – Kaartindeling
 // @namespace    lss-kartenlayout
-// @version      1.8.7
+// @version      1.8.8
+// Display name for the languages used by Tampermonkey, Chromium and Firefox.
+// @name:ach     LSS-Redesign
+// @name:af      LSS-Redesign
+// @name:am      LSS-Redesign
+// @name:an      LSS-Redesign
+// @name:ar      LSS-Redesign
+// @name:ast     LSS-Redesign
+// @name:az      LSS-Redesign
+// @name:be      LSS-Redesign
+// @name:bg      LSS-Redesign
+// @name:bn      LSS-Redesign
+// @name:br      LSS-Redesign
+// @name:bs      LSS-Redesign
+// @name:ca      LSS-Redesign
+// @name:cak     LSS-Redesign
+// @name:cs      LSS-Redesign
+// @name:cy      LSS-Redesign
+// @name:da      LSS-Redesign
+// @name:de      LSS-Redesign
+// @name:dsb     LSS-Redesign
+// @name:el      LSS-Redesign
+// @name:en      LSS-Redesign
+// @name:eo      LSS-Redesign
+// @name:es      LSS-Redesign
+// @name:et      LSS-Redesign
+// @name:eu      LSS-Redesign
+// @name:fa      LSS-Redesign
+// @name:ff      LSS-Redesign
+// @name:fi      LSS-Redesign
+// @name:fil     LSS-Redesign
+// @name:fr      LSS-Redesign
+// @name:fur     LSS-Redesign
+// @name:fy      LSS-Redesign
+// @name:ga      LSS-Redesign
+// @name:gd      LSS-Redesign
+// @name:gl      LSS-Redesign
+// @name:gn      LSS-Redesign
+// @name:gu      LSS-Redesign
+// @name:he      LSS-Redesign
+// @name:hi      LSS-Redesign
+// @name:hr      LSS-Redesign
+// @name:hsb     LSS-Redesign
+// @name:hu      LSS-Redesign
+// @name:hy      LSS-Redesign
+// @name:ia      LSS-Redesign
+// @name:id      LSS-Redesign
+// @name:in      LSS-Redesign
+// @name:is      LSS-Redesign
+// @name:it      LSS-Redesign
+// @name:iw      LSS-Redesign
+// @name:ja      LSS-Redesign
+// @name:ka      LSS-Redesign
+// @name:kab     LSS-Redesign
+// @name:kk      LSS-Redesign
+// @name:km      LSS-Redesign
+// @name:kn      LSS-Redesign
+// @name:ko      LSS-Redesign
+// @name:lij     LSS-Redesign
+// @name:lt      LSS-Redesign
+// @name:lv      LSS-Redesign
+// @name:mk      LSS-Redesign
+// @name:ml      LSS-Redesign
+// @name:mr      LSS-Redesign
+// @name:ms      LSS-Redesign
+// @name:my      LSS-Redesign
+// @name:nb      LSS-Redesign
+// @name:ne      LSS-Redesign
+// @name:nl      LSS-Redesign
+// @name:nn      LSS-Redesign
+// @name:no      LSS-Redesign
+// @name:oc      LSS-Redesign
+// @name:pa      LSS-Redesign
+// @name:pl      LSS-Redesign
+// @name:pt      LSS-Redesign
+// @name:rm      LSS-Redesign
+// @name:ro      LSS-Redesign
+// @name:ru      LSS-Redesign
+// @name:sat     LSS-Redesign
+// @name:sc      LSS-Redesign
+// @name:sco     LSS-Redesign
+// @name:sh      LSS-Redesign
+// @name:si      LSS-Redesign
+// @name:sk      LSS-Redesign
+// @name:skr     LSS-Redesign
+// @name:sl      LSS-Redesign
+// @name:son     LSS-Redesign
+// @name:sq      LSS-Redesign
+// @name:sr      LSS-Redesign
+// @name:sv      LSS-Redesign
+// @name:sw      LSS-Redesign
+// @name:szl     LSS-Redesign
+// @name:ta      LSS-Redesign
+// @name:te      LSS-Redesign
+// @name:tg      LSS-Redesign
+// @name:th      LSS-Redesign
+// @name:tl      LSS-Redesign
+// @name:tr      LSS-Redesign
+// @name:trs     LSS-Redesign
+// @name:uk      LSS-Redesign
+// @name:ur      LSS-Redesign
+// @name:uz      LSS-Redesign
+// @name:vi      LSS-Redesign
+// @name:xh      LSS-Redesign
+// @name:zh      LSS-Redesign
 // @description  LSS-Redesign für Leitstellenspiel. Karte und wechselbare Seitenleiste mit Einsätzen, Gebäuden, Chat und Funk.
 // @description:en LSS-Redesign. A map and tabbed sidebar for missions, buildings, chat and radio.
 // @description:nl LSS-Redesign. Kaart met tabbladen voor inzetten, gebouwen, chat en radio.
@@ -136,6 +239,7 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
     document.body.append(dialog);
     let releases = [];
     let fetching = false;
+    let catalogRequested = false;
     let applying = false;
     let dirty = false;
     let listMessage = '';
@@ -165,6 +269,7 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
     async function updateList() {
         if (fetching) return;
         fetching = true;
+        catalogRequested = true;
         listMessage = text.loading;
         refresh();
         try {
@@ -185,11 +290,20 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
         catch { applying = false; listMessage = text.error; refresh(); }
     });
     reloadList.addEventListener('click', updateList);
+    function loadListOnFirstOpen() {
+        if (!catalogRequested) updateList();
+    }
+    function onViewToggle(event) {
+        if (event.currentTarget.open) loadListOnFirstOpen();
+    }
     function attach() {
         const target = document.querySelector('.lssw-choices');
         if (!dialog.open && target) {
             if (section.parentElement !== target) target.append(section);
             placement?.disconnect();
+            const view = target.closest('details.lssw-view');
+            view?.addEventListener('toggle', onViewToggle);
+            if (view?.open) loadListOnFirstOpen();
         }
     }
     dialog.addEventListener('close', () => { attach(); previousFocus?.focus?.({ preventScroll: true }); });
@@ -198,14 +312,14 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
         dialog.prepend(section);
         if (!dialog.open) dialog.showModal();
         select.focus();
-        updateList();
+        loadListOnFirstOpen();
     });
     if (!document.getElementById('missionH1')) {
         placement = new MutationObserver(attach);
         placement.observe(document.body, { childList: true, subtree: true });
     }
     attach();
-    updateList();
+    refresh();
     return { refresh };
 }
 
@@ -226,8 +340,8 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
         return;
     }
 
-    const installerVersion = '1.8.5';
-    const packageVersion = '1.8.7';
+    const installerVersion = '1.8.6';
+    const packageVersion = '1.8.8';
     const fallbackVersion = '1.8.6';
     const pages = 'https://jansuerth.github.io/LSS-Redesign';
     const publicKey = {"kty":"EC","crv":"P-256","x":"pTcfeP4HhRDqW0vxzfZ9_zpQPD7ooFKlmIGzcQ9lQ7E","y":"9arF5vwOzEj8FaCRz4uIU_sphXgCTbykSZqqOjSH0Sw"};
