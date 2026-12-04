@@ -242,6 +242,7 @@ test('live observer reports structure without account text or game actions', asy
     await expect(page.locator('.lssw-scheduled-facts')).toBeVisible();
     await page.addScriptTag({ path: fileURLToPath(new URL('../src/behavior-probe.js', import.meta.url)) });
     await page.evaluate(() => window.__menuCommands.get('LSS-Redesign · Check this view')());
+    await page.getByText('Report to share', { exact: true }).click();
     const text = await page.getByRole('textbox', { name: 'Copyable behavior report' }).inputValue();
     const report = JSON.parse(text);
     expect(report.view).toBe('mission');

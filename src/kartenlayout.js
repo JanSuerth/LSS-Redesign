@@ -235,19 +235,25 @@ function lssRedesignStart(installerVersion, updates, platform) {
             de: [
                 'Beim Verkleinern des Browsers bleiben das Einsatzfenster, der Schließen-Knopf und die Alarmleiste erreichbar.',
                 'Ab 900 Pixeln Innenbreite stehen AAO und Fahrzeugliste nebeneinander. Sprungschaltflächen führen auch per Tastatur zu beiden Bereichen.',
+                'Die Fahrzeugliste ist bis zu 480 Pixel breit und bricht lange Fahrzeug- und Wachennamen um.',
                 'Der laufende Start-Countdown fällt bei geplanten Einsätzen im Einsatzkopf stärker auf.',
+                'Im deutschen Leitstellenspiel zeigt der Fahrzeugbedarf, welche häufigen Anforderungen bereits abgedeckt und welche noch offen sind.',
                 'Kartenfilter, Einsatzsuche und Sortierung haben zugängliche Namen. Ein gestrichelter Rand kennzeichnet ausgeschlossene Einsatzfilter zusätzlich zur Farbe.',
             ],
             en: [
                 'The mission window, close button and dispatch bar stay in view when you make the browser smaller.',
                 'Dispatch rules and the vehicle list sit side by side from 900 pixels of mission width. Jump buttons take you to either section by keyboard or mouse.',
+                'The vehicle list uses up to 480 pixels and wraps long vehicle and station names.',
                 'The scheduled mission header highlights the live countdown to the start.',
+                'In the German edition, vehicle requirements show which common needs are covered and which are still open.',
                 'Map filters, mission search and sorting have accessible names. A dashed edge marks excluded mission filters in addition to color.',
             ],
             nl: [
                 'Het inzetvenster, de sluitknop en de alarmeringsbalk blijven bereikbaar als je het browservenster verkleint.',
                 'Vanaf 900 pixels binnenbreedte staan de uitrukvoorstellen en de voertuigenlijst naast elkaar. Met snelknoppen ga je ook via het toetsenbord naar beide onderdelen.',
+                'De voertuigenlijst is maximaal 480 pixels breed. Lange voertuig- en postnamen lopen door op de volgende regel.',
                 'Bij geplande inzetten valt de lopende afteltimer tot de start beter op in de inzetkop.',
+                'In de Duitse spelversie zie je welke veelvoorkomende voertuigvereisten zijn gedekt en welke nog openstaan.',
                 'Kaartfilters, de zoekfunctie en de sortering hebben toegankelijke namen. Een gestreepte rand markeert uitgeschakelde inzetfilters ook zonder kleur.',
             ],
         },
@@ -1724,6 +1730,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const alignedHeader = `${missionHeader}:has(> .lssw-scheduled-facts)`;
         const columnRow = '.row:has(> #col_left.col-lg-6):has(> #col_right.col-lg-6)';
         const missionColumns = `.lssw-mission-columns ${columnRow}`;
+        const vehicleList = '.lssw-mission #mission-form #vehicle_list_step';
+        const vehicleTable = '.lssw-mission #mission-form table[id^="vehicle_show_table_"]';
         const header = title.closest('.mission_header_info');
         const columns = document.querySelector(columnRow);
         addStyle(`
@@ -1731,6 +1739,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             ${themeStyles}
             body.lssw-mission {
                 color-scheme: light;
+                --lssw-vehicle-list-width: 480px;
                 --lssw-window-surface: var(--lssw-surface);
                 --lssw-window-raised: var(--lssw-raised);
                 --lssw-window-text: var(--lssw-text);
@@ -1786,12 +1795,21 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
             @media (min-width: 900px) {
                 ${missionColumns} {
-                    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+                    grid-template-columns: minmax(0, 1fr) min(48%, var(--lssw-vehicle-list-width));
                     gap: 16px;
                 }
-                ${missionColumns} :is(#mission_vehicle_at_mission, #mission_vehicle_driving, table[id^="vehicle_show_table_"]) :is(th, td) {
-                    overflow-wrap: anywhere;
-                }
+            }
+            ${vehicleList}, ${vehicleTable} {
+                max-inline-size: min(100%, var(--lssw-vehicle-list-width));
+            }
+            .lssw-mission :is(#mission_vehicle_at_mission, #mission_vehicle_driving) :is(th, td),
+            ${vehicleTable} > :is(thead, tbody, tfoot) > tr > :is(th, td),
+            ${vehicleTable} :is(.mission_vehicle_label, a:not(.btn), .text-nowrap) {
+                white-space: normal;
+                overflow-wrap: anywhere;
+            }
+            ${vehicleTable} > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+                padding: 4px 6px;
             }
             .lssw-mission-jumps {
                 display: flex;

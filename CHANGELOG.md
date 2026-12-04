@@ -2,14 +2,17 @@
 
 ## Layout
 
-### Unreleased
+### 1.8.7
 
 - Unify overview and mission palettes, neutral buttons, cards and form surfaces in Light and Dark mode, following the game’s effective theme (including Automatic).
 - Keep mission filters compact with equal-width buttons, stable numeric counters and inline sorting.
 - Keep an open mission window inside the desktop browser when resized. Show dispatch rules and vehicles side by side from 900 pixels of mission width, and add keyboard-accessible jumps to both sections.
+- Cap the vehicle list at 480 pixels in both side-by-side and stacked mission layouts. Long vehicle and station names wrap, and the dispatch table uses tighter spacing.
 - Emphasize the live start countdown in the scheduled mission header.
 - Show which common vehicle requirements in the German edition are covered by responding or selected units and what is still open. Include units on scene for scheduled missions.
 - Give the map filter, mission search and sort selector accessible names where needed. Expose active mission filters to assistive technology and mark excluded filters with a dashed edge.
+- Make the optional live-game observer explain results and next steps in German or English, with a collapsible report for sharing. Add a player checklist and document real-game evidence or access limits for UI changes. This supplements the offline fixture work in [#2](https://github.com/JanSuerth/LSS-Redesign/issues/2).
+- Distributed in Tampermonkey package 1.8.9. The signed Pages channel remains at 1.8.5.
 
 ### 1.8.6
 
@@ -82,6 +85,11 @@
 - Improve buttons, vehicle list width, and dark mission card readability.
 
 ## Tampermonkey installer
+
+### 1.8.7
+
+- Start preparing the selected layout while the mission page loads. Give the layout a brief head start before showing the mission when moving to the next dispatch.
+- Package version: 1.8.9. The bundled layout is 1.8.7 and the signed Pages channel is 1.8.5.
 
 ### 1.8.6
 

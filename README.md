@@ -21,7 +21,7 @@ A customizable Tampermonkey userscript for Leitstellenspiel, MissionChief, Meldk
 | **Map layout** | Puts missions, buildings, chat, and radio in a sidebar next to the map. Available from 992 pixels wide. |
 | **Restyle only** | Applies the visual changes to the game's arrangement. |
 | **Original view** | Restores the game's view. |
-| **Restyle mission windows** | Organizes scheduled mission details and vehicle requirements. Dispatch rules and the vehicle list sit side by side from 1,080 pixels wide. |
+| **Restyle mission windows** | Organizes scheduled mission details and vehicle requirements. Dispatch rules and the vehicle list sit side by side from 900 pixels of mission width. |
 
 The script follows the game's Light, Dark, or Automatic setting. **View** lets you toggle mission cards, game buttons, mission header details, collapsible requirements, and mission columns individually. Settings are saved per game address.
 
@@ -48,16 +48,17 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
-### Layout 1.8.6
+### Layout 1.8.7
 
-- Display mode and sidebar width synchronize between open overviews on the same game address.
-- The bundled layout includes the latest fixes; the signed Pages channel remains at 1.8.5 until its next release.
+- The mission window stays within the browser when you resize it. The vehicle list uses up to 480 pixels and wraps long names.
+- Scheduled missions highlight the live countdown. Common German vehicle requirements show what is covered by selected, responding, or eligible on-scene units.
+- Mission filters keep their button widths as counts change. Filter state, map filtering, mission search, and sorting have accessible names or states.
+- The signed Pages channel is at 1.8.5. Update Tampermonkey to use bundled layout 1.8.7.
 
-### Tampermonkey installer 1.8.6 (package 1.8.8)
+### Tampermonkey installer 1.8.7 (package 1.8.9)
 
-- Existing installations show **LSS-Redesign** after updating in Tampermonkey and keep their preferences.
-- The version list loads when you open View or the Tampermonkey recovery dialog.
-- Select a verified older layout or return to automatic updates from View or Tampermonkey.
+- Starts preparing the selected layout during mission navigation to reduce the flash of unstyled content.
+- The [optional behavior observer](docs/testing.md#observe-a-real-game-view) explains its checks in German or English.
 
 Read the [full layout and installer history](CHANGELOG.md) or browse [GitHub Releases](https://github.com/JanSuerth/LSS-Redesign/releases).
 

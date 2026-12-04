@@ -29,7 +29,8 @@ const installer = read('installer.user.js.in')
 
 export async function prepare(context, { bridge = false, holdFirstUpdate = false, badModule = false,
     catalogFailure = false, tamperCatalog = false, initialSelection, badPinnedModule = false, invalidSelection = false,
-    packageAvailable = false, packageVersion = '1.8.7', pagesReleaseVersion = version, germanEdition = false } = {}) {
+    packageAvailable = false, packageVersion = '1.8.7', pagesReleaseVersion = version, earlyMissionStart = false,
+    germanEdition = false } = {}) {
     const saved = { 'lssw-pages-release-v1': manifest, 'lssw-pages-checked-v1': Date.now() };
     if (initialSelection) saved['https://game.test:lssw-layout-selection-v1'] = historical.find(release => release.version === initialSelection);
     if (invalidSelection) saved['https://game.test:lssw-layout-selection-v1'] = { ...manifest, version: '1.8.4' };
@@ -38,6 +39,8 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
     const unexpected = [];
     let releaseFirstUpdate;
     const firstUpdate = new Promise(resolve => { releaseFirstUpdate = resolve; });
+    let finishMissionParsing;
+    const missionParsing = new Promise(resolve => { finishMissionParsing = resolve; });
     context.on('page', page => page.on('pageerror', error => errors.push(error.message)));
     await context.exposeBinding('__readValues', () => saved);
     await context.exposeBinding('__writeValue', async ({ frame: sender }, key, value) => {
@@ -103,7 +106,10 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
                 if (catalogFailure) return route.fulfill({ status: 503, body: 'Unavailable' });
                 return fulfill(JSON.stringify(tamperCatalog ? { schema: 1, releases: [{ ...manifest, version: '9.9.9' }] } : catalog), 'application/json');
             }
-            if (url.pathname === `/layouts/${version}-${sha256}.js`) return fulfill(badModule ? '/* corrupted */' : moduleSource);
+            if (url.pathname === `/layouts/${version}-${sha256}.js`) {
+                finishMissionParsing();
+                return fulfill(badModule ? '/* corrupted */' : moduleSource);
+            }
             const old = historical.find(release => url.pathname === `/layouts/${release.version}-${release.sha256}.js`);
             if (old) return fulfill(badPinnedModule ? '/* corrupted */' : read(`docs/layouts/${old.version}-${old.sha256}.js`));
         }
@@ -111,10 +117,32 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
             (germanEdition && url.origin === 'https://www.leitstellenspiel.de')) {
             if (url.pathname === '/') return fulfill(read('tests/fixtures/overview.html'), 'text/html');
             if (url.pathname === '/missions/1') return fulfill(read('tests/fixtures/mission.html'), 'text/html');
+            if (url.pathname === '/missions/2' && earlyMissionStart) {
+                return fulfill(read('tests/fixtures/mission.html').replace('</body>', `
+                    <script src="/layout.js"></script>
+                    <script>
+                        window.__fixtureStartsInstaller = true;
+                        window.__gmReady.then(() => {
+                            const installer = document.createElement('script');
+                            installer.src = '/installer.js';
+                            document.head.append(installer);
+                        });
+                        document.addEventListener('DOMContentLoaded', () => {
+                            window.__missionAtDomReady = getComputedStyle(document.getElementById('missionH1')).visibility;
+                        }, { once: true });
+                    </script>
+                    <script src="/fixture/finish-mission-parsing.js"></script>
+                    </body>`), 'text/html');
+            }
             if (url.pathname === '/frame') return fulfill(`<!doctype html><html><title>Synthetic frame host</title><link rel="stylesheet" href="/fixture/native.css"><iframe title="Mission" src="/missions/1${url.search}"></iframe></html>`, 'text/html');
             if (url.pathname === '/layout.js') return fulfill(layout);
             if (url.pathname === '/installer.js') return fulfill(installer.replaceAll('__PACKAGE_VERSION__', packageVersion));
             if (url.pathname === '/fixture/native.js') return fulfill(read('tests/fixtures/native.js'));
+            if (url.pathname === '/fixture/finish-mission-parsing.js' && earlyMissionStart) {
+                // The next page stays in the parsing phase until the verified module is requested.
+                await missionParsing;
+                return fulfill('');
+            }
             if (url.pathname === '/fixture/native.css') return fulfill(read('tests/fixtures/native.css'), 'text/css');
             if (url.pathname === '/favicon.ico') return route.fulfill({ status: 204 });
         }

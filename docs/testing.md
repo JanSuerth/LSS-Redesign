@@ -1,6 +1,6 @@
 # Testing behavior
 
-The system has two parts: repeatable browser regressions on synthetic game pages, and player-run observations on a real game page. Related work: [#2](https://github.com/JanSuerth/LSS-Redesign/issues/2).
+The system has two parts: repeatable browser regressions on synthetic game pages, and player-run observations on a real game page. [Issue #2](https://github.com/JanSuerth/LSS-Redesign/issues/2) tracks the offline scheduled-mission fixture; the observer and checklist below supplement that fixture and do not replace its requested coverage.
 
 ## Automated browser checks
 
@@ -31,13 +31,13 @@ Fixtures in `tests/fixtures/` intentionally contain only sample data. `tests/har
 
 ## Observe a real game view
 
-Build the optional observer:
+Install the optional [behavior observer from the 1.8.9 release](https://github.com/JanSuerth/LSS-Redesign/releases/download/v1.8.9/lss-redesign.behavior.user.js) in Tampermonkey. To test changes from a local checkout, build the observer:
 
 ```sh
 node scripts/build-probe.mjs
 ```
 
-Install `.local/lss-redesign.behavior.user.js` as a separate Tampermonkey script. It derives its supported hosts from the installer template. Keep the layout you want to test enabled; the observer does not apply a second layout. Open an overview or mission, then choose **LSS-Redesign · Check this view** from Tampermonkey's menu. In framed missions, select the mission frame's command if your userscript manager exposes commands per frame; otherwise use a standalone mission for the observer and check the frame manually.
+Install the local build `.local/lss-redesign.behavior.user.js` as a separate Tampermonkey script. Keep the layout you want to test enabled alongside the observer. Open an overview or mission, then choose **LSS-Redesign · Check this view** from Tampermonkey's menu. In framed missions, select the mission frame's command if your userscript manager exposes commands per frame. You can also use a standalone mission for the observer and check the frame manually.
 
 The command observes layout structure and, where present, watches the countdown for 1.5 seconds. It adds a report panel but never clicks game controls, sends requests, saves settings, or uploads data. Copy the report manually with **Select report to copy**. Reports include only the hostname, broad view/viewport/theme/runtime categories and check results. They omit the URL path, mission identifiers, page text, account details and countdown values. The observer remains idle until invoked; disable it when finished.
 
@@ -45,7 +45,9 @@ The command observes layout structure and, where present, watches the countdown 
 
 ## Manual acceptance record
 
-Before a UI release, test the affected view with the real game's current markup and record:
+Use the [German player checklist](spieltest.md) for a copyable, plain-language acceptance record. Link completed records before a UI release and explicitly list untested combinations. The observer uses German for a German browser language and English otherwise. It shows named results and next steps; the technical report is under **Report to share** / **Bericht zum Weitergeben**. The German menu command is **LSS-Redesign · Diese Ansicht prüfen**.
+
+Before a UI release, test the affected view with the real game's current markup when access is available and record:
 
 - Game hostname, browser and Tampermonkey version, layout and installer versions from View.
 - LSSM v4 enabled/disabled and its version; check the real fixed mission header.
@@ -54,6 +56,6 @@ Before a UI release, test the affected view with the real game's current markup 
 - Map pan/zoom and pop-out/restore; sidebar keyboard navigation; preferences in another tab, after reload, and on another game origin.
 - Observer report, expected behavior, actual result, and any unverified scenarios. Use synthetic screenshots or redact all player information before sharing.
 
-Keep this evidence on the relevant GitHub issue or PR. If a live regression exposes a different DOM shape, reproduce only the necessary anonymized structure in the fixtures and add an assertion before changing the layout.
+Keep this evidence on the relevant GitHub issue or PR. If real-game access is unavailable, say so and provide the relevant fixture/browser results plus an explicit list of unverified scenarios. If a live regression exposes a different DOM shape, reproduce only the necessary anonymized structure in the fixtures and add an assertion before changing the layout.
 
 The development build exercises the layout source directly. To test installer-owned version selection, run the signed-bridge fixtures or install the generated production installer in a test profile. The published package can bundle a newer layout than the signed Pages channel; the View menu reports the active version and source. [Release process](releasing.md)

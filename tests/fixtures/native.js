@@ -56,7 +56,7 @@
             replies.querySelector('p').textContent = words.message;
             form.before(replies);
         }
-        const table = document.getElementById('vehicle_show_table_sample');
+        const table = document.getElementById('vehicle_show_table_all');
         const heading = table.tHead.rows[0];
         heading.cells[0].textContent = words.vehicle;
         const selectHeading = document.createElement('th');
@@ -74,7 +74,28 @@
             checkbox.value = String(index);
             checkbox.setAttribute('aria-label', name);
             row.insertCell().append(checkbox);
-            row.insertCell().textContent = name;
+            const nameCell = row.insertCell();
+            if (query.has('longVehicles')) {
+                const label = document.createElement('label');
+                label.className = 'mission_vehicle_label text-nowrap';
+                label.textContent = `${name} ${'ÜberörtlicheEinsatzreserve'.repeat(7)}`;
+                nameCell.setAttribute('vehicle_type_id', '1');
+                nameCell.append(label);
+                const station = row.insertCell();
+                station.className = 'text-nowrap';
+                station.textContent = 'Ausbildungsstandort Nord';
+                row.insertCell().textContent = '12 km';
+            } else {
+                nameCell.textContent = name;
+            }
+        }
+        if (query.has('longVehicles')) {
+            for (const text of ['Wache', 'Entfernung']) {
+                const cell = document.createElement('th');
+                cell.scope = 'col';
+                cell.textContent = text;
+                heading.append(cell);
+            }
         }
         form.addEventListener('change', () => {
             counter.value = String(form.querySelectorAll('input:checked').length);
@@ -88,6 +109,13 @@
         const dispatch = form.querySelector('button');
         dispatch.setAttribute('form', form.id);
         dispatch.textContent = words.dispatch;
+        if (query.has('next')) {
+            dispatch.addEventListener('click', () => {
+                query.delete('next');
+                query.set('kind', 'alliance');
+                location.assign(`/missions/2?${query}`);
+            });
+        }
         document.getElementById('lightbox_close_inside').textContent = words.close;
         alarmBar.prepend(selection, dispatch);
     } else if (left) {
@@ -149,6 +177,7 @@
             spacer.style.height = `${header.getBoundingClientRect().height}px`;
         });
     }
+    if (window.__fixtureStartsInstaller) return;
     const source = document.createElement('script');
     source.src = '/layout.js';
     source.onload = () => {
