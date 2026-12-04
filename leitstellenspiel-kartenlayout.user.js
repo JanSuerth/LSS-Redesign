@@ -3,7 +3,7 @@
 // @name:en      MissionChief – Map layout
 // @name:nl      Meldkamerspel – Kaartindeling
 // @namespace    lss-kartenlayout
-// @version      1.8.6
+// @version      1.8.7
 // @description  LSS-Redesign für Leitstellenspiel. Karte und wechselbare Seitenleiste mit Einsätzen, Gebäuden, Chat und Funk.
 // @description:en LSS-Redesign. A map and tabbed sidebar for missions, buildings, chat and radio.
 // @description:nl LSS-Redesign. Kaart met tabbladen voor inzetten, gebouwen, chat en radio.
@@ -58,7 +58,7 @@
 // @connect      jansuerth.github.io
 // @updateURL    https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
 // @downloadURL  https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
-// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/87304621aa0fb1593b95ac6d593714aba2c8a9b4/src/kartenlayout.js#sha256=68c27a3913156fbf5e0de4dc2f63bd6c86abb6ec7ba80ff4f1dba0272549b7b6
+// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/048720e22f68ab0475fcb6c4a07e18ff9e43803b/src/kartenlayout.js#sha256=9a04ef36a7d42b06a9e567b715149054fbca382b6e76c0bd1e323df9b6a734bd
 // ==/UserScript==
 
 // Kept in the installer so immutable older layouts cannot remove recovery access.
@@ -226,8 +226,8 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
         return;
     }
 
-    const installerVersion = '1.8.4';
-    const packageVersion = '1.8.6';
+    const installerVersion = '1.8.5';
+    const packageVersion = '1.8.7';
     const fallbackVersion = '1.8.6';
     const pages = 'https://jansuerth.github.io/LSS-Redesign';
     const publicKey = {"kty":"EC","crv":"P-256","x":"pTcfeP4HhRDqW0vxzfZ9_zpQPD7ooFKlmIGzcQ9lQ7E","y":"9arF5vwOzEj8FaCRz4uIU_sphXgCTbykSZqqOjSH0Sw"};
@@ -354,7 +354,7 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
             if (!response) return null;
             let release;
             try {
-                release = await verify(JSON.parse(response.responseText));
+                release = await verify(JSON.parse(response.responseText), minimumSelectableVersion);
             } catch {
                 return null;
             }
@@ -367,7 +367,6 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
                     if (!pinnedRelease) for (const listener of releaseListeners) listener(announcedVersion);
                 }
             }
-            if (manual) GM_setValue(failedKey, null);
             return saved && compare(saved.version, release.version) > 0 ? saved : release;
         }).finally(() => { checkingRelease = null; });
         return checkingRelease;
