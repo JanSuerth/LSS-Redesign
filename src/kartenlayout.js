@@ -1730,7 +1730,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const alignedHeader = `${missionHeader}:has(> .lssw-scheduled-facts)`;
         const columnRow = '.row:has(> #col_left.col-lg-6):has(> #col_right.col-lg-6)';
         const missionColumns = `.lssw-mission-columns ${columnRow}`;
-        const vehicleList = '.lssw-mission #mission-form #vehicle_list_step';
         const vehicleTable = '.lssw-mission #mission-form table[id^="vehicle_show_table_"]';
         const header = title.closest('.mission_header_info');
         const columns = document.querySelector(columnRow);
@@ -1739,7 +1738,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
             ${themeStyles}
             body.lssw-mission {
                 color-scheme: light;
-                --lssw-vehicle-list-width: 480px;
                 --lssw-window-surface: var(--lssw-surface);
                 --lssw-window-raised: var(--lssw-raised);
                 --lssw-window-text: var(--lssw-text);
@@ -1795,12 +1793,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
             @media (min-width: 900px) {
                 ${missionColumns} {
-                    grid-template-columns: minmax(0, 1fr) min(48%, var(--lssw-vehicle-list-width));
+                    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
                     gap: 16px;
                 }
-            }
-            ${vehicleList}, ${vehicleTable} {
-                max-inline-size: min(100%, var(--lssw-vehicle-list-width));
             }
             .lssw-mission :is(#mission_vehicle_at_mission, #mission_vehicle_driving) :is(th, td),
             ${vehicleTable} > :is(thead, tbody, tfoot) > tr > :is(th, td),
@@ -1918,6 +1913,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 color: var(--lssw-window-text);
                 font-variant-numeric: tabular-nums;
             }
+            .lssw-mission-needs caption {
+                padding: 5px 8px;
+                background: var(--lssw-window-surface);
+                color: var(--lssw-window-muted);
+                text-align: start;
+                font-size: 12px;
+            }
             .lssw-mission-needs :is(th, td) {
                 padding: 5px clamp(2px, 1vw, 8px);
                 border-bottom: 1px solid var(--lssw-window-line);
@@ -1936,7 +1938,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
             .lssw-mission-needs tr:not([data-open]) td:last-child {
                 background: var(--lssw-success-surface);
             }
-            .lssw-mission #missing_text { border-radius: 8px; }
+            .lssw-mission #missing_text {
+                border-radius: 8px;
+                overflow-wrap: anywhere;
+            }
             body.lssw-mission${nativeDark} #missing_text.alert-danger {
                 background: #4a2932;
                 border-color: #89515e;
@@ -2107,25 +2112,58 @@ function lssRedesignStart(installerVersion, updates, platform) {
         ]) {
             for (const label of labels) typesByLabel.set(normalize(label), types);
         }
-        const labels = [...typesByLabel.keys()].sort((a, b) => b.length - a.length)
-            .map(label => label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
         const count = String.raw`\d+(?:[.\u00a0\u202f ]\d{3})*`;
-        const linePattern = new RegExp(
-            String.raw`(?:^|[,.;\n])\s*(?:(${count})(?:\s*[x×]\s*|\s+)(${labels})|(${labels})\s*:\s*(${count}))(?=\s*(?:[,.;\n]|$))`,
-            'giu',
+        const requirementPattern = new RegExp(
+            String.raw`^(?:(${count})(?:\s*[x×]\s*|\s+)(\p{L}.*)|(\p{L}.*?)\s*:\s*(${count}))$`,
+            'iu',
         );
-        const readCount = value => Number(value.replace(/[.\s]/gu, ''));
+        const readCount = value => Number(value.replace(/[.,\s]/gu, ''));
         const createRequirement = (label, amount) => ({ label, amount, types: typesByLabel.get(normalize(label)) });
+        const parseActiveRequirements = source => {
+            const copy = source.cloneNode(true);
+            const heading = copy.firstElementChild;
+            if (heading?.matches('b, strong') && /^(?:(?:noch )?benötigte |fehlende )?fahrzeuge\s*:?$/iu.test(normalize(heading.textContent))) {
+                heading.remove();
+            }
+            for (const lineBreak of copy.querySelectorAll('br')) lineBreak.replaceWith('\n');
+            const text = copy.textContent.replace(/^\s*:\s*/u, '').replace(/[^\S\n]+/gu, ' ');
+            const entries = text.split(/[;\n]|(?<!\d)\.|\.(?!\d)/u).flatMap(line => {
+                const entries = [];
+                let entry = '';
+                // Commas can be part of a single requirement label.
+                for (const fragment of line.split(',').map(part => part.trim()).filter(Boolean)) {
+                    const match = requirementPattern.exec(fragment);
+                    // A count after a list of alternatives can belong to the whole list.
+                    const ambiguousAlternative = entry.includes(',') && /\boder\b/iu.test(match?.[3] ?? '');
+                    if (entry && (match?.[1] || (match?.[4] && requirementPattern.test(entry) && !ambiguousAlternative))) {
+                        entries.push(entry);
+                        entry = fragment;
+                    } else {
+                        entry = entry ? `${entry}, ${fragment}` : fragment;
+                    }
+                }
+                if (entry) entries.push(entry);
+                return entries;
+            });
+            return entries.map(entry => {
+                const match = requirementPattern.exec(entry);
+                if (!match) return;
+                const [, leadingCount, leadingLabel, trailingLabel, trailingCount] = match;
+                const requirement = createRequirement(leadingLabel ?? trailingLabel, readCount(leadingCount ?? trailingCount));
+                if (requirement.types && Number.isSafeInteger(requirement.amount)) return requirement;
+            });
+        };
         const scheduledEntries = Array.from(requirementList?.children ?? [], row => ({
             row,
             requirement: createRequirement(row.firstElementChild.textContent, readCount(row.lastElementChild.textContent)),
         })).filter(({ requirement }) => requirement.types && Number.isSafeInteger(requirement.amount));
         const active = createMissionVehicleNeedsTable(false);
         const scheduled = scheduledEntries.length ? createMissionVehicleNeedsTable(true) : undefined;
+        const partialScheduled = scheduled && scheduledEntries.length < requirementList.childElementCount;
         if (scheduled) {
             requirementList.before(scheduled.table);
             for (const { row } of scheduledEntries) row.hidden = true;
-            requirementList.hidden = scheduledEntries.length === requirementList.childElementCount;
+            requirementList.hidden = !partialScheduled;
         }
 
         let hiddenSource;
@@ -2134,26 +2172,16 @@ function lssRedesignStart(installerVersion, updates, platform) {
             hiddenSource = undefined;
         };
         const selectedSelector = ':is(#mission-form, #occupied) input.vehicle_checkbox:checked:enabled';
+        const interactive = 'a, button, input, select, textarea, summary, [role="button"], [role="link"], [tabindex], [contenteditable], [onclick]';
         const relevant = '#missing_text, #mission_vehicle_driving, #mission_vehicle_at_mission, #vehicle_amount, #mission-form, #occupied';
         const refresh = () => {
-            const source = document.querySelector('#missing_text [data-requirement-type="vehicles"]');
-            const activeEntries = [];
-            let complete = false;
-            if (source && !source.closest('.alert-missing-vehicles')) {
-                const copy = source.cloneNode(true);
-                copy.querySelector('b, strong')?.remove();
-                for (const lineBreak of copy.querySelectorAll('br')) lineBreak.replaceWith('\n');
-                const remainder = copy.textContent.replace(/[^\S\n]+/gu, ' ').trim().replace(linePattern,
-                    (match, leadingCount, leadingLabel, trailingLabel, trailingCount) => {
-                        const amount = readCount(leadingCount ?? trailingCount);
-                        if (!Number.isSafeInteger(amount)) return match;
-                        activeEntries.push(createRequirement(leadingLabel ?? trailingLabel, amount));
-                        return '';
-                    });
-                complete = !remainder.replace(/[\s,.;]/gu, '') &&
-                    !source.querySelector('a, button, input, select, textarea, [tabindex], [contenteditable]');
-            }
-            if (hiddenSource && (hiddenSource !== source || !complete || !activeEntries.length)) showOriginal();
+            const source = document.querySelector('#missing_text:not(.alert-missing-vehicles) [data-requirement-type="vehicles"]');
+            const entries = source ? parseActiveRequirements(source) : [];
+            const activeEntries = entries.filter(Boolean);
+            const partialActive = activeEntries.length < entries.length;
+            const hideSource = activeEntries.length && !partialActive &&
+                !source.matches(interactive) && !source.querySelector(interactive);
+            if (hiddenSource && (hiddenSource !== source || !hideSource)) showOriginal();
 
             if (!activeEntries.length) active.table.remove();
             if (!activeEntries.length && !scheduled) return;
@@ -2174,11 +2202,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
             const arrived = readVehicles(document.querySelectorAll('#mission_vehicle_at_mission tbody tr'), 'arrived', seen);
             const driving = readVehicles(document.querySelectorAll('#mission_vehicle_driving tbody tr'), 'driving', seen);
             const selected = readVehicles(document.querySelectorAll(selectedSelector), 'selected', seen);
-            if (scheduled) scheduled.update(scheduledEntries.map(({ requirement }) => requirement), [...arrived, ...driving, ...selected]);
+            if (scheduled) scheduled.update(scheduledEntries.map(({ requirement }) => requirement), [...arrived, ...driving, ...selected], partialScheduled);
             if (activeEntries.length) {
-                active.update(activeEntries, [...driving, ...selected]);
+                active.update(activeEntries, [...driving, ...selected], partialActive);
                 if (source.previousElementSibling !== active.table) source.before(active.table);
-                if (complete && !hiddenSource) {
+                if (hideSource && !hiddenSource) {
                     source.classList.add('lssw-mission-needs-source');
                     hiddenSource = source;
                 }
@@ -2201,7 +2229,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
             })) queueRefresh();
         });
         observer.observe(documentBody, { childList: true, subtree: true, characterData: true, attributes: true,
-            attributeFilter: ['checked', 'disabled', 'vehicle_type_id', 'value', 'data-requirement-type', 'vehicle_id', 'href'] });
+            attributeFilter: ['checked', 'disabled', 'vehicle_type_id', 'value', 'data-requirement-type', 'vehicle_id',
+                'href', 'role', 'tabindex', 'contenteditable', 'onclick'] });
         const onSelection = event => {
             if (event.target.closest('input.vehicle_checkbox, #mission-aao-group, #mission-form')) queueRefresh();
         };
@@ -2221,9 +2250,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const table = document.createElement('table');
         table.className = 'lssw-mission-needs';
         table.setAttribute('aria-label', scheduled ? 'Fahrzeugbedarf des geplanten Einsatzes' : 'Fahrzeugbedarf');
+        const explanation = table.createCaption();
         const header = table.createTHead().insertRow();
-        for (const caption of ['Fahrzeugtyp', scheduled ? 'Bedarf gesamt' : 'Am Einsatzort fehlend',
-            ...(scheduled ? ['Vor Ort'] : []), 'Auf Anfahrt', 'Ausgewählt', 'Offen (Vorschau)']) {
+        for (const caption of ['Fahrzeugtyp', scheduled ? 'Bedarf gesamt' : 'Fehlen vor Ort',
+            ...(scheduled ? ['Vor Ort'] : []), 'Auf Anfahrt', 'Ausgewählt', 'Noch benötigt']) {
             const cell = document.createElement('th');
             cell.scope = 'col';
             cell.textContent = caption;
@@ -2231,13 +2261,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
         }
         const body = table.createTBody();
         let previous;
-        return { table, update(requirements, vehicles) {
-            const rows = requirements.map(requirement => ({ ...requirement, assigned: [] }))
-                .sort((a, b) => a.types.length - b.types.length);
+        return { table, update(requirements, vehicles, partial) {
+            const rows = requirements.map(requirement => ({ ...requirement, assigned: [] }));
+            const matchingOrder = [...rows].sort((a, b) => a.types.length - b.types.length);
             // A vehicle can fill one slot. Reassign flexible matches when they block another vehicle.
             // Process vehicles in status order so later selections never displace an assigned vehicle.
             const assign = (vehicle, visited) => {
-                for (const row of rows) {
+                for (const row of matchingOrder) {
                     if (visited.has(row) || !row.types.includes(vehicle.type)) continue;
                     visited.add(row);
                     if (row.assigned.length < row.amount) {
@@ -2258,10 +2288,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 for (const vehicle of assigned) counts[vehicle.status]++;
                 return { label, open: amount - assigned.length, amounts: [amount,
                     ...(scheduled ? [counts.arrived] : []), counts.driving, counts.selected] };
-            }).sort((a, b) => b.open - a.open || a.label.localeCompare(b.label, 'de'));
-            const signature = JSON.stringify(values);
+            });
+            const signature = JSON.stringify([values, partial]);
             if (signature === previous) return;
             previous = signature;
+            explanation.textContent = partial
+                ? 'Vorschau mit ausgewählten Fahrzeugen. Weitere Anforderungen stehen im Spieltext.'
+                : 'Vorschau mit ausgewählten Fahrzeugen.';
             body.replaceChildren(...values.map(({ label, open, amounts }) => {
                 const row = document.createElement('tr');
                 row.toggleAttribute('data-open', open > 0);

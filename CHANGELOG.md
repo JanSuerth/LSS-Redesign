@@ -2,6 +2,11 @@
 
 ## Layout
 
+### Unreleased
+
+- Give the vehicle list three fifths of the available column space beside dispatch rules and the full width when stacked. Long player-defined vehicle and station names wrap.
+- Show the estimated remaining vehicle requirements in a stable order and label partial results. Keep compound requirements outside the table when their full vehicle label is unknown.
+
 ### 1.8.7
 
 - Unify overview and mission palettes, neutral buttons, cards and form surfaces in Light and Dark mode, following the game’s effective theme (including Automatic).

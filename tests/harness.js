@@ -30,7 +30,7 @@ const installer = read('installer.user.js.in')
 export async function prepare(context, { bridge = false, holdFirstUpdate = false, badModule = false,
     catalogFailure = false, tamperCatalog = false, initialSelection, badPinnedModule = false, invalidSelection = false,
     packageAvailable = false, packageVersion = '1.8.7', pagesReleaseVersion = version, earlyMissionStart = false,
-    germanEdition = false } = {}) {
+    gameOrigin } = {}) {
     const saved = { 'lssw-pages-release-v1': manifest, 'lssw-pages-checked-v1': Date.now() };
     if (initialSelection) saved['https://game.test:lssw-layout-selection-v1'] = historical.find(release => release.version === initialSelection);
     if (invalidSelection) saved['https://game.test:lssw-layout-selection-v1'] = { ...manifest, version: '1.8.4' };
@@ -110,8 +110,7 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
             const old = historical.find(release => url.pathname === `/layouts/${release.version}-${release.sha256}.js`);
             if (old) return fulfill(badPinnedModule ? '/* corrupted */' : read(`docs/layouts/${old.version}-${old.sha256}.js`));
         }
-        if (['https://game.test', 'https://other-game.test'].includes(url.origin) ||
-            (germanEdition && url.origin === 'https://www.leitstellenspiel.de')) {
+        if (['https://game.test', 'https://other-game.test', gameOrigin].includes(url.origin)) {
             if (url.pathname === '/') return fulfill(read('tests/fixtures/overview.html'), 'text/html');
             if (url.pathname === '/missions/1') return fulfill(read('tests/fixtures/mission.html'), 'text/html');
             if (url.pathname === '/missions/2' && earlyMissionStart) {

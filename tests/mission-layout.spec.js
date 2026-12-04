@@ -10,28 +10,55 @@ for (const framed of [false, true]) {
         await expect(view.locator('body')).toHaveClass(/lssw-mission-columns/);
         const list = view.locator('#vehicle_list_step');
         const table = view.locator('#vehicle_show_table_all');
+        const left = view.locator('#col_left');
         const right = view.locator('#col_right');
+        const columns = right.locator('..');
+        const vehicleLabel = table.locator('.mission_vehicle_label').first();
+        const stationName = table.locator('tbody a').first();
         const firstVehicle = view.getByRole('checkbox', { name: 'Übungs-Löschfahrzeug 1', exact: true });
         const counter = view.locator('#vehicle_amount');
 
+        await right.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
+        await expect(view.locator('body')).not.toHaveClass(/lssw-mission-columns/);
+        const originalWidth = (await list.boundingBox()).width;
+        await right.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'layout'));
+        await expect(view.locator('body')).toHaveClass(/lssw-mission-columns/);
+        expect((await list.boundingBox()).width).toBeGreaterThan(originalWidth);
+
         // Model the extra type caption that LSSM v4 appends to the native vehicle label.
-        await table.locator('.mission_vehicle_label').first().evaluate(label => {
+        await vehicleLabel.evaluate(label => {
             const type = document.createElement('small');
             type.textContent = ' [SonderlöschfahrzeugTyp]';
             label.append(type);
         });
         await expect(table.locator('thead th').first()).toHaveCSS('padding-top', '4px');
-        expect((await right.boundingBox()).width).toBeLessThanOrEqual(480);
         await firstVehicle.check();
         await expect(counter).toHaveText('1');
 
+        const frameInset = 1440 - await list.evaluate(() => innerWidth);
         for (const width of [1440, 900, 899, 768, 390]) {
-            await page.setViewportSize({ width, height: 900 });
+            await page.setViewportSize({ width: width + frameInset, height: 900 });
+            const columnWidth = (await columns.boundingBox()).width;
+            const leftBox = await left.boundingBox();
+            const rightBox = await right.boundingBox();
             const listWidth = (await list.boundingBox()).width;
-            expect(listWidth).toBeLessThanOrEqual(480);
-            expect(listWidth).toBeLessThanOrEqual((await right.boundingBox()).width);
+            if (width >= 900) {
+                expect(rightBox.y).toBeCloseTo(leftBox.y, 0);
+                expect(listWidth).toBeCloseTo((columnWidth - 16) * 0.6, 0);
+            } else {
+                expect(rightBox.y).toBeGreaterThan(leftBox.y);
+                expect(listWidth).toBeCloseTo(columnWidth, 0);
+            }
             expect((await table.boundingBox()).width).toBeCloseTo(listWidth, 0);
             expect(await table.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+            for (const name of [vehicleLabel, stationName]) {
+                expect(await name.evaluate(element => {
+                    const bounds = element.closest('td').getBoundingClientRect();
+                    const text = document.createRange();
+                    text.selectNodeContents(element);
+                    return [...text.getClientRects()].every(line => line.left >= bounds.left - 1 && line.right <= bounds.right + 1);
+                })).toBe(true);
+            }
         }
         await expect(table.locator('.mission_vehicle_label small')).toHaveText('[SonderlöschfahrzeugTyp]');
         await expect(view.getByRole('button', { name: 'Alarmieren', exact: true })).toBeInViewport();

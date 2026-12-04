@@ -83,7 +83,10 @@
                 nameCell.append(label);
                 const station = row.insertCell();
                 station.className = 'text-nowrap';
-                station.textContent = 'Ausbildungsstandort Nord';
+                const stationName = document.createElement('a');
+                stationName.href = '/buildings/1';
+                stationName.textContent = `Ausbildungsstandort Nord ${'Feuerwehrübungszentrum'.repeat(4)}`;
+                station.append(stationName);
                 row.insertCell().textContent = '12 km';
             } else {
                 nameCell.textContent = name;
@@ -127,7 +130,7 @@
         countdown.textContent = '120';
         window.__nativeCountdown = countdown;
         left.append(`${words[0]}: `, countdown, document.createElement('br'));
-        const needs = query.has('vehicleNeeds') ? ['Benötigte Löschfahrzeuge: 2', 'Benötigte RTW: 1',
+        const needs = query.has('vehicleNeeds') ? ['Benötigte Löschfahrzeuge: 2', 'Benötigte RTW: 1', 'Benötigte ELW 1: 1,000',
             'Benötigte Sonderfahrzeuge: 2'] : [`${words[3]}: 2`];
         for (const text of [`${words[1]}: 30 minutes`, `${words[2]}: 1,000 credits`, ...needs]) {
             left.append(text, document.createElement('br'));
@@ -149,6 +152,10 @@
     if (left && query.has('vehicleNeeds')) {
         const fixture = document.getElementById('fixture-vehicle-needs').content.cloneNode(true);
         if (!kind) fixture.querySelector('#missing_text').remove();
+        if (kind && language === 'en') {
+            fixture.querySelector('[data-requirement-type="vehicles"]').innerHTML = '<b>Required vehicles</b> 2 Fire Engines.';
+            fixture.querySelector('[data-requirement-type="personnel"]').innerHTML = '<b>Required personnel</b> 4 firefighters.';
+        }
         left.prepend(fixture);
         const table = document.querySelector('#mission-form table[id^="vehicle_show_table_"] tbody');
         if (!kind) table.innerHTML = '<tr><td>Auswahl</td></tr>';
