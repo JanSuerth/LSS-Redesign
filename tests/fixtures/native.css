@@ -34,6 +34,7 @@ iframe { width: 100%; height: 850px; border: 0; }
     border-bottom: 1px solid #888;
 }
 .fixture-active-mission #mission-form :is(th, td):first-child { width: 1%; }
+.fixture-active-mission #mission-form .text-nowrap { white-space: nowrap; }
 .fixture-active-mission #container_navbar_alarm {
     position: fixed;
     inset: auto 0 0;

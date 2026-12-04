@@ -21,6 +21,8 @@ Open `.local/lss-redesign.dev.user.js` in Tampermonkey or paste it into a new us
 
 For layout or installer changes, also run the [browser behavior suite](docs/testing.md): `npm ci`, `npx playwright install chromium firefox`, then `npm test`. It uses synthetic pages and blocks external requests. The same guide explains the optional read-only observer for manual checks in a real game.
 
+Use the [UI inventory](docs/ui-audit.md) to compare the same live view before and after a layout change.
+
 For a UI change, check the normal entry point, light and dark modes, and at least one narrow window. For mission-window changes, add a standalone and a same-origin frame check. Mention the game hostname and whether you tested with LSSM v4. Use synthetic data for screenshots and fixtures, or redact player names, mission IDs, locations, and account data.
 
 ## Translate

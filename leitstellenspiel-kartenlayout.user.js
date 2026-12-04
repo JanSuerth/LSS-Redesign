@@ -2,7 +2,7 @@
 // Tampermonkey uses the base name and namespace to match direct installer updates.
 // @name         Leitstellenspiel – Kartenlayout
 // @namespace    lss-kartenlayout
-// @version      1.8.8
+// @version      1.8.9
 // Display name for the languages used by Tampermonkey, Chromium and Firefox.
 // @name:ach     LSS-Redesign
 // @name:af      LSS-Redesign
@@ -149,7 +149,7 @@
 // @match        https://polis.larmcentralen-spelet.se/*
 // @match        https://www.112-merkez.com/*
 // @match        https://www.dyspetcher101-game.com/*
-// @run-at       document-idle
+// @run-at       document-start
 // @grant        GM_addStyle
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -161,7 +161,7 @@
 // @connect      jansuerth.github.io
 // @updateURL    https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
 // @downloadURL  https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
-// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/048720e22f68ab0475fcb6c4a07e18ff9e43803b/src/kartenlayout.js#sha256=9a04ef36a7d42b06a9e567b715149054fbca382b6e76c0bd1e323df9b6a734bd
+// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/a83fbc4d3d6e182107c0f11de73075921764af50/src/kartenlayout.js#sha256=e31cff89741ad0d57e26bb0de0a189eb31030dbcd1b070f8c8273adea67f5880
 // ==/UserScript==
 
 // Kept in the installer so immutable older layouts cannot remove recovery access.
@@ -329,20 +329,19 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
 
     const missionPage = /^\/missions\/\d+\/?$/.test(location.pathname);
     if (missionPage) {
-        if (!document.getElementById('missionH1')) return;
         try {
             if (window.top.location.origin !== location.origin) return;
         } catch {
             return;
         }
     } else if (window !== window.top || location.pathname !== '/' ||
-        new URLSearchParams(location.search).has('mapview') || !document.querySelector('#map_outer #map')) {
+        new URLSearchParams(location.search).has('mapview')) {
         return;
     }
 
-    const installerVersion = '1.8.6';
-    const packageVersion = '1.8.8';
-    const fallbackVersion = '1.8.6';
+    const installerVersion = '1.8.7';
+    const packageVersion = '1.8.9';
+    const fallbackVersion = '1.8.7';
     const pages = 'https://jansuerth.github.io/LSS-Redesign';
     const publicKey = {"kty":"EC","crv":"P-256","x":"pTcfeP4HhRDqW0vxzfZ9_zpQPD7ooFKlmIGzcQ9lQ7E","y":"9arF5vwOzEj8FaCRz4uIU_sphXgCTbykSZqqOjSH0Sw"};
     const updateUrl = 'https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js';
@@ -359,7 +358,23 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
     let loadFailed = false;
     let picker;
     const interval = 5 * 60 * 1000;
+    const moduleTimeout = 650;
     const versionPattern = /^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
+    const domReady = document.readyState === 'loading'
+        ? new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }))
+        : Promise.resolve();
+    const viewSetting = (key, fallback) => GM_getValue(`${location.origin}:${key}`, GM_getValue(key, fallback));
+    // Hide the initial unstyled frame briefly while keeping slow or failed starts visible after the deadline.
+    const startupStyle = missionPage && viewSetting('ansichtsmodus', 'layout') !== 'off' &&
+        viewSetting('einsatzfensterOptik', true) !== false
+        ? GM_addStyle('body:has(#missionH1):not(.lssw-mission) { visibility: hidden !important; }')
+        : null;
+    const startupTimer = startupStyle && setTimeout(revealMission, moduleTimeout);
+
+    function revealMission() {
+        clearTimeout(startupTimer);
+        startupStyle?.remove();
+    }
 
     function compare(a, b) {
         const right = b.split('.').map(Number);
@@ -503,23 +518,26 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
         activeSource = 'bundled';
         picker?.refresh();
         document.documentElement.dataset.lsswRuntime = 'bundled';
-        lssRedesignStart(installerVersion, {
-            packageVersion, url: updateUrl,
-            request: details => checkUpdates(details.checkLayout === true, details.onload),
-            onLayoutRelease,
-        });
+        try {
+            lssRedesignStart(installerVersion, {
+                packageVersion, url: updateUrl,
+                request: details => checkUpdates(details.checkLayout === true, details.onload),
+                onLayoutRelease,
+            });
+        } finally {
+            revealMission();
+        }
     }
 
-    function startModule(release) {
+    function startModule(release, source) {
         const script = document.createElement('script');
         script.id = 'lss-redesign-pages-runtime';
         script.type = 'module';
         script.crossOrigin = 'anonymous';
         script.referrerPolicy = 'no-referrer';
-        const digest = String.fromCharCode(...release.sha256.match(/.{2}/g).map(byte => Number.parseInt(byte, 16)));
-        script.integrity = 'sha256-' + btoa(digest);
+        script.integrity = source.integrity;
         script.dataset.lsswConfig = JSON.stringify({ installerVersion, packageVersion, updateUrl, featureSettings: true });
-        script.src = `${pages}/layouts/${release.version}-${release.sha256}.js`;
+        script.src = source.url;
 
         const modes = ['layout', 'appearance', 'off'];
         const widths = ['narrow', 'standard', 'wide'];
@@ -556,7 +574,7 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
         let finished = false;
         let lastRequest = 0;
         let updatePending = false;
-        const timer = setTimeout(fallback, 650);
+        const timer = setTimeout(fallback, moduleTimeout);
         const reply = value => { script.dataset.lsswReply = JSON.stringify(value); };
         const signal = (name, detail) => script.dispatchEvent(new CustomEvent(`lssw-pages-${name}`, { detail }));
 
@@ -587,6 +605,8 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
                 activeVersion = release.version;
                 activeSource = 'pages';
                 picker?.refresh();
+                // The module applies the layout synchronously once the handshake returns.
+                queueMicrotask(revealMission);
                 reply(true);
                 return;
             }
@@ -625,35 +645,63 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
         document.head.append(script);
     }
 
-    picker = lssRedesignVersionPicker({
-        getState() {
-            const selection = GM_getValue(selectionKey, null);
-            const selected = versionPattern.test(selection?.version ?? '') ? selection.version : selection ? 'invalid' : 'auto';
-            return { selected, activeVersion, activeSource, loadFailed, pinned: Boolean(pinnedRelease) };
-        },
-        loadCatalog,
-        async apply(release) {
-            const valid = release === null ? null : await verify(release, minimumSelectableVersion);
-            if (release !== null && !valid) throw new Error('Invalid release');
-            GM_setValue(selectionKey, valid);
-            GM_setValue(failedKey, null);
-            location.reload();
-        },
-    });
-    GM_addValueChangeListener(selectionKey, () => picker.refresh());
-
     (async () => {
+        if (!missionPage) {
+            await domReady;
+            if (!document.querySelector('#map_outer #map')) return;
+        }
         const selected = GM_getValue(selectionKey, null);
-        pinnedRelease = await verify(selected, minimumSelectableVersion);
+        if (selected) pinnedRelease = await verify(selected, minimumSelectableVersion);
         const release = selected ? pinnedRelease : await verify(GM_getValue(releaseKey, null));
-        loadFailed = Boolean(selected && !pinnedRelease);
         const failure = GM_getValue(failedKey, null);
         const elapsed = Date.now() - failure?.at;
         const retryLater = failure?.version === release?.version && elapsed >= 0 && elapsed < 5 * 60 * 1000;
-        if (retryLater) loadFailed = true;
-        if (release && !retryLater) startModule(release);
+        loadFailed = Boolean(selected && !pinnedRelease || retryLater);
+        let source;
+        let preload;
+        if (release && !retryLater) {
+            const digest = String.fromCharCode(...release.sha256.match(/.{2}/g).map(byte => Number.parseInt(byte, 16)));
+            source = { url: `${pages}/layouts/${release.version}-${release.sha256}.js`, integrity: 'sha256-' + btoa(digest) };
+            if (missionPage && document.readyState === 'loading' && document.head) {
+                const link = document.createElement('link');
+                if ('integrity' in link && link.relList.supports('modulepreload')) {
+                    link.rel = 'modulepreload';
+                    link.crossOrigin = 'anonymous';
+                    link.referrerPolicy = 'no-referrer';
+                    link.integrity = source.integrity;
+                    link.href = source.url;
+                    document.head.append(link);
+                    preload = link;
+                }
+            }
+        }
+
+        await domReady;
+        if (missionPage && !document.getElementById('missionH1')) {
+            preload?.remove();
+            revealMission();
+            return;
+        }
+        picker = lssRedesignVersionPicker({
+            getState() {
+                const selection = GM_getValue(selectionKey, null);
+                const selected = versionPattern.test(selection?.version ?? '') ? selection.version : selection ? 'invalid' : 'auto';
+                return { selected, activeVersion, activeSource, loadFailed, pinned: Boolean(pinnedRelease) };
+            },
+            loadCatalog,
+            async apply(release) {
+                const valid = release === null ? null : await verify(release, minimumSelectableVersion);
+                if (release !== null && !valid) throw new Error('Invalid release');
+                GM_setValue(selectionKey, valid);
+                GM_setValue(failedKey, null);
+                location.reload();
+            },
+        });
+        GM_addValueChangeListener(selectionKey, () => picker.refresh());
+        if (source) startModule(release, source);
         else startFallback();
+        preload?.remove();
         checkForRelease();
+        document.addEventListener('visibilitychange', () => checkForRelease());
     })();
-    document.addEventListener('visibilitychange', () => checkForRelease());
 })();

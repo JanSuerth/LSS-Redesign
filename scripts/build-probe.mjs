@@ -7,8 +7,9 @@ if (!matches?.length) throw new Error('No game hosts found in the installer temp
 const metadata = [
     '// ==UserScript==',
     '// @name         LSS-Redesign behavior observer',
+    '// @name:de      LSS-Redesign Prüfhelfer',
     '// @namespace    lss-redesign-behavior-observer',
-    '// @version      0.1.0',
+    '// @version      0.2.0',
     '// @description  Player-invoked, read-only observations of the current view. No uploads.',
     ...matches,
     '// @run-at       document-idle',

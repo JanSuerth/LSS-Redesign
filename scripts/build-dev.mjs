@@ -11,7 +11,7 @@ const metadata = [
     '// @namespace    lss-kartenlayout-dev',
     '// @version      0.0.0',
     ...matches,
-    '// @run-at       document-idle',
+    '// @run-at       document-end',
     '// @grant        GM_addStyle',
     '// @grant        GM_getValue',
     '// @grant        GM_setValue',

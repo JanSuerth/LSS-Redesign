@@ -17,6 +17,8 @@ The overview runs on the game home page when the native map exists. Mission styl
 
 On startup, a compatible installer can load the last valid signed Pages release. It verifies the manifest using the public key in the installer and loads the content-addressed module with Subresource Integrity. If that path is unavailable, the installer runs its bundled layout. The [release guide](releasing.md) explains the independent version numbers.
 
+On mission pages, the installer starts verification during parsing and can preload the verified module before the mission DOM is ready. When mission styling is enabled, it briefly holds back the unstyled view until the selected layout starts, with a 650 ms limit. The bundled layout can still take over if the module fails.
+
 A per-origin fixed selection takes precedence over automatic discovery. Explicit selections permit supported signed versions below the bundled layout; Automatic retains the downgrade guard. The independent picker survives loading an immutable older module. [Selection, compatibility and recovery](version-selection.md)
 
 ## Before opening a pull request
