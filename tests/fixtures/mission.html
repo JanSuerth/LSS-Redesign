@@ -14,12 +14,29 @@
     <div class="row">
         <div id="col_left" class="col-lg-6"></div>
         <div id="col_right" class="col-lg-6">
-            <table id="vehicle_show_table_sample"><thead><tr><th>Vehicle</th></tr></thead>
-                <tbody><tr><td class="text-muted">Training vehicle</td></tr></tbody></table>
+            <form id="mission-form">
+                <table id="vehicle_show_table_sample"><thead><tr><th scope="col">Vehicle</th></tr></thead>
+                    <tbody><tr><td class="text-muted">Training vehicle</td></tr></tbody></table>
+                <button type="button" class="btn btn-success" data-native-action>Native dispatch control</button>
+            </form>
         </div>
     </div>
-    <form id="mission-form"><button type="button" class="btn btn-success" data-native-action>Native dispatch control</button></form>
     <div id="container_navbar_alarm"><button type="button" id="lightbox_close_inside" class="btn btn-default" data-native-action>Native close control</button></div>
 </main>
+<template id="fixture-active-mission">
+    <div id="mission-aao-group">
+        <ul id="aao-tabs"><li><button type="button" class="btn btn-default" data-native-action></button></li></ul>
+        <button type="button" class="btn btn-default" data-native-action></button>
+    </div>
+    <div class="fixture-selection"><span></span> <output id="vehicle_amount" aria-live="polite">0</output></div>
+</template>
+<template id="fixture-alliance-replies">
+    <form id="new_mission_reply">
+        <label for="mission_reply_content"></label>
+        <textarea id="mission_reply_content" rows="2"></textarea>
+        <button type="button" class="btn btn-default" data-native-action></button>
+    </form>
+    <div id="mission_replies"><p></p></div>
+</template>
 </body>
 </html>

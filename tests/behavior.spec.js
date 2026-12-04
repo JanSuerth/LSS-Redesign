@@ -48,6 +48,112 @@ for (const language of ['en', 'de']) {
     }
 }
 
+for (const { kind, theme } of [{ kind: 'own', theme: 'light' }, { kind: 'alliance', theme: 'dark' }]) {
+    test(`dispatch workflow: ${kind} mission, ${theme} theme`, async ({ browserName, context, page }) => {
+        const harness = await prepare(context);
+        await page.setViewportSize({ width: 900, height: 600 });
+        const sticky = kind === 'alliance' ? 'fixed' : '1';
+        await page.goto(`https://game.test/missions/1?kind=${kind}&theme=${theme}&lang=de&sticky=${sticky}`);
+
+        const goToVehicles = page.getByRole('button', { name: 'Zur Fahrzeugliste' });
+        const goToRules = page.getByRole('button', { name: 'Zur AAO' });
+        const vehicleForm = page.locator('#mission-form');
+        const rules = page.locator('#mission-aao-group');
+        const firstVehicle = page.getByRole('checkbox', { name: 'Übungs-Löschfahrzeug 1', exact: true });
+        const counter = page.locator('#vehicle_amount');
+        const header = page.locator('.mission_header_info');
+        const columnTops = () => page.locator('#col_left, #col_right')
+            .evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().top));
+
+        await expect(goToVehicles).toBeVisible();
+        const [leftTop, rightTop] = await columnTops();
+        expect(Math.abs(leftTop - rightTop)).toBeLessThan(2);
+        await expect(header).toHaveCSS('background-color', theme === 'dark' ? 'rgb(36, 44, 55)' : 'rgb(255, 255, 255)');
+        await expect(page.locator('.lssw-scheduled-facts')).toHaveCount(0);
+        await expect(page.locator('#new_mission_reply')).toHaveCount(kind === 'alliance' ? 1 : 0);
+        await expect.poll(() => page.evaluate(() => window.__stickyResizes)).toBeGreaterThan(0);
+
+        await goToVehicles.focus();
+        await page.keyboard.press('Enter');
+        await expect(vehicleForm).toBeFocused();
+        // WebKit's default on macOS uses Option+Tab for controls outside text fields.
+        const nextControl = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+        await page.keyboard.press(nextControl);
+        await expect(firstVehicle).toBeFocused();
+        const headerBounds = await header.boundingBox();
+        expect((await firstVehicle.boundingBox()).y).toBeGreaterThanOrEqual(headerBounds.y + headerBounds.height - 1);
+        await expect(counter).toHaveText('0');
+        expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+        await page.keyboard.press('Space');
+        await expect(counter).toHaveText('1');
+        await expect(page.getByRole('button', { name: 'Alarmieren' })).toBeVisible();
+
+        await page.setViewportSize({ width: 899, height: 600 });
+        const [stackedLeft, stackedRight] = await columnTops();
+        expect(stackedRight).toBeGreaterThan(stackedLeft);
+        await goToRules.click();
+        await expect(rules).toBeFocused();
+        await expect(counter).toHaveText('1');
+        await page.evaluate(() => GM_setValue(`${location.origin}:einsatzSpalten`, false));
+        await expect(goToVehicles).toHaveCount(0);
+        await expect(vehicleForm).not.toHaveAttribute('tabindex');
+        await expect(firstVehicle).toBeChecked();
+        await expect(counter).toHaveText('1');
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        expect(harness.errors).toEqual([]);
+        expect(harness.unexpected).toEqual([]);
+    });
+}
+
+test('mission lightbox follows laptop resize and keeps its native iframe and controls', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('https://game.test/');
+    await expect(page.locator('body')).toHaveClass(/lssw-mission-lightbox/);
+    await page.evaluate(() => {
+        const box = document.createElement('div');
+        box.id = 'lightbox_box';
+        box.style.cssText = 'position:fixed;left:35px;top:50px;width:1195px;height:700px;border:1px solid;z-index:10005';
+        const iframe = document.createElement('iframe');
+        iframe.title = 'Embedded mission';
+        iframe.className = 'lightbox_iframe';
+        iframe.style.cssText = 'width:1193px;height:698px';
+        iframe.src = '/missions/1?kind=own';
+        box.append(iframe);
+        document.body.append(box);
+        window.__missionFrame = iframe;
+    });
+
+    const lightbox = page.locator('#lightbox_box');
+    const frame = page.frameLocator('#lightbox_box > iframe');
+    const dispatch = frame.getByRole('button', { name: 'Dispatch', exact: true });
+    await expect(dispatch).toBeVisible();
+    await page.setViewportSize({ width: 1024, height: 680 });
+    const availableWidth = await page.evaluate(() => document.documentElement.clientWidth);
+    expect(await lightbox.boundingBox()).toEqual({ x: 12, y: 12, width: availableWidth - 24, height: 656 });
+    expect(await page.locator('#lightbox_box > iframe').boundingBox()).toEqual({ x: 13, y: 13, width: availableWidth - 26, height: 654 });
+    const toolbar = await frame.locator('#container_navbar_alarm').boundingBox();
+    expect(toolbar.y + toolbar.height).toBeLessThan(680);
+    await expect(dispatch).toBeInViewport();
+    await expect(frame.getByRole('button', { name: 'Close', exact: true })).toBeInViewport();
+    const counter = frame.locator('#vehicle_amount');
+    await frame.getByRole('checkbox', { name: 'Training engine 1', exact: true }).check();
+    await expect(counter).toHaveText('1');
+
+    await page.evaluate(() => GM_setValue(`${location.origin}:einsatzfensterOptik`, false));
+    expect((await lightbox.boundingBox()).width).toBe(1195);
+    await expect(frame.locator('body')).not.toHaveClass(/lssw-mission/);
+    await page.evaluate(() => GM_setValue(`${location.origin}:einsatzfensterOptik`, true));
+    expect((await lightbox.boundingBox()).width).toBe(availableWidth - 24);
+    await expect(counter).toHaveText('1');
+    expect(await page.locator('#lightbox_box > iframe').evaluate(node => node === window.__missionFrame)).toBe(true);
+
+    await page.locator('#lightbox_box > iframe').evaluate(node => { node.src = 'about:blank'; });
+    expect((await lightbox.boundingBox()).width).toBe(1195);
+    expect(harness.errors).toEqual([]);
+    expect(harness.unexpected).toEqual([]);
+});
+
 for (const bridge of [false, true]) {
     test(`overview: native controls, keyboard tabs, resize and restore (${bridge ? 'Pages' : 'bundled'})`, async ({ context, page }) => {
         const harness = await prepare(context, { bridge });

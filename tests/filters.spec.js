@@ -45,3 +45,95 @@ for (const width of [390, 1280]) {
         });
     }
 }
+
+test('overview names follow the game locale and preserve native names', async ({ context, page }) => {
+    await prepare(context);
+    await page.goto('https://game.test/?lang=de_DE');
+    const mapFilter = page.locator('.map-filters-btn');
+    const search = page.locator('#search_input_field_missions');
+    const sort = page.locator('#missions-sortable-select');
+    await expect(mapFilter).toHaveAccessibleName('Kartenfilter');
+    await expect(search).toHaveAccessibleName('Einsätze suchen');
+    await expect(sort).toHaveAccessibleName('Einsätze sortieren');
+
+    await page.evaluate(() => { document.documentElement.lang = 'nl-NL'; });
+    await expect(mapFilter).toHaveAccessibleName('Kaartfilters');
+    await expect(search).toHaveAccessibleName('Inzetten zoeken');
+    await expect(sort).toHaveAccessibleName('Inzetten sorteren');
+
+    await page.evaluate(() => {
+        document.querySelector('.map-filters-btn').textContent = 'Native map filter';
+        const search = document.querySelector('#search_input_field_missions');
+        const label = document.createElement('label');
+        label.htmlFor = search.id;
+        label.textContent = 'Native search';
+        search.before(label);
+        document.querySelector('#missions-sortable-select').title = 'Native sorting';
+    });
+    await expect(mapFilter).toHaveAccessibleName('Native map filter');
+    await expect(search).toHaveAccessibleName('Native search');
+    await expect(sort).toHaveAccessibleName('Native sorting');
+    for (const control of [mapFilter, search, sort]) {
+        await expect(control).not.toHaveAttribute('aria-label');
+    }
+
+    await page.evaluate(() => {
+        const mapFilter = document.querySelector('.map-filters-btn');
+        mapFilter.textContent = '';
+        mapFilter.setAttribute('aria-label', 'Extension filter');
+        const sort = document.querySelector('#missions-sortable-select');
+        sort.removeAttribute('title');
+        sort.setAttribute('aria-labelledby', 'fixture-sort-name');
+        const name = document.createElement('span');
+        name.id = 'fixture-sort-name';
+        name.textContent = 'Game sort';
+        sort.before(name);
+    });
+    await expect(mapFilter).toHaveAccessibleName('Extension filter');
+    await expect(sort).toHaveAccessibleName('Game sort');
+    await expect(sort).not.toHaveAttribute('aria-label');
+    await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
+    await expect(mapFilter).toHaveAttribute('aria-label', 'Extension filter');
+    await expect(sort).toHaveAttribute('aria-labelledby', 'fixture-sort-name');
+});
+
+test('filter state follows native changes and releases its attributes in Original view', async ({ context, page }) => {
+    await prepare(context);
+    await page.goto('https://game.test/?theme=dark');
+    const changelogClose = page.locator('.lssw-changelog-header button');
+    if (await changelogClose.isVisible()) await changelogClose.click();
+    const filter = page.locator('#fixture-category-0');
+    await expect(filter).toHaveAttribute('aria-pressed', 'true');
+    const width = await filter.evaluate(node => node.getBoundingClientRect().width);
+    await filter.evaluate(node => {
+        node.addEventListener('click', () => node.classList.replace('btn-success', 'btn-danger'), { once: true });
+    });
+    await filter.click();
+    await expect(page.getByRole('button', { name: /0\/1/, pressed: false }).first()).toBeVisible();
+    await expect(filter).toHaveCSS('border-bottom-style', 'dashed');
+    expect(await filter.evaluate(node => node.getBoundingClientRect().width)).toBe(width);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
+
+    await filter.evaluate(node => node.classList.add('btn-success'));
+    await expect(filter).not.toHaveAttribute('aria-pressed');
+    await filter.evaluate(node => node.classList.remove('btn-danger'));
+    await expect(filter).toHaveAttribute('aria-pressed', 'true');
+    await filter.evaluate(node => {
+        node.setAttribute('aria-pressed', 'mixed');
+        node.classList.replace('btn-success', 'btn-danger');
+    });
+    await expect(filter).toHaveAttribute('aria-pressed', 'mixed');
+    const nativePressed = page.locator('#fixture-category-2');
+    await nativePressed.evaluate(node => node.setAttribute('aria-pressed', 'true'));
+    await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
+    await expect(filter).toHaveAttribute('aria-pressed', 'mixed');
+    await expect(nativePressed).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#fixture-category-1')).not.toHaveAttribute('aria-pressed');
+    await expect(page.locator('.map-filters-btn')).not.toHaveAttribute('aria-label');
+    await expect(page.locator('#search_input_field_missions')).not.toHaveAttribute('aria-label');
+    await expect(page.locator('#missions-sortable-select')).not.toHaveAttribute('aria-label');
+    await expect(filter).not.toHaveCSS('border-bottom-style', 'dashed');
+    await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'appearance'));
+    await expect(page.locator('#fixture-category-1')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.map-filters-btn')).toHaveAccessibleName('Map filters');
+});

@@ -407,9 +407,23 @@ function lssRedesignStart(installerVersion, updates, platform) {
     })).filter(({ node }) => documentBody.contains(node));
     if (panels[0]?.id !== 'missions' || panels.length < 2) return;
 
+    const missionLightboxFrame = `iframe.lightbox_iframe:is([src^="/missions/"], [src^="${location.origin}/missions/"])`;
+    const missionLightbox = 'body.lssw-tone.lssw-mission-lightbox #lightbox_box';
     addStyle(`
         ${buttonStyles}
         ${themeStyles}
+        ${missionLightbox}:has(> ${missionLightboxFrame}) {
+            /* The game sets fixed pixel dimensions when it opens the lightbox. */
+            inset: 0 !important;
+            margin: auto;
+            max-width: calc(100% - 24px);
+            max-height: calc(100% - 24px);
+        }
+        ${missionLightbox} > ${missionLightboxFrame} {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+        }
         body.lssw-tone.lssw-mission-cards #missions_outer .missionSideBarEntry > .panel {
             border-radius: 8px;
             box-shadow: none;
@@ -497,6 +511,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
         }
         body.lssw-tone #missions-panel-head .mission_selection > :is(.icon, .glyphicon) {
             flex: 0 0 auto;
+        }
+        body.lssw-tone #missions-panel-head .mission_selection[role="button"].btn-danger:not(.btn-success) {
+            border-bottom-style: dashed;
+            border-bottom-color: currentColor;
         }
         body.lssw-tone #missions-panel-head .counter {
             min-width: 0;
@@ -1544,6 +1562,68 @@ function lssRedesignStart(installerVersion, updates, platform) {
         scheduleDimensions();
     }
 
+    const overviewLabelSelectors = ['.map-filters-btn', '#search_input_field_missions', '#missions-sortable-select'];
+    const overviewLabels = {
+        de: ['Kartenfilter', 'Einsätze suchen', 'Einsätze sortieren'],
+        en: ['Map filters', 'Search missions', 'Sort missions'],
+        nl: ['Kaartfilters', 'Inzetten zoeken', 'Inzetten sorteren'],
+    };
+    const missionsOuter = panels[0].node;
+    const filterSelector = '#missions-panel-head .mission_selection[role="button"]';
+    const ownedOverviewAttributes = new Map();
+    const overviewAccessibility = new MutationObserver(records => {
+        if (records.some(({ target }) => {
+            const element = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
+            return !element?.closest('#missions-panel-body, .leaflet-pane');
+        })) syncOverviewAccessibility(true, records);
+    });
+
+    function syncOverviewAccessibility(styled, records = overviewAccessibility.takeRecords()) {
+        overviewAccessibility.disconnect();
+        for (const { target, attributeName } of records) {
+            // External writes take ownership, even if they repeat the current value.
+            if (ownedOverviewAttributes.get(target) === attributeName) ownedOverviewAttributes.delete(target);
+        }
+
+        const wanted = new Map();
+        if (styled) {
+            const gameLanguage = document.documentElement.lang.toLowerCase().split(/[-_]/)[0];
+            const labels = Object.hasOwn(overviewLabels, gameLanguage) ? overviewLabels[gameLanguage] : overviewLabels[language];
+            overviewLabelSelectors.forEach((selector, index) => {
+                const root = index === 0 ? mapOuter : missionsOuter;
+                for (const control of root.querySelectorAll(selector)) {
+                    if (control.matches('[aria-labelledby], [title]') || control.labels?.length ||
+                        (index === 0 && (control.innerText?.trim() || control.querySelector('img[alt]:not([alt=""]), svg title')))) continue;
+                    wanted.set(control, ['aria-label', labels[index]]);
+                }
+            });
+            for (const control of missionsOuter.querySelectorAll(filterSelector)) {
+                const included = control.classList.contains('btn-success');
+                const excluded = control.classList.contains('btn-danger');
+                if (included !== excluded) wanted.set(control, ['aria-pressed', String(included)]);
+            }
+        }
+
+        for (const [control, attribute] of ownedOverviewAttributes) {
+            if (wanted.get(control)?.[0] === attribute) continue;
+            control.removeAttribute(attribute);
+            ownedOverviewAttributes.delete(control);
+        }
+        for (const [control, [attribute, value]] of wanted) {
+            if (ownedOverviewAttributes.get(control) !== attribute && control.hasAttribute(attribute)) continue;
+            if (control.getAttribute(attribute) !== value) control.setAttribute(attribute, value);
+            ownedOverviewAttributes.set(control, attribute);
+        }
+        if (!styled) return;
+        for (const root of [mapOuter, missionsOuter]) {
+            overviewAccessibility.observe(root, {
+                subtree: true, childList: true, characterData: true,
+                attributes: true, attributeFilter: ['class', 'role', 'id', 'for', 'title', 'alt', 'aria-labelledby', 'aria-label', 'aria-pressed'],
+            });
+        }
+        overviewAccessibility.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    }
+
     function syncFeatures() {
         const styled = documentBody.classList.contains('lssw-tone');
         const missionStyled = featureEnabled(missionStyleKey);
@@ -1557,6 +1637,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         }
         documentBody.classList.toggle('lssw-mission-cards', styled && featureEnabled(missionCardsKey));
         documentBody.classList.toggle('lssw-game-buttons', styled && featureEnabled(gameButtonsKey));
+        documentBody.classList.toggle('lssw-mission-lightbox', styled && missionStyled);
     }
 
     function applyMode() {
@@ -1564,6 +1645,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         legacyActive = Boolean(document.querySelector(legacy));
         const styled = mode !== 'off' && !legacyActive;
         documentBody.classList.toggle('lssw-tone', styled);
+        syncOverviewAccessibility(styled);
         setPressed(settings.modeButtons, mode);
         syncFeatures();
         const hint = mode !== 'layout' ? '' : legacyActive ? strings.legacyLayout
@@ -1614,11 +1696,15 @@ function lssRedesignStart(installerVersion, updates, platform) {
     applyMode();
 
     function styleMissionWindow() {
-        if (!document.getElementById('missionH1')) return;
+        const title = document.getElementById('missionH1');
+        if (!title) return;
 
         const missionHeader = '.lssw-mission .mission_header_info:has(> #mission_general_info):has(> #mission_progress_info)';
         const alignedHeader = `${missionHeader}:has(> .lssw-scheduled-facts)`;
-        const missionColumns = '.lssw-mission-columns .row:has(> #col_left.col-lg-6):has(> #col_right.col-lg-6)';
+        const columnRow = '.row:has(> #col_left.col-lg-6):has(> #col_right.col-lg-6)';
+        const missionColumns = `.lssw-mission-columns ${columnRow}`;
+        const header = title.closest('.mission_header_info');
+        const columns = document.querySelector(columnRow);
         addStyle(`
             ${buttonStyles}
             ${themeStyles}
@@ -1677,11 +1763,38 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 }
                 ${alignedHeader} { grid-template-areas: "title title" "facts progress"; }
             }
-            @media (min-width: 1080px) {
+            @media (min-width: 900px) {
                 ${missionColumns} {
                     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
                     gap: 16px;
                 }
+                ${missionColumns} :is(#mission_vehicle_at_mission, #mission_vehicle_driving, table[id^="vehicle_show_table_"]) :is(th, td) {
+                    overflow-wrap: anywhere;
+                }
+            }
+            .lssw-mission-jumps {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                margin: 0 0 10px;
+            }
+            .lssw-mission-jumps > button {
+                min-height: 30px;
+                padding: 3px 9px;
+                border: 1px solid var(--lssw-control-line);
+                border-radius: 6px;
+                background: var(--lssw-window-surface);
+                color: var(--lssw-link);
+                font-weight: 600;
+                cursor: pointer;
+            }
+            .lssw-mission-jumps > button:hover { background: var(--lssw-window-raised); }
+            .lssw-mission-jumps > button:focus-visible {
+                outline: 2px solid var(--lssw-window-focus);
+                outline-offset: -2px;
+            }
+            ${missionColumns} :is(#mission-aao-group, #mission-form) {
+                scroll-margin-block-start: var(--lssw-mission-jump-offset, 8px);
             }
             .lssw-mission #missionH1 {
                 margin-block: 0 5px;
@@ -1708,6 +1821,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 border-radius: 7px;
                 background: var(--lssw-window-raised);
                 overflow-wrap: anywhere;
+            }
+            .lssw-scheduled-facts > div:first-child {
+                border-inline-start: 3px solid var(--lssw-window-focus);
             }
             .lssw-scheduled-facts dt {
                 color: var(--lssw-window-muted);
@@ -1797,23 +1913,42 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
         `);
 
+        // LSSM v4 uses a sibling spacer for its fixed header.
+        const refreshStickyHeader = () => {
+            if (header?.nextElementSibling?.id.endsWith('ecw-sticky_header-heightdiv')) {
+                header.dispatchEvent(new Event('resize'));
+            }
+        };
+        const headerSize = header ? new ResizeObserver(refreshStickyHeader) : undefined;
         let scheduledSummary;
+        let removeJumps;
         let showFacts;
         let showNeeds;
         const syncStyle = () => {
             const enabled = getSetting(modeKey, 'layout') !== 'off' && featureEnabled(missionStyleKey);
+            const showColumns = enabled && featureEnabled(missionColumnsKey);
             documentBody.classList.toggle('lssw-mission', enabled);
-            documentBody.classList.toggle('lssw-mission-columns', enabled && featureEnabled(missionColumnsKey));
+            documentBody.classList.toggle('lssw-mission-columns', showColumns);
             documentBody.classList.toggle('lssw-game-buttons', enabled && featureEnabled(gameButtonsKey));
             const nextFacts = enabled && featureEnabled(missionFactsKey);
             const nextNeeds = enabled && featureEnabled(missionNeedsKey);
-            if (showFacts === nextFacts && showNeeds === nextNeeds) return;
-            const wasOpen = scheduledSummary?.details?.open;
-            scheduledSummary?.restore();
-            scheduledSummary = nextFacts || nextNeeds ? mountScheduledMissionSummary(nextFacts, nextNeeds) : undefined;
-            if (wasOpen && scheduledSummary?.details) scheduledSummary.details.open = true;
-            showFacts = nextFacts;
-            showNeeds = nextNeeds;
+            if (showFacts !== nextFacts || showNeeds !== nextNeeds) {
+                const wasOpen = scheduledSummary?.details?.open;
+                scheduledSummary?.restore();
+                scheduledSummary = nextFacts || nextNeeds ? mountScheduledMissionSummary(nextFacts, nextNeeds, columns) : undefined;
+                if (wasOpen && scheduledSummary?.details) scheduledSummary.details.open = true;
+                showFacts = nextFacts;
+                showNeeds = nextNeeds;
+            }
+            if (showColumns && columns) {
+                removeJumps ??= mountMissionJumps(columns, header, scheduledSummary?.details ?? columns);
+            } else {
+                removeJumps?.();
+                removeJumps = undefined;
+            }
+            if (enabled) headerSize?.observe(header);
+            else headerSize?.disconnect();
+            refreshStickyHeader();
         };
         const watchKeys = [modeKey, missionStyleKey];
         if (featureSettings) watchKeys.push(missionFactsKey, missionNeedsKey, missionColumnsKey, gameButtonsKey);
@@ -1823,12 +1958,57 @@ function lssRedesignStart(installerVersion, updates, platform) {
         syncStyle();
     }
 
-    function mountScheduledMissionSummary(showFacts, showNeeds) {
+    function mountMissionJumps(columns, header, before) {
+        const captions = {
+            de: ['Zum Einsatzbereich', 'Zur AAO', 'Zur Fahrzeugliste'],
+            en: ['Jump to mission section', 'To dispatch rules', 'To vehicle list'],
+            nl: ['Naar inzetonderdeel', 'Naar uitrukvoorstellen', 'Naar voertuigenlijst'],
+        };
+        const gameLanguage = document.documentElement.lang.toLowerCase().split(/[-_]/)[0];
+        const [label, toRules, toVehicles] = captions[Object.hasOwn(captions, gameLanguage) ? gameLanguage : language];
+        const links = [
+            [columns.querySelector('#col_left #mission-aao-group'), toRules],
+            [columns.querySelector('#col_right #mission-form'), toVehicles],
+        ].filter(([target]) => target);
+        if (!links.length) return;
+
+        const group = document.createElement('div');
+        group.className = 'lssw-mission-jumps';
+        group.setAttribute('role', 'group');
+        group.setAttribute('aria-label', label);
+        const temporaryTargets = [];
+        for (const [target, text] of links) {
+            if (!target.hasAttribute('tabindex')) {
+                target.tabIndex = -1;
+                temporaryTargets.push(target);
+            }
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = text;
+            button.addEventListener('click', () => {
+                const headerStyle = header && getComputedStyle(header);
+                const headerOffset = headerStyle && ['fixed', 'sticky'].includes(headerStyle.position)
+                    ? header.getBoundingClientRect().height + (parseFloat(headerStyle.top) || 0) : 0;
+                columns.style.setProperty('--lssw-mission-jump-offset', `${headerOffset + 8}px`);
+                target.focus({ preventScroll: true });
+                target.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
+            });
+            group.append(button);
+        }
+        before.before(group);
+        return () => {
+            group.remove();
+            columns.style.removeProperty('--lssw-mission-jump-offset');
+            for (const target of temporaryTargets) {
+                if (target.getAttribute('tabindex') === '-1') target.removeAttribute('tabindex');
+            }
+        };
+    }
+
+    function mountScheduledMissionSummary(showFacts, showNeeds, columns) {
         const title = document.querySelector('.mission_header_info > #mission_general_info > #missionH1');
         if (!title) return;
         const generalInfo = title.parentElement;
-        const header = generalInfo.parentElement;
-        const columns = document.querySelector('.row:has(> #col_left.col-lg-6):has(> #col_right.col-lg-6)');
         const countdown = columns?.querySelector('#col_left > span[id^="mission_countdown_start_in"]');
         const startLabel = countdown?.previousSibling;
         const startEnd = countdown?.nextSibling;
@@ -1909,23 +2089,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
             columns.before(details);
         }
 
-        // Der fixierte LSSM-v4-Kopf erhält über sein resize-Ereignis einen passenden Platzhalter.
-        const refreshStickyHeader = () => {
-            if (header.nextElementSibling?.id.endsWith('ecw-sticky_header-heightdiv')) {
-                header.dispatchEvent(new Event('resize'));
-            }
-        };
-        const headerSize = showFacts ? new ResizeObserver(refreshStickyHeader) : undefined;
-        headerSize?.observe(header);
-
         return {
             details,
             restore() {
-                headerSize?.disconnect();
                 restoreRows.forEach(restore => restore());
                 factList?.remove();
                 details?.remove();
-                if (headerSize) refreshStickyHeader();
             },
         };
     }

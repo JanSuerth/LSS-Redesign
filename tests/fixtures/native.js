@@ -19,7 +19,78 @@
     window.__mapResizes = 0;
     window.map = { getContainer: () => document.getElementById('map'), invalidateSize: () => window.__mapResizes++ };
     const left = document.getElementById('col_left');
-    if (left) {
+    const kind = query.get('kind');
+    if (left && (kind === 'own' || kind === 'alliance')) {
+        const words = language === 'de' ? {
+            own: 'Übung im Gerätehaus', alliance: 'Verbandsübung am Trainingsplatz',
+            progress: 'Einsatzfortschritt', rules: 'Alarm- und Ausrückeordnung', aao: 'Übungsalarm',
+            selected: 'Ausgewählte Fahrzeuge', vehicle: 'Fahrzeug', select: 'Auswahl',
+            engine: 'Übungs-Löschfahrzeug', dispatch: 'Alarmieren', close: 'Schließen',
+            reply: 'Nachricht zum Einsatz', send: 'Senden', message: 'Übungsleitung: Bereit zur Übung.',
+        } : {
+            own: 'Station training exercise', alliance: 'Alliance training exercise',
+            progress: 'Mission progress', rules: 'Alarm and response regulations', aao: 'Training response',
+            selected: 'Selected vehicles', vehicle: 'Vehicle', select: 'Select',
+            engine: 'Training engine', dispatch: 'Dispatch', close: 'Close',
+            reply: 'Mission message', send: 'Send', message: 'Training coordinator: Ready for the exercise.',
+        };
+        document.body.classList.add('fixture-active-mission');
+        document.title = words[kind];
+        document.getElementById('missionH1').textContent = words[kind];
+        document.querySelector('#mission_progress_info progress').setAttribute('aria-label', words.progress);
+
+        const controls = document.getElementById('fixture-active-mission').content.cloneNode(true);
+        const [rulesTab, response] = controls.querySelectorAll('button');
+        rulesTab.textContent = words.rules;
+        response.textContent = words.aao;
+        const selection = controls.querySelector('.fixture-selection');
+        selection.querySelector('span').textContent = words.selected;
+        const counter = selection.querySelector('output');
+        left.append(controls.querySelector('#mission-aao-group'));
+
+        const form = document.getElementById('mission-form');
+        if (kind === 'alliance') {
+            const replies = document.getElementById('fixture-alliance-replies').content.cloneNode(true);
+            replies.querySelector('label').textContent = words.reply;
+            replies.querySelector('button').textContent = words.send;
+            replies.querySelector('p').textContent = words.message;
+            form.before(replies);
+        }
+        const table = document.getElementById('vehicle_show_table_sample');
+        const heading = table.tHead.rows[0];
+        heading.cells[0].textContent = words.vehicle;
+        const selectHeading = document.createElement('th');
+        selectHeading.scope = 'col';
+        selectHeading.textContent = words.select;
+        heading.prepend(selectHeading);
+        const vehicles = table.tBodies[0];
+        vehicles.replaceChildren();
+        for (let index = 1; index <= 16; index++) {
+            const name = `${words.engine} ${index}`;
+            const row = vehicles.insertRow();
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.name = 'vehicle_ids[]';
+            checkbox.value = String(index);
+            checkbox.setAttribute('aria-label', name);
+            row.insertCell().append(checkbox);
+            row.insertCell().textContent = name;
+        }
+        form.addEventListener('change', () => {
+            counter.value = String(form.querySelectorAll('input:checked').length);
+        });
+        response.addEventListener('click', () => {
+            const firstVehicle = form.querySelector('input[type="checkbox"]');
+            firstVehicle.checked = true;
+            firstVehicle.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        const alarmBar = document.getElementById('container_navbar_alarm');
+        const dispatch = form.querySelector('button');
+        dispatch.setAttribute('form', form.id);
+        dispatch.textContent = words.dispatch;
+        document.getElementById('lightbox_close_inside').textContent = words.close;
+        alarmBar.prepend(selection, dispatch);
+    } else if (left) {
         const words = language === 'de'
             ? ['Beginn in', 'Dauer', 'Verdienst', 'Benötigte Fahrzeuge']
             : ['Starts in', 'Duration', 'Reward', 'Required vehicles'];
@@ -35,24 +106,27 @@
         button.textContent = 'Native dispatch rules';
         button.className = 'btn btn-default';
         button.dataset.nativeAction = '';
-        left.append(button);
+        const rules = document.createElement('div');
+        rules.id = 'mission-aao-group';
+        rules.append(button);
+        left.append(rules);
         // Deliberately look up the live node on each tick, as a native countdown can do.
         window.__countdownTimer = setInterval(() => {
             const node = document.getElementById(countdown.id);
             node.textContent = String(Number(node.textContent) - 1);
         }, 250);
-        if (query.has('sticky')) {
-            const header = document.querySelector('.mission_header_info');
-            const spacer = document.createElement('div');
-            spacer.id = 'fixture-ecw-sticky_header-heightdiv';
-            header.after(spacer);
-            header.classList.add('fixture-sticky');
-            window.__stickyResizes = 0;
-            header.addEventListener('resize', () => {
-                window.__stickyResizes++;
-                spacer.style.height = `${header.getBoundingClientRect().height}px`;
-            });
-        }
+    }
+    if (left && query.has('sticky')) {
+        const header = document.querySelector('.mission_header_info');
+        const spacer = document.createElement('div');
+        spacer.id = 'fixture-ecw-sticky_header-heightdiv';
+        header.after(spacer);
+        header.classList.add(query.get('sticky') === 'fixed' ? 'fixture-fixed' : 'fixture-sticky');
+        window.__stickyResizes = 0;
+        header.addEventListener('resize', () => {
+            window.__stickyResizes++;
+            spacer.style.height = `${header.getBoundingClientRect().height}px`;
+        });
     }
     const source = document.createElement('script');
     source.src = '/layout.js';
