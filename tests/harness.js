@@ -39,9 +39,6 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
     const unexpected = [];
     let releaseFirstUpdate;
     const firstUpdate = new Promise(resolve => { releaseFirstUpdate = resolve; });
-    let finishMissionParsing;
-    const missionParsing = new Promise(resolve => { finishMissionParsing = resolve; });
-    if (earlyMissionStart) await context.exposeBinding('__finishMissionParsing', () => finishMissionParsing());
     context.on('page', page => page.on('pageerror', error => errors.push(error.message)));
     await context.exposeBinding('__readValues', () => saved);
     await context.exposeBinding('__writeValue', async ({ frame: sender }, key, value) => {
@@ -118,32 +115,24 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
             if (url.pathname === '/') return fulfill(read('tests/fixtures/overview.html'), 'text/html');
             if (url.pathname === '/missions/1') return fulfill(read('tests/fixtures/mission.html'), 'text/html');
             if (url.pathname === '/missions/2' && earlyMissionStart) {
+                // A parser-inserted script models document-start without waiting for a preload or binding.
+                const settings = JSON.stringify(saved).replaceAll('<', '\\u003c');
                 return fulfill(read('tests/fixtures/mission.html').replace('</body>', `
                     <script src="/layout.js"></script>
                     <script>
                         window.__fixtureStartsInstaller = true;
-                        window.__gmReady.then(() => {
-                            const installer = document.createElement('script');
-                            installer.src = '/installer.js';
-                            installer.addEventListener('load', () => window.__finishMissionParsing(), { once: true });
-                            document.head.append(installer);
-                        });
+                        for (const [key, value] of Object.entries(${settings})) window.__receiveValue(key, value);
                         document.addEventListener('DOMContentLoaded', () => {
                             window.__missionAtDomReady = getComputedStyle(document.getElementById('missionH1')).visibility;
                         }, { once: true });
                     </script>
-                    <script src="/fixture/finish-mission-parsing.js"></script>
+                    <script src="/installer.js"></script>
                     </body>`), 'text/html');
             }
             if (url.pathname === '/frame') return fulfill(`<!doctype html><html><title>Synthetic frame host</title><link rel="stylesheet" href="/fixture/native.css"><iframe title="Mission" src="/missions/1${url.search}"></iframe></html>`, 'text/html');
             if (url.pathname === '/layout.js') return fulfill(layout);
             if (url.pathname === '/installer.js') return fulfill(installer.replaceAll('__PACKAGE_VERSION__', packageVersion));
             if (url.pathname === '/fixture/native.js') return fulfill(read('tests/fixtures/native.js'));
-            if (url.pathname === '/fixture/finish-mission-parsing.js' && earlyMissionStart) {
-                // Keep parsing until the installer has run, even if the browser skips the module preload.
-                await missionParsing;
-                return fulfill('');
-            }
             if (url.pathname === '/fixture/native.css') return fulfill(read('tests/fixtures/native.css'), 'text/css');
             if (url.pathname === '/favicon.ico') return route.fulfill({ status: 204 });
         }
