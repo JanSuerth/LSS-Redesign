@@ -295,11 +295,13 @@ test('Pages bridge rejects writes outside the current origin and malformed prefe
         const target = document.getElementById('lss-redesign-pages-runtime');
         for (const args of [
             ['set', 'https://other-game.test:ansichtsmodus', 'off'],
+            ['set', 'https://other-game.test:lssw-update-notice-v1', '9.0.0'],
             ['set', `${location.origin}:seitenleistenbreite`, 'invalid'],
             ['set', 'unrelated-setting', true],
         ]) target.dispatchEvent(new CustomEvent('lssw-pages-request', { detail: JSON.stringify(args) }));
     });
     expect(harness.saved['https://other-game.test:ansichtsmodus']).toBeUndefined();
+    expect(harness.saved['https://other-game.test:lssw-update-notice-v1']).toBeUndefined();
     expect(harness.saved['https://game.test:seitenleistenbreite']).toBeUndefined();
     expect(harness.saved['unrelated-setting']).toBeUndefined();
     await expect(page.locator('.lssw-workspace')).toHaveAttribute('data-width', 'standard');

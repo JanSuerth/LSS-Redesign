@@ -181,7 +181,7 @@ __VERSION_PICKER_SOURCE__
         return;
     }
 
-    const installerVersion = '1.8.7';
+    const installerVersion = '1.8.8';
     const packageVersion = '__PACKAGE_VERSION__';
     const fallbackVersion = '__FALLBACK_LAYOUT_VERSION__';
     const pages = '__PAGES_BASE__';
@@ -194,6 +194,9 @@ __VERSION_PICKER_SOURCE__
     const catalogKey = 'lssw-layout-catalog-v1';
     const bundledCatalog = __LAYOUT_CATALOG__;
     const minimumSelectableVersion = '1.8.4';
+    const updateNoticeKey = 'lssw-update-notice-v1';
+    // Older signed layouts use this key without an origin. Share the package check, but scope dismissal.
+    const layoutStorageKey = key => key === updateNoticeKey ? `${location.origin}:${key}` : key;
     let pinnedRelease = null;
     let activeVersion = null;
     let activeSource = null;
@@ -365,6 +368,9 @@ __VERSION_PICKER_SOURCE__
                 packageVersion, url: updateUrl,
                 request: details => checkUpdates(details.checkLayout === true, details.onload),
                 onLayoutRelease,
+            }, {
+                getValue: (key, fallback) => GM_getValue(layoutStorageKey(key), fallback),
+                setValue: (key, value) => GM_setValue(layoutStorageKey(key), value),
             });
         } finally {
             revealMission();
@@ -395,7 +401,7 @@ __VERSION_PICKER_SOURCE__
         const writable = new Map(Object.entries(rules).map(([key, check]) => [scoped(key), check]));
         const featureKeys = ['einsatzEckdaten', 'einsatzFahrzeugbedarf', 'einsatzSpalten', 'einsatzkartenOptik', 'spielbuttonsOptik'];
         for (const key of featureKeys) writable.set(scoped(key), value => typeof value === 'boolean');
-        writable.set('lssw-update-notice-v1', validVersion);
+        writable.set(updateNoticeKey, validVersion);
         writable.set('lssw-update-check-v1', value => value !== null && typeof value === 'object' &&
             Number.isFinite(value.checkedAt) && value.checkedAt >= 0 && value.checkedAt <= Date.now() + 60000 &&
             (value.version === undefined || validVersion(value.version)) &&
@@ -454,10 +460,10 @@ __VERSION_PICKER_SOURCE__
             }
             if (!active) return;
             if (action === 'get' && readable.has(key)) {
-                const saved = GM_getValue(key, null);
+                const saved = GM_getValue(layoutStorageKey(key), null);
                 reply(readable.get(key)(saved) ? saved : null);
             } else if (action === 'set' && writable.get(key)?.(value)) {
-                GM_setValue(key, value);
+                GM_setValue(layoutStorageKey(key), value);
             } else if (action === 'watch' && watchable.includes(key) && !watches.has(key)) {
                 watches.add(key);
                 GM_addValueChangeListener(key, () => signal('change', key));

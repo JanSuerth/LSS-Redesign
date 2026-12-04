@@ -2,7 +2,7 @@
 // Tampermonkey uses the base name and namespace to match direct installer updates.
 // @name         Leitstellenspiel – Kartenlayout
 // @namespace    lss-kartenlayout
-// @version      1.8.9
+// @version      1.8.10
 // Display name for the languages used by Tampermonkey, Chromium and Firefox.
 // @name:ach     LSS-Redesign
 // @name:af      LSS-Redesign
@@ -161,7 +161,7 @@
 // @connect      jansuerth.github.io
 // @updateURL    https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
 // @downloadURL  https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
-// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/a83fbc4d3d6e182107c0f11de73075921764af50/src/kartenlayout.js#sha256=e31cff89741ad0d57e26bb0de0a189eb31030dbcd1b070f8c8273adea67f5880
+// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/a4c5730578ffdf4ba3494f9a1255236e98da68ef/src/kartenlayout.js#sha256=e31cff89741ad0d57e26bb0de0a189eb31030dbcd1b070f8c8273adea67f5880
 // ==/UserScript==
 
 // Kept in the installer so immutable older layouts cannot remove recovery access.
@@ -339,8 +339,8 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
         return;
     }
 
-    const installerVersion = '1.8.7';
-    const packageVersion = '1.8.9';
+    const installerVersion = '1.8.8';
+    const packageVersion = '1.8.10';
     const fallbackVersion = '1.8.7';
     const pages = 'https://jansuerth.github.io/LSS-Redesign';
     const publicKey = {"kty":"EC","crv":"P-256","x":"pTcfeP4HhRDqW0vxzfZ9_zpQPD7ooFKlmIGzcQ9lQ7E","y":"9arF5vwOzEj8FaCRz4uIU_sphXgCTbykSZqqOjSH0Sw"};
@@ -352,6 +352,9 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
     const catalogKey = 'lssw-layout-catalog-v1';
     const bundledCatalog = {"schema":1,"releases":[{"schema":1,"version":"1.8.5","sha256":"c732084f8f3d98c96a7fd1d95b329ff4b8c9427162c2002edb341cf848fa5a8e","signature":"3qee89b12l9a5ZAXPNO4kU9/HSIOHyTvVMNUfuFoBDglM3/hTEo9/QKSH7Qrt49t6CDyPqqpy8KHeKD4bNF0wg=="},{"schema":1,"version":"1.8.4","sha256":"b61d27587422fdc9cd896d1615645afe4e4a25aeae05105e8d0cc4e58e316954","signature":"5SLskSicD/OXjQ0m704AYTMvgaC8Rl4+jSEfds6xNeAxIqeYDsBlvC4TCjB+Y5nKTUIruSAOU7rfAKl6F+DvUg=="}]};
     const minimumSelectableVersion = '1.8.4';
+    const updateNoticeKey = 'lssw-update-notice-v1';
+    // Older signed layouts use this key without an origin. Share the package check, but scope dismissal.
+    const layoutStorageKey = key => key === updateNoticeKey ? `${location.origin}:${key}` : key;
     let pinnedRelease = null;
     let activeVersion = null;
     let activeSource = null;
@@ -523,6 +526,9 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
                 packageVersion, url: updateUrl,
                 request: details => checkUpdates(details.checkLayout === true, details.onload),
                 onLayoutRelease,
+            }, {
+                getValue: (key, fallback) => GM_getValue(layoutStorageKey(key), fallback),
+                setValue: (key, value) => GM_setValue(layoutStorageKey(key), value),
             });
         } finally {
             revealMission();
@@ -553,7 +559,7 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
         const writable = new Map(Object.entries(rules).map(([key, check]) => [scoped(key), check]));
         const featureKeys = ['einsatzEckdaten', 'einsatzFahrzeugbedarf', 'einsatzSpalten', 'einsatzkartenOptik', 'spielbuttonsOptik'];
         for (const key of featureKeys) writable.set(scoped(key), value => typeof value === 'boolean');
-        writable.set('lssw-update-notice-v1', validVersion);
+        writable.set(updateNoticeKey, validVersion);
         writable.set('lssw-update-check-v1', value => value !== null && typeof value === 'object' &&
             Number.isFinite(value.checkedAt) && value.checkedAt >= 0 && value.checkedAt <= Date.now() + 60000 &&
             (value.version === undefined || validVersion(value.version)) &&
@@ -612,10 +618,10 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
             }
             if (!active) return;
             if (action === 'get' && readable.has(key)) {
-                const saved = GM_getValue(key, null);
+                const saved = GM_getValue(layoutStorageKey(key), null);
                 reply(readable.get(key)(saved) ? saved : null);
             } else if (action === 'set' && writable.get(key)?.(value)) {
-                GM_setValue(key, value);
+                GM_setValue(layoutStorageKey(key), value);
             } else if (action === 'watch' && watchable.includes(key) && !watches.has(key)) {
                 watches.add(key);
                 GM_addValueChangeListener(key, () => signal('change', key));

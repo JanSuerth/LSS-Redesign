@@ -55,8 +55,9 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 - Mission filters keep their button widths as counts change. Filter state, map filtering, mission search, and sorting have accessible names or states.
 - The signed Pages channel is at 1.8.5. Update Tampermonkey to use bundled layout 1.8.7.
 
-### Tampermonkey installer 1.8.7 (package 1.8.9)
+### Tampermonkey installer 1.8.8 (package 1.8.10)
 
+- Shows an available installer update once per game address.
 - Starts preparing the selected layout during mission navigation to reduce the flash of unstyled content.
 - The [optional behavior observer](docs/testing.md#observe-a-real-game-view) explains its checks in German or English.
 

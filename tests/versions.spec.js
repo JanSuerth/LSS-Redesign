@@ -135,6 +135,31 @@ test('installer updates remain available while an older layout is pinned', async
     await expect(page.locator('.lssw-versions dd').first()).toHaveText('1.8.4');
 });
 
+for (const badModule of [false, true]) {
+    test(`installer update notice is shown once per origin (${badModule ? 'bundled' : 'Pages'})`, async ({ context, page }) => {
+        const harness = await prepare(context, { bridge: true, badModule, packageAvailable: true });
+        const runtime = badModule ? 'bundled' : 'pages';
+        for (const origin of ['https://game.test', 'https://other-game.test']) {
+            harness.saved[`${origin}:changelogVersion`] = layoutVersion;
+        }
+
+        await page.goto('https://game.test/');
+        await expect(page.locator('html')).toHaveAttribute('data-lssw-runtime', runtime);
+        await expect(page.getByRole('link', { name: 'Open update in Tampermonkey' })).toBeVisible();
+        await page.reload();
+        await expect(page.locator('.lssw-choices button').filter({ hasText: 'Update available' })).toBeAttached();
+        await expect(page.locator('#lssw-changelog')).toBeHidden();
+
+        const other = await context.newPage();
+        await other.goto('https://other-game.test/');
+        await expect(other.locator('html')).toHaveAttribute('data-lssw-runtime', runtime);
+        await expect(other.getByRole('link', { name: 'Open update in Tampermonkey' })).toBeVisible();
+        expect(harness.requests.filter(request => request.path === '/installer.user.js')).toHaveLength(1);
+        expect(harness.errors).toEqual([]);
+        expect(harness.unexpected).toEqual([]);
+    });
+}
+
 test('manual update check accepts a valid Pages release older than the bundled layout', async ({ context, page }) => {
     const harness = await prepare(context, { bridge: true, pagesReleaseVersion: '1.8.5' });
     await page.goto('https://game.test/');
