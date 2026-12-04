@@ -41,6 +41,7 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
     const firstUpdate = new Promise(resolve => { releaseFirstUpdate = resolve; });
     let finishMissionParsing;
     const missionParsing = new Promise(resolve => { finishMissionParsing = resolve; });
+    if (earlyMissionStart) await context.exposeBinding('__finishMissionParsing', () => finishMissionParsing());
     context.on('page', page => page.on('pageerror', error => errors.push(error.message)));
     await context.exposeBinding('__readValues', () => saved);
     await context.exposeBinding('__writeValue', async ({ frame: sender }, key, value) => {
@@ -107,7 +108,6 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
                 return fulfill(JSON.stringify(tamperCatalog ? { schema: 1, releases: [{ ...manifest, version: '9.9.9' }] } : catalog), 'application/json');
             }
             if (url.pathname === `/layouts/${version}-${sha256}.js`) {
-                finishMissionParsing();
                 return fulfill(badModule ? '/* corrupted */' : moduleSource);
             }
             const old = historical.find(release => url.pathname === `/layouts/${release.version}-${release.sha256}.js`);
@@ -125,6 +125,7 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
                         window.__gmReady.then(() => {
                             const installer = document.createElement('script');
                             installer.src = '/installer.js';
+                            installer.addEventListener('load', () => window.__finishMissionParsing(), { once: true });
                             document.head.append(installer);
                         });
                         document.addEventListener('DOMContentLoaded', () => {
@@ -139,7 +140,7 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
             if (url.pathname === '/installer.js') return fulfill(installer.replaceAll('__PACKAGE_VERSION__', packageVersion));
             if (url.pathname === '/fixture/native.js') return fulfill(read('tests/fixtures/native.js'));
             if (url.pathname === '/fixture/finish-mission-parsing.js' && earlyMissionStart) {
-                // The next page stays in the parsing phase until the verified module is requested.
+                // Keep parsing until the installer has run, even if the browser skips the module preload.
                 await missionParsing;
                 return fulfill('');
             }
