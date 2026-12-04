@@ -32,7 +32,7 @@ for (const language of ['en', 'de']) {
                 const boxes = await view.locator('#col_left, #col_right').evaluateAll(nodes => nodes.map(node => {
                     const r = node.getBoundingClientRect(); return { x: r.x, y: r.y };
                 }));
-                if (width >= 1080) expect(Math.abs(boxes[0].y - boxes[1].y)).toBeLessThan(2);
+                if (await frame.evaluate(() => innerWidth >= 1280)) expect(Math.abs(boxes[0].y - boxes[1].y)).toBeLessThan(2);
                 else expect(boxes[1].y).toBeGreaterThan(boxes[0].y);
                 await frame.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
                 await expect(facts).toHaveCount(0);
@@ -51,7 +51,7 @@ for (const language of ['en', 'de']) {
 for (const { kind, theme } of [{ kind: 'own', theme: 'light' }, { kind: 'alliance', theme: 'dark' }]) {
     test(`dispatch workflow: ${kind} mission, ${theme} theme`, async ({ browserName, context, page }) => {
         const harness = await prepare(context);
-        await page.setViewportSize({ width: 900, height: 600 });
+        await page.setViewportSize({ width: 1280, height: 600 });
         const sticky = kind === 'alliance' ? 'fixed' : '1';
         await page.goto(`https://game.test/missions/1?kind=${kind}&theme=${theme}&lang=de&sticky=${sticky}`);
 
@@ -88,7 +88,7 @@ for (const { kind, theme } of [{ kind: 'own', theme: 'light' }, { kind: 'allianc
         await expect(counter).toHaveText('1');
         await expect(page.getByRole('button', { name: 'Alarmieren' })).toBeVisible();
 
-        await page.setViewportSize({ width: 899, height: 600 });
+        await page.setViewportSize({ width: 1279, height: 600 });
         const [stackedLeft, stackedRight] = await columnTops();
         expect(stackedRight).toBeGreaterThan(stackedLeft);
         await goToRules.click();
@@ -118,7 +118,7 @@ test('mission lightbox follows laptop resize and keeps its native iframe and con
         iframe.title = 'Embedded mission';
         iframe.className = 'lightbox_iframe';
         iframe.style.cssText = 'width:1193px;height:698px';
-        iframe.src = '/missions/1?kind=own';
+        iframe.src = '/missions/1?kind=own&nativeLightbox&longVehicles';
         box.append(iframe);
         document.body.append(box);
         window.__missionFrame = iframe;
@@ -128,6 +128,20 @@ test('mission lightbox follows laptop resize and keeps its native iframe and con
     const frame = page.frameLocator('#lightbox_box > iframe');
     const dispatch = frame.getByRole('button', { name: 'Dispatch', exact: true });
     await expect(dispatch).toBeVisible();
+    const wrapper = frame.locator('#iframe-inside-container');
+    const list = frame.locator('#vehicle_list_step');
+    const table = frame.locator('#vehicle_show_table_all');
+    const columns = frame.locator('#col_right').locator('..');
+    for (const width of [1440, 1280, 1024]) {
+        await page.setViewportSize({ width, height: 800 });
+        expect((await lightbox.boundingBox()).width).toBe(width - 24);
+        expect((await wrapper.boundingBox()).width).toBeLessThan(width - 26);
+        const listWidth = (await list.boundingBox()).width;
+        expect((await table.boundingBox()).width).toBeCloseTo(listWidth, 0);
+        expect(listWidth).toBeGreaterThan(930);
+        if (width <= 1280) expect(listWidth).toBeCloseTo((await columns.boundingBox()).width, 0);
+        expect(await table.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    }
     await page.setViewportSize({ width: 1024, height: 680 });
     const availableWidth = await page.evaluate(() => document.documentElement.clientWidth);
     expect(await lightbox.boundingBox()).toEqual({ x: 12, y: 12, width: availableWidth - 24, height: 656 });

@@ -4,7 +4,8 @@
 
 ### Unreleased
 
-- Give the vehicle list three fifths of the available column space beside dispatch rules and the full width when stacked. Long player-defined vehicle and station names wrap.
+- Give the vehicle list the full width below 1280 pixels of mission width. At wider sizes, constrain the dispatch-rules column and give the rest to vehicles. Let the mission lightbox use more of the desktop window and wrap long vehicle and station names.
+- Move the native alliance mission and event creation buttons above the scrolling mission list, where they remain visible with the filters collapsed.
 - Show the estimated remaining vehicle requirements in a stable order and label partial results. Keep compound requirements outside the table when their full vehicle label is unknown.
 
 ### 1.8.7

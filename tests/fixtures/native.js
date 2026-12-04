@@ -16,11 +16,38 @@
     document.querySelector('main').addEventListener('click', event => {
         if (event.target.closest('[data-native-action]')) window.__nativeActions++;
     });
+    const missions = document.querySelector('#missions_outer > .panel');
+    if (missions && query.has('allianceActions')) {
+        missions.id = 'missions';
+        const group = document.createElement('div');
+        group.className = 'alliance_true btn-group alliance_events_buttons';
+        for (const [action, path, text] of [
+            ['mission', '/missionAllianceNew', 'Verbands-Großeinsatz erstellen'],
+            ['event', '/missionAllianceEventNew', 'Verbands-Event starten'],
+        ]) {
+            const button = document.createElement('a');
+            button.id = `btn-alliance-new-${action}`;
+            button.className = 'btn btn-default btn-xs building_ajax';
+            button.href = path;
+            button.textContent = text;
+            button.dataset.nativeAction = '';
+            group.append(button);
+        }
+        const original = document.createElement('div');
+        original.className = 'fixture-alliance-actions-origin';
+        original.append(group);
+        missions.querySelector('#missions-panel-body').append(original);
+        window.__allianceActionsGroup = group;
+        missions.addEventListener('click', event => {
+            if (event.target.closest('a.building_ajax')) event.preventDefault();
+        });
+    }
     window.__mapResizes = 0;
     window.map = { getContainer: () => document.getElementById('map'), invalidateSize: () => window.__mapResizes++ };
     const left = document.getElementById('col_left');
     const kind = query.get('kind');
     if (left && (kind === 'own' || kind === 'alliance')) {
+        if (query.has('nativeLightbox')) document.getElementById('iframe-inside-container').style.width = '1193px';
         const words = language === 'de' ? {
             own: 'Übung im Gerätehaus', alliance: 'Verbandsübung am Trainingsplatz',
             progress: 'Einsatzfortschritt', rules: 'Alarm- und Ausrückeordnung', aao: 'Übungsalarm',

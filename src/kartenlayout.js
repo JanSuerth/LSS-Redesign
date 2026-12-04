@@ -443,7 +443,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             /* The game sets fixed pixel dimensions when it opens the lightbox. */
             inset: 0 !important;
             margin: auto;
-            max-width: calc(100% - 24px);
+            width: min(1440px, calc(100% - 24px)) !important;
             max-height: calc(100% - 24px);
         }
         ${missionLightbox} > ${missionLightboxFrame} {
@@ -494,6 +494,18 @@ function lssRedesignStart(installerVersion, updates, platform) {
             align-items: stretch;
         }
         body.lssw-tone #missions-panel-main > .dropdown { grid-column: auto; }
+        body.lssw-tone #missions-panel-head > .alliance_events_buttons:not([hidden]) {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-block: 5px;
+        }
+        body.lssw-tone #missions-panel-head > .alliance_events_buttons > .btn {
+            margin: 0;
+            border-radius: 7px;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
         body.lssw-tone #missions-panel-head .mission-filters-top { margin-top: 4px; }
         body.lssw-tone #missions-panel-head .mission-filters {
             display: flex;
@@ -1597,16 +1609,41 @@ function lssRedesignStart(installerVersion, updates, platform) {
     };
     const missionsOuter = panels[0].node;
     const filterSelector = '#missions-panel-head .mission_selection[role="button"]';
+    const missionActionsSelector = '.alliance_events_buttons:has(> :is(#btn-alliance-new-mission, #btn-alliance-new-event))';
+    let missionActions;
     const ownedOverviewAttributes = new Map();
     const overviewAccessibility = new MutationObserver(records => {
-        if (records.some(({ target }) => {
+        const replacedMissionList = missionActions && !missionsOuter.contains(missionActions.marker);
+        if (replacedMissionList || records.some(({ target, addedNodes }) => {
             const element = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
-            return !element?.closest('#missions-panel-body, .leaflet-pane');
+            return !element?.closest('#missions-panel-body, .leaflet-pane') ||
+                (!missionActions && [...addedNodes].some(node => node.nodeType === Node.ELEMENT_NODE &&
+                    (node.matches(missionActionsSelector) || node.querySelector(missionActionsSelector))));
         })) syncOverviewAccessibility(true, records);
     });
 
+    function syncMissionActions(styled) {
+        const main = styled && missionsOuter.querySelector('#missions-panel-head > #missions-panel-main');
+        if (missionActions && (!main || missionActions.group.parentElement !== main.parentElement ||
+            !missionsOuter.contains(missionActions.marker))) {
+            const { group, marker } = missionActions;
+            if (missionsOuter.contains(marker)) marker.replaceWith(group);
+            else group.remove();
+            missionActions = undefined;
+        }
+        if (!main || missionActions) return;
+        const group = missionsOuter.querySelector(`#missions-panel-body ${missionActionsSelector}`);
+        if (!group || group.closest('#missions') !== main.closest('#missions')) return;
+        // Keep both links under the game's #missions delegate and retain its alliance visibility flag.
+        const marker = document.createComment('lssw');
+        group.before(marker);
+        main.after(group);
+        missionActions = { group, marker };
+    }
+
     function syncOverviewAccessibility(styled, records = overviewAccessibility.takeRecords()) {
         overviewAccessibility.disconnect();
+        syncMissionActions(styled);
         for (const { target, attributeName } of records) {
             // External writes take ownership, even if they repeat the current value.
             if (ownedOverviewAttributes.get(target) === attributeName) ownedOverviewAttributes.delete(target);
@@ -1747,6 +1784,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 --lssw-window-shadow: var(--lssw-shadow-color);
             }
             body.lssw-mission${nativeDark} { color-scheme: dark; }
+            .lssw-mission #iframe-inside-container { inline-size: 100% !important; }
             .lssw-mission .mission_header_info {
                 margin: 0 0 10px;
                 padding: 8px 0;
@@ -1791,12 +1829,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 }
                 ${alignedHeader} { grid-template-areas: "title title" "facts progress"; }
             }
-            @media (min-width: 900px) {
+            @media (min-width: 1280px) {
                 ${missionColumns} {
-                    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+                    grid-template-columns: clamp(280px, 24%, 340px) minmax(0, 1fr);
                     gap: 16px;
                 }
             }
+            ${vehicleTable} { inline-size: 100%; }
             .lssw-mission :is(#mission_vehicle_at_mission, #mission_vehicle_driving) :is(th, td),
             ${vehicleTable} > :is(thead, tbody, tfoot) > tr > :is(th, td),
             ${vehicleTable} :is(.mission_vehicle_label, a:not(.btn), .text-nowrap) {

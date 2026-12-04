@@ -46,6 +46,63 @@ for (const width of [390, 1280]) {
     }
 }
 
+test('alliance creation actions stay above the list and keep native delegation', async ({ context, page }) => {
+    const harness = await prepare(context, { gameOrigin: 'https://www.leitstellenspiel.de' });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('https://www.leitstellenspiel.de/?lang=de&theme=dark&allianceActions');
+    const group = page.locator('#missions-panel-head > .alliance_events_buttons');
+    const mission = group.getByRole('link', { name: 'Verbands-Großeinsatz erstellen' });
+    const event = group.getByRole('link', { name: 'Verbands-Event starten' });
+    const original = page.locator('.fixture-alliance-actions-origin');
+    await expect(mission).toBeVisible();
+    await expect(event).toBeVisible();
+    expect(await group.evaluate(node => node === window.__allianceActionsGroup)).toBe(true);
+    await expect(group.locator('a')).toHaveCount(2);
+    const filterBlock = page.locator('#mission-filters-block');
+    const counter = filterBlock.locator('.counter').first();
+    await counter.evaluate(node => { window.__allianceFixtureCounter = node; });
+    await filterBlock.evaluate(node => { node.style.display = 'none'; });
+    await expect(counter).toBeHidden();
+    await expect(event).toBeVisible();
+    await event.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#lssw-tab-buildings')).toHaveAttribute('aria-selected', 'true');
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
+
+    await page.setViewportSize({ width: 390, height: 900 });
+    await expect(group).toBeVisible();
+    await expect(page.locator('.lssw-workspace')).toHaveCount(0);
+    await group.evaluate(node => { node.style.display = 'none'; });
+    await expect(group).toBeHidden();
+    await group.evaluate(node => { node.style.display = ''; });
+    await expect(mission).toBeVisible();
+    await page.evaluate(() => { document.body.classList.replace('dark', 'bright'); });
+    await expect(mission).toBeVisible();
+    expect(await group.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+    expect(await counter.evaluate(node => node === window.__allianceFixtureCounter)).toBe(true);
+
+    await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
+    await expect(group).toHaveCount(0);
+    const restored = original.locator('.alliance_events_buttons');
+    expect(await restored.evaluate(node => node === window.__allianceActionsGroup)).toBe(true);
+    await expect(restored.locator('a')).toHaveText(['Verbands-Großeinsatz erstellen', 'Verbands-Event starten']);
+    await restored.evaluate(node => { node.querySelector('#btn-alliance-new-event').remove(); });
+    await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'layout'));
+    await expect(mission).toBeVisible();
+    await expect(event).toHaveCount(0);
+
+    await original.evaluate(origin => {
+        const replacement = window.__allianceActionsGroup.cloneNode(true);
+        origin.replaceChildren(replacement);
+        window.__allianceActionsGroup = replacement;
+    });
+    await expect.poll(() => group.evaluate(node => node === window.__allianceActionsGroup)).toBe(true);
+    await expect(mission).toBeVisible();
+    await expect(page.locator('.alliance_events_buttons')).toHaveCount(1);
+    expect(harness.errors).toEqual([]);
+    expect(harness.unexpected).toEqual([]);
+});
+
 test('overview names follow the game locale and preserve native names', async ({ context, page }) => {
     await prepare(context);
     await page.goto('https://game.test/?lang=de_DE');
