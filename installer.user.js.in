@@ -79,7 +79,7 @@ __VERSION_PICKER_SOURCE__
         return;
     }
 
-    const installerVersion = '1.8.4';
+    const installerVersion = '1.8.5';
     const packageVersion = '__PACKAGE_VERSION__';
     const fallbackVersion = '__FALLBACK_LAYOUT_VERSION__';
     const pages = '__PAGES_BASE__';
@@ -207,7 +207,7 @@ __VERSION_PICKER_SOURCE__
             if (!response) return null;
             let release;
             try {
-                release = await verify(JSON.parse(response.responseText));
+                release = await verify(JSON.parse(response.responseText), minimumSelectableVersion);
             } catch {
                 return null;
             }
@@ -220,7 +220,6 @@ __VERSION_PICKER_SOURCE__
                     if (!pinnedRelease) for (const listener of releaseListeners) listener(announcedVersion);
                 }
             }
-            if (manual) GM_setValue(failedKey, null);
             return saved && compare(saved.version, release.version) > 0 ? saved : release;
         }).finally(() => { checkingRelease = null; });
         return checkingRelease;

@@ -79,6 +79,12 @@
 
 ## Tampermonkey installer
 
+### Unreleased
+
+- Accept a valid signed Pages channel release when it is older than the bundled layout, so manual update checks report the installed layout accurately.
+- Keep the five-minute retry cooldown for a failed pinned module until the player reapplies a layout version.
+- Package version: 1.8.7; bundled layout: 1.8.6.
+
 ### 1.8.4
 
 - Queue one update request inside the rate limit so manual checks following background checks can complete.

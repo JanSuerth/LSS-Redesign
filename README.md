@@ -53,10 +53,11 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 - Display mode and sidebar width synchronize between open overviews on the same game address.
 - The bundled layout includes the latest fixes; the signed Pages channel remains at 1.8.5 until its next release.
 
-### Tampermonkey installer 1.8.4 (package 1.8.6)
+### Tampermonkey installer 1.8.5 (package 1.8.7)
 
 - Select a verified older layout or return to automatic updates from View or Tampermonkey.
 - Manual update checks following background checks are queued instead of rejected.
+- Manual checks accept the signed Pages channel while the bundled layout is ahead.
 
 Read the [full layout and installer history](CHANGELOG.md) or browse [GitHub Releases](https://github.com/JanSuerth/LSS-Redesign/releases).
 

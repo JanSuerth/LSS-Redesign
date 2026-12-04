@@ -112,6 +112,32 @@ test('installer updates remain available while an older layout is pinned', async
     await expect(page.locator('.lssw-versions dd').first()).toHaveText('1.8.4');
 });
 
+test('manual update check accepts a valid Pages release older than the bundled layout', async ({ context, page }) => {
+    const harness = await prepare(context, { bridge: true, pagesReleaseVersion: '1.8.5' });
+    await page.goto('https://game.test/');
+    await page.locator('.lssw-view > summary').click();
+    await page.getByRole('button', { name: 'Check for updates', exact: true }).click();
+    await expect(page.locator('.lssw-update-notice [role="status"]')).toHaveText('LSS-Redesign is up to date.');
+    expect(harness.errors).toEqual([]);
+    expect(harness.unexpected).toEqual([]);
+});
+
+test('manual update checks preserve the pinned module failure cooldown', async ({ context, page }) => {
+    const harness = await prepare(context, { bridge: true, initialSelection: '1.8.4', badPinnedModule: true });
+    await page.goto('https://game.test/');
+    await expect(page.locator('.lssw-workspace')).toBeVisible();
+    const pinnedRequests = () => harness.requests.filter(request => request.path.startsWith('/layouts/1.8.4-'));
+    const attemptsBeforeCheck = pinnedRequests().length;
+    await page.locator('.lssw-view > summary').click();
+    await page.getByRole('button', { name: 'Check for updates', exact: true }).click();
+    await expect(page.locator('.lssw-update-notice [role="status"]')).toHaveText('LSS-Redesign is up to date.');
+    await page.reload();
+    await expect(page.locator('.lssw-workspace')).toBeVisible();
+    expect(pinnedRequests()).toHaveLength(attemptsBeforeCheck);
+    expect(harness.errors).toEqual([]);
+    expect(harness.unexpected).toEqual([]);
+});
+
 test('picker supports keyboard, narrow dark layout and German browser language', async ({ browser }) => {
     const context = await browser.newContext({ locale: 'de-DE', viewport: { width: 390, height: 900 } });
     await prepare(context, { bridge: true });

@@ -29,7 +29,7 @@ const installer = read('installer.user.js.in')
 
 export async function prepare(context, { bridge = false, holdFirstUpdate = false, badModule = false,
     catalogFailure = false, tamperCatalog = false, initialSelection, badPinnedModule = false, invalidSelection = false,
-    packageAvailable = false, packageVersion = '1.8.6' } = {}) {
+    packageAvailable = false, packageVersion = '1.8.7', pagesReleaseVersion = version } = {}) {
     const saved = { 'lssw-pages-release-v1': manifest, 'lssw-pages-checked-v1': Date.now() };
     if (initialSelection) saved['https://game.test:lssw-layout-selection-v1'] = historical.find(release => release.version === initialSelection);
     if (invalidSelection) saved['https://game.test:lssw-layout-selection-v1'] = { ...manifest, version: '1.8.4' };
@@ -95,7 +95,10 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
                 if (holdFirstUpdate && requests.filter(item => item.path === url.pathname).length === 1) await firstUpdate;
                 return fulfill(`// ==UserScript==\n// @version ${packageAvailable ? '9.0.0' : packageVersion}\n// ==/UserScript==`);
             }
-            if (url.pathname === '/layout-release.json') return fulfill(JSON.stringify(manifest), 'application/json');
+            if (url.pathname === '/layout-release.json') {
+                const channelRelease = [manifest, ...historical].find(release => release.version === pagesReleaseVersion);
+                return fulfill(JSON.stringify(channelRelease ?? manifest), 'application/json');
+            }
             if (url.pathname === '/layout-catalog.json') {
                 if (catalogFailure) return route.fulfill({ status: 503, body: 'Unavailable' });
                 return fulfill(JSON.stringify(tamperCatalog ? { schema: 1, releases: [{ ...manifest, version: '9.9.9' }] } : catalog), 'application/json');
