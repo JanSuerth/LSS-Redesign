@@ -233,6 +233,12 @@
             spacer.style.height = `${header.getBoundingClientRect().height}px`;
         });
     }
+    if (query.get('loader') === 'extension') {
+        // A real userscript manager injects the layout. The game renders this markup on the server,
+        // so the marker tells the test build when the simulated native page is complete.
+        document.documentElement.dataset.fixtureReady = 'true';
+        return;
+    }
     if (window.__fixtureStartsInstaller) return;
     const source = document.createElement('script');
     source.src = '/layout.js';
