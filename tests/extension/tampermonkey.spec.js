@@ -6,17 +6,18 @@ test.describe.configure({ mode: 'serial' });
 test.skip(missingExtension, setupHint);
 
 let context;
+let extensionId;
 let network;
 const errors = [];
 
 test.beforeAll(async () => {
-    ({ context } = await launchWithTampermonkey());
+    ({ context, extensionId } = await launchWithTampermonkey());
     network = await routeFixtures(context);
     // Only errors on the game fixtures count; Tampermonkey's own pages are out of scope.
     context.on('page', page => page.on('pageerror', error => {
         if (testOrigins.some(origin => page.url().startsWith(origin))) errors.push(error.message);
     }));
-    await installUserScript(context, developmentScript());
+    await installUserScript(context, extensionId, developmentScript());
 });
 
 test.afterAll(async () => {
