@@ -2,11 +2,15 @@
 
 ## Layout
 
-### Unreleased
+### 1.8.8
 
 - Give the vehicle list the full width below 1280 pixels of mission width. At wider sizes, constrain the dispatch-rules column and give the rest to vehicles. Let the mission lightbox use more of the desktop window and wrap long vehicle and station names.
 - Move the native alliance mission and event creation buttons above the scrolling mission list, where they remain visible with the filters collapsed.
+- Keep mission search and sorting beside each other above the optional filters. Show the number of active filters and make the filter disclosure keyboard accessible.
 - Show the estimated remaining vehicle requirements in a stable order and label partial results. Keep compound requirements outside the table when their full vehicle label is unknown.
+- Show remaining vehicle requirements in an expandable summary. Use a numeric count for complete previews and identify partial previews without a total.
+- Group the View settings with a segmented sidebar-width control and clearer section boundaries.
+- Distributed in Tampermonkey package 1.8.11. The signed Pages channel is at 1.8.5.
 
 ### 1.8.7
 
@@ -95,7 +99,7 @@
 ### 1.8.8
 
 - Show installer update notices once per game address. The game addresses still share the package version check.
-- Package version: 1.8.10. Bundled layout: 1.8.7. Signed Pages layout: 1.8.5.
+- Package version: 1.8.11 (previously 1.8.10). Bundled layout: 1.8.8 (previously 1.8.7). Signed Pages layout: 1.8.5.
 
 ### 1.8.7
 

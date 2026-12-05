@@ -1,5 +1,6 @@
 /* Minimal synthetic Bootstrap-like structure, not a copy of the game's stylesheet. */
 * { box-sizing: border-box; }
+.hidden { display: none !important; }
 body { margin: 0; padding: 16px; color: #222; background: white; font: 14px/1.5 system-ui; }
 body.dark:not(.bright) { color: #eee; background: #18202b; }
 nav { height: 48px; }

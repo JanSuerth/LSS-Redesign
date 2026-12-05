@@ -17,7 +17,9 @@ for (const width of [390, 1280]) {
             expect(Math.max(...groupWidths) - Math.min(...groupWidths)).toBeLessThan(1);
             const categoryRows = await filters.evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().top));
             expect(Math.max(...categoryRows) - Math.min(...categoryRows)).toBeLessThan(1);
-            expect(await page.locator('#missions-panel-head').evaluate(n => n.getBoundingClientRect().height)).toBeLessThan(115);
+            const disclosure = page.locator('.filters-display-control');
+            await expect(disclosure).toHaveAttribute('aria-expanded', 'true');
+            await expect(disclosure).toContainText('5 active');
             const before = await widths();
             expect(Math.max(...before) - Math.min(...before)).toBeLessThan(1);
             await filters.first().evaluate(node => {
@@ -33,12 +35,20 @@ for (const width of [390, 1280]) {
             await page.getByLabel('Sort missions').selectOption({ label: 'Newest' });
             await page.getByLabel('Search missions').fill('Training');
             expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-            await page.evaluate(() => { document.querySelector('#mission-filters-block').style.display = 'none'; });
+            await disclosure.focus();
+            await page.keyboard.press('Enter');
+            await expect(disclosure).toHaveAttribute('aria-expanded', 'false');
             await expect(counter).toBeHidden();
-            await page.evaluate(() => {
-                document.querySelector('#mission-filters-block').style.display = '';
-                GM_setValue(`${location.origin}:ansichtsmodus`, 'off');
-            });
+            await expect(page.getByLabel('Search missions')).toBeVisible();
+            await expect(page.getByLabel('Sort missions')).toBeVisible();
+            expect(await page.locator('#missions-panel-head').evaluate(n => n.getBoundingClientRect().height)).toBeLessThan(115);
+            await page.keyboard.press('Space');
+            await expect(counter).toBeVisible();
+            await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
+            await expect(page.locator('#mission-filters-block .mission-sorting #missions-sortable-select')).toHaveCount(1);
+            await expect(page.locator('#mission-filters-block > #search_input_field_missions')).toHaveCount(1);
+            await expect(page.locator('#missions-panel-main > .filters-display-control')).toHaveCount(1);
+            await expect(disclosure).not.toHaveAttribute('aria-expanded');
             expect(await filters.first().evaluate(node => node === window.__filterNode)).toBe(true);
             expect(await counter.evaluate(node => node === window.__filterCounter)).toBe(true);
             await expect(page.locator('#missions-panel-main')).not.toHaveCSS('display', 'grid');

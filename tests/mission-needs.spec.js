@@ -7,6 +7,7 @@ test('active vehicle requirements follow native selection and responding units',
     const harness = await prepare(context, { gameOrigin: germanGame });
     await page.goto(`${germanGame}/missions/1?kind=own&lang=de&theme=dark&vehicleNeeds`);
     const table = page.getByRole('table', { name: 'Fahrzeugbedarf', exact: true });
+    const disclosure = page.locator('.lssw-active-needs > summary');
     const notice = page.locator('#missing_text');
     const source = notice.locator('[data-requirement-type="vehicles"]');
     const row = label => table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: label, exact: true }) });
@@ -18,9 +19,16 @@ test('active vehicle requirements follow native selection and responding units',
     await expect(row('ELW 1').getByRole('cell')).toHaveText(['2', '0', '0', '2']);
     await expect(row('ELW 2').getByRole('cell')).toHaveText(['1', '1', '0', '0']);
     await expect(row('Drehleiter (DLK 23)').getByRole('cell')).toHaveText(['1', '0', '0', '1']);
+    await expect(disclosure.getByRole('status')).toHaveText('3 offen');
+    await disclosure.click();
+    await expect(table).toBeHidden();
+    await expect(disclosure.getByRole('status')).toHaveText('3 offen');
+    await disclosure.click();
+    await expect(table).toBeVisible();
 
     await page.getByRole('button', { name: 'Übungsalarm' }).click();
     await expect(row('ELW 1').getByRole('cell')).toHaveText(['2', '0', '1', '1']);
+    await expect(disclosure.getByRole('status')).toHaveText('2 offen');
     await expect(page.locator('#vehicle_amount')).toHaveText('1');
     const duplicate = page.getByRole('checkbox', { name: 'Testfahrzeug 2' });
     await duplicate.evaluate(checkbox => { checkbox.value = '42'; });
@@ -38,6 +46,7 @@ test('active vehicle requirements follow native selection and responding units',
     await source.evaluate(group => group.append(' 2 Sonderfahrzeuge.'));
     await expect(source).toBeVisible();
     await expect(table.locator('caption')).toContainText('Weitere Anforderungen stehen im Spieltext.');
+    await expect(disclosure.getByRole('status')).toHaveText('Teilvorschau');
     await expect(row('ELW 1').getByRole('cell')).toHaveText(['2', '0', '1', '1']);
     await expect(notice).toContainText('2 Sonderfahrzeuge.');
     await page.evaluate(() => GM_setValue(`${location.origin}:einsatzFahrzeugbedarf`, false));
@@ -166,6 +175,7 @@ test('scheduled vehicle requirements fit a narrow dark mission frame', async ({ 
     await page.goto(`${germanGame}/frame?lang=de&theme=dark&sticky=fixed&vehicleNeeds`);
     const view = page.frameLocator('iframe');
     const disclosure = view.locator('.lssw-scheduled-mission summary');
+    await expect(disclosure.getByRole('status')).toHaveText('Teilvorschau');
     await disclosure.click();
     const table = view.getByRole('table', { name: 'Fahrzeugbedarf des geplanten Einsatzes' });
     await expect(table.locator('caption')).toContainText('Weitere Anforderungen stehen im Spieltext.');

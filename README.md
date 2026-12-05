@@ -48,14 +48,14 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
-### Layout 1.8.7
+### Layout 1.8.8
 
-- The mission window stays within the browser when you resize it. The vehicle list uses up to 480 pixels and wraps long names.
-- Scheduled missions highlight the live countdown. Common German vehicle requirements show what is covered by selected, responding, or eligible on-scene units.
-- Mission filters keep their button widths as counts change. Filter state, map filtering, mission search, and sorting have accessible names or states.
-- The signed Pages channel is at 1.8.5. Update Tampermonkey to use bundled layout 1.8.7.
+- The wider mission window gives the vehicle list the full row at narrower sizes and wraps long names.
+- Alliance actions, search and sorting stay above the mission list. The filter disclosure shows how many optional filters are active.
+- The German vehicle-needs preview shows an open count or identifies a partial result. The estimate can be expanded from its summary.
+- The signed Pages channel is at 1.8.5. Update to Tampermonkey package 1.8.11 for bundled layout 1.8.8.
 
-### Tampermonkey installer 1.8.8 (package 1.8.10)
+### Tampermonkey installer 1.8.8 (package 1.8.11)
 
 - Shows an available installer update once per game address.
 - Starts preparing the selected layout during mission navigation to reduce the flash of unstyled content.

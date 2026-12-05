@@ -16,6 +16,13 @@
     document.querySelector('main').addEventListener('click', event => {
         if (event.target.closest('[data-native-action]')) window.__nativeActions++;
     });
+    const filterToggle = document.querySelector('.filters-display-control');
+    if (filterToggle) {
+        filterToggle.textContent = '';
+        filterToggle.addEventListener('click', () => {
+            document.querySelector('#mission-filters-block .mission-filters').classList.toggle('hidden');
+        });
+    }
     const missions = document.querySelector('#missions_outer > .panel');
     if (missions && query.has('allianceActions')) {
         missions.id = 'missions';
