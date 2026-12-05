@@ -421,6 +421,9 @@ test('Dutch vehicle, trained personnel and supply sections keep their order and 
     await expect(staffSource).toBeHidden();
     await expect(readouts.getByRole('progressbar')).toHaveCount(2);
 
+    // Wider fonts (e.g. on Linux) must wrap the number headers instead of overflowing the fixed columns.
+    await page.addStyleTag({ content: '.lssw-mission-needs :is(th, td) { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: .04em !important; }' });
+    expect(await notice.evaluate(box => box.scrollWidth <= box.clientWidth)).toBe(true);
     await page.setViewportSize({ width: 390, height: 900 });
     await expect(readouts).toBeVisible();
     expect((await secondVehicle.boundingBox()).y).toBeGreaterThan((await firstVehicle.boundingBox()).y);

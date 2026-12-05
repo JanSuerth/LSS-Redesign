@@ -2735,8 +2735,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
             .lssw-mission-needs tr > :first-child { text-align: start; }
             .lssw-mission-needs thead th {
                 font-size: 12px;
-                overflow-wrap: normal;
-                white-space: nowrap;
+                hyphens: auto;
+                text-wrap: balance;
             }
             .lssw-mission-needs tbody th { font-weight: 500; }
             @container (max-width: 560px) {
