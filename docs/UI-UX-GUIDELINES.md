@@ -2,6 +2,8 @@
 
 LSS-Redesign is a userscript for a data-dense dispatch game. The interface supports scanning missions, comparing resources, and reaching the game's controls with little interruption. Efficiency, clarity, accessibility, and predictable behavior take priority over decoration.
 
+Players use the web version on desktop and laptop browsers with a mouse and keyboard. Phone players use the game's own app, so phone- or touch-specific layouts and features are out of scope. Narrow widths still matter: they stand in for browser zoom, text resizing and split windows.
+
 ## Scope and rule levels
 
 These rules cover changes to layout, styles, text, semantics, interaction, and rendering behavior across the overview, mission views, preferences, and installer-owned interface. Apply the relevant [design system](DESIGN-SYSTEM.md), [accessibility](ACCESSIBILITY.md), and [component](COMPONENTS.md) rules together.
@@ -12,7 +14,7 @@ These rules cover changes to layout, styles, text, semantics, interaction, and r
 | **SHOULD** | Expected by default. Document the concrete reason when the change departs from an applicable recommendation. |
 | **MAY** | Optional when it supports the task and meets the applicable MUST rules. |
 
-- **MUST** inspect the affected game markup and behavior before implementation. Use the [UI inventory](ui-audit.md), available native markup, and representative fixtures. Record which edition or fixture the design assumes and treat edition-specific selectors and optional sections accordingly.
+- **MUST** inspect the affected game markup and behavior before implementation. Use available native markup, `scripts/inspect-ui.js` on a live view, and representative fixtures. Record which edition or fixture the design assumes and treat edition-specific selectors and optional sections accordingly.
 - **MUST** use the [UI review checklist](UI-REVIEW-CHECKLIST.md) after implementation. Match claims to the scenarios actually verified.
 
 ## Hierarchy, density and cognitive load

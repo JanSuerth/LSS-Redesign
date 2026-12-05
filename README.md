@@ -39,7 +39,7 @@ The installer covers 38 game addresses across 24 regional editions, including 14
 | For | Start here |
 |---|---|
 | Bugs, ideas, and translations | [Open an issue](https://github.com/JanSuerth/LSS-Redesign/issues/new/choose). Reports in any language are welcome. |
-| Priorities and work in progress | [Roadmap](ROADMAP.md) · [Current milestone](https://github.com/JanSuerth/LSS-Redesign/milestone/1) |
+| Priorities and work in progress | [Open issues](https://github.com/JanSuerth/LSS-Redesign/issues) |
 | Code and documentation | [Contributing guide](CONTRIBUTING.md) · [Architecture](docs/architecture.md) |
 | Coding agents | [AGENTS.md](AGENTS.md) |
 | Security or privacy | [Security reporting](SECURITY.md) |
@@ -73,7 +73,6 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 - Shows an available installer update once per game address.
 - Starts preparing the selected layout during mission navigation to reduce the flash of unstyled content.
-- The [optional behavior observer](docs/testing.md#observe-a-real-game-view) explains its checks in German or English.
 
 Read the [full layout and installer history](CHANGELOG.md) or browse [GitHub Releases](https://github.com/JanSuerth/LSS-Redesign/releases).
 

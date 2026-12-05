@@ -28,8 +28,6 @@ jobs:
       - run: node scripts/check.mjs
       - run: node scripts/build-dev.mjs
       - run: node --check .local/lss-redesign.dev.user.js
-      - run: node scripts/build-probe.mjs
-      - run: node --check .local/lss-redesign.behavior.user.js
 
   browser:
     runs-on: ubuntu-latest

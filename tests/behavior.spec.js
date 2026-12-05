@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 import { prepare, version } from './harness.js';
-import { fileURLToPath } from 'node:url';
 
 for (const language of ['en', 'de']) {
     for (const framed of [false, true]) {
@@ -236,28 +235,6 @@ test('invalid module integrity falls back to the bundled layout', async ({ conte
     await expect(page.locator('html')).toHaveAttribute('data-lssw-runtime', 'bundled');
     await expect(page.locator('.lssw-workspace')).toHaveCount(1);
     expect(harness.unexpected).toEqual([]);
-});
-
-test('live observer reports structure without account text or game actions', async ({ context, page }) => {
-    const harness = await prepare(context);
-    await page.goto('https://game.test/missions/1?sticky=1');
-    await expect(page.locator('.lssw-scheduled-facts')).toBeVisible();
-    await page.addScriptTag({ path: fileURLToPath(new URL('../src/behavior-probe.js', import.meta.url)) });
-    await page.evaluate(() => window.__menuCommands.get('LSS-Redesign · Check this view')());
-    await page.getByText('Report to share', { exact: true }).click();
-    const text = await page.getByRole('textbox', { name: 'Copyable behavior report' }).inputValue();
-    const report = JSON.parse(text);
-    expect(report.view).toBe('mission');
-    expect(report.checks.find(check => check.name === 'countdown-changing').status).toBe('pass');
-    expect(report.checks.find(check => check.name === 'sticky-header-spacer').status).toBe('pass');
-    expect(text).not.toContain('Training exercise');
-    expect(text).not.toContain('/missions/');
-    expect(text).not.toContain('1,000');
-    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
-    expect(harness.requests).toEqual([]);
-    expect(harness.unexpected).toEqual([]);
-    await page.getByRole('button', { name: 'Close', exact: true }).click();
-    await expect(page.locator('#lssw-behavior-report')).toHaveCount(0);
 });
 
 test('individual switches restore native requirements and keep unrelated features enabled', async ({ context, page }) => {

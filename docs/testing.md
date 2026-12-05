@@ -1,6 +1,6 @@
 # Testing behavior
 
-The system has two parts: repeatable browser regressions on synthetic game pages, and player-run observations on a real game page. [Issue #2](https://github.com/JanSuerth/LSS-Redesign/issues/2) tracks the offline scheduled-mission fixture; the observer and checklist below supplement that fixture and do not replace its requested coverage.
+The system has two parts: repeatable browser regressions on synthetic game pages, and player-run observations on a real game page. [Issue #2](https://github.com/JanSuerth/LSS-Redesign/issues/2) tracks the offline scheduled-mission fixture; the real-extension suite and the checklist below supplement that fixture and do not replace its requested coverage.
 
 ## Automated browser checks
 
@@ -25,7 +25,6 @@ Use `npm run test:headed` to watch the fixtures, `npm test -- --project=chromium
 | Updates | Actual installer and Pages bridge, test-signed manifest, Subresource Integrity failure/fallback, manual check during a background check and request spacing |
 | Version selection | Actual retained 1.8.4/1.8.5 modules, persistent pins, return to Automatic, per-origin selection, existing-tab notification, tampered/offline catalog, invalid pin, fallback and installer-owned recovery |
 | LSSM-style header | Synthetic sticky-header spacer responding to the resize event |
-| Live observer | Safe report fields, ticking countdown observation, no game action or update request |
 
 Fixtures in `tests/fixtures/` intentionally contain only sample data. `tests/harness.js` supplies a synchronous Tampermonkey storage mock with cross-document notifications, mocked network transport, and an ephemeral signing key. Game URLs are `https://game.test` and `https://other-game.test`; no request reaches those hosts. The CSS approximates the native structure and is not the game's Bootstrap stylesheet. The suite mocks Tampermonkey and does not load LSSM. See the real Tampermonkey extension section below.
 
@@ -46,23 +45,13 @@ To look at a view, run `npm run extension:open` for a visible browser, or `npm r
 
 `tests/accessibility.spec.js` runs axe-core (WCAG 2.0–2.2 A/AA rules) on the overview and scheduled-mission fixtures at 390 and 1280 px, each in light and dark mode. Known findings are listed in the test with their issue and are limited to one rule on one exact target in one view. Two fixture-only areas that the layout does not style are excluded: the map container (placeholder text where the game shows third-party map tiles) and the native footer (no dark-mode link colors in the fixture CSS). A scan covers only the fixture markup and does not replace keyboard, contrast or screen reader checks.
 
-## Observe a real game view
+## Check a real game view
 
-Install the optional [behavior observer from the 1.8.9 release](https://github.com/JanSuerth/LSS-Redesign/releases/download/v1.8.9/lss-redesign.behavior.user.js) in Tampermonkey. To test changes from a local checkout, build the observer:
-
-```sh
-node scripts/build-probe.mjs
-```
-
-Install the local build `.local/lss-redesign.behavior.user.js` as a separate Tampermonkey script. Keep the layout you want to test enabled alongside the observer. Open an overview or mission, then choose **LSS-Redesign · Check this view** from Tampermonkey's menu. In framed missions, select the mission frame's command if your userscript manager exposes commands per frame. You can also use a standalone mission for the observer and check the frame manually.
-
-The command observes layout structure and, where present, watches the countdown for 1.5 seconds. It adds a report panel but never clicks game controls, sends requests, saves settings, or uploads data. Copy the report manually with **Select report to copy**. Reports include only the hostname, broad view/viewport/theme/runtime categories and check results. They omit the URL path, mission identifiers, page text, account details and countdown values. The observer remains idle until invoked; disable it when finished.
-
-`pass` describes that observation only. `review` asks for a manual check and can be expected, for example when the countdown has finished, the map is popped out, or the game is replacing the mission. `not-applicable` means the observed view has no relevant element. The observer cannot certify dispatching, game correctness, or extension compatibility.
+Run `npm run extension:open -- --url <game address>` to open a visible Chromium window with Tampermonkey and the local development build. Sign in and open the view yourself; every game action stays with the player. To record the structure of a view without copying page text, paste `scripts/inspect-ui.js` into the browser console. It returns only fixed keys and measurements such as viewport, overflow, and tab counts.
 
 ## Manual acceptance record
 
-Use the [German player checklist](spieltest.md) for a copyable, plain-language acceptance record. Link completed records before a UI release and explicitly list untested combinations. The observer uses German for a German browser language and English otherwise. It shows named results and next steps; the technical report is under **Report to share** / **Bericht zum Weitergeben**. The German menu command is **LSS-Redesign · Diese Ansicht prüfen**.
+Use the [German player checklist](spieltest.md) for a copyable, plain-language acceptance record. Link completed records before a UI release and explicitly list untested combinations.
 
 Before a UI release, test the affected view with the real game's current markup when access is available and record:
 
@@ -71,7 +60,7 @@ Before a UI release, test the affected view with the real game's current markup 
 - Standalone and framed mission, wide and narrow window, Light/Dark/Automatic modes.
 - Countdown stays live; expand requirements; switch each feature off/on; verify original controls remain usable. The player performs any gameplay action deliberately.
 - Map pan/zoom and pop-out/restore; sidebar keyboard navigation; preferences in another tab, after reload, and on another game origin.
-- Observer report, expected behavior, actual result, and any unverified scenarios. Use synthetic screenshots or redact all player information before sharing.
+- Expected behavior, actual result, and any unverified scenarios. Use synthetic screenshots or redact all player information before sharing.
 
 Keep this evidence on the relevant GitHub issue or PR. If real-game access is unavailable, say so and provide the relevant fixture/browser results plus an explicit list of unverified scenarios. If a live regression exposes a different DOM shape, reproduce only the necessary anonymized structure in the fixtures and add an assertion before changing the layout.
 

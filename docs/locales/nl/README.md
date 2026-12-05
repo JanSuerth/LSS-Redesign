@@ -23,5 +23,5 @@ Het menu toont de opgeslagen keuze en de werkelijk actieve versie. Als laden mis
 ## Bijdragen
 
 - [Meld een probleem of stel een wijziging voor](https://github.com/JanSuerth/LSS-Redesign/issues/new/choose). Nederlands en andere talen zijn welkom. Een korte Engelse samenvatting helpt als dat lukt.
-- Bekijk de [roadmap](../../../ROADMAP.md) en de [handleiding voor bijdragers](../../../CONTRIBUTING.md) voor taken en pull requests.
+- Bekijk de [open issues](https://github.com/JanSuerth/LSS-Redesign/issues) en de [handleiding voor bijdragers](../../../CONTRIBUTING.md) voor taken en pull requests.
 - Vermeld de hostnaam van je spelversie in bugmeldingen. Gebruik voorbeeldgegevens of scherm spelersnamen, inzetlocaties, ID's en inloggegevens af. [Beveiligingsmeldingen](../../../SECURITY.md)

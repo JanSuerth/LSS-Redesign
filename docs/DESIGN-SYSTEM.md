@@ -29,7 +29,7 @@ These rules govern project-owned styles and scoped adjustments to the game's int
 
 ## Type, spacing and motion
 
-- **MUST** keep text and essential controls readable under resizing and reflow. Where an item is shortened, retain a keyboard- and touch-accessible way to obtain its full value.
+- **MUST** keep text and essential controls readable under resizing and reflow. Where an item is shortened, retain a keyboard- and pointer-accessible way to obtain its full value.
 - **SHOULD** inherit existing game typography and use relative text sizing. Align comparable numbers, keep units with values where practical, and use tabular figures for ticking counters or numeric comparisons when supported.
 - **SHOULD** shrink decorative spacing before shrinking data text or interactive targets. Keep visible hierarchy through headings, alignment and grouping at each supported density.
 - **MUST** respect `prefers-reduced-motion` for project-added animation. Keep state changes and focus feedback immediate and understandable when animation is disabled.

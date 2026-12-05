@@ -38,7 +38,7 @@ Then read the screenshot. Fixture URLs: `https://game.test/` (overview), `/missi
 npm run extension:open -- --url https://www.leitstellenspiel.de/
 ```
 
-Opens a visible browser with a persistent profile in `.local/extension-profile/`. Screenshots and headless runs are refused for real game URLs, and page errors are printed without details. The player signs in and performs every game action; an agent never clicks game controls, never reads or stores credentials, and redacts player, mission and location details from any evidence. Report the game edition, browser, Tampermonkey version and LSSM v4 state.
+Opens a visible browser with a persistent profile in `.local/extension-profile/`. Screenshots and headless runs are refused for real game URLs, and page errors are printed without details. The player signs in and performs every game action; an agent never clicks game controls, never reads or stores credentials, and redacts player, mission and location details from any evidence. Report the game edition, browser, Tampermonkey version and LSSM v4 state. For structural evidence without page text, the player can paste `scripts/inspect-ui.js` into the console.
 
 ## Limits
 

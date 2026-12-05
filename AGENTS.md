@@ -2,6 +2,8 @@
 
 Start with the linked issue, [CONTRIBUTING.md](CONTRIBUTING.md), and [docs/architecture.md](docs/architecture.md). Use English for shared summaries when possible and preserve the original language and meaning of player reports.
 
+The audience is desktop and laptop browser players. Phone players use the game's app, so do not add phone- or touch-specific work. Keep changes small and the process light.
+
 ## Where to work
 
 | Area | Source |

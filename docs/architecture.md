@@ -25,7 +25,7 @@ A per-origin fixed selection takes precedence over automatic discovery. Explicit
 
 Run `node scripts/check.mjs` to check JavaScript syntax, release integrity, and the pinned fallback against Git history. Build a no-network development userscript with `node scripts/build-dev.mjs`.
 
-Run `npm test` after installing the browser test dependencies described in [Testing behavior](testing.md). The suite exercises the source directly and the signed Pages bridge with an ephemeral test key. Fixtures model native DOM and behavior; they do not prove compatibility with current game markup or the actual LSSM extension. The optional live observer records structural checks without game actions or uploads.
+Run `npm test` after installing the browser test dependencies described in [Testing behavior](testing.md). The suite exercises the source directly and the signed Pages bridge with an ephemeral test key. Fixtures model native DOM and behavior; they do not prove compatibility with current game markup or the actual LSSM extension. `npm run test:extension` runs the development build in real Tampermonkey.
 
 | Changed area | Check in a browser |
 |---|---|
