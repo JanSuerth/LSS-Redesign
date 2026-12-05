@@ -11,7 +11,6 @@ The checks below identify recurring risks in this project. The full WCAG criteri
 - **MUST** follow the matching APG semantics and keyboard behavior when a custom widget is needed. A role change alone does not supply behavior. Test in the browser with the actual keys and inspect the resulting state. [ARIA Authoring Practices Guide](https://www.w3.org/WAI/ARIA/apg/)
 - **MUST** give every keyboard-focusable control a visible focus indicator. Project-owned sticky bars, overlays, scroll containers and frame bounds must leave the focused control and indicator visible. Tab in both directions and test jump targets with the native alarm bar or relevant LSSM v4 header active when available. This adopts full visibility as a project requirement. [WCAG 2.4.7 and 2.4.11](https://www.w3.org/TR/WCAG22/#focus-not-obscured-minimum)
 - **MUST** apply WCAG 2.5.8 to pointer targets. Use at least 24 × 24 CSS px or verify and document the specific criterion exception, such as qualifying spacing. Project-added drag operations must also offer a single-pointer alternative unless a WCAG exception applies. Keyboard access still applies. [WCAG 2.5.7 and 2.5.8](https://www.w3.org/TR/WCAG22/#input-modalities)
-- **SHOULD** aim for 44 × 44 CSS px for commonly used touch controls, while preserving density and the required minimum. This is a project recommendation informed by touch usability. [Vercel interaction guidance](https://vercel.com/design/guidelines#interactions)
 
 ## Contrast, reflow and comprehension
 

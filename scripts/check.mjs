@@ -16,8 +16,7 @@ const layoutAt = commit => execFileSync('git', ['show', `${commit}:src/kartenlay
 
 const scripts = readdirSync(new URL('scripts/', root)).filter(name => name.endsWith('.mjs'));
 for (const path of [
-    'src/kartenlayout.js', 'src/pages-runtime.js', 'src/behavior-probe.js', 'src/version-picker.js', 'leitstellenspiel-kartenlayout.user.js',
-    'docs/pages-test.user.js', 'docs/module-probe.js',
+    'src/kartenlayout.js', 'src/pages-runtime.js', 'src/version-picker.js', 'leitstellenspiel-kartenlayout.user.js',
     ...scripts.map(name => `scripts/${name}`),
 ]) {
     execFileSync(process.execPath, ['--check', fileURLToPath(new URL(path, root))]);
@@ -42,12 +41,9 @@ for (const name of readdirSync(new URL('docs/layouts/', root))) {
     assert.equal(versionIn(content), match[1], `Retained module version: ${name}`);
     execFileSync(process.execPath, ['--input-type=module', '--check'], { input: content });
 }
-const diagnostic = read('docs/pages-test.user.js').toString('utf8');
-const probeDigest = createHash('sha256').update(read('docs/module-probe.js')).digest('base64');
-assert(diagnostic.includes(`module.integrity = 'sha256-${probeDigest}'`), 'Diagnostic module integrity');
 const hosts = source => [...source.matchAll(/^\/\/ @match\s+(\S+)/gm)].map(match => match[1]).sort();
 const installerTemplate = read('installer.user.js.in').toString('utf8');
-assert.deepEqual(hosts(diagnostic), hosts(installerTemplate), 'Diagnostic game hosts');
+assert.deepEqual(hosts(read('leitstellenspiel-kartenlayout.user.js').toString('utf8')), hosts(installerTemplate), 'Published package game hosts');
 
 const key = createPublicKey({ format: 'jwk', key: readJSON('pages-public-key.json') });
 assert(verify('sha256', Buffer.from(JSON.stringify([pages.schema, pages.version, pages.sha256])),

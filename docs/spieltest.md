@@ -4,7 +4,7 @@ Mit dieser Liste kannst du LSS-Redesign im echten Spiel prüfen, ohne Code zu ke
 
 ## Vorbereitung
 
-Nutze die Version, die veröffentlicht werden soll. Lass dir dafür bei Bedarf eine Testversion bereitstellen. Aktiviere nur ein Layout-Skript gleichzeitig. Der optionale Prüfhelfer darf zusätzlich laufen.
+Nutze die Version, die veröffentlicht werden soll. Lass dir dafür bei Bedarf eine Testversion bereitstellen. Aktiviere nur ein Layout-Skript gleichzeitig.
 
 Kopiere den Abschnitt „Mein Testbericht“ in das zugehörige GitHub-Issue oder den Änderungsvorschlag (Pull Request). Trage keine Spielernamen, Einsatznummern, Standorte oder vollständigen Spiel-Links ein. Ein Bericht ohne Bilder reicht aus.
 
@@ -17,7 +17,7 @@ Kopiere den Abschnitt „Mein Testbericht“ in das zugehörige GitHub-Issue ode
 - Layout-Version und Installer-Version (im Menü „Ansicht“):
 - Testversion/Stand, falls bekannt (bei Bedarf vom Entwickler ergänzen lassen):
 - LSSM v4: aus / an, Version:
-- Gerät: Computer / Smartphone / Tablet:
+- Betriebssystem (z. B. Windows, macOS):
 - Fenster: breit / schmal:
 - Darstellung: hell / dunkel / automatisch:
 
@@ -32,20 +32,12 @@ Hake eine Zeile nur ab, wenn du sie erfolgreich ausprobiert hast. Schreibe sonst
 - [ ] **Andere Spielausgabe:** Falls vorhanden, bleiben deren Einstellungen unabhängig. Ohne Zugang: „nicht getestet“ notieren.
 - [ ] **LSSM v4:** Den betroffenen Ablauf mit und ohne LSSM prüfen und die Ergebnisse getrennt festhalten. Mit LSSM verdeckt die feststehende Einsatz-Kopfzeile beim Scrollen keine Inhalte.
 
-**Prüfhelfer, falls installiert:** Im Tampermonkey-Menü „LSS-Redesign · Diese Ansicht prüfen“ auswählen. Nach etwa zwei Sekunden erscheinen die Ergebnisse. Unter „Bericht zum Weitergeben“ kannst du den Bericht markieren und kopieren. In einem eingebetteten Einsatz den Menüeintrag des Einsatzfensters verwenden, falls verfügbar; andernfalls einen eigenen Einsatz-Tab prüfen und den eingebetteten Einsatz selbst kontrollieren.
-
-- „In Ordnung“ bestätigt nur die einzelne Beobachtung, nicht den gesamten Spielablauf.
-- „Bitte selbst prüfen“ enthält einen Hinweis. Ein beendeter Countdown oder eine ausgelagerte Karte muss kein Fehler sein.
-- „Hier nicht relevant“ bedeutet, dass es in dieser Ansicht nichts Entsprechendes zu prüfen gibt.
-
 **Auffälligkeiten:** Was habe ich gemacht? Was sollte passieren? Was ist tatsächlich passiert?
 
 **Nicht getestet / noch offen:**
-
-**Prüfhelfer-Bericht (optional):**
 
 ## Vor der Veröffentlichung
 
 Die verantwortliche Person verlinkt die ausgefüllten Berichte im Änderungsvorschlag oder Release-Issue. Für UI-Änderungen sollen die betroffenen Abläufe im echten Spiel geprüft werden, sofern Zugang verfügbar ist. Offene Fehler bei Bedienung, Countdown oder verdeckten Knöpfen zuerst beheben und erneut testen. Wenn kein Realspielzugang verfügbar ist, den Grund, passende Fixture-/Browser-Ergebnisse und alle ungeprüften Kombinationen dokumentieren. Automatische Tests ersetzen den Spieltest nicht, machen aber die verbleibende Unsicherheit nachvollziehbar.
 
-Nach Veröffentlichung zusätzlich prüfen, ob im Spiel die erwartete Layout- und Installer-Version angezeigt wird. Den optionalen Prüfhelfer anschließend deaktivieren.
+Nach Veröffentlichung zusätzlich prüfen, ob im Spiel die erwartete Layout- und Installer-Version angezeigt wird.

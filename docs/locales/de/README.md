@@ -23,5 +23,5 @@ Die Anzeige unterscheidet gespeicherte Auswahl und tatsächlich aktive Version. 
 ## Mitwirken
 
 - [Melde einen Fehler oder schlage eine Änderung vor](https://github.com/JanSuerth/LSS-Redesign/issues/new/choose). Deutsch und andere Sprachen sind willkommen. Eine kurze englische Zusammenfassung hilft, wenn sie dir möglich ist.
-- [Roadmap](../../../ROADMAP.md) und [Beitragsleitfaden](../../../CONTRIBUTING.md) erklären, wie Aufgaben und Pull Requests zusammenhängen.
+- Die [offenen Issues](https://github.com/JanSuerth/LSS-Redesign/issues) und der [Beitragsleitfaden](../../../CONTRIBUTING.md) erklären, wie Aufgaben und Pull Requests zusammenhängen.
 - In Fehlerberichten hilft der Hostname deiner Spielversion. Nutze Beispieldaten oder schwärze Spielernamen, Einsatzorte, IDs und Zugangsdaten in Screenshots und Logs. [Sicherheitsmeldungen](../../../SECURITY.md)

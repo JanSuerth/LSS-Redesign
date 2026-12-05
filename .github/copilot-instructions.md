@@ -1,1 +1,0 @@
-Read [AGENTS.md](../AGENTS.md) for LSS-Redesign's source map, local checks, and release conventions. Follow [CONTRIBUTING.md](../CONTRIBUTING.md) and use the linked issue to understand the affected game edition. Preserve native game actions, per-origin preferences, and the installer/layout separation. Use synthetic test data in public examples.
