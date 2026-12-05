@@ -2,7 +2,7 @@
 // Tampermonkey uses the base name and namespace to match direct installer updates.
 // @name         Leitstellenspiel – Kartenlayout
 // @namespace    lss-kartenlayout
-// @version      1.8.11
+// @version      1.8.12
 // Display name for the languages used by Tampermonkey, Chromium and Firefox.
 // @name:ach     LSS-Redesign
 // @name:af      LSS-Redesign
@@ -161,7 +161,7 @@
 // @connect      jansuerth.github.io
 // @updateURL    https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
 // @downloadURL  https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
-// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/88ef9fabf1aa53af2dba9ab4eb2dbc8b945c2daf/src/kartenlayout.js#sha256=dc1a18845727072fb79e002a07d606b5c9d65617f0ae3e3217f7c59d0dc1f998
+// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/2aaa937fd18065652a652b221cd352d3cb33ab3e/src/kartenlayout.js#sha256=13d3dfad6c51cfd45e5d4ad8cade1cf2a6057ae87323ca37b901f1c2971152a1
 // ==/UserScript==
 
 // Kept in the installer so immutable older layouts cannot remove recovery access.
@@ -340,8 +340,8 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
     }
 
     const installerVersion = '1.8.8';
-    const packageVersion = '1.8.11';
-    const fallbackVersion = '1.8.8';
+    const packageVersion = '1.8.12';
+    const fallbackVersion = '1.8.11';
     const pages = 'https://jansuerth.github.io/LSS-Redesign';
     const publicKey = {"kty":"EC","crv":"P-256","x":"pTcfeP4HhRDqW0vxzfZ9_zpQPD7ooFKlmIGzcQ9lQ7E","y":"9arF5vwOzEj8FaCRz4uIU_sphXgCTbykSZqqOjSH0Sw"};
     const updateUrl = 'https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js';
@@ -350,7 +350,7 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
     const failedKey = `lssw-pages-load-failure-v1:${location.origin}`;
     const selectionKey = `${location.origin}:lssw-layout-selection-v1`;
     const catalogKey = 'lssw-layout-catalog-v1';
-    const bundledCatalog = {"schema":1,"releases":[{"schema":1,"version":"1.8.5","sha256":"c732084f8f3d98c96a7fd1d95b329ff4b8c9427162c2002edb341cf848fa5a8e","signature":"3qee89b12l9a5ZAXPNO4kU9/HSIOHyTvVMNUfuFoBDglM3/hTEo9/QKSH7Qrt49t6CDyPqqpy8KHeKD4bNF0wg=="},{"schema":1,"version":"1.8.4","sha256":"b61d27587422fdc9cd896d1615645afe4e4a25aeae05105e8d0cc4e58e316954","signature":"5SLskSicD/OXjQ0m704AYTMvgaC8Rl4+jSEfds6xNeAxIqeYDsBlvC4TCjB+Y5nKTUIruSAOU7rfAKl6F+DvUg=="}]};
+    const bundledCatalog = {"schema":1,"releases":[{"schema":1,"version":"1.8.10","sha256":"fecfc2137c0de2cad251ce6a37f5123280a67b75cbdf74ba553518f163bbe54c","signature":"1ofs5vpujyVkYdkd71qcYXCVxrLidy15bs5fXlXUgSiGRzkOyjmtKgvAKhdKaLF/hRwtl3H8tacF0BDESbxbTQ=="},{"schema":1,"version":"1.8.9","sha256":"9256c8ebe926500519196b519f572803c25dee084f61d7048b2588fefd5a17b5","signature":"S2sCh8rFECu3mLBHd2XmE4ggfU0occrtOiFY9zwMRLqVzVvFbEpska5pGDCY+7hamVNCD2HDcpY11+7uL0hVQw=="},{"schema":1,"version":"1.8.8","sha256":"8936ce623a142711dd444f4f54e781ac8ed11328d27fe060c7919c62c4a59465","signature":"OTsXB5aMCobAtjLfu3ux5QQpqlHSnl3xPiyzlqY/DvhMc/iRMTCIvk3CRk0pGhcSg3n6kpCmonDMe60qAg2xDA=="},{"schema":1,"version":"1.8.5","sha256":"c732084f8f3d98c96a7fd1d95b329ff4b8c9427162c2002edb341cf848fa5a8e","signature":"3qee89b12l9a5ZAXPNO4kU9/HSIOHyTvVMNUfuFoBDglM3/hTEo9/QKSH7Qrt49t6CDyPqqpy8KHeKD4bNF0wg=="},{"schema":1,"version":"1.8.4","sha256":"b61d27587422fdc9cd896d1615645afe4e4a25aeae05105e8d0cc4e58e316954","signature":"5SLskSicD/OXjQ0m704AYTMvgaC8Rl4+jSEfds6xNeAxIqeYDsBlvC4TCjB+Y5nKTUIruSAOU7rfAKl6F+DvUg=="}]};
     const minimumSelectableVersion = '1.8.4';
     const updateNoticeKey = 'lssw-update-notice-v1';
     // Older signed layouts use this key without an origin. Share the package check, but scope dismissal.
@@ -361,7 +361,8 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
     let loadFailed = false;
     let picker;
     const interval = 5 * 60 * 1000;
-    const moduleTimeout = 650;
+    const revealDelay = 650;
+    const moduleTimeout = 4500;
     const versionPattern = /^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
     const domReady = document.readyState === 'loading'
         ? new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }))
@@ -372,7 +373,7 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
         viewSetting('einsatzfensterOptik', true) !== false
         ? GM_addStyle('body:has(#missionH1):not(.lssw-mission) { visibility: hidden !important; }')
         : null;
-    const startupTimer = startupStyle && setTimeout(revealMission, moduleTimeout);
+    const startupTimer = startupStyle && setTimeout(revealMission, revealDelay);
 
     function revealMission() {
         clearTimeout(startupTimer);
@@ -590,7 +591,7 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
             clearTimeout(timer);
             script.removeEventListener('lssw-pages-request', serve);
             script.remove();
-            GM_setValue(failedKey, { version: release.version, at: Date.now() });
+            if (pinnedRelease) GM_setValue(failedKey, { version: release.version, at: Date.now() });
             loadFailed = true;
             startFallback();
         }
@@ -661,7 +662,7 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
         const release = selected ? pinnedRelease : await verify(GM_getValue(releaseKey, null));
         const failure = GM_getValue(failedKey, null);
         const elapsed = Date.now() - failure?.at;
-        const retryLater = failure?.version === release?.version && elapsed >= 0 && elapsed < 5 * 60 * 1000;
+        const retryLater = Boolean(pinnedRelease) && failure?.version === release.version && elapsed >= 0 && elapsed < interval;
         loadFailed = Boolean(selected && !pinnedRelease || retryLater);
         let source;
         let preload;
