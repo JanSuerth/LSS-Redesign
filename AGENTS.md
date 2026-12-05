@@ -14,6 +14,12 @@ Start with the linked issue, [CONTRIBUTING.md](CONTRIBUTING.md), and [docs/archi
 
 The root `*.user.js`, `release.json`, and the modules, manifest and catalog in `docs/layouts/`, `docs/layout-release.json` and `docs/layout-catalog.json` are generated release artifacts. Make ordinary fixes in source. Follow [docs/releasing.md](docs/releasing.md) for a release task.
 
+## UI/UX requirements for all agents
+
+- **MUST** read the [UI/UX guidelines](docs/UI-UX-GUIDELINES.md), [design system](docs/DESIGN-SYSTEM.md), [accessibility rules](docs/ACCESSIBILITY.md), [component rules](docs/COMPONENTS.md), and [UI review checklist](docs/UI-REVIEW-CHECKLIST.md) before starting any UI task. Consult the relevant [source mappings](docs/REFERENCES.md). This applies to every implementing or reviewing agent, including delegates, and to changes in layout, styles, UI text, semantics, focus, or interaction.
+- **MUST** apply the relevant rules during implementation. After implementation, every agent assigned to the UI task must complete the [UI review checklist](docs/UI-REVIEW-CHECKLIST.md) for their scope. The integrating agent must review the combined result and record what was tested, failed, or remains unverified.
+- **SHOULD** include browser screenshots, automated accessibility scans, and visual regression comparisons when the affected states can be exercised safely. Follow the checklist for evidence and reporting.
+
 ## Verification
 
 - Run `node scripts/check.mjs`. Build a local userscript with `node scripts/build-dev.mjs`.

@@ -1,0 +1,21 @@
+# UI/UX references
+
+WCAG 2.2 supplies the accessibility success criteria. The WAI-ARIA Authoring Practices Guide describes widget semantics and behavior. The other references inform project rules about usability, density, visual consistency and review. Their examples assume different products and technology stacks.
+
+| Source | Application in LSS-Redesign |
+| --- | --- |
+| [Vercel Web Interface Guidelines](https://vercel.com/design/guidelines) | Visible focus near sticky elements, meaningful interaction feedback, stable numeric layout, reduced motion and responsive controls. Applied to countdowns, alarm bars and mission frames in [accessibility](ACCESSIBILITY.md) and the [design system](DESIGN-SYSTEM.md). |
+| [Vercel Labs Web Interface Guidelines repository](https://github.com/vercel-labs/web-interface-guidelines) and its [review command](https://github.com/vercel-labs/web-interface-guidelines/blob/main/command.md) | Turns interface guidance into reviewable observations about labels, semantics, forms, focus and performance. The [checklist](UI-REVIEW-CHECKLIST.md) adapts this to vanilla JavaScript, game markup and fixture evidence. Native controls supply native keyboard activation. |
+| [Nielsen Norman Group usability heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) | Visible status, familiar terminology, recognition, player control, prevention and recovery inform the [UI/UX guidelines](UI-UX-GUIDELINES.md) and [component rules](COMPONENTS.md). Active filters, live status and next steps stay discoverable within the task. |
+| [WCAG 2.2](https://www.w3.org/TR/wcag/) | Applicable Level A and AA criteria govern [accessibility](ACCESSIBILITY.md), including contrast, reflow, focus, pointer targets, errors and status announcements. Project expectations may go further, including full visibility of focused controls. |
+| [WAI-ARIA Authoring Practices Guide](https://www.w3.org/WAI/ARIA/apg/) | Keyboard and semantic behavior for [tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/), [dialogs](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) and [tables](https://www.w3.org/WAI/ARIA/apg/patterns/table/). [Component rules](COMPONENTS.md) apply the patterns to sidebar navigation, installer dialogs and vehicle tables. |
+| [IBM Carbon Design System](https://www.carbondesignsystem.com/) | [Data table guidance](https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines) informs compact rows, sorting and clear selection scope. [Color tokens](https://www.carbondesignsystem.com/building-blocks/foundations/color/tokens) inform semantic theme roles. Applied through existing [components](COMPONENTS.md) and [tokens](DESIGN-SYSTEM.md). |
+| [Atlassian Design foundations](https://atlassian.design/foundations) | Named design decisions, consistent spacing and hierarchy inform reuse of project-owned semantic tokens and state styles in the [design system](DESIGN-SYSTEM.md). The game supplies the effective theme. |
+| [Laws of UX](https://lawsofux.com/) | Proximity and chunking inform mission grouping. Choice complexity informs disclosure of advanced options. Fitts's Law informs usable targets, and perceived responsiveness informs feedback and performance review. Applied in [UI/UX guidelines](UI-UX-GUIDELINES.md) and [accessibility](ACCESSIBILITY.md). |
+| [GOV.UK Design System](https://design-system.service.gov.uk/) | [Tables](https://design-system.service.gov.uk/components/table/) support comparison. [Error summaries](https://design-system.service.gov.uk/components/error-summary/) support navigation back to invalid fields. The [component rules](COMPONENTS.md) apply those patterns while preserving native validation and game controls. |
+
+## Applying the references
+
+- **MUST** use the project rules for implementation and verification, and the WCAG specification for precise success criteria and exceptions. APG examples provide patterns for widgets whose behavior the project owns or changes.
+- **SHOULD** adapt external examples to dense operational views and to the game and extension integration. Use the [architecture](architecture.md), [UI inventory](ui-audit.md), and [testing guide](testing.md) for project-specific evidence.
+- **MAY** consult the source examples for an unfamiliar pattern when developing a scoped solution using the existing project architecture.
