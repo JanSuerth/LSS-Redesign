@@ -550,7 +550,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
         /* Keep native filter nodes and counters intact; widths must not depend on counts. */
         /* Mission types and filters decide what the list shows, so they share one frame. */
         body.lssw-tone #missions-panel-head {
-            padding: 5px;
+            --lssw-head-size: 32px;
+            --lssw-head-gap: 5px;
+            padding: 6px;
             border: 1px solid var(--lssw-control-line);
             border-radius: 8px;
             background: var(--lssw-surface);
@@ -559,7 +561,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         body.lssw-tone #missions-panel-main {
             display: grid;
             grid-template-columns: auto repeat(5, minmax(0, 1fr)) 22px;
-            gap: 3px;
+            gap: var(--lssw-head-gap);
             align-items: stretch;
         }
         body.lssw-tone #missions-panel-main > .dropdown { grid-column: auto; display: flex; }
@@ -570,8 +572,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
             justify-content: center;
             gap: 4px;
             box-sizing: border-box;
-            min-width: 24px;
-            min-height: 24px;
+            min-width: var(--lssw-head-size);
+            min-height: var(--lssw-head-size);
             padding: 2px 7px;
             border-radius: 4px;
             background: #236b50;
@@ -587,9 +589,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
         body.lssw-tone #missions-panel-main .label-speedbutton > .glyphicon { top: 0; font-size: 10px; }
         /* Square symbol: pause, slower than 1x (outlined), 1x, faster than 1x. The text stays for assistive technology. */
         body.lssw-tone #missions-panel-main .label-speedbutton[data-lssw-speed]:not([style*="none"]) {
-            width: 24px;
-            height: 24px;
-            align-self: center;
+            width: var(--lssw-head-size);
+            height: var(--lssw-head-size);
+            align-self: flex-start;
             gap: 0;
             margin: 0;
             padding: 0;
@@ -598,8 +600,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
         body.lssw-tone #missions-panel-main .label-speedbutton[data-lssw-speed] > .glyphicon { display: none; }
         body.lssw-tone #missions-panel-main .label-speedbutton[data-lssw-speed]::before {
             content: "";
-            width: 12px;
-            height: 12px;
+            width: 14px;
+            height: 14px;
             background: center / contain no-repeat var(--lssw-speed-icon);
         }
         body.lssw-tone #missions-panel-main .label-speedbutton[data-lssw-speed="pause"] {
@@ -617,7 +619,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         body.lssw-tone #missions-panel-main:has(~ .lssw-filter-toggle) {
             grid-template-columns: auto repeat(5, minmax(0, 1fr));
         }
-        body.lssw-tone #missions-panel-main > .dropdown { gap: 3px; align-items: center; }
+        body.lssw-tone #missions-panel-main > .dropdown { gap: var(--lssw-head-gap); align-items: flex-start; align-self: start; }
         body.lssw-tone .lssw-mission-search {
             display: flex;
             align-items: center;
@@ -632,8 +634,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 24px;
-            min-height: 24px;
+            width: var(--lssw-head-size);
+            min-height: var(--lssw-head-size);
             padding: 0;
             border: 1px solid var(--lssw-control-line);
             border-radius: 4px;
@@ -668,38 +670,56 @@ function lssRedesignStart(installerVersion, updates, platform) {
             text-align: start;
             white-space: normal;
         }
+        /* The filter buttons and their collapse toggle share the row below the mission types. */
+        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            column-gap: var(--lssw-head-gap);
+            align-items: start;
+        }
+        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) > * { grid-column: 1 / -1; }
+        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) > #mission-filters-block { grid-column: 1; grid-row: 2; }
+        /* Collapsed filters leave no row of their own: the toggle moves to the end of the mission types. */
+        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle[aria-expanded="false"]) > #missions-panel-main { grid-column: 1; grid-row: 1; }
+        body.lssw-tone #missions_outer #missions-panel-head > .lssw-filter-toggle[aria-expanded="false"] { grid-row: 1; margin-top: 0; }
+        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle[aria-expanded="false"]) .mission-filters-top { margin-top: 0; }
         body.lssw-tone #missions_outer #missions-panel-head .lssw-filter-toggle {
             display: flex;
             align-items: center;
-            justify-content: flex-start;
-            flex-wrap: wrap;
-            gap: 5px;
+            justify-content: center;
+            grid-column: 2;
+            grid-row: 2;
             box-sizing: border-box;
-            width: 100%;
-            min-height: 24px;
-            margin-block-start: 5px;
-            padding: 4px 2px 2px;
-            border: 0;
-            border-block-start: 1px solid var(--lssw-control-line);
-            border-radius: 0;
-            background: transparent;
+            width: var(--lssw-head-size);
+            height: var(--lssw-head-size);
+            min-height: var(--lssw-head-size);
+            top: 0;
+            margin: var(--lssw-head-gap) 0 0;
+            padding: 0;
+            border: 1px solid var(--lssw-control-line);
+            border-radius: 4px;
+            background: var(--lssw-surface);
             color: var(--lssw-text);
-            font: 600 12px/1.4 system-ui, sans-serif;
             cursor: pointer;
         }
-        .lssw-filter-toggle .lssw-summary-badge {
-            margin-inline-start: 0;
-            white-space: normal;
+        body.lssw-tone #missions_outer #missions-panel-head .lssw-filter-toggle:hover { background: var(--lssw-soft); }
+        /* Name and active count stay for assistive technology only. */
+        .lssw-filter-toggle > :is(span:not([class]), .lssw-summary-badge) {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
         }
         .lssw-filter-toggle::before { display: none; }
         .lssw-filter-toggle::after {
             content: "";
             width: 6px;
             height: 6px;
-            margin-inline: auto 2px;
             border: solid currentColor;
-            border-width: 0 1px 1px 0;
-            transform: translateY(-1px) rotate(45deg);
+            border-width: 0 1.5px 1.5px 0;
+            transform: translateY(-2px) rotate(45deg);
         }
         .lssw-filter-toggle[aria-expanded="true"]::after { transform: translateY(1px) rotate(225deg); }
         body.lssw-tone #missions-panel-head > .alliance_events_buttons:not([hidden]) {
@@ -714,7 +734,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             white-space: normal;
             overflow-wrap: anywhere;
         }
-        body.lssw-tone #missions-panel-head .mission-filters-top { margin-top: 4px; }
+        body.lssw-tone #missions-panel-head .mission-filters-top { margin-top: var(--lssw-head-gap); }
         body.lssw-tone #missions-panel-head .mission-filters {
             display: flex;
             flex-flow: row wrap;
@@ -726,14 +746,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
             display: grid;
             grid-template-columns: repeat(5, minmax(0, 1fr));
             flex: 1 1 210px;
-            gap: 3px;
+            gap: var(--lssw-head-gap);
             margin: 0;
         }
         body.lssw-tone #missions-panel-head :is(.mission-state-filters, .mission-participation-filters) {
             display: grid;
             grid-column: span 3;
             grid-template-columns: subgrid;
-            gap: 3px;
+            gap: var(--lssw-head-gap);
             min-width: 0;
             margin: 0;
         }
@@ -746,10 +766,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
             justify-content: center;
             gap: 3px;
             min-width: 0;
-            min-height: 24px;
+            min-height: var(--lssw-head-size);
             margin: 0;
             padding: 2px 3px;
-            font-size: 11px;
+            font-size: 12px;
             border-radius: 4px;
             font-variant-numeric: tabular-nums;
             line-height: 1.3;
@@ -794,7 +814,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         }
         body.lssw-tone #missions-panel-head #search_input_field_missions { margin: 4px 0 0; }
         body.lssw-tone #missions_outer .lssw-mission-search :is(#search_input_field_missions, #missions-sortable-select) {
-            height: 31px;
+            height: 32px;
             margin: 0;
             border-radius: 6px;
             background: var(--lssw-surface);

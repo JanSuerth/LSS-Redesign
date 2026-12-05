@@ -77,6 +77,20 @@ test('alliance creation actions sit in a menu next to search and keep native del
     // Speed and actions, types and filters share the framed head; search and sorting follow below it.
     await expect(page.locator('#missions-panel-head + .lssw-mission-search')).toHaveCount(1);
     await expect(page.locator('#missions-panel-head > .lssw-filter-toggle + #mission-filters-block')).toHaveCount(1);
+    // The collapse toggle is a square at the end of the filter row; its name stays for assistive technology.
+    const filterToggle = page.locator('.lssw-filter-toggle');
+    await expect(filterToggle).toHaveAccessibleName(/filter/iu);
+    const [toggleBox, chipBox] = await Promise.all([filterToggle, page.locator('#mission-filters-block .mission_selection').last()]
+        .map(item => item.boundingBox()));
+    expect([Math.round(toggleBox.width), Math.round(toggleBox.height)]).toEqual([32, 32]);
+    expect(Math.abs(toggleBox.y - chipBox.y)).toBeLessThan(2);
+    expect(toggleBox.x).toBeGreaterThan(chipBox.x + chipBox.width);
+    await filterToggle.click();
+    await expect(filterToggle).toHaveAttribute('aria-expanded', 'false');
+    const [collapsedBox, lastType] = await Promise.all([filterToggle, page.locator('#fixture-category-4')].map(item => item.boundingBox()));
+    expect(Math.abs(collapsedBox.y - lastType.y)).toBeLessThan(2);
+    await filterToggle.click();
+    await expect(filterToggle).toHaveAttribute('aria-expanded', 'true');
     await expect(mission).toBeHidden();
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
     await expect(menu).toHaveText('+');
@@ -98,7 +112,7 @@ test('alliance creation actions sit in a menu next to search and keep native del
     await expect(page.locator('#mission_speed_pause')).toHaveAttribute('data-lssw-speed', 'pause');
     await play.evaluate(node => { node.lastChild.textContent = ' 0.5x'; });
     await expect(play).toHaveAttribute('data-lssw-speed', 'slow');
-    expect(await play.evaluate(node => [node.offsetWidth, node.offsetHeight])).toEqual([24, 24]);
+    expect(await play.evaluate(node => [node.offsetWidth, node.offsetHeight])).toEqual([32, 32]);
     // The hidden text must not push the symbol out of the middle of the square.
     await expect(play).toHaveCSS('gap', '0px');
     // Same spacing between speed, actions and the first mission type.
