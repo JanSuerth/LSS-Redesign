@@ -2,6 +2,13 @@
 
 ## Layout
 
+### 1.8.14
+
+- Group mission filters, speed and alliance actions above search and sorting. Show totals directly and unattended counts in the filter tooltips.
+- Keep mission counts, vehicle arrival times, dispatch buttons and building names readable in tight spaces.
+- Show active treatment and outstanding patient needs alongside the native patient toggle, with a hint when a medical commander is missing.
+- Use up to three columns for vehicle requirements when space allows and wrap longer table headers.
+
 ### 1.8.13
 
 - Show how many advanced mission filters are active out of the available options, including while the filter panel is closed.
