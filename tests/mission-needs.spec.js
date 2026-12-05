@@ -15,25 +15,27 @@ test('active vehicle requirements follow native selection and responding units',
     await expect(source).toBeHidden();
     await expect(table.getByRole('columnheader', { name: 'Noch benötigt' })).toBeVisible();
     await expect(table.locator('caption')).toHaveText('Vorschau mit ausgewählten Fahrzeugen.');
-    await expect(notice.getByText('4 Einsatzkräfte.', { exact: false })).toBeVisible();
-    await expect(row('ELW 1').getByRole('cell')).toHaveText(['2', '0', '0', '2']);
+    const personnel = notice.locator('.lssw-personnel-needs');
+    await expect(personnel.locator('dt')).toHaveText('Einsatzkräfte');
+    await expect(personnel.locator('dd')).toHaveText('4');
+    await expect(row('ELW 1').getByRole('cell')).toHaveText(['2', '1', '0', '1']);
     await expect(row('ELW 2').getByRole('cell')).toHaveText(['1', '1', '0', '0']);
     await expect(row('Drehleiter (DLK 23)').getByRole('cell')).toHaveText(['1', '0', '0', '1']);
-    await expect(disclosure.getByRole('status')).toHaveText('3 offen');
+    await expect(disclosure.getByRole('status')).toHaveText('2 offen');
     await disclosure.click();
     await expect(table).toBeHidden();
-    await expect(disclosure.getByRole('status')).toHaveText('3 offen');
+    await expect(disclosure.getByRole('status')).toHaveText('2 offen');
     await disclosure.click();
     await expect(table).toBeVisible();
 
     await page.getByRole('button', { name: 'Übungsalarm' }).click();
-    await expect(row('ELW 1').getByRole('cell')).toHaveText(['2', '0', '1', '1']);
-    await expect(disclosure.getByRole('status')).toHaveText('2 offen');
+    await expect(row('ELW 1').getByRole('cell')).toHaveText(['2', '1', '1', '0']);
+    await expect(disclosure.getByRole('status')).toHaveText('1 offen');
     await expect(page.locator('#vehicle_amount')).toHaveText('1');
     const duplicate = page.getByRole('checkbox', { name: 'Testfahrzeug 2' });
     await duplicate.evaluate(checkbox => { checkbox.value = '42'; });
     await duplicate.check();
-    await expect(row('ELW 1').getByRole('cell')).toHaveText(['2', '0', '1', '1']);
+    await expect(row('ELW 1').getByRole('cell')).toHaveText(['2', '1', '1', '0']);
     await expect(row('ELW 2').getByRole('cell')).toHaveText(['1', '1', '0', '0']);
     await expect(page.locator('#vehicle_amount')).toHaveText('2');
 
@@ -141,10 +143,89 @@ test('only independent vehicle requirements get rows in the preview', async ({ c
     await hlf.evaluate(input => input.setAttribute('vehicle_type_id', '30'));
     await hlf.check();
     await expect(cells('Rüstwagen oder HLF').last()).toHaveText('0');
-    await expect(cells('Löschfahrzeug').last()).toHaveText('1');
+    await expect(cells('Löschfahrzeug').last()).toHaveText('0');
     await page.getByRole('checkbox', { name: 'Testfahrzeug 6' }).check();
     await expect(cells('Löschfahrzeug').last()).toHaveText('0');
     await expect(table.getByRole('rowheader')).toHaveText(names);
+    expect(harness.errors).toEqual([]);
+    expect(harness.unexpected).toEqual([]);
+});
+
+test('German Autobahnpolizei coverage uses the requested vehicle type', async ({ context, page }) => {
+    const harness = await prepare(context, { gameOrigin: germanGame });
+    await page.goto(`${germanGame}/missions/1?kind=own&lang=de&theme=light&vehicleNeeds`);
+    const notice = page.locator('#missing_text');
+    await notice.evaluate(box => {
+        box.innerHTML = '<div data-requirement-type="vehicles"><b>Fehlende Fahrzeuge:</b> 1 ELW 1, 1 FuStW (AP)</div>';
+        const driving = document.querySelector('#mission_vehicle_driving tr');
+        driving.querySelector('td').setAttribute('vehicle_type_id', '184');
+        document.querySelector('#mission_vehicle_at_mission tr').remove();
+    });
+    const table = page.getByRole('table', { name: 'Fahrzeugbedarf' });
+    const patrol = table.getByRole('row').filter({ hasText: 'FuStW (AP)' });
+    await expect(patrol.getByRole('cell')).toHaveText(['1', '1', '0', '0']);
+    await expect(notice.getByRole('status')).toHaveText('1 offen');
+    await page.locator('#mission-form input.vehicle_checkbox').first().check();
+    await expect(notice.getByRole('status')).toHaveText('0 offen');
+    await expect(notice).toHaveCSS('border-top-color', 'rgb(40, 115, 88)');
+    await page.locator('#mission_vehicle_driving [vehicle_type_id]').evaluate(cell => cell.setAttribute('vehicle_type_id', '32'));
+    await expect(patrol.getByRole('cell')).toHaveText(['1', '0', '0', '1']);
+    await expect(notice.getByRole('status')).toHaveText('1 offen');
+    expect(harness.errors).toEqual([]);
+    expect(harness.unexpected).toEqual([]);
+});
+
+for (const { gameOrigin, requirement, combinedType, first, second, coverage } of [
+    { gameOrigin: germanGame, requirement: '2 ELW 1, 1 ELW 2', combinedType: 129, first: 'ELW 1', second: 'ELW 2', coverage: ['1', '0'] },
+    { gameOrigin: germanGame, requirement: '1 Löschfahrzeug, 2 Rüstwagen', combinedType: 90, first: 'Löschfahrzeug', second: 'Rüstwagen', coverage: ['0', '1'] },
+    { gameOrigin: 'https://www.missionchief.com', requirement: '2 Battalion chief units, 1 Mobile Command Vehicle', combinedType: 12,
+        first: 'Battalion chief units', second: 'Mobile Command Vehicle', coverage: ['1', '0'] },
+    { gameOrigin: 'https://www.missionchief.com', requirement: '2 Firetrucks, 1 Platform Truck', combinedType: 13,
+        first: 'Firetrucks', second: 'Platform Truck', coverage: ['1', '0'] },
+    { gameOrigin: 'https://www.missionchief-australia.com', requirement: '1 Support Vehicle, 1 MCV or SES Mobile Command', combinedType: 11,
+        first: 'Support Vehicle', second: 'MCV or SES Mobile Command', coverage: ['1', '0'] },
+    { gameOrigin: 'https://www.missionchief.co.uk', requirement: '1 Fire Officer, 1 ICCU or Ambulance Control Unit', combinedType: 31,
+        first: 'Fire Officer', second: 'ICCU or Ambulance Control Unit', coverage: ['1', '0'] },
+]) {
+    test(`one vehicle follows the local coverage rule for ${first} and ${second}`, async ({ context, page }) => {
+        const harness = await prepare(context, { gameOrigin });
+        await page.goto(`${gameOrigin}/missions/1?kind=own&lang=en&vehicleNeeds`);
+        await page.locator('#missing_text').evaluate((box, { requirement, combinedType }) => {
+            const group = box.querySelector('[data-requirement-type="vehicles"]');
+            const title = document.createElement('b');
+            title.textContent = 'Required vehicles:';
+            group.replaceChildren(title, ' ', requirement);
+            document.querySelector('#mission_vehicle_driving tr').remove();
+            document.querySelector('#mission-form input.vehicle_checkbox').setAttribute('vehicle_type_id', combinedType);
+        }, { requirement, combinedType });
+        const table = page.locator('#missing_text .lssw-active-needs table');
+        const remaining = label => table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: label, exact: true }) })
+            .getByRole('cell').last();
+        await page.locator('#mission-form input.vehicle_checkbox').first().check();
+        await expect(remaining(first)).toHaveText(coverage[0]);
+        await expect(remaining(second)).toHaveText(coverage[1]);
+        expect(harness.errors).toEqual([]);
+        expect(harness.unexpected).toEqual([]);
+    });
+}
+
+test('Dutch dual-purpose vehicles cover each documented role once', async ({ context, page }) => {
+    const origin = 'https://www.meldkamerspel.com';
+    const harness = await prepare(context, { gameOrigin: origin });
+    await page.goto(`${origin}/missions/1?kind=own&lang=nl&vehicleNeeds`);
+    const needs = page.locator('#missing_text [data-requirement-type="vehicles"]');
+    await needs.evaluate(group => {
+        group.innerHTML = '<b>Missende voertuigen:</b> 1 Tankautospuit, 2 Waterongevallenvoertuigen / Oppervlaktereddingsteams, 2 OvD-B\'s, 1 HOvD';
+        document.querySelector('#mission_vehicle_driving tr').remove();
+        const [surfaceRescue, chief] = document.querySelectorAll('#mission-form input.vehicle_checkbox');
+        surfaceRescue.setAttribute('vehicle_type_id', '50');
+        chief.setAttribute('vehicle_type_id', '19');
+    });
+    const active = page.locator('.lssw-active-needs');
+    await page.locator('#mission-form input.vehicle_checkbox').first().check();
+    await page.locator('#mission-form input.vehicle_checkbox').nth(1).check();
+    await expect(active.locator('dd')).toHaveText(['0', '1', '1', '0']);
+    await expect(active.getByRole('status')).toHaveText('2 nog nodig');
     expect(harness.errors).toEqual([]);
     expect(harness.unexpected).toEqual([]);
 });
@@ -187,15 +268,16 @@ test('unknown editions show live native vehicle names and quantities without est
         title.textContent = 'Véhicules nécessaires';
         group.replaceChildren(title, ' 2 Fourgons pompe-tonne, 1 Véhicule de secours.');
     });
-    const table = page.getByRole('table', { name: 'Véhicules nécessaires' });
-    await expect(table.getByRole('rowheader')).toHaveText(['Fourgons pompe-tonne', 'Véhicule de secours']);
-    await expect(table.getByRole('cell')).toHaveText(['2', '1']);
+    const list = page.locator('.lssw-active-needs dl');
+    await expect(page.locator('.lssw-active-needs summary')).toContainText('Véhicules nécessaires');
+    await expect(list.locator('dt')).toHaveText(['Fourgons pompe-tonne', 'Véhicule de secours']);
+    await expect(list.locator('dd')).toHaveText(['2', '1']);
     await expect(source).toBeHidden();
     await source.evaluate(group => { group.lastChild.textContent = ' 1 Fourgon pompe-tonne.'; });
-    await expect(table.getByRole('rowheader')).toHaveText(['Fourgon pompe-tonne']);
-    await expect(table.getByRole('cell')).toHaveText(['1']);
+    await expect(list.locator('dt')).toHaveText(['Fourgon pompe-tonne']);
+    await expect(list.locator('dd')).toHaveText(['1']);
     await source.evaluate(group => { group.lastChild.textContent = ' Fourgon, ambulance ou véhicule de secours.'; });
-    await expect(table).toHaveCount(0);
+    await expect(list).toHaveCount(0);
     await expect(source).toBeVisible();
     expect(harness.errors).toEqual([]);
     expect(harness.unexpected).toEqual([]);
@@ -223,6 +305,151 @@ test('scheduled vehicle requirements fit a narrow dark mission frame', async ({ 
     await frame.evaluate(() => GM_setValue(`${location.origin}:einsatzFahrzeugbedarf`, false));
     await expect(table).toHaveCount(0);
     await expect(view.locator('#col_left')).toContainText('Benötigte Löschfahrzeuge: 2');
+    expect(harness.errors).toEqual([]);
+    expect(harness.unexpected).toEqual([]);
+});
+
+test('Dutch vehicle, trained personnel and supply sections keep their order and reflow independently', async ({ context, page }) => {
+    const gameOrigin = 'https://www.meldkamerspel.com';
+    const harness = await prepare(context, { gameOrigin });
+    await page.goto(`${gameOrigin}/missions/1?kind=own&lang=nl&theme=dark&vehicleNeeds`);
+    const notice = page.locator('#missing_text');
+    await expect(page.locator('body')).toHaveClass(/lssw-mission/);
+    await notice.evaluate(box => {
+        document.querySelector('.mission_header_info').after(box);
+        box.innerHTML = `
+            <div data-requirement-type="vehicles"><b>Missende voertuigen:</b> 2 Tankautospuiten, 1 Slangenwagen, watertankwagen of gelijkwaardige haakarmbak, 3 Noodhulpeenheden</div>
+            <div data-requirement-type="personnel"><b>Missende personeel:</b> <span>18x Handcrew, 2x Verzorger</span></div>
+            <div data-requirement-type="other"><b>We missen:</b> 8.000 L. water, 1.500 L. SVM</div>`;
+        box.insertAdjacentHTML('afterend', `
+            <div id="mission_water_holder_fixture"><div class="progress" role="progressbar" aria-label="water">Nog nodig: 8.000 L.</div></div>
+            <div id="mission_foam_holder_fixture"><div class="progress" role="progressbar" aria-label="SVM" aria-valuenow="0">Nog nodig: 1.500 L.</div></div>`);
+        window.__nativePersonnel = box.querySelector('[data-requirement-type="personnel"] span');
+        window.__nativeFoam = document.querySelector('#mission_foam_holder_fixture [role="progressbar"]');
+    });
+    const vehicle = notice.locator('.lssw-active-needs');
+    const staffSource = notice.locator('[data-requirement-type="personnel"]');
+    const personnel = notice.locator('.lssw-personnel-needs');
+    const other = notice.locator('[data-requirement-type="other"]');
+    const readouts = notice.locator('.lssw-supply-readouts');
+    await expect(vehicle.locator('dt')).toHaveText([
+        'Tankautospuiten', 'Slangenwagen, watertankwagen of gelijkwaardige haakarmbak', 'Noodhulpeenheden',
+    ]);
+    await expect(personnel.locator('dt')).toHaveText(['Handcrew', 'Verzorger']);
+    await expect(personnel.locator('dd')).toHaveText(['18', '2']);
+    const [vehicleBox, personnelBox, resourcesBox] = await Promise.all([
+        vehicle.boundingBox(), personnel.boundingBox(), readouts.boundingBox(),
+    ]);
+    expect(vehicleBox.width).toBe(personnelBox.width);
+    expect(personnelBox.y).toBeGreaterThanOrEqual(vehicleBox.y + vehicleBox.height);
+    expect(resourcesBox.y).toBeGreaterThanOrEqual(personnelBox.y + personnelBox.height);
+    const firstVehicle = vehicle.locator('dt').first();
+    const secondVehicle = vehicle.locator('dt').nth(1);
+    expect((await secondVehicle.boundingBox()).x).toBeGreaterThan((await firstVehicle.boundingBox()).x);
+    await expect(other).toBeHidden();
+    await expect(staffSource).toBeHidden();
+    await expect(readouts.getByRole('progressbar')).toHaveCount(2);
+
+    await page.setViewportSize({ width: 390, height: 900 });
+    await expect(readouts).toBeVisible();
+    expect((await secondVehicle.boundingBox()).y).toBeGreaterThan((await firstVehicle.boundingBox()).y);
+    expect((await readouts.boundingBox()).y).toBeGreaterThan((await personnel.boundingBox()).y);
+    expect(await notice.evaluate(box => box.scrollWidth <= box.clientWidth)).toBe(true);
+    await staffSource.locator('span').evaluate(node => {
+        node.textContent = '12x Handcrew, 2x Verzorger';
+        window.__nativeFoam.setAttribute('aria-valuenow', '1250');
+    });
+    await expect(personnel.locator('dd')).toHaveText(['12', '2']);
+    const foam = readouts.getByRole('progressbar', { name: 'SVM' });
+    await expect(foam).toHaveAttribute('aria-valuenow', '1250');
+    expect(await foam.evaluate(bar => bar === window.__nativeFoam)).toBe(true);
+    expect(await staffSource.locator('span').evaluate(node => node === window.__nativePersonnel)).toBe(true);
+    await staffSource.locator('span').evaluate(node => { node.textContent = 'Alleen inzetbaar met aanvullende opleiding.'; });
+    await expect(staffSource).toBeVisible();
+    await expect(personnel).toHaveCount(0);
+    await staffSource.locator('span').evaluate(node => { node.textContent = '12x Handcrew, 2x Verzorger'; });
+    await expect(personnel.locator('dd')).toHaveText(['12', '2']);
+
+    await other.evaluate(source => source.append(', extra materiaal'));
+    await expect(other).toBeVisible();
+    await expect(readouts).toHaveCount(0);
+    await expect(page.locator('#missing_text ~ #mission_foam_holder_fixture')).toBeVisible();
+    await other.evaluate(source => source.lastChild.remove());
+    await expect(foam).toBeVisible();
+
+    await foam.evaluate(bar => {
+        const holder = bar.parentElement;
+        const replacement = holder.cloneNode(true);
+        replacement.firstElementChild.setAttribute('aria-valuenow', '1400');
+        holder.replaceWith(replacement);
+    });
+    await expect(foam).toHaveAttribute('aria-valuenow', '1400');
+
+    await notice.evaluate(box => box.append(' Aanvullende informatie.'));
+    await expect(notice).toContainText('Aanvullende informatie.');
+    await notice.evaluate(box => { box.dataset.rawHtml = box.innerHTML; });
+    await expect(vehicle).toHaveCount(0);
+    await expect(personnel).toHaveCount(0);
+    await expect(other).toBeVisible();
+    await expect(page.locator('#missing_text ~ #mission_foam_holder_fixture')).toBeVisible();
+    expect(harness.errors).toEqual([]);
+    expect(harness.unexpected).toEqual([]);
+});
+
+test('Dutch remaining vehicle counts and the border follow checked and en-route units', async ({ context, page }) => {
+    const gameOrigin = 'https://www.meldkamerspel.com';
+    const harness = await prepare(context, { gameOrigin });
+    await page.goto(`${gameOrigin}/missions/1?kind=own&lang=nl&theme=dark&vehicleNeeds`);
+    const notice = page.locator('#missing_text');
+    await notice.evaluate(box => {
+        box.innerHTML = '<div data-requirement-type="vehicles"><b>Missende voertuigen:</b> 2 Tankautospuiten.</div>';
+        const driving = document.querySelector('#mission_vehicle_driving tr');
+        driving.querySelector('td').setAttribute('vehicle_type_id', '0');
+        const available = document.querySelectorAll('#mission-form input.vehicle_checkbox');
+        available[0].setAttribute('vehicle_type_id', '1');
+        available[1].setAttribute('vehicle_type_id', '0');
+        available[1].value = '42';
+    });
+    const vehicle = notice.locator('.lssw-active-needs');
+    const summary = vehicle.getByRole('status');
+    const remaining = vehicle.locator('dd');
+    const [available, sameAsDriving] = await page.locator('#mission-form input.vehicle_checkbox').all();
+    const green = 'rgb(121, 203, 168)';
+    const red = 'rgb(137, 81, 94)';
+    await expect(summary).toHaveText('1 nog nodig');
+    await expect(remaining).toHaveText('1');
+    await expect(notice).toHaveCSS('border-top-color', red);
+    await sameAsDriving.check();
+    await expect(summary).toHaveText('1 nog nodig');
+    await available.check();
+    await expect(summary).toHaveText('0 nog nodig');
+    await expect(remaining).toHaveAttribute('data-covered', '');
+    await expect(notice).toHaveCSS('border-top-color', green);
+
+    await notice.evaluate(box => box.insertAdjacentHTML('beforeend',
+        '<div data-requirement-type="personnel"><b>Missende personeel:</b> 2x Handcrew</div>'));
+    await expect(vehicle).toHaveCSS('border-top-color', green);
+    await expect(notice).toHaveCSS('border-top-color', red);
+    await notice.locator('[data-requirement-type="personnel"]').evaluate(group => group.remove());
+    await expect(notice).toHaveCSS('border-top-color', green);
+    await notice.locator('[data-requirement-type="vehicles"]').evaluate(group => group.append(' 1 Onbekend voertuig.'));
+    await expect(summary).toHaveText('Deeloverzicht');
+    await expect(remaining).toHaveText(['0', '1']);
+    await expect(notice).toHaveCSS('border-top-color', red);
+    await notice.locator('[data-requirement-type="vehicles"]').evaluate(group => group.lastChild.remove());
+    await expect(notice).toHaveCSS('border-top-color', green);
+
+    await available.uncheck();
+    await expect(summary).toHaveText('1 nog nodig');
+    await expect(notice).toHaveCSS('border-top-color', red);
+    await available.check();
+    await expect(notice).toHaveCSS('border-top-color', green);
+    await page.locator('#mission_vehicle_driving tr').evaluate(row => {
+        document.querySelectorAll('#mission-form input.vehicle_checkbox')[1].checked = false;
+        row.remove();
+    });
+    await expect(summary).toHaveText('1 nog nodig');
+    await expect(notice).toHaveCSS('border-top-color', red);
     expect(harness.errors).toEqual([]);
     expect(harness.unexpected).toEqual([]);
 });

@@ -1,7 +1,7 @@
 function lssRedesignStart(installerVersion, updates, platform) {
     'use strict';
 
-    const releaseVersion = '1.8.9';
+    const releaseVersion = '1.8.10';
     const {
         getValue = (...args) => GM_getValue(...args),
         setValue = (...args) => GM_setValue(...args),
@@ -154,6 +154,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const translations = {
         de: {
             missions: 'Einsätze', buildings: 'Gebäude', chat: 'Chat', radio: 'Funk',
+            unreadChat: 'Neue Chatnachrichten', unreadRadio: 'Neue Sprechwünsche',
             tabs: 'Seitenleiste', view: 'Ansicht', layout: 'Kartenlayout',
             appearance: 'Nur Optik', off: 'Originalansicht',
             width: 'Breite der Seitenleiste', narrow: 'Schmal', standard: 'Standard', wide: 'Breit',
@@ -182,6 +183,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         },
         en: {
             missions: 'Missions', buildings: 'Buildings', chat: 'Chat', radio: 'Radio',
+            unreadChat: 'New chat messages', unreadRadio: 'New radio requests',
             tabs: 'Sidebar', view: 'View', layout: 'Map layout',
             appearance: 'Restyle only', off: 'Original view',
             width: 'Sidebar width', narrow: 'Narrow', standard: 'Standard', wide: 'Wide',
@@ -210,6 +212,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         },
         nl: {
             missions: 'Inzetten', buildings: 'Gebouwen', chat: 'Chat', radio: 'Radio',
+            unreadChat: 'Nieuwe chatberichten', unreadRadio: 'Nieuwe spreekwensen',
             tabs: 'Zijbalk', view: 'Weergave', layout: 'Kaartindeling',
             appearance: 'Alleen stijl', off: 'Oorspronkelijke weergave',
             width: 'Breedte van de zijbalk', narrow: 'Smal', standard: 'Standaard', wide: 'Breed',
@@ -242,6 +245,24 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const releases = [
         {
             version: releaseVersion,
+            de: [
+                'Eine kompakte Leiste zeigt Patienten vor Ort, laufende Behandlungen und offenen Bedarf.',
+                'Die Reiter Chat und Funk markieren neue Nachrichten und Sprechwünsche.',
+                'Fahrzeuge, Personal und weitere Ressourcen stehen in eigenen Abschnitten. Die Vorschau berücksichtigt anfahrende und angehakte Fahrzeuge sowie dokumentierte Doppelfunktionen der Spielausgabe.',
+            ],
+            en: [
+                'A compact bar shows patients on scene, active treatment and outstanding needs.',
+                'The Chat and Radio tabs mark new messages and radio requests.',
+                'Vehicles, personnel and other resources have separate sections. The preview accounts for units en route, checked vehicles and documented dual roles for each supported edition.',
+            ],
+            nl: [
+                'Een compacte balk toont patiënten ter plaatse, lopende behandelingen en openstaande behoeften.',
+                'De tabbladen Chat en Radio markeren nieuwe berichten en spreekwensen.',
+                'Voertuigen, personeel en overige middelen hebben eigen secties. Het overzicht houdt rekening met aanrijdende en aangevinkte voertuigen en gedocumenteerde dubbele functies per spelversie.',
+            ],
+        },
+        {
+            version: '1.8.9',
             de: ['Das Einsatzfenster und seine Spalten verwenden wieder die Maße des Spiels.', 'Der Fahrzeugbedarf übernimmt die Fahrzeugnamen und Mengen aus dem laufenden Einsatz.', 'Beim Wechsel der Übersichtsbreite bleibt der Tastaturfokus auf dem Spiel-Bedienelement.'],
             en: ['The mission window and its columns use the game’s original dimensions.', 'Vehicle requirements use names and quantities from the live mission.', 'Keyboard focus stays on native game controls when the overview changes width.'],
             nl: ['Het inzetvenster en de kolommen gebruiken weer de afmetingen van het spel.', 'De voertuigvereisten gebruiken de namen en aantallen uit de actuele inzet.', 'Bij een andere breedte van het overzicht blijft de toetsenbordfocus op het oorspronkelijke bedieningselement.'],
@@ -747,11 +768,23 @@ function lssRedesignStart(installerVersion, updates, platform) {
             font: 600 12px/1.3 system-ui, sans-serif;
         }
         .lssw-tab {
+            position: relative;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 5px;
             padding: 7px 6px;
+        }
+        .lssw-tab[data-unread]::after {
+            position: absolute;
+            inset-block-start: 2px;
+            inset-inline-end: 2px;
+            inline-size: 7px;
+            block-size: 7px;
+            border-radius: 50%;
+            background: var(--lssw-red);
+            outline: 1px solid Canvas;
+            content: '';
         }
         .lssw-tab:hover { color: var(--lssw-text); }
         .lssw-tab[aria-selected="true"] {
@@ -1119,13 +1152,55 @@ function lssRedesignStart(installerVersion, updates, platform) {
     function selectPanel(id, focus = false) {
         if (!workspace?.tabs.has(id)) return;
         active = id;
-        for (const [key, { button, pane }] of workspace.tabs) {
+        for (const [key, { button, pane, activity }] of workspace.tabs) {
             const selected = id === key;
             button.setAttribute('aria-selected', String(selected));
             button.tabIndex = selected ? 0 : -1;
             pane.hidden = !selected;
+            if (selected) activity?.read();
             if (selected && focus) button.focus();
         }
+    }
+
+    function watchTabActivity(id, panel, button) {
+        const chat = id === 'chat';
+        const selector = chat ? '#mission_chat_messages > li' : '#radio_messages_important > li';
+        const label = chat ? strings.unreadChat : strings.unreadRadio;
+        // Chat rows can be reinserted by history tools. An important radio row can be
+        // replaced by a new request from the same vehicle, so track that row itself.
+        const entries = () => new Set(Array.from(panel.querySelectorAll(selector), row =>
+            chat && row.id ? row.id : row));
+        let previous = entries();
+        const unread = new Set();
+        const render = () => {
+            button.toggleAttribute('data-unread', unread.size > 0);
+            if (unread.size) button.setAttribute('aria-description', label);
+            else button.removeAttribute('aria-description');
+        };
+        const observer = new MutationObserver(() => {
+            const current = entries();
+            if (active !== id) {
+                for (const entry of current) {
+                    if (!previous.has(entry)) unread.add(chat ? true : entry);
+                }
+                if (!chat) {
+                    for (const entry of unread) {
+                        if (!current.has(entry)) unread.delete(entry);
+                    }
+                }
+                render();
+            }
+            previous = current;
+        });
+        observer.observe(panel, { childList: true, subtree: true });
+        return {
+            read() {
+                previous = entries();
+                unread.clear();
+                render();
+            },
+            disconnect: () => observer.disconnect(),
+        };
     }
 
     function setPressed(buttons, selected) {
@@ -1620,7 +1695,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     tag(element, 'lssw-flex', marked);
                 }
             }
-            tabs.set(id, { button, pane });
+            const activity = id === 'chat' || id === 'radio' ? watchTabActivity(id, node, button) : undefined;
+            tabs.set(id, { button, pane, activity });
         }
 
         tablist.addEventListener('keydown', event => {
@@ -1655,6 +1731,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const restoreFocus = mapOuter.contains(focused) || panels.some(({ node }) => node.contains(focused));
         dimensions.disconnect();
         popout.disconnect();
+        for (const { activity } of workspace.tabs.values()) activity?.disconnect();
         for (const { node, marker } of workspace.moved) marker.replaceWith(node);
         for (const [element, name] of workspace.marked) element.classList.remove(name);
         settings.gameLinks.hidden = true;
@@ -1930,6 +2007,39 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 color: var(--lssw-window-text);
                 box-shadow: 0 1px 3px var(--lssw-window-shadow);
             }
+            .lssw-mission .lssw-patients {
+                clear: both;
+                margin-block: 0 8px;
+                border: 1px solid var(--lssw-window-line);
+                border-radius: 8px;
+                background: var(--lssw-window-surface);
+                color: var(--lssw-window-text);
+            }
+            .lssw-mission .lssw-patients > summary {
+                padding: 6px 9px;
+                cursor: pointer;
+            }
+            .lssw-mission .lssw-patients > summary:focus-visible {
+                outline: 2px solid var(--lssw-window-focus);
+                outline-offset: -2px;
+                border-radius: inherit;
+            }
+            .lssw-mission .lssw-patients > summary span {
+                display: inline-block;
+                margin-inline-start: 9px;
+                color: var(--lssw-window-muted);
+            }
+            .lssw-mission .lssw-patients > summary .lssw-patient-needs {
+                color: var(--lssw-red);
+            }
+            .lssw-mission .lssw-patients > ul {
+                margin: 0;
+                padding: 4px 10px 6px 26px;
+                overflow-wrap: anywhere;
+            }
+            .lssw-mission:has(.lssw-patients:not([open])) .mission_patient {
+                display: none !important;
+            }
             ${missionHeader} {
                 display: grid;
                 grid-template-columns: minmax(0, 1fr);
@@ -2033,14 +2143,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 font-weight: 650;
                 font-variant-numeric: tabular-nums;
             }
-            .lssw-active-needs {
+            :is(.lssw-active-needs, .lssw-personnel-needs) {
                 margin-block: 4px 8px;
                 border: 1px solid var(--lssw-window-line);
                 border-radius: 8px;
                 background: var(--lssw-window-surface);
                 color: var(--lssw-window-text);
             }
-            :is(.lssw-scheduled-mission, .lssw-active-needs) > summary {
+            :is(.lssw-scheduled-mission, .lssw-active-needs, .lssw-personnel-needs) > summary {
                 display: flex;
                 align-items: center;
                 gap: 8px;
@@ -2049,8 +2159,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 cursor: pointer;
                 list-style: none;
             }
-            :is(.lssw-scheduled-mission, .lssw-active-needs) > summary::-webkit-details-marker { display: none; }
-            :is(.lssw-scheduled-mission, .lssw-active-needs) > summary::after {
+            :is(.lssw-scheduled-mission, .lssw-active-needs, .lssw-personnel-needs) > summary::-webkit-details-marker { display: none; }
+            :is(.lssw-scheduled-mission, .lssw-active-needs, .lssw-personnel-needs) > summary::after {
                 content: "";
                 width: 6px;
                 height: 6px;
@@ -2059,7 +2169,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 border-width: 0 1px 1px 0;
                 transform: translateY(-1px) rotate(45deg);
             }
-            :is(.lssw-scheduled-mission, .lssw-active-needs)[open] > summary::after {
+            :is(.lssw-scheduled-mission, .lssw-active-needs, .lssw-personnel-needs)[open] > summary::after {
                 transform: translateY(1px) rotate(225deg);
             }
             :is(.lssw-scheduled-mission, .lssw-active-needs) > summary:has(.lssw-summary-badge)::after {
@@ -2068,7 +2178,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             .lssw-mission .lssw-summary-badge[data-open="false"] {
                 background: var(--lssw-success-surface);
             }
-            :is(.lssw-scheduled-mission, .lssw-active-needs) > summary:focus-visible {
+            :is(.lssw-scheduled-mission, .lssw-active-needs, .lssw-personnel-needs) > summary:focus-visible {
                 outline: 2px solid var(--lssw-window-focus);
                 outline-offset: -2px;
                 border-radius: 5px;
@@ -2098,6 +2208,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
             .lssw-mission dl.lssw-scheduled-requirements[hidden],
             .lssw-scheduled-requirements > div[hidden],
             .lssw-mission #missing_text .lssw-mission-needs-source { display: none; }
+            .lssw-mission :is(.lssw-active-needs, .lssw-personnel-needs, .lssw-scheduled-mission) {
+                --lssw-need-cell-block: 4px;
+                --lssw-need-cell-inline: clamp(4px, 1.5vw, 8px);
+            }
             .lssw-mission-needs {
                 width: 100%;
                 margin-block: 4px 8px;
@@ -2117,7 +2231,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 font-size: 12px;
             }
             .lssw-mission-needs :is(th, td) {
-                padding: 5px clamp(2px, 1vw, 8px);
+                padding: var(--lssw-need-cell-block) var(--lssw-need-cell-inline);
                 border-bottom: 1px solid var(--lssw-window-line);
                 overflow-wrap: anywhere;
                 text-align: center;
@@ -2131,17 +2245,50 @@ function lssRedesignStart(installerVersion, updates, platform) {
             .lssw-mission-needs thead th:not(:first-child) { width: 15%; }
             .lssw-mission-needs tbody th { font-weight: 500; }
             .lssw-mission-needs[hidden], .lssw-active-needs [hidden] { display: none; }
-            .lssw-native-needs td:last-child { width: 4em; }
             .lssw-mission-needs tbody td:last-child { font-weight: 700; }
-            .lssw-mission-needs tr[data-open] td:last-child,
-            .lssw-native-needs td:last-child { background: var(--lssw-window-raised); }
-            .lssw-mission-needs:not(.lssw-native-needs) tr:not([data-open]) td:last-child {
+            .lssw-mission-needs tr[data-open] td:last-child { background: var(--lssw-window-raised); }
+            .lssw-mission-needs tr:not([data-open]) td:last-child {
                 background: var(--lssw-success-surface);
             }
             .lssw-mission #missing_text {
                 border-radius: 8px;
                 overflow-wrap: anywhere;
             }
+            .lssw-native-needs, .lssw-supply-readouts {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(min(100%, 325px), 1fr));
+                gap: 2px 12px;
+            }
+            .lssw-mission .lssw-native-needs {
+                margin: 0;
+                padding: 0 0 var(--lssw-need-cell-block);
+                font-variant-numeric: tabular-nums;
+                line-height: 1.25;
+            }
+            .lssw-native-needs > div {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                align-items: start;
+                min-width: 0;
+                gap: 0;
+                border-block-end: 1px solid var(--lssw-window-line);
+            }
+            .lssw-native-needs :is(dt, dd) {
+                padding: var(--lssw-need-cell-block) var(--lssw-need-cell-inline);
+            }
+            .lssw-native-needs dt { font-weight: 500; }
+            .lssw-native-needs dd {
+                min-inline-size: 3.5ch;
+                margin: 0;
+                background: var(--lssw-window-raised);
+                font-weight: 700;
+                text-align: center;
+            }
+            .lssw-native-needs dd[data-covered] { background: var(--lssw-success-surface); }
+            .lssw-supply-readouts {
+                margin-block: 4px;
+            }
+            .lssw-supply-readouts .progress { margin: 3px 0 0; }
             .lssw-mission #missing_text [data-requirement-type="vehicles"] > :is(b, strong):first-child {
                 font-weight: 650;
             }
@@ -2149,6 +2296,17 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 background: #4a2932;
                 border-color: #89515e;
                 color: #ffe2e7;
+            }
+            .lssw-mission .lssw-active-needs:has(> summary > .lssw-summary-badge[data-open="true"]:not([hidden])) {
+                border-color: var(--lssw-red);
+            }
+            .lssw-mission .lssw-active-needs:has(> summary > .lssw-summary-badge[data-open="false"]:not([hidden])) {
+                border-color: var(--lssw-green);
+            }
+            body.lssw-mission #missing_text.alert-danger.lssw-vehicle-only:has(> .lssw-active-needs > summary > .lssw-summary-badge[data-open="false"]:not([hidden])) {
+                background: var(--lssw-success-surface);
+                border-color: var(--lssw-green);
+                color: var(--lssw-window-text);
             }
             body.lssw-mission${nativeDark} :is(#col_left, #col_right) .alert-info {
                 background: #183746;
@@ -2201,6 +2359,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         let scheduledSummary;
         let removeVehicleNeeds;
         let removeJumps;
+        let removePatients;
         let showFacts;
         let showNeeds;
         const syncStyle = () => {
@@ -2209,6 +2368,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
             documentBody.classList.toggle('lssw-mission', enabled);
             documentBody.classList.toggle('lssw-mission-columns', showColumns);
             documentBody.classList.toggle('lssw-game-buttons', enabled && featureEnabled(gameButtonsKey));
+            if (enabled) {
+                removePatients ??= mountMissionPatients(document.getElementById('iframe-inside-container') ?? documentBody);
+            } else {
+                removePatients?.();
+                removePatients = undefined;
+            }
             const nextFacts = enabled && featureEnabled(missionFactsKey);
             const nextNeeds = enabled && featureEnabled(missionNeedsKey);
             if (showFacts !== nextFacts || showNeeds !== nextNeeds) {
@@ -2238,6 +2403,98 @@ function lssRedesignStart(installerVersion, updates, platform) {
             addValueChangeListener(settingKey(key), syncStyle);
         }
         syncStyle();
+    }
+
+    function mountMissionPatients(container) {
+        const captions = {
+            de: ['Patienten vor Ort', 'in Behandlung', 'mit offenem Bedarf'],
+            en: ['Patients on scene', 'in treatment', 'with outstanding needs'],
+            nl: ['Patiënten ter plaatse', 'in behandeling', 'met openstaande behoeften'],
+        };
+        const [title, treating, needs] = captions[language];
+        const patientSelector = '.mission_patient';
+        // The v4 collapse module owns the same rows, including when its disclosure is open.
+        const lssmSelector = '.patients-collapsed, .alert.alert-danger.col-xs-12:has(> .clearfix + svg[data-icon*="chevron"])';
+        const details = document.createElement('details');
+        details.className = 'lssw-patients';
+        const summary = document.createElement('summary');
+        const total = document.createElement('strong');
+        const inTreatment = document.createElement('span');
+        const outstanding = document.createElement('span');
+        outstanding.className = 'lssw-patient-needs';
+        summary.append(total, inTreatment, outstanding);
+        const breakdown = document.createElement('ul');
+        details.append(summary, breakdown);
+
+        const readText = node => node?.textContent.replace(/\s+/gu, ' ').trim() ?? '';
+        let previousBreakdown;
+        let refreshFrame;
+        const refresh = () => {
+            refreshFrame = undefined;
+            const patients = [...container.querySelectorAll(patientSelector)];
+            const first = patients[0];
+            if (!first || container.querySelector(lssmSelector)) {
+                details.remove();
+                return;
+            }
+
+            let activeTreatment = 0;
+            let outstandingNeeds = 0;
+            const counts = new Map();
+            for (const patient of patients) {
+                if (patient.querySelector('.progress-striped-inner-active')) activeTreatment++;
+                const warnings = [...patient.querySelectorAll('.alert.alert-danger')].map(readText).filter(Boolean);
+                if (warnings.length) outstandingNeeds++;
+
+                const facts = new Set(warnings);
+                for (const label of patient.querySelectorAll('small .label-left')) {
+                    const caption = readText(label);
+                    const value = readText(label.nextElementSibling);
+                    if (caption && value) facts.add(`${caption} ${value}`);
+                }
+                for (const fact of facts) counts.set(fact, (counts.get(fact) ?? 0) + 1);
+            }
+
+            for (const [element, text] of [
+                [total, `${title} · ${patients.length}`],
+                [inTreatment, `${activeTreatment} ${treating}`],
+                [outstanding, `${outstandingNeeds} ${needs}`],
+            ]) {
+                if (element.textContent !== text) element.textContent = text;
+            }
+            const rows = [...counts].map(([fact, count]) => `${count} × ${fact}`);
+            const snapshot = JSON.stringify(rows);
+            if (snapshot !== previousBreakdown) {
+                breakdown.replaceChildren(...rows.map(text => {
+                    const item = document.createElement('li');
+                    item.textContent = text;
+                    return item;
+                }));
+                breakdown.hidden = !rows.length;
+                previousBreakdown = snapshot;
+            }
+            if (first.previousElementSibling !== details) first.before(details);
+        };
+        const relevant = `${patientSelector}, ${lssmSelector}`;
+        const observer = new MutationObserver(records => {
+            const changed = records.some(({ target, addedNodes, removedNodes, oldValue }) => {
+                const element = target instanceof Element ? target : target.parentElement;
+                return element?.closest(relevant) || oldValue?.split(/\s+/u).includes('patients-collapsed') ||
+                    [...addedNodes, ...removedNodes].some(node => node instanceof Element &&
+                        (node.matches(relevant) || node.querySelector(relevant)));
+            });
+            if (changed) refreshFrame ??= requestAnimationFrame(refresh);
+        });
+        refresh();
+        observer.observe(container, {
+            childList: true, subtree: true, characterData: true,
+            attributes: true, attributeFilter: ['class'], attributeOldValue: true,
+        });
+        return () => {
+            observer.disconnect();
+            if (refreshFrame !== undefined) cancelAnimationFrame(refreshFrame);
+            details.remove();
+        };
     }
 
     function mountMissionJumps(columns, header, before) {
@@ -2287,17 +2544,115 @@ function lssRedesignStart(installerVersion, updates, platform) {
         };
     }
 
+    function mountMissionSupplyReadouts() {
+        const supplySelector = ':is([id^="mission_water_holder_"], [id^="mission_foam_holder_"], [id^="mission_pump_holder_"])';
+        const labels = {
+            water: /^(?:l\.? |lit(?:er|re)s? |gal\.? )?(water|wasser)$/iu,
+            foam: /^(?:l\.? |lit(?:er|re)s? |gal\.? )?(svm|sonderlöschmittel|schaummittel|foam)$/iu,
+            pump: /^(?:l\/min |gal\/min )?(pomp capaciteit|pumpenleistung|pumping process)(?: l\/min)?$/iu,
+        };
+        const panel = document.createElement('div');
+        panel.className = 'lssw-supply-readouts';
+        const mounted = new Map();
+        let hiddenSource;
+        const restore = () => {
+            hiddenSource?.classList.remove('lssw-mission-needs-source');
+            hiddenSource = undefined;
+            for (const { block, marker } of mounted.values()) {
+                const current = block.querySelector(`:scope > ${supplySelector}`);
+                if (current) marker.replaceWith(current);
+                else marker.remove();
+            }
+            mounted.clear();
+            panel.replaceChildren();
+            panel.remove();
+        };
+        function sync(notice) {
+            const source = notice?.querySelector(':scope > [data-requirement-type="other"]');
+            const heading = source?.firstElementChild;
+            const plain = heading?.matches('b, strong') && heading === source.lastElementChild &&
+                !heading.children.length && source.textContent.trim().startsWith(heading.textContent.trim());
+            const text = plain ? source.textContent.trim().slice(heading.textContent.trim().length)
+                .replace(/^\s*[:：]?\s*/u, '').trim() : '';
+            const supplies = text ? text.split(/,(?!\d{3}(?:\D|$))/u).map(clause => {
+                const suffix = clause.trim().replace(/^\d+(?:[.,\s]\d{3})*\s+/u, '').replace(/\.$/u, '');
+                if (suffix === clause.trim() || !/^\d/u.test(clause.trim())) return undefined;
+                for (const [type, pattern] of Object.entries(labels)) {
+                    const match = pattern.exec(suffix.replace(/\s+/gu, ' '));
+                    if (match) return { type, label: match[1] };
+                }
+            }) : [];
+            const valid = supplies.length && supplies.every(Boolean) &&
+                new Set(supplies.map(({ type }) => type)).size === supplies.length;
+            const holders = () => valid ? supplies.map(({ type, label }) => {
+                const prefix = `[id^="mission_${type}_holder_"]`;
+                const holder = [...notice.parentElement.querySelectorAll(`:scope > ${prefix}`)]
+                    .find(element => !element.hidden) ?? mounted.get(type)?.block.querySelector(`:scope > ${prefix}`);
+                return { type, label, holder };
+            }) : [];
+            const desired = holders();
+            if (source && hiddenSource === source && panel.parentElement === notice && desired.length === mounted.size &&
+                desired.every(({ type, label, holder }) => {
+                    const entry = mounted.get(type);
+                    return entry && entry.holder === holder && entry.label === label;
+                })) return;
+
+            restore();
+            const next = holders();
+            if (!next.length || next.some(({ holder }) => !holder)) return;
+            for (const { type, label, holder } of next) {
+                const marker = document.createComment('lssw');
+                const block = document.createElement('div');
+                const caption = document.createElement('strong');
+                caption.textContent = label;
+                holder.before(marker);
+                block.append(caption, holder);
+                panel.append(block);
+                mounted.set(type, { holder, label, block, marker });
+            }
+            source.after(panel);
+            source.classList.add('lssw-mission-needs-source');
+            hiddenSource = source;
+        }
+        return { sync, restore, supplySelector };
+    }
+
+    function createNativeNeedsList() {
+        const list = document.createElement('dl');
+        list.className = 'lssw-native-needs';
+        let previous;
+        return {
+            list,
+            update(entries) {
+                const signature = JSON.stringify(entries.map(({ label, countText, covered }) => [label, countText, covered]));
+                if (previous === signature) return;
+                previous = signature;
+                list.replaceChildren(...entries.map(({ label, countText, covered }) => {
+                    const row = document.createElement('div');
+                    const name = document.createElement('dt');
+                    const count = document.createElement('dd');
+                    name.textContent = label;
+                    count.textContent = countText;
+                    count.toggleAttribute('data-covered', covered === true);
+                    row.append(name, count);
+                    return row;
+                }));
+            },
+        };
+    }
+
     function mountMissionVehicleNeeds(requirementList) {
         // Vehicle type IDs and eligibility differ by edition. Keep each mapping origin-specific.
         // Reference: LSSM v4 extendedCallWindow/i18n, vehiclesByRequirement.
         const fireEngines = [0, 1, 6, 7, 8, 9, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
             30, 37, 87, 88, 89, 90, 107, 119, 121, 163, 166, 167, 187, 188, 189];
+        const germanRescueLabels = ['Rüstwagen', 'Rüstwagen oder HLF'];
         const typesByLabel = new Map();
         const normalize = label => label.trim().replace(/\s+/gu, ' ').toLowerCase();
         const germanTypes = [
             [['Löschfahrzeug', 'Löschfahrzeuge', 'Löschfahrzeug (LF)', 'Löschfahrzeuge (LF)'], fireEngines],
             [['Löschfahrzeug oder Rüstwagen'], [...fireEngines, 4, 47, 162]],
-            [['Rüstwagen oder HLF'], [4, 30, 39, 47, 90, 162, 163]],
+            [germanRescueLabels, [4, 30, 39, 47, 90, 162, 163]],
             [['Drehleiter', 'Drehleitern', 'Drehleiter (DLK 23)', 'Drehleitern (DLK 23)'], [2, 85]],
             [['ELW 1'], [3, 34, 78, 128, 129]],
             [['ELW 2'], [34, 78, 129]],
@@ -2306,21 +2661,134 @@ function lssRedesignStart(installerVersion, updates, platform) {
             [['GW-Gefahrgut'], [27, 77]],
             [['GW-Messtechnik'], [12]],
             [['GW-Öl'], [10, 49]],
+            [['Außenlastbehälter', 'Außenlastbehälter (allgemein)'], [96]],
+            [['Schlauchwagen (GW-L2 Wasser oder SW)', 'Schlauchwagen (GW-L2 Wasser, SW 1000, SW 2000 oder Ähnliches)'],
+                [11, 13, 14, 15, 16, 62, 101, 102, 143, 190, 191, 192]],
             [['RTW', 'Rettungswagen'], [28, 74, 97]],
             [['RTW oder KTW oder KTW-B'], [28, 38, 58, 74, 97]],
             [['FuStW', 'Funkstreifenwagen'], [32, 103]],
+            [['FuStW (AP)'], [184]],
             [['Funkstreifenwagen (Dienstgruppenleitung)'], [103]],
             [['Funkstreifenwagen oder Polizeimotorrad', 'Funkstreifenwagen oder Polizeimotorräder'], [32, 95, 103]],
             [['Funkstreifenwagen oder Zivilstreifenwagen'], [32, 98, 103]],
         ];
+        const dutchFireEngines = [0, 1, 6, 7, 8, 9, 12, 14, 15, 17, 50, 62, 90, 93, 133, 139, 142];
+        const dutchRescueVehicles = [4, 51, 62];
+        const dutchSurfaceRescue = ['Waterongevallenvoertuig / Oppervlaktereddingsteam', 'Waterongevallenvoertuigen / Oppervlaktereddingsteams'];
+        const dutchFireOfficer = ['Officier van Dienst - Brandweer', 'Officieren van Dienst - Brandweer', 'OvD-B', "OvD-B's"];
+        const usBattalionChief = ['Battalion chief unit', 'Battalion chief units'];
+        const usPlatformTruck = ['Platform truck', 'Platform trucks'];
+        const usHeavyRescue = ['Heavy Rescue Vehicle', 'Heavy Rescue Vehicles'];
+        const usWaterTanker = ['Water Tanker', 'Water Tankers'];
         const editionTypes = {
             'www.leitstellenspiel.de': germanTypes,
+            'www.meldkamerspel.com': [
+                [['Tankautospuit', 'Tankautospuiten'], dutchFireEngines],
+                [['Tankautospuit (Terreinvaardig)', 'Tankautospuiten (Terreinvaardig)'], [6, 7, 8, 12, 14, 15]],
+                [['Hulpverleningsvoertuig', 'Hulpverleningsvoertuigen'], dutchRescueVehicles],
+                [['Tankautospuit of hulpverleningsvoertuig', 'Tankautospuiten of hulpverleningsvoertuigen'],
+                    [...dutchFireEngines, ...dutchRescueVehicles]],
+                [['Redvoertuig', 'Redvoertuigen'], [2, 18]],
+                [dutchFireOfficer, [3, 19]],
+                [['Hoofd Officier van Dienst', 'Hoofd Officieren van Dienst', 'HOvD', "HOvD's"], [19]],
+                [['AB'], [5, 27]],
+                [['Slangenwagen, watertankwagen of gelijkwaardige haakarmbak'], [10, 29, 34, 45, 61, 68]],
+                [['Commandowagen', 'Commandowagens'], [31, 32]],
+                [['Verkenningseenheid', 'Verkenningseenheden'], [11]],
+                [['Adviseur Gevaarlijke Stoffen', 'Adviseurs Gevaarlijke Stoffen'], [24]],
+                [dutchSurfaceRescue, [33, 49, 50]],
+                [['WOA', 'WOA of BA-RB'], [36, 67]],
+                [['Crashtender', 'Crashtenders'], [41, 42, 43]],
+                [['Schuimblusvoertuig', 'Schuimblusvoertuigen'], [41, 42, 43, 68, 69, 70]],
+                [['Pompvoertuig', 'Pompvoertuigen'], [71, 72]],
+                [['Noodhulpeenheid', 'Noodhulpeenheden'], [22, 25, 46, 47, 48, 59, 60, 75, 110, 111, 112]],
+                [['Officier van Dienst - Politie', 'Officieren van Dienst - Politie'], [35]],
+                [['Politiehelikopter', 'Politiehelikopters'], [28]],
+                [['Hondengeleider', 'Hondengeleiders'], [47, 48]],
+                [['ME Commandovoertuig', 'ME Commandovoertuigen'], [39]],
+                [['ME Flexbus', 'ME Flexbussen'], [40]],
+                [['Ambulance', 'Ambulances'], [16, 52, 57, 63]],
+                [['Verzorgingseenheid', 'Verzorgingseenheden'], [120, 121]],
+                [['Natuurbrandbestrijding Vrachtwagen of Haakarmbak', 'Natuurbrandbestrijding Vrachtwagens of Haakarmbakken'], [88, 89]],
+            ],
             'www.missionchief.co.uk': [
                 [['Fire engine', 'Fire engines'], [0, 1, 16, 17, 26, 37, 38, 47]],
+                [['Fire Officer', 'Fire Officers'], [3, 15, 44, 77]],
+                [['ICCU or Ambulance Control Unit', 'ICCU or Ambulance Control Units'], [15, 31, 44, 77]],
+            ],
+            'www.missionchief.com': [
+                [['Firetruck', 'Firetrucks'], [0, 1, 13, 18, 30, 33, 48]],
+                [usPlatformTruck, [2, 13, 100]],
+                [['Firetruck or Platform Truck', 'Firetruck or Platform Trucks'], [0, 1, 13, 18, 30, 33, 48, 2, 100]],
+                [usHeavyRescue, [4, 8, 18, 21, 28, 61, 67, 96, 97]],
+                [usWaterTanker, [7, 33, 64, 65, 77, 78]],
+                [usBattalionChief, [3, 12]],
+                [['Mobile Command Vehicle', 'Mobile Command Vehicles'], [12]],
+            ],
+            'www.missionchief-australia.com': [
+                [['Fire engine', 'Fire engines'], [0, 1, 12, 13, 19, 30, 55, 56, 59]],
+                [['Support Vehicle', 'Support Vehicles'], [3, 11, 41]],
+                [['MCV or SES Mobile Command'], [11, 41]],
+            ],
+            'www.operateur112.fr': [
+                [['Chef de groupe ou VLHR', 'Chefs de groupe ou VLHR'], [3, 24]],
+                [['véhicule poste de commandement', 'véhicules poste de commandement'], [11]],
+            ],
+            'www.operatore112.it': [
+                [['Funzionario', 'Funzionari'], [2, 11]],
+                [['UCL'], [11]],
+            ],
+            'www.centro-de-mando.es': [
+                [['unidad de Mando y Comunicaciones', 'unidades de Mando y Comunicaciones'], [3, 11]],
+                [['unidad de Mando', 'unidades de Mando'], [11]],
+            ],
+            'www.operacni-stredisko.cz': [
+                [['VEA'], [3, 17]],
+                [['Mobilní operační středisko', 'Mobilní operační střediska'], [17]],
+            ],
+            'www.operatorratunkowy.pl': [
+                [['SLOp lub SLRr'], [3, 28]],
+                [['samochód dowodzenia i łączności', 'samochody(-ów) dowodzenia i łączności'], [43, 11]],
+            ],
+            'www.hatakeskuspeli.com': [
+                [['johtoauto', 'johtoautoa'], [3, 11]],
+                [['johtokeskusauto', 'johtokeskusautot'], [11]],
+            ],
+            'www.nodsentralspillet.com': [
+                [['Innsatsleder brann', 'Innsatsledere brann'], [3, 17]],
+                [['Innsatsstøttebil', 'Innsatsstøttebiler'], [17]],
             ],
         };
         for (const [labels, types] of editionTypes[location.hostname] ?? []) {
-            for (const label of labels) typesByLabel.set(normalize(label), types);
+            const uniqueTypes = [...new Set(types)];
+            for (const label of labels) typesByLabel.set(normalize(label), uniqueTypes);
+        }
+        // Only grant a second slot when the edition documents simultaneous service.
+        // https://wiki.leitstellenspiel.de/index.php?title=ELW
+        // https://wiki.leitstellenspiel.de/index.php?title=Hilfeleistungsl%C3%B6schgruppenfahrzeug
+        const concurrentRoles = {
+            'www.leitstellenspiel.de': [
+                [[34, 129], ['ELW 1']],
+                [[30, 90], germanRescueLabels],
+            ],
+            'www.meldkamerspel.com': [
+                // https://blog.meldkamerspel.com/voertuigen/#waterongevallenbestrijding
+                [[50], dutchSurfaceRescue],
+                // https://forum.meldkamerspel.com/index.php?thread/2407-hovd-die-de-ovd-vervangt/
+                [[19], dutchFireOfficer],
+            ],
+            // https://board.missionchief.com/forum/index.php?thread/7419-advice/
+            'www.missionchief.com': [
+                [[12], usBattalionChief],
+                [[13], usPlatformTruck],
+                [[18], usHeavyRescue],
+                [[33], usWaterTanker],
+            ],
+        };
+        const extraRolesByType = new Map();
+        for (const [types, labels] of concurrentRoles[location.hostname] ?? []) {
+            const roles = new Set(labels.map(normalize));
+            for (const type of types) extraRolesByType.set(type, roles);
         }
         const count = String.raw`\d+(?:[.,\u00a0\u202f ]\d{3})*`;
         const requirementPattern = new RegExp(
@@ -2328,7 +2796,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
             'iu',
         );
         const readCount = value => Number(value.replace(/[.,\s]/gu, ''));
-        const createRequirement = (label, amount) => ({ label, amount, types: typesByLabel.get(normalize(label)) });
+        const createRequirement = (label, amount) => {
+            const key = normalize(label);
+            return { label, key, amount, types: typesByLabel.get(key) };
+        };
         const nativeNeedsHeading = source => {
             const heading = source.firstElementChild;
             if (!heading?.matches('b, strong')) return;
@@ -2382,12 +2853,17 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const activeSummary = document.createElement('summary');
         const activeTitle = document.createElement('span');
         activeSummary.append(activeTitle);
-        const active = createMissionVehicleNeedsTable(false, activeSummary);
-        const nativeTable = document.createElement('table');
-        nativeTable.className = 'lssw-mission-needs lssw-native-needs';
-        const nativeBody = nativeTable.createTBody();
-        let nativeSignature;
-        activeDetails.append(activeSummary, active.table, nativeTable);
+        const dutch = location.hostname === 'www.meldkamerspel.com';
+        const nativeVehicles = createNativeNeedsList();
+        const active = createMissionVehicleNeedsTable(false, activeSummary, dutch ? nativeVehicles : undefined);
+        activeDetails.append(activeSummary, nativeVehicles.list);
+        if (active.table) nativeVehicles.list.before(active.table);
+        const personnel = createNativeNeedsList();
+        const personnelDetails = document.createElement('details');
+        personnelDetails.className = 'lssw-personnel-needs';
+        personnelDetails.open = true;
+        const personnelSummary = document.createElement('summary');
+        personnelDetails.append(personnelSummary, personnel.list);
         const scheduled = scheduledEntries.length
             ? createMissionVehicleNeedsTable(true, requirementList.previousElementSibling) : undefined;
         const partialScheduled = scheduled && scheduledEntries.length < requirementList.childElementCount;
@@ -2397,27 +2873,59 @@ function lssRedesignStart(installerVersion, updates, platform) {
             requirementList.hidden = !partialScheduled;
         }
 
+        const supplies = mountMissionSupplyReadouts();
         let hiddenSource;
+        let hiddenPersonnel;
+        let vehicleOnlyNotice;
         const showOriginal = () => {
             hiddenSource?.classList.remove('lssw-mission-needs-source');
             hiddenSource = undefined;
         };
         const selectedSelector = ':is(#mission-form, #occupied) input.vehicle_checkbox:checked:enabled';
         const interactive = 'a, button, input, select, textarea, summary, [role="button"], [role="link"], [tabindex], [contenteditable], [onclick]';
-        const relevant = '#missing_text, #mission_vehicle_driving, #mission_vehicle_at_mission, #vehicle_amount, #mission-form, #occupied';
+        const isStatic = source => !source.matches(interactive) && !source.querySelector(interactive);
+        const completeList = entries => entries.length && entries.every(requirement => requirement && !/[:：]/u.test(requirement.label));
+        const relevant = `#missing_text, #mission_vehicle_driving, #mission_vehicle_at_mission, #vehicle_amount, #mission-form, #occupied, ${supplies.supplySelector}`;
         const refresh = () => {
             // LSSM v4 replaces the native alert with its own UI, marked by data-raw-html.
-            const source = document.querySelector('#missing_text:not([data-raw-html]) [data-requirement-type="vehicles"]');
+            const notice = document.querySelector('#missing_text:not([data-raw-html])');
+            const staffSource = notice?.querySelector(':scope > [data-requirement-type="personnel"]');
+            const staffHeading = staffSource && nativeNeedsHeading(staffSource);
+            const staffEntries = staffHeading ? parseActiveRequirements(staffSource) : [];
+            const showPersonnel = completeList(staffEntries) && isStatic(staffSource);
+            if (hiddenPersonnel && (hiddenPersonnel !== staffSource || !showPersonnel)) {
+                hiddenPersonnel.classList.remove('lssw-mission-needs-source');
+                hiddenPersonnel = undefined;
+            }
+            if (showPersonnel) {
+                const title = staffHeading.textContent.trim().replace(/[:：]$/u, '');
+                if (personnelSummary.textContent !== title) personnelSummary.textContent = title;
+                personnel.update(staffEntries);
+                if (staffSource.previousElementSibling !== personnelDetails) staffSource.before(personnelDetails);
+                staffSource.classList.add('lssw-mission-needs-source');
+                hiddenPersonnel = staffSource;
+            } else {
+                personnelDetails.remove();
+            }
+            supplies.sync(notice);
+            const source = notice?.querySelector('[data-requirement-type="vehicles"]');
             const entries = source ? parseActiveRequirements(source) : [];
             const activeEntries = entries.filter(requirement => requirement?.types);
             const partialActive = activeEntries.length < entries.length;
-            const showNativeTable = !activeEntries.length && entries.length &&
-                entries.every(requirement => requirement && !/[,;:：]/u.test(requirement.label));
-            const hideSource = (showNativeTable || (activeEntries.length && !partialActive)) &&
-                !source.matches(interactive) && !source.querySelector(interactive);
-            const showActive = activeEntries.length || (showNativeTable && hideSource);
+            const showNativeList = completeList(entries) && (!activeEntries.length || dutch);
+            const hideSource = (showNativeList || (activeEntries.length && !partialActive)) && isStatic(source);
+            const showActive = activeEntries.length || (showNativeList && hideSource);
             if (hiddenSource && (hiddenSource !== source || !hideSource)) showOriginal();
 
+            const onlyVehicles = hideSource && !partialActive && [...notice.childNodes].every(node => {
+                if (node instanceof Element) return node === source || node === activeDetails;
+                return node.nodeType === Node.COMMENT_NODE || !node.textContent.trim();
+            }) ? notice : undefined;
+            if (onlyVehicles !== vehicleOnlyNotice) {
+                vehicleOnlyNotice?.classList.remove('lssw-vehicle-only');
+                onlyVehicles?.classList.add('lssw-vehicle-only');
+                vehicleOnlyNotice = onlyVehicles;
+            }
             if (!showActive) activeDetails.remove();
             if (!showActive && !scheduled) return;
 
@@ -2437,31 +2945,20 @@ function lssRedesignStart(installerVersion, updates, platform) {
             const arrived = readVehicles(document.querySelectorAll('#mission_vehicle_at_mission tbody tr'), 'arrived', seen);
             const driving = readVehicles(document.querySelectorAll('#mission_vehicle_driving tbody tr'), 'driving', seen);
             const selected = readVehicles(document.querySelectorAll(selectedSelector), 'selected', seen);
-            if (scheduled) scheduled.update(scheduledEntries.map(({ requirement }) => requirement), [...arrived, ...driving, ...selected], partialScheduled);
+            if (scheduled) scheduled.update(scheduledEntries.map(({ requirement }) => requirement), [...arrived, ...driving, ...selected],
+                partialScheduled, extraRolesByType);
             if (showActive) {
                 const heading = nativeNeedsHeading(source)?.textContent.trim().replace(/[:：]$/u, '');
-                const title = activeEntries.length ? active.title : heading || active.title;
+                const title = (dutch || !activeEntries.length) && heading ? heading : active.title;
                 if (activeTitle.textContent !== title) activeTitle.textContent = title;
-                active.table.hidden = Boolean(showNativeTable);
-                active.status.hidden = Boolean(showNativeTable);
-                nativeTable.hidden = !showNativeTable;
-                if (showNativeTable) {
-                    const signature = JSON.stringify(entries);
-                    if (nativeSignature !== signature) {
-                        nativeSignature = signature;
-                        nativeBody.replaceChildren(...entries.map(({ label, countText }) => {
-                            const row = document.createElement('tr');
-                            const name = document.createElement('th');
-                            name.scope = 'row';
-                            name.textContent = label;
-                            row.append(name);
-                            row.insertCell().textContent = countText;
-                            return row;
-                        }));
-                    }
-                    nativeTable.setAttribute('aria-label', title);
+                if (active.table) active.table.hidden = !activeEntries.length;
+                active.status.hidden = !activeEntries.length;
+                nativeVehicles.list.hidden = active.table ? !showNativeList : false;
+                if (activeEntries.length) {
+                    active.update(activeEntries, [...driving, ...selected], partialActive, extraRolesByType,
+                        showNativeList ? entries : undefined);
                 } else {
-                    active.update(activeEntries, [...driving, ...selected], partialActive);
+                    nativeVehicles.update(entries);
                 }
                 if (source.previousElementSibling !== activeDetails) source.before(activeDetails);
                 if (hideSource && !hiddenSource) {
@@ -2481,7 +2978,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const observer = new MutationObserver(records => {
             if (records.some(({ target, addedNodes, removedNodes }) => {
                 const element = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
-                return (element?.closest(relevant) && !element.closest('.lssw-active-needs')) ||
+                return (element?.closest(relevant) && !element.closest('.lssw-active-needs, .lssw-personnel-needs, .lssw-supply-readouts')) ||
                     [...addedNodes, ...removedNodes].some(node => node.nodeType === Node.ELEMENT_NODE &&
                         (node.matches(relevant) || node.querySelector(relevant)));
             })) queueRefresh();
@@ -2500,74 +2997,103 @@ function lssRedesignStart(installerVersion, updates, platform) {
             if (frame !== undefined) cancelAnimationFrame(frame);
             for (const type of ['change', 'click']) documentBody.removeEventListener(type, onSelection, true);
             showOriginal();
+            vehicleOnlyNotice?.classList.remove('lssw-vehicle-only');
+            supplies.restore();
+            hiddenPersonnel?.classList.remove('lssw-mission-needs-source');
+            personnelDetails.remove();
             activeDetails.remove();
         };
     }
 
-    function createMissionVehicleNeedsTable(scheduled, summary) {
+    function createMissionVehicleNeedsTable(scheduled, summary, compactList) {
         const german = location.hostname === 'www.leitstellenspiel.de';
-        const title = german ? 'Fahrzeugbedarf' : 'Vehicle requirements';
+        const dutch = location.hostname === 'www.meldkamerspel.com';
+        const title = german ? 'Fahrzeugbedarf' : dutch ? 'Missende voertuigen' : 'Vehicle requirements';
         const status = document.createElement('span');
         status.className = 'lssw-summary-badge';
         status.setAttribute('role', 'status');
         summary.append(' ', status);
-        const table = document.createElement('table');
-        table.className = 'lssw-mission-needs';
-        const scheduledTitle = german ? 'Fahrzeugbedarf des geplanten Einsatzes' : 'Scheduled mission vehicle requirements';
-        table.setAttribute('aria-label', scheduled ? scheduledTitle : title);
-        const explanation = table.createCaption();
-        const header = table.createTHead().insertRow();
-        const captions = german ? ['Fahrzeugtyp', scheduled ? 'Bedarf gesamt' : 'Fehlen vor Ort',
-            ...(scheduled ? ['Vor Ort'] : []), 'Auf Anfahrt', 'Ausgewählt', 'Noch benötigt']
-            : ['Vehicle type', scheduled ? 'Total required' : 'Missing on scene',
-                ...(scheduled ? ['On scene'] : []), 'En route', 'Selected', 'Still needed'];
-        for (const caption of captions) {
-            const cell = document.createElement('th');
-            cell.scope = 'col';
-            cell.textContent = caption;
-            header.append(cell);
+        const table = compactList ? undefined : document.createElement('table');
+        let explanation;
+        let body;
+        if (table) {
+            table.className = 'lssw-mission-needs';
+            const scheduledTitle = german ? 'Fahrzeugbedarf des geplanten Einsatzes'
+                : dutch ? 'Benodigde voertuigen voor de geplande inzet' : 'Scheduled mission vehicle requirements';
+            table.setAttribute('aria-label', scheduled ? scheduledTitle : title);
+            explanation = table.createCaption();
+            const header = table.createTHead().insertRow();
+            const captions = german ? ['Fahrzeugtyp', scheduled ? 'Bedarf gesamt' : 'Fehlen vor Ort',
+                ...(scheduled ? ['Vor Ort'] : []), 'Auf Anfahrt', 'Ausgewählt', 'Noch benötigt']
+                : dutch ? ['Voertuigtype', scheduled ? 'Totaal nodig' : 'Ontbreekt ter plaatse',
+                    ...(scheduled ? ['Ter plaatse'] : []), 'Aanrijdend', 'Geselecteerd', 'Nog nodig']
+                    : ['Vehicle type', scheduled ? 'Total required' : 'Missing on scene',
+                        ...(scheduled ? ['On scene'] : []), 'En route', 'Selected', 'Still needed'];
+            for (const caption of captions) {
+                const cell = document.createElement('th');
+                cell.scope = 'col';
+                cell.textContent = caption;
+                header.append(cell);
+            }
+            body = table.createTBody();
         }
-        const body = table.createTBody();
         let previous;
-        return { table, status, title, update(requirements, vehicles, partial) {
+        return { table, status, title, update(requirements, vehicles, partial, extraRolesByType, sourceEntries = requirements) {
             const rows = requirements.map(requirement => ({ ...requirement, assigned: [] }));
             const matchingOrder = [...rows].sort((a, b) => a.types.length - b.types.length);
-            // A vehicle can fill one slot. Reassign flexible matches when they block another vehicle.
+            // Each role can fill one slot. Reassign flexible matches when they block another vehicle.
             // Process vehicles in status order so later selections never displace an assigned vehicle.
-            const assign = (vehicle, visited) => {
+            const assign = (vehicle, extraRole, visited) => {
+                const extraRoles = extraRolesByType.get(vehicle.type);
                 for (const row of matchingOrder) {
-                    if (visited.has(row) || !row.types.includes(vehicle.type)) continue;
+                    if (visited.has(row) || !row.types.includes(vehicle.type) || extraRole !== Boolean(extraRoles?.has(row.key))) continue;
                     visited.add(row);
+                    const assignment = { vehicle, extraRole };
                     if (row.assigned.length < row.amount) {
-                        row.assigned.push(vehicle);
+                        row.assigned.push(assignment);
                         return true;
                     }
-                    const slot = row.assigned.findIndex(occupant => assign(occupant, visited));
+                    const slot = row.assigned.findIndex(occupant => assign(occupant.vehicle, occupant.extraRole, visited));
                     if (slot < 0) continue;
-                    row.assigned[slot] = vehicle;
+                    row.assigned[slot] = assignment;
                     return true;
                 }
                 return false;
             };
-            for (const vehicle of vehicles) assign(vehicle, new Set());
+            for (const vehicle of vehicles) {
+                assign(vehicle, false, new Set());
+                if (extraRolesByType.has(vehicle.type)) assign(vehicle, true, new Set());
+            }
 
             const values = rows.map(({ label, amount, assigned }) => {
                 const counts = { arrived: 0, driving: 0, selected: 0 };
-                for (const vehicle of assigned) counts[vehicle.status]++;
+                for (const { vehicle } of assigned) counts[vehicle.status]++;
                 return { label, open: amount - assigned.length, amounts: [amount,
                     ...(scheduled ? [counts.arrived] : []), counts.driving, counts.selected] };
             });
+            const locale = german ? 'de-DE' : dutch ? 'nl-NL' : 'en-GB';
+            if (compactList) {
+                const remaining = new Map(requirements.map((requirement, index) => [requirement, values[index].open]));
+                compactList.update(sourceEntries.map(requirement => {
+                    if (!remaining.has(requirement)) return requirement;
+                    const open = remaining.get(requirement);
+                    return { ...requirement, countText: open.toLocaleString(locale), covered: open === 0 };
+                }));
+            }
             const signature = JSON.stringify([values, partial]);
             if (signature === previous) return;
             previous = signature;
             const open = values.reduce((total, row) => total + row.open, 0);
             const isPartial = partial || !Number.isSafeInteger(open);
-            const statusText = isPartial ? (german ? 'Teilvorschau' : 'Partial preview')
-                : `${open.toLocaleString(german ? 'de-DE' : 'en-GB')} ${german ? 'offen' : 'still needed'}`;
+            const statusText = isPartial ? (german ? 'Teilvorschau' : dutch ? 'Deeloverzicht' : 'Partial preview')
+                : `${open.toLocaleString(locale)} ${german ? 'offen' : dutch ? 'nog nodig' : 'still needed'}`;
             if (status.textContent !== statusText) status.textContent = statusText;
             status.dataset.open = String(isPartial || open > 0);
-            const preview = german ? 'Vorschau mit ausgewählten Fahrzeugen.' : 'Preview including selected vehicles.';
-            const more = german ? 'Weitere Anforderungen stehen im Spieltext.' : 'See the game notice for other requirements.';
+            if (!table) return;
+            const preview = german ? 'Vorschau mit ausgewählten Fahrzeugen.'
+                : dutch ? 'Prognose inclusief geselecteerde voertuigen.' : 'Preview including selected vehicles.';
+            const more = german ? 'Weitere Anforderungen stehen im Spieltext.'
+                : dutch ? 'Andere vereisten staan in de speltekst.' : 'See the game notice for other requirements.';
             explanation.textContent = partial ? `${preview} ${more}` : preview;
             body.replaceChildren(...values.map(({ label, open, amounts }) => {
                 const row = document.createElement('tr');
