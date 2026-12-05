@@ -2,6 +2,12 @@
 
 ## Layout
 
+### 1.8.9
+
+- Keep the game's mission window, iframe, and dispatch columns at their native dimensions. Keep the optional jumps to dispatch rules and vehicles.
+- Use the live game text for vehicle names and quantities. Format simple requirements as an expandable list across editions, preserve unfamiliar text, and estimate remaining British fire engines using their own vehicle types.
+- Preserve focus on native controls when resizing the overview or changing its layout mode.
+
 ### 1.8.8
 
 - Give the vehicle list the full width below 1280 pixels of mission width. At wider sizes, constrain the dispatch-rules column and give the rest to vehicles. Let the mission lightbox use more of the desktop window and wrap long vehicle and station names.

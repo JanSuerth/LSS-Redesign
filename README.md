@@ -48,12 +48,11 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
-### Layout 1.8.8
+### Layout 1.8.9
 
-- The wider mission window gives the vehicle list the full row at narrower sizes and wraps long names.
-- Alliance actions, search and sorting stay above the mission list. The filter disclosure shows how many optional filters are active.
-- The German vehicle-needs preview shows an open count or identifies a partial result. The estimate can be expanded from its summary.
-- Published on the signed Pages channel (1.8.8) and bundled in Tampermonkey package 1.8.11.
+- Keep the mission window, embedded frame, and dispatch columns at their native dimensions.
+- Display live vehicle names and quantities from the game, with estimates for supported vehicle types.
+- Preserve keyboard focus on native controls when the overview changes width.
 
 ### Tampermonkey installer 1.8.8 (package 1.8.11)
 

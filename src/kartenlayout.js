@@ -1,7 +1,7 @@
 function lssRedesignStart(installerVersion, updates, platform) {
     'use strict';
 
-    const releaseVersion = '1.8.8';
+    const releaseVersion = '1.8.9';
     const {
         getValue = (...args) => GM_getValue(...args),
         setValue = (...args) => GM_setValue(...args),
@@ -161,7 +161,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             appearanceOptions: 'Optik', missionOptions: 'Einsatzfenster',
             missionCards: 'Einsatzkarten gestalten', gameButtons: 'Spielbuttons gestalten',
             missionFacts: 'Eckdaten in den Einsatzkopf', missionNeeds: 'Fahrzeugbedarf einklappbar',
-            missionColumns: 'AAO und Fahrzeugliste neu anordnen',
+            missionColumns: 'Schnellzugriff auf AAO und Fahrzeugliste',
             featureSettingsUpdate: 'Für einzelne Schalter ist ein Installer-Update nötig.',
             changelog: 'Changelog', close: 'Schließen', olderReleases: 'Frühere Versionen',
             layoutVersion: 'Layout-Version', installerVersion: 'Installer-Version',
@@ -189,7 +189,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             appearanceOptions: 'Appearance', missionOptions: 'Mission windows',
             missionCards: 'Restyle mission cards', gameButtons: 'Restyle game buttons',
             missionFacts: 'Show key details in the header', missionNeeds: 'Collapsible vehicle requirements',
-            missionColumns: 'Rearrange dispatch rules and vehicle list',
+            missionColumns: 'Quick links to dispatch rules and vehicle list',
             featureSettingsUpdate: 'Update the installer to use individual switches.',
             changelog: 'Changelog', close: 'Close', olderReleases: 'Previous versions',
             layoutVersion: 'Layout version', installerVersion: 'Installer version',
@@ -217,7 +217,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             appearanceOptions: 'Vormgeving', missionOptions: 'Inzetvensters',
             missionCards: 'Inzetkaarten opmaken', gameButtons: 'Spelknoppen opmaken',
             missionFacts: 'Kerngegevens in de inzetkop', missionNeeds: 'Inklapbare voertuigvereisten',
-            missionColumns: 'Uitrukvoorstellen en voertuiglijst herschikken',
+            missionColumns: 'Snel naar uitrukvoorstellen en voertuiglijst',
             featureSettingsUpdate: 'Werk de installer bij voor afzonderlijke schakelaars.',
             changelog: 'Wijzigingen', close: 'Sluiten', olderReleases: 'Eerdere versies',
             layoutVersion: 'Lay-outversie', installerVersion: 'Installatieversie',
@@ -242,6 +242,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const releases = [
         {
             version: releaseVersion,
+            de: ['Das Einsatzfenster und seine Spalten verwenden wieder die Maße des Spiels.', 'Der Fahrzeugbedarf übernimmt die Fahrzeugnamen und Mengen aus dem laufenden Einsatz.', 'Beim Wechsel der Übersichtsbreite bleibt der Tastaturfokus auf dem Spiel-Bedienelement.'],
+            en: ['The mission window and its columns use the game’s original dimensions.', 'Vehicle requirements use names and quantities from the live mission.', 'Keyboard focus stays on native game controls when the overview changes width.'],
+            nl: ['Het inzetvenster en de kolommen gebruiken weer de afmetingen van het spel.', 'De voertuigvereisten gebruiken de namen en aantallen uit de actuele inzet.', 'Bij een andere breedte van het overzicht blijft de toetsenbordfocus op het oorspronkelijke bedieningselement.'],
+        },
+        {
+            version: '1.8.8',
             de: ['Die Fahrzeugliste nutzt bei schmalen Einsatzfenstern die volle Breite. Verbandsaktionen stehen oben in der Einsatzliste.', 'Suche und Sortierung bleiben bei geschlossenen Filtern erreichbar. Die Filterleiste zeigt die aktiven Filter.', 'Der Fahrzeugbedarf zeigt offene Fahrzeuge oder eine Teilvorschau. Die Ansichtseinstellungen sind übersichtlicher gruppiert.'],
             en: ['The vehicle list uses the full width in narrower mission windows. Alliance actions are at the top of the mission list.', 'Mission search and sorting stay visible when filters are closed. The filter bar counts active filters.', 'The vehicle requirements summary shows what is open or indicates a partial preview. View settings are now grouped more clearly.'],
             nl: ['De voertuigenlijst gebruikt de volledige breedte in smallere inzetvensters. Alliantieacties staan boven de inzetlijst.', 'Zoeken en sorteren blijven beschikbaar als filters gesloten zijn. De filterbalk toont het aantal actieve filters.', 'De samenvatting toont hoeveel voertuigen nog nodig zijn of geeft een gedeeltelijk overzicht aan. Weergave-instellingen zijn duidelijker gegroepeerd.'],
@@ -450,23 +456,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
     })).filter(({ node }) => documentBody.contains(node));
     if (panels[0]?.id !== 'missions' || panels.length < 2) return;
 
-    const missionLightboxFrame = `iframe.lightbox_iframe:is([src^="/missions/"], [src^="${location.origin}/missions/"])`;
-    const missionLightbox = 'body.lssw-tone.lssw-mission-lightbox #lightbox_box';
     addStyle(`
         ${buttonStyles}
         ${themeStyles}
-        ${missionLightbox}:has(> ${missionLightboxFrame}) {
-            /* The game sets fixed pixel dimensions when it opens the lightbox. */
-            inset: 0 !important;
-            margin: auto;
-            width: min(1440px, calc(100% - 24px)) !important;
-            max-height: calc(100% - 24px);
-        }
-        ${missionLightbox} > ${missionLightboxFrame} {
-            display: block;
-            width: 100% !important;
-            height: 100% !important;
-        }
         body.lssw-tone.lssw-mission-cards #missions_outer .missionSideBarEntry > .panel {
             border-radius: 8px;
             box-shadow: none;
@@ -1539,6 +1531,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
     }
 
     function mount() {
+        const focused = document.activeElement;
+        const focusedPanel = panels.find(({ node }) => node.contains(focused));
         const shell = document.createElement('div');
         shell.className = 'lssw-workspace';
         shell.dataset.width = sidebarWidth;
@@ -1645,7 +1639,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
         });
 
         workspace = { shell, tabs, moved, marked };
-        selectPanel(active);
+        selectPanel(focusedPanel?.id ?? active);
+        if (focusedPanel || mapOuter.contains(focused)) focused.focus({ preventScroll: true });
         dimensions.observe(mapElement);
         if (navbar) dimensions.observe(navbar);
         for (const node of [mapOuter, mapElement]) {
@@ -1656,6 +1651,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
     function unmount() {
         if (!workspace) return;
+        const focused = document.activeElement;
+        const restoreFocus = mapOuter.contains(focused) || panels.some(({ node }) => node.contains(focused));
         dimensions.disconnect();
         popout.disconnect();
         for (const { node, marker } of workspace.moved) marker.replaceWith(node);
@@ -1665,6 +1662,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         placeSettings(settings.dock);
         workspace.shell.remove();
         workspace = undefined;
+        if (restoreFocus) focused.focus({ preventScroll: true });
         scheduleDimensions();
     }
 
@@ -1841,7 +1839,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
         }
         documentBody.classList.toggle('lssw-mission-cards', styled && featureEnabled(missionCardsKey));
         documentBody.classList.toggle('lssw-game-buttons', styled && featureEnabled(gameButtonsKey));
-        documentBody.classList.toggle('lssw-mission-lightbox', styled && missionStyled);
     }
 
     function applyMode() {
@@ -1924,7 +1921,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 --lssw-window-shadow: var(--lssw-shadow-color);
             }
             body.lssw-mission${nativeDark} { color-scheme: dark; }
-            .lssw-mission #iframe-inside-container { inline-size: 100% !important; }
             .lssw-mission .mission_header_info {
                 margin: 0 0 10px;
                 padding: 8px 0;
@@ -1934,13 +1930,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 color: var(--lssw-window-text);
                 box-shadow: 0 1px 3px var(--lssw-window-shadow);
             }
-            ${missionHeader}, ${missionColumns} {
+            ${missionHeader} {
                 display: grid;
                 grid-template-columns: minmax(0, 1fr);
                 gap: 12px;
                 margin-inline: 0;
-            }
-            ${missionHeader} {
                 padding: 12px;
                 align-items: start;
             }
@@ -1950,10 +1944,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
             ${alignedHeader} > #mission_general_info { grid-area: title; }
             ${alignedHeader} > .lssw-scheduled-facts { grid-area: facts; }
             ${alignedHeader} > #mission_progress_info { grid-area: progress; }
-            :is(${missionHeader}, ${missionColumns})::before,
-            :is(${missionHeader}, ${missionColumns})::after { display: none; }
-            ${missionHeader} > :is(#mission_general_info, #mission_progress_info),
-            ${missionColumns} > :is(#col_left, #col_right) {
+            ${missionHeader}::before,
+            ${missionHeader}::after { display: none; }
+            ${missionHeader} > :is(#mission_general_info, #mission_progress_info) {
                 width: auto;
                 min-width: 0;
                 padding: 0;
@@ -1969,13 +1962,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 }
                 ${alignedHeader} { grid-template-areas: "title title" "facts progress"; }
             }
-            @media (min-width: 1280px) {
-                ${missionColumns} {
-                    grid-template-columns: clamp(280px, 24%, 340px) minmax(0, 1fr);
-                    gap: 16px;
-                }
-            }
-            ${vehicleTable} { inline-size: 100%; }
             .lssw-mission :is(#mission_vehicle_at_mission, #mission_vehicle_driving) :is(th, td),
             ${vehicleTable} > :is(thead, tbody, tfoot) > tr > :is(th, td),
             ${vehicleTable} :is(.mission_vehicle_label, a:not(.btn), .text-nowrap) {
@@ -2144,13 +2130,20 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
             .lssw-mission-needs thead th:not(:first-child) { width: 15%; }
             .lssw-mission-needs tbody th { font-weight: 500; }
-            .lssw-mission-needs tr[data-open] td:last-child { font-weight: 700; }
-            .lssw-mission-needs tr:not([data-open]) td:last-child {
+            .lssw-mission-needs[hidden], .lssw-active-needs [hidden] { display: none; }
+            .lssw-native-needs td:last-child { width: 4em; }
+            .lssw-mission-needs tbody td:last-child { font-weight: 700; }
+            .lssw-mission-needs tr[data-open] td:last-child,
+            .lssw-native-needs td:last-child { background: var(--lssw-window-raised); }
+            .lssw-mission-needs:not(.lssw-native-needs) tr:not([data-open]) td:last-child {
                 background: var(--lssw-success-surface);
             }
             .lssw-mission #missing_text {
                 border-radius: 8px;
                 overflow-wrap: anywhere;
+            }
+            .lssw-mission #missing_text [data-requirement-type="vehicles"] > :is(b, strong):first-child {
+                font-weight: 650;
             }
             body.lssw-mission${nativeDark} #missing_text.alert-danger {
                 background: #4a2932;
@@ -2224,7 +2217,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 scheduledSummary?.restore();
                 scheduledSummary = nextFacts || nextNeeds ? mountScheduledMissionSummary(nextFacts, nextNeeds, columns) : undefined;
                 if (wasOpen && scheduledSummary?.details) scheduledSummary.details.open = true;
-                removeVehicleNeeds = nextNeeds && location.hostname === 'www.leitstellenspiel.de'
+                removeVehicleNeeds = nextNeeds
                     ? mountMissionVehicleNeeds(scheduledSummary?.requirementList) : undefined;
                 showFacts = nextFacts;
                 showNeeds = nextNeeds;
@@ -2295,13 +2288,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
     }
 
     function mountMissionVehicleNeeds(requirementList) {
-        // Vehicle type IDs are edition-specific. Cover the German game's common fixed-count requirements.
-        // Reference for native labels and IDs: LSSM v4 extendedCallWindow/i18n/de_DE.json.
+        // Vehicle type IDs and eligibility differ by edition. Keep each mapping origin-specific.
+        // Reference: LSSM v4 extendedCallWindow/i18n, vehiclesByRequirement.
         const fireEngines = [0, 1, 6, 7, 8, 9, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
             30, 37, 87, 88, 89, 90, 107, 119, 121, 163, 166, 167, 187, 188, 189];
         const typesByLabel = new Map();
         const normalize = label => label.trim().replace(/\s+/gu, ' ').toLowerCase();
-        for (const [labels, types] of [
+        const germanTypes = [
             [['Löschfahrzeug', 'Löschfahrzeuge', 'Löschfahrzeug (LF)', 'Löschfahrzeuge (LF)'], fireEngines],
             [['Löschfahrzeug oder Rüstwagen'], [...fireEngines, 4, 47, 162]],
             [['Rüstwagen oder HLF'], [4, 30, 39, 47, 90, 162, 163]],
@@ -2319,29 +2312,44 @@ function lssRedesignStart(installerVersion, updates, platform) {
             [['Funkstreifenwagen (Dienstgruppenleitung)'], [103]],
             [['Funkstreifenwagen oder Polizeimotorrad', 'Funkstreifenwagen oder Polizeimotorräder'], [32, 95, 103]],
             [['Funkstreifenwagen oder Zivilstreifenwagen'], [32, 98, 103]],
-        ]) {
+        ];
+        const editionTypes = {
+            'www.leitstellenspiel.de': germanTypes,
+            'www.missionchief.co.uk': [
+                [['Fire engine', 'Fire engines'], [0, 1, 16, 17, 26, 37, 38, 47]],
+            ],
+        };
+        for (const [labels, types] of editionTypes[location.hostname] ?? []) {
             for (const label of labels) typesByLabel.set(normalize(label), types);
         }
-        const count = String.raw`\d+(?:[.\u00a0\u202f ]\d{3})*`;
+        const count = String.raw`\d+(?:[.,\u00a0\u202f ]\d{3})*`;
         const requirementPattern = new RegExp(
-            String.raw`^(?:(${count})(?:\s*[x×]\s*|\s+)(\p{L}.*)|(\p{L}.*?)\s*:\s*(${count}))$`,
+            String.raw`^(?:(${count})(?:\s*[x×]\s*|\s+)(\p{L}.*)|(\p{L}.*?)\s*[:：]\s*(${count}))$`,
             'iu',
         );
         const readCount = value => Number(value.replace(/[.,\s]/gu, ''));
         const createRequirement = (label, amount) => ({ label, amount, types: typesByLabel.get(normalize(label)) });
+        const nativeNeedsHeading = source => {
+            const heading = source.firstElementChild;
+            if (!heading?.matches('b, strong')) return;
+            const label = heading.textContent.trim();
+            const text = source.textContent.trim();
+            if (!label || !text.startsWith(label) || /\p{Nd}/u.test(label)) return;
+            const rest = text.slice(label.length).trim().replace(/^[:：]\s*/u, '');
+            // A standalone label and count can itself be a bold-faced requirement.
+            if (/^\d+[\d.,\s]*[x×]?\s*\p{L}/iu.test(rest) ||
+                (/[:：]$/u.test(label) && /^\p{L}/u.test(rest))) return heading;
+        };
         const parseActiveRequirements = source => {
             const copy = source.cloneNode(true);
-            const heading = copy.firstElementChild;
-            if (heading?.matches('b, strong') && /^(?:(?:noch )?benötigte |fehlende )?fahrzeuge\s*:?$/iu.test(normalize(heading.textContent))) {
-                heading.remove();
-            }
+            nativeNeedsHeading(copy)?.remove();
             for (const lineBreak of copy.querySelectorAll('br')) lineBreak.replaceWith('\n');
-            const text = copy.textContent.replace(/^\s*:\s*/u, '').replace(/[^\S\n]+/gu, ' ');
+            const text = copy.textContent.replace(/^\s*[:：]\s*/u, '').replace(/[^\S\n]+/gu, ' ');
             const entries = text.split(/[;\n]|(?<!\d)\.|\.(?!\d)/u).flatMap(line => {
                 const entries = [];
                 let entry = '';
                 // Commas can be part of a single requirement label.
-                for (const fragment of line.split(',').map(part => part.trim()).filter(Boolean)) {
+                for (const fragment of line.split(/,(?!\d{3}(?:\D|$))/u).map(part => part.trim()).filter(Boolean)) {
                     const match = requirementPattern.exec(fragment);
                     // A count after a list of alternatives can belong to the whole list.
                     const ambiguousAlternative = entry.includes(',') && /\boder\b/iu.test(match?.[3] ?? '');
@@ -2359,8 +2367,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 const match = requirementPattern.exec(entry);
                 if (!match) return;
                 const [, leadingCount, leadingLabel, trailingLabel, trailingCount] = match;
-                const requirement = createRequirement(leadingLabel ?? trailingLabel, readCount(leadingCount ?? trailingCount));
-                if (requirement.types && Number.isSafeInteger(requirement.amount)) return requirement;
+                const countText = leadingCount ?? trailingCount;
+                const requirement = createRequirement(leadingLabel ?? trailingLabel, readCount(countText));
+                if (Number.isSafeInteger(requirement.amount)) return { ...requirement, countText };
             });
         };
         const scheduledEntries = Array.from(requirementList?.children ?? [], row => ({
@@ -2371,9 +2380,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
         activeDetails.className = 'lssw-active-needs';
         activeDetails.open = true;
         const activeSummary = document.createElement('summary');
-        activeSummary.textContent = 'Fahrzeugbedarf';
+        const activeTitle = document.createElement('span');
+        activeSummary.append(activeTitle);
         const active = createMissionVehicleNeedsTable(false, activeSummary);
-        activeDetails.append(activeSummary, active.table);
+        const nativeTable = document.createElement('table');
+        nativeTable.className = 'lssw-mission-needs lssw-native-needs';
+        const nativeBody = nativeTable.createTBody();
+        let nativeSignature;
+        activeDetails.append(activeSummary, active.table, nativeTable);
         const scheduled = scheduledEntries.length
             ? createMissionVehicleNeedsTable(true, requirementList.previousElementSibling) : undefined;
         const partialScheduled = scheduled && scheduledEntries.length < requirementList.childElementCount;
@@ -2392,16 +2406,20 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const interactive = 'a, button, input, select, textarea, summary, [role="button"], [role="link"], [tabindex], [contenteditable], [onclick]';
         const relevant = '#missing_text, #mission_vehicle_driving, #mission_vehicle_at_mission, #vehicle_amount, #mission-form, #occupied';
         const refresh = () => {
-            const source = document.querySelector('#missing_text:not(.alert-missing-vehicles) [data-requirement-type="vehicles"]');
+            // LSSM v4 replaces the native alert with its own UI, marked by data-raw-html.
+            const source = document.querySelector('#missing_text:not([data-raw-html]) [data-requirement-type="vehicles"]');
             const entries = source ? parseActiveRequirements(source) : [];
-            const activeEntries = entries.filter(Boolean);
+            const activeEntries = entries.filter(requirement => requirement?.types);
             const partialActive = activeEntries.length < entries.length;
-            const hideSource = activeEntries.length && !partialActive &&
+            const showNativeTable = !activeEntries.length && entries.length &&
+                entries.every(requirement => requirement && !/[,;:：]/u.test(requirement.label));
+            const hideSource = (showNativeTable || (activeEntries.length && !partialActive)) &&
                 !source.matches(interactive) && !source.querySelector(interactive);
+            const showActive = activeEntries.length || (showNativeTable && hideSource);
             if (hiddenSource && (hiddenSource !== source || !hideSource)) showOriginal();
 
-            if (!activeEntries.length) activeDetails.remove();
-            if (!activeEntries.length && !scheduled) return;
+            if (!showActive) activeDetails.remove();
+            if (!showActive && !scheduled) return;
 
             const readVehicles = (elements, status, seen) => Array.from(elements).flatMap(element => {
                 const row = element.closest('tr');
@@ -2420,8 +2438,31 @@ function lssRedesignStart(installerVersion, updates, platform) {
             const driving = readVehicles(document.querySelectorAll('#mission_vehicle_driving tbody tr'), 'driving', seen);
             const selected = readVehicles(document.querySelectorAll(selectedSelector), 'selected', seen);
             if (scheduled) scheduled.update(scheduledEntries.map(({ requirement }) => requirement), [...arrived, ...driving, ...selected], partialScheduled);
-            if (activeEntries.length) {
-                active.update(activeEntries, [...driving, ...selected], partialActive);
+            if (showActive) {
+                const heading = nativeNeedsHeading(source)?.textContent.trim().replace(/[:：]$/u, '');
+                const title = activeEntries.length ? active.title : heading || active.title;
+                if (activeTitle.textContent !== title) activeTitle.textContent = title;
+                active.table.hidden = Boolean(showNativeTable);
+                active.status.hidden = Boolean(showNativeTable);
+                nativeTable.hidden = !showNativeTable;
+                if (showNativeTable) {
+                    const signature = JSON.stringify(entries);
+                    if (nativeSignature !== signature) {
+                        nativeSignature = signature;
+                        nativeBody.replaceChildren(...entries.map(({ label, countText }) => {
+                            const row = document.createElement('tr');
+                            const name = document.createElement('th');
+                            name.scope = 'row';
+                            name.textContent = label;
+                            row.append(name);
+                            row.insertCell().textContent = countText;
+                            return row;
+                        }));
+                    }
+                    nativeTable.setAttribute('aria-label', title);
+                } else {
+                    active.update(activeEntries, [...driving, ...selected], partialActive);
+                }
                 if (source.previousElementSibling !== activeDetails) source.before(activeDetails);
                 if (hideSource && !hiddenSource) {
                     source.classList.add('lssw-mission-needs-source');
@@ -2447,7 +2488,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         });
         observer.observe(documentBody, { childList: true, subtree: true, characterData: true, attributes: true,
             attributeFilter: ['checked', 'disabled', 'vehicle_type_id', 'value', 'data-requirement-type', 'vehicle_id',
-                'href', 'role', 'tabindex', 'contenteditable', 'onclick'] });
+                'href', 'role', 'tabindex', 'contenteditable', 'onclick', 'data-raw-html'] });
         const onSelection = event => {
             if (event.target.closest('input.vehicle_checkbox, #mission-aao-group, #mission-form')) queueRefresh();
         };
@@ -2464,17 +2505,23 @@ function lssRedesignStart(installerVersion, updates, platform) {
     }
 
     function createMissionVehicleNeedsTable(scheduled, summary) {
+        const german = location.hostname === 'www.leitstellenspiel.de';
+        const title = german ? 'Fahrzeugbedarf' : 'Vehicle requirements';
         const status = document.createElement('span');
         status.className = 'lssw-summary-badge';
         status.setAttribute('role', 'status');
         summary.append(' ', status);
         const table = document.createElement('table');
         table.className = 'lssw-mission-needs';
-        table.setAttribute('aria-label', scheduled ? 'Fahrzeugbedarf des geplanten Einsatzes' : 'Fahrzeugbedarf');
+        const scheduledTitle = german ? 'Fahrzeugbedarf des geplanten Einsatzes' : 'Scheduled mission vehicle requirements';
+        table.setAttribute('aria-label', scheduled ? scheduledTitle : title);
         const explanation = table.createCaption();
         const header = table.createTHead().insertRow();
-        for (const caption of ['Fahrzeugtyp', scheduled ? 'Bedarf gesamt' : 'Fehlen vor Ort',
-            ...(scheduled ? ['Vor Ort'] : []), 'Auf Anfahrt', 'Ausgewählt', 'Noch benötigt']) {
+        const captions = german ? ['Fahrzeugtyp', scheduled ? 'Bedarf gesamt' : 'Fehlen vor Ort',
+            ...(scheduled ? ['Vor Ort'] : []), 'Auf Anfahrt', 'Ausgewählt', 'Noch benötigt']
+            : ['Vehicle type', scheduled ? 'Total required' : 'Missing on scene',
+                ...(scheduled ? ['On scene'] : []), 'En route', 'Selected', 'Still needed'];
+        for (const caption of captions) {
             const cell = document.createElement('th');
             cell.scope = 'col';
             cell.textContent = caption;
@@ -2482,7 +2529,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         }
         const body = table.createTBody();
         let previous;
-        return { table, update(requirements, vehicles, partial) {
+        return { table, status, title, update(requirements, vehicles, partial) {
             const rows = requirements.map(requirement => ({ ...requirement, assigned: [] }));
             const matchingOrder = [...rows].sort((a, b) => a.types.length - b.types.length);
             // A vehicle can fill one slot. Reassign flexible matches when they block another vehicle.
@@ -2515,12 +2562,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
             previous = signature;
             const open = values.reduce((total, row) => total + row.open, 0);
             const isPartial = partial || !Number.isSafeInteger(open);
-            const statusText = isPartial ? 'Teilvorschau' : `${open.toLocaleString('de-DE')} offen`;
+            const statusText = isPartial ? (german ? 'Teilvorschau' : 'Partial preview')
+                : `${open.toLocaleString(german ? 'de-DE' : 'en-GB')} ${german ? 'offen' : 'still needed'}`;
             if (status.textContent !== statusText) status.textContent = statusText;
             status.dataset.open = String(isPartial || open > 0);
-            explanation.textContent = partial
-                ? 'Vorschau mit ausgewählten Fahrzeugen. Weitere Anforderungen stehen im Spieltext.'
-                : 'Vorschau mit ausgewählten Fahrzeugen.';
+            const preview = german ? 'Vorschau mit ausgewählten Fahrzeugen.' : 'Preview including selected vehicles.';
+            const more = german ? 'Weitere Anforderungen stehen im Spieltext.' : 'See the game notice for other requirements.';
+            explanation.textContent = partial ? `${preview} ${more}` : preview;
             body.replaceChildren(...values.map(({ label, open, amounts }) => {
                 const row = document.createElement('tr');
                 row.toggleAttribute('data-open', open > 0);
@@ -2613,7 +2661,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 ro: 'Vehicule necesare', ru: 'Необходимые машины', sk: 'Potrebné vozidlá',
                 sv: 'Nödvändiga fordon', tr: 'Gerekli araçlar', uk: 'Необхідні автомобілі',
             };
-            const captionLanguage = preferredLanguages.find(code => Object.hasOwn(captions, code)) ?? 'en';
+            const gameLanguage = document.documentElement.lang.toLowerCase().split(/[-_]/u)[0];
+            const captionLanguage = [gameLanguage, ...preferredLanguages].find(code => Object.hasOwn(captions, code)) ?? 'en';
             toggle.textContent = `${captions[captionLanguage]} (${requirements.length})`;
             requirementList = createList('lssw-scheduled-requirements', requirements);
             details.append(toggle, requirementList);

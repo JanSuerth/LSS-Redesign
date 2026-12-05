@@ -85,6 +85,7 @@ test('active vehicle requirements follow native selection and responding units',
     await notice.evaluate(native => {
         const replacement = native.cloneNode(false);
         replacement.classList.add('alert-missing-vehicles');
+        replacement.dataset.rawHtml = native.innerHTML;
         const group = document.createElement('div');
         group.dataset.requirementType = 'vehicles';
         group.textContent = 'Drehleiter (DLK 23): 1';
@@ -148,7 +149,7 @@ test('only independent vehicle requirements get rows in the preview', async ({ c
     expect(harness.unexpected).toEqual([]);
 });
 
-test('a UK mission keeps the game warning in light and dark mode', async ({ context, page }) => {
+test('a UK mission shows its own vehicle types in a narrow light and dark frame', async ({ context, page }) => {
     const ukGame = 'https://www.missionchief.co.uk';
     const harness = await prepare(context, { gameOrigin: ukGame });
     await page.emulateMedia({ colorScheme: 'light' });
@@ -159,12 +160,43 @@ test('a UK mission keeps the game warning in light and dark mode', async ({ cont
     const source = notice.locator('[data-requirement-type="vehicles"]');
     await expect(view.locator('body')).toHaveClass(/lssw-mission/);
     await expect(source).toHaveText('Required vehicles 2 Fire Engines.');
-    await expect(source).toBeVisible();
+    const table = view.getByRole('table', { name: 'Vehicle requirements' });
+    const row = table.getByRole('row').filter({ hasText: 'Fire Engines' });
+    await expect(source).toBeHidden();
+    await expect(row.getByRole('cell')).toHaveText(['2', '0', '0', '2']);
+    const vehicle = view.locator('#mission-form input.vehicle_checkbox').first();
+    await vehicle.evaluate(input => input.setAttribute('vehicle_type_id', '16'));
+    await vehicle.check();
+    await expect(row.getByRole('cell')).toHaveText(['2', '0', '1', '1']);
     await expect(notice).not.toHaveCSS('background-color', 'rgb(74, 41, 50)');
     await page.emulateMedia({ colorScheme: 'dark' });
     await expect(notice).toHaveCSS('background-color', 'rgb(74, 41, 50)');
+    await expect(row).toBeVisible();
+    expect(harness.errors).toEqual([]);
+    expect(harness.unexpected).toEqual([]);
+});
+
+test('unknown editions show live native vehicle names and quantities without estimates', async ({ context, page }) => {
+    const frenchGame = 'https://www.operateur112.fr';
+    const harness = await prepare(context, { gameOrigin: frenchGame });
+    await page.goto(`${frenchGame}/missions/1?kind=own&lang=en&vehicleNeeds`);
+    const source = page.locator('#missing_text [data-requirement-type="vehicles"]');
+    await source.evaluate(group => {
+        group.parentElement.classList.add('alert-missing-vehicles');
+        const title = document.createElement('b');
+        title.textContent = 'Véhicules nécessaires';
+        group.replaceChildren(title, ' 2 Fourgons pompe-tonne, 1 Véhicule de secours.');
+    });
+    const table = page.getByRole('table', { name: 'Véhicules nécessaires' });
+    await expect(table.getByRole('rowheader')).toHaveText(['Fourgons pompe-tonne', 'Véhicule de secours']);
+    await expect(table.getByRole('cell')).toHaveText(['2', '1']);
+    await expect(source).toBeHidden();
+    await source.evaluate(group => { group.lastChild.textContent = ' 1 Fourgon pompe-tonne.'; });
+    await expect(table.getByRole('rowheader')).toHaveText(['Fourgon pompe-tonne']);
+    await expect(table.getByRole('cell')).toHaveText(['1']);
+    await source.evaluate(group => { group.lastChild.textContent = ' Fourgon, ambulance ou véhicule de secours.'; });
+    await expect(table).toHaveCount(0);
     await expect(source).toBeVisible();
-    await expect(view.locator('.lssw-mission-needs')).toHaveCount(0);
     expect(harness.errors).toEqual([]);
     expect(harness.unexpected).toEqual([]);
 });

@@ -32,7 +32,7 @@ for (const language of ['en', 'de']) {
                 const boxes = await view.locator('#col_left, #col_right').evaluateAll(nodes => nodes.map(node => {
                     const r = node.getBoundingClientRect(); return { x: r.x, y: r.y };
                 }));
-                if (await frame.evaluate(() => innerWidth >= 1280)) expect(Math.abs(boxes[0].y - boxes[1].y)).toBeLessThan(2);
+                if (await frame.evaluate(() => innerWidth >= 1200)) expect(Math.abs(boxes[0].y - boxes[1].y)).toBeLessThan(2);
                 else expect(boxes[1].y).toBeGreaterThan(boxes[0].y);
                 await frame.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
                 await expect(facts).toHaveCount(0);
@@ -88,7 +88,7 @@ for (const { kind, theme } of [{ kind: 'own', theme: 'light' }, { kind: 'allianc
         await expect(counter).toHaveText('1');
         await expect(page.getByRole('button', { name: 'Alarmieren' })).toBeVisible();
 
-        await page.setViewportSize({ width: 1279, height: 600 });
+        await page.setViewportSize({ width: 1199, height: 600 });
         const [stackedLeft, stackedRight] = await columnTops();
         expect(stackedRight).toBeGreaterThan(stackedLeft);
         await goToRules.click();
@@ -105,11 +105,10 @@ for (const { kind, theme } of [{ kind: 'own', theme: 'light' }, { kind: 'allianc
     });
 }
 
-test('mission lightbox follows laptop resize and keeps its native iframe and controls', async ({ context, page }) => {
+test('mission lightbox preserves native geometry and keeps its iframe and controls', async ({ context, page }) => {
     const harness = await prepare(context);
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('https://game.test/');
-    await expect(page.locator('body')).toHaveClass(/lssw-mission-lightbox/);
     await page.evaluate(() => {
         const box = document.createElement('div');
         box.id = 'lightbox_box';
@@ -125,29 +124,16 @@ test('mission lightbox follows laptop resize and keeps its native iframe and con
     });
 
     const lightbox = page.locator('#lightbox_box');
-    const frame = page.frameLocator('#lightbox_box > iframe');
+    const iframe = lightbox.locator('iframe');
+    const frame = iframe.contentFrame();
     const dispatch = frame.getByRole('button', { name: 'Dispatch', exact: true });
     await expect(dispatch).toBeVisible();
     const wrapper = frame.locator('#iframe-inside-container');
-    const list = frame.locator('#vehicle_list_step');
-    const table = frame.locator('#vehicle_show_table_all');
-    const columns = frame.locator('#col_right').locator('..');
-    for (const width of [1440, 1280, 1024]) {
-        await page.setViewportSize({ width, height: 800 });
-        expect((await lightbox.boundingBox()).width).toBe(width - 24);
-        expect((await wrapper.boundingBox()).width).toBeLessThan(width - 26);
-        const listWidth = (await list.boundingBox()).width;
-        expect((await table.boundingBox()).width).toBeCloseTo(listWidth, 0);
-        expect(listWidth).toBeGreaterThan(930);
-        if (width <= 1280) expect(listWidth).toBeCloseTo((await columns.boundingBox()).width, 0);
-        expect(await table.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-    }
-    await page.setViewportSize({ width: 1024, height: 680 });
-    const availableWidth = await page.evaluate(() => document.documentElement.clientWidth);
-    expect(await lightbox.boundingBox()).toEqual({ x: 12, y: 12, width: availableWidth - 24, height: 656 });
-    expect(await page.locator('#lightbox_box > iframe').boundingBox()).toEqual({ x: 13, y: 13, width: availableWidth - 26, height: 654 });
-    const toolbar = await frame.locator('#container_navbar_alarm').boundingBox();
-    expect(toolbar.y + toolbar.height).toBeLessThan(680);
+    await expect(wrapper).toHaveCSS('width', '1193px');
+    const nativeBox = { x: 35, y: 50, width: 1195, height: 700 };
+    const nativeFrame = { x: 36, y: 51, width: 1193, height: 698 };
+    expect(await lightbox.boundingBox()).toEqual(nativeBox);
+    expect(await iframe.boundingBox()).toEqual(nativeFrame);
     await expect(dispatch).toBeInViewport();
     await expect(frame.getByRole('button', { name: 'Close', exact: true })).toBeInViewport();
     const counter = frame.locator('#vehicle_amount');
@@ -155,15 +141,16 @@ test('mission lightbox follows laptop resize and keeps its native iframe and con
     await expect(counter).toHaveText('1');
 
     await page.evaluate(() => GM_setValue(`${location.origin}:einsatzfensterOptik`, false));
-    expect((await lightbox.boundingBox()).width).toBe(1195);
     await expect(frame.locator('body')).not.toHaveClass(/lssw-mission/);
+    expect(await lightbox.boundingBox()).toEqual(nativeBox);
+    expect(await iframe.boundingBox()).toEqual(nativeFrame);
     await page.evaluate(() => GM_setValue(`${location.origin}:einsatzfensterOptik`, true));
-    expect((await lightbox.boundingBox()).width).toBe(availableWidth - 24);
+    await expect(frame.locator('body')).toHaveClass(/lssw-mission/);
     await expect(counter).toHaveText('1');
-    expect(await page.locator('#lightbox_box > iframe').evaluate(node => node === window.__missionFrame)).toBe(true);
-
-    await page.locator('#lightbox_box > iframe').evaluate(node => { node.src = 'about:blank'; });
-    expect((await lightbox.boundingBox()).width).toBe(1195);
+    expect(await iframe.evaluate(node => node === window.__missionFrame)).toBe(true);
+    await page.setViewportSize({ width: 1024, height: 680 });
+    expect(await lightbox.boundingBox()).toEqual(nativeBox);
+    expect(await iframe.boundingBox()).toEqual(nativeFrame);
     expect(harness.errors).toEqual([]);
     expect(harness.unexpected).toEqual([]);
 });
@@ -282,7 +269,7 @@ test('individual switches restore native requirements and keep unrelated feature
     for (const [label, target, className] of [
         ['Restyle mission cards', page, 'lssw-mission-cards'],
         ['Restyle game buttons', mission, 'lssw-game-buttons'],
-        ['Rearrange dispatch rules and vehicle list', mission, 'lssw-mission-columns'],
+        ['Quick links to dispatch rules and vehicle list', mission, 'lssw-mission-columns'],
     ]) {
         const toggle = page.getByLabel(label, { exact: true });
         await toggle.uncheck();

@@ -23,7 +23,7 @@ for (const framed of [false, true]) {
         const originalWidth = (await list.boundingBox()).width;
         await right.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'layout'));
         await expect(view.locator('body')).toHaveClass(/lssw-mission-columns/);
-        expect((await list.boundingBox()).width).toBeGreaterThan(originalWidth);
+        expect((await list.boundingBox()).width).toBe(originalWidth);
 
         // Model the extra type caption that LSSM v4 appends to the native vehicle label.
         await vehicleLabel.evaluate(label => {
@@ -36,23 +36,23 @@ for (const framed of [false, true]) {
         await expect(counter).toHaveText('1');
 
         const frameInset = 1440 - await list.evaluate(() => innerWidth);
-        for (const width of [1440, 1280, 1279, 1193, 900, 390]) {
+        for (const width of [1440, 1200, 1199, 900, 390]) {
             await page.setViewportSize({ width: width + frameInset, height: 900 });
             const columnWidth = (await columns.boundingBox()).width;
             const leftBox = await left.boundingBox();
             const rightBox = await right.boundingBox();
             const listWidth = (await list.boundingBox()).width;
-            if (width >= 1280) {
+            if (width >= 1200) {
                 expect(rightBox.y).toBeCloseTo(leftBox.y, 0);
-                expect(leftBox.width).toBeLessThanOrEqual(340);
-                expect(listWidth).toBeCloseTo(columnWidth - 16 - leftBox.width, 0);
-                expect(listWidth).toBeGreaterThan(900);
+                expect(leftBox.width).toBeCloseTo(columnWidth / 2, 0);
+                expect(rightBox.width).toBeCloseTo(columnWidth / 2, 0);
             } else {
                 expect(rightBox.y).toBeGreaterThan(leftBox.y);
-                expect(listWidth).toBeCloseTo(columnWidth, 0);
+                expect(leftBox.width).toBeCloseTo(columnWidth, 0);
+                expect(rightBox.width).toBeCloseTo(columnWidth, 0);
             }
+            expect(listWidth).toBeCloseTo(rightBox.width - 30, 0);
             expect((await table.boundingBox()).width).toBeCloseTo(listWidth, 0);
-            if (width >= 1193) expect((await vehicleLabel.locator('..').boundingBox()).width).toBeGreaterThan(300);
             expect(await table.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
             for (const name of [vehicleLabel, stationName]) {
                 expect(await name.evaluate(element => {
