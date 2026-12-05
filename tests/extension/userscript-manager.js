@@ -67,7 +67,9 @@ async function allowUserScripts(context, extensionId) {
     const page = await context.newPage();
     await page.goto(`chrome://extensions/?id=${extensionId}`);
     const toggle = page.locator('#allow-user-scripts cr-toggle');
-    if (await toggle.getAttribute('aria-pressed') !== 'true') await toggle.click();
+    // Read the checked property: a persistent profile keeps the switch on, and clicking would turn it off.
+    await toggle.waitFor();
+    if (!await toggle.evaluate(node => node.checked)) await toggle.click();
     await page.waitForFunction(() => document.querySelector('extensions-manager')?.shadowRoot
         ?.querySelector('extensions-detail-view')?.shadowRoot
         ?.querySelector('#allow-user-scripts')?.shadowRoot?.querySelector('cr-toggle')?.checked);

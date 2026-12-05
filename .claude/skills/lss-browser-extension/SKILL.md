@@ -40,6 +40,8 @@ npm run extension:open -- --url https://www.leitstellenspiel.de/
 
 Opens a visible browser with a persistent profile in `.local/extension-profile/`. Screenshots and headless runs are refused for real game URLs, and page errors are printed without details. The player signs in and performs every game action; an agent never clicks game controls, never reads or stores credentials, and redacts player, mission and location details from any evidence. Report the game edition, browser, Tampermonkey version and LSSM v4 state. For structural evidence without page text, the player can paste `scripts/inspect-ui.js` into the console.
 
+With the player's consent, add `--watch`: the player navigates, and the agent requests a read-only capture by creating `.local/live/request`. The launcher saves `shot-N.png` and the `inspect-ui.js` report of the focused tab to `.local/live/` (ignored). The agent never clicks, types or evaluates other code in a live page, keeps captures local and redacts player, mission and location details from anything shared.
+
 ## Limits
 
 - Chromium only. The suite does not load LSSM v4.
