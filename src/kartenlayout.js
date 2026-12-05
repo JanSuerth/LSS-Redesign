@@ -535,6 +535,19 @@ function lssRedesignStart(installerVersion, updates, platform) {
         body.lssw-tone.lssw-mission-cards #missions_outer .missionSideBarEntry .map_position_mover {
             overflow-wrap: anywhere;
         }
+        /* Building names use the free row width before wrapping; the Details button stays at the end. */
+        body.lssw-tone #buildings_outer .building_list_caption > .flex,
+        body.lssw-tone #buildings_outer .building_list_caption > .flex > .map_position_mover {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+        body.lssw-tone #buildings_outer .building_list_caption > .btn { flex: 0 0 auto; }
+        body.lssw-tone #buildings_outer .building_list_vehicles {
+            margin: 0 0 6px;
+            padding-inline-start: 30px;
+            color: var(--lssw-muted);
+            font-size: 12px;
+        }
         body.lssw-tone.lssw-game-buttons #missions_outer .btn {
             min-height: 32px;
             padding: 5px 10px;
@@ -656,8 +669,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
             border-radius: 4px;
             font-variant-numeric: tabular-nums;
             line-height: 1.3;
-            white-space: normal;
-            overflow-wrap: anywhere;
+            /* Counts such as 361/361 stay whole; the icon and the count stack when space runs out. */
+            flex-wrap: wrap;
+            white-space: nowrap;
         }
         body.lssw-tone #missions-panel-head .mission_selection > :is(.icon, .glyphicon) {
             flex: 0 0 auto;
@@ -2198,6 +2212,21 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
             ${vehicleTable} > :is(thead, tbody, tfoot) > tr > :is(th, td) {
                 padding: 4px 6px;
+            }
+            /* Arrival times stay on one line so each vehicle keeps a single row. */
+            ${vehicleTable} > tbody > tr > td:is([class^="alarm_distance"], [class*=" alarm_distance"]) {
+                white-space: nowrap;
+                overflow-wrap: normal;
+            }
+            /* Keep long dispatch-rule labels inside their native column instead of covering the next one. */
+            .lssw-mission #mission-aao-group .row:has(> [class*="col-"] > .aao_btn) { margin-inline: -2px; }
+            .lssw-mission #mission-aao-group .row > [class*="col-"]:has(> .aao_btn) { padding-inline: 2px; }
+            .lssw-mission #mission-aao-group .row > [class*="col-"] > .aao_btn {
+                max-width: 100%;
+                white-space: normal;
+                overflow-wrap: break-word;
+                hyphens: auto;
+                text-align: start;
             }
             .lssw-mission-jumps {
                 display: flex;
