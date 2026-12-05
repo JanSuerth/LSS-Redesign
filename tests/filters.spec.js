@@ -18,8 +18,10 @@ for (const width of [390, 1280]) {
             const categoryRows = await filters.evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().top));
             expect(Math.max(...categoryRows) - Math.min(...categoryRows)).toBeLessThan(1);
             const disclosure = page.locator('.filters-display-control');
-            await expect(disclosure).toHaveAttribute('aria-expanded', 'true');
-            await expect(disclosure).toContainText('5 of 5 active');
+            // The grid keeps the filters visible, so the game's collapse toggle is hidden.
+            await expect(disclosure).toBeHidden();
+            // Two rows of 32 px plus padding; narrow windows may wrap the counts.
+            expect(await page.locator('#missions-panel-head').evaluate(n => n.getBoundingClientRect().height)).toBeLessThan(width < 500 ? 130 : 90);
             const before = await widths();
             expect(Math.max(...before) - Math.min(...before)).toBeLessThan(1);
             await filters.first().evaluate(node => {
@@ -35,22 +37,12 @@ for (const width of [390, 1280]) {
             await page.getByLabel('Sort missions').selectOption({ label: 'Newest' });
             await page.getByLabel('Search missions').fill('Training');
             expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-            await disclosure.focus();
-            await page.keyboard.press('Enter');
-            await expect(disclosure).toHaveAttribute('aria-expanded', 'false');
-            await expect(counter).toBeHidden();
+            await disclosure.evaluate(node => node.click());
+            await expect(counter).toBeVisible();
             const option = page.locator('.mission-filters-row .mission_selection').first();
             await option.evaluate(node => node.classList.replace('btn-success', 'btn-danger'));
-            await expect(disclosure).toContainText('4 of 5 active');
-            const options = page.locator('.mission-filters-row .mission_selection');
-            await options.evaluateAll(nodes => nodes.forEach(node => node.classList.replace('btn-success', 'btn-danger')));
-            await expect(disclosure).toContainText('0 of 5 active');
             await expect(page.getByLabel('Search missions')).toBeVisible();
             await expect(page.getByLabel('Sort missions')).toBeVisible();
-            expect(await page.locator('#missions-panel-head').evaluate(n => n.getBoundingClientRect().height)).toBeLessThan(115);
-            await page.keyboard.press('Space');
-            await expect(counter).toBeVisible();
-            await expect(disclosure).toBeFocused();
             await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
             await expect(page.locator('#mission-filters-block .mission-sorting #missions-sortable-select')).toHaveCount(1);
             await expect(page.locator('#mission-filters-block > #search_input_field_missions')).toHaveCount(1);
@@ -63,14 +55,99 @@ for (const width of [390, 1280]) {
     }
 }
 
-test('alliance creation actions stay above the list and keep native delegation', async ({ context, page }) => {
+test('alliance creation actions sit in a menu next to search and keep native delegation', async ({ context, page }) => {
     const harness = await prepare(context, { gameOrigin: 'https://www.leitstellenspiel.de' });
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('https://www.leitstellenspiel.de/?lang=de&theme=dark&allianceActions');
-    const group = page.locator('#missions-panel-head > .alliance_events_buttons');
+    const group = page.locator('#missions-panel-head > .lssw-mission-menu > .alliance_events_buttons');
     const mission = group.getByRole('link', { name: 'Verbands-Großeinsatz erstellen' });
     const event = group.getByRole('link', { name: 'Verbands-Event starten' });
     const original = page.locator('.fixture-alliance-actions-origin');
+    const menu = page.locator('.lssw-mission-menu-toggle');
+    // The game's own link texts name the button, so every edition reads it in its language.
+    await expect(menu).toHaveAccessibleName('Verbands-Großeinsatz erstellen, Verbands-Event starten');
+    // Speed and actions, types and filters share the framed head; search and sorting follow below it.
+    await expect(page.locator('#missions-panel-head + .lssw-mission-search')).toHaveCount(1);
+    await expect(page.locator('#missions-panel-head > .lssw-filter-toggle + #mission-filters-block')).toHaveCount(1);
+    // Our grid has no collapse: the game's toggle is hidden and the filters stay visible, even if collapsed natively.
+    const filterToggle = page.locator('.lssw-filter-toggle');
+    await expect(filterToggle).toBeHidden();
+    await page.locator('#mission-filters-block .mission-filters').evaluate(node => node.classList.add('hidden'));
+    await expect(page.locator('#mission-filters-block .mission_selection').first()).toBeVisible();
+    await page.locator('#mission-filters-block .mission-filters').evaluate(node => node.classList.remove('hidden'));
+    await expect(mission).toBeHidden();
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await expect(menu).toHaveText('+');
+    // Types and filters form one 2 × 5 grid; the actions square spans both rows on the right.
+    const types = page.locator('#missions-panel-main > .mission_selection');
+    const filters = page.locator('#mission-filters-block .mission_selection');
+    for (let index = 0; index < 5; index++) {
+        const [top, bottom] = await Promise.all([types.nth(index), filters.nth(index)].map(item => item.boundingBox()));
+        expect(Math.abs(top.x - bottom.x)).toBeLessThan(1);
+        expect(Math.abs(top.width - bottom.width)).toBeLessThan(1);
+    }
+    const [square, firstTop, lastTop, lastBottom] = await Promise.all([menu, types.first(), types.last(), filters.last()]
+        .map(item => item.boundingBox()));
+    // The square sits centred beside both rows.
+    expect([Math.round(square.width), Math.round(square.height)]).toEqual([48, 48]);
+    const middle = (firstTop.y + lastBottom.y + lastBottom.height) / 2;
+    expect(Math.abs(square.y + square.height / 2 - middle)).toBeLessThan(1);
+    expect(square.x).toBeGreaterThan(lastTop.x + lastTop.width);
+    const speed = page.locator('#missions-panel-main > .dropdown').evaluate(dropdown => {
+        // Replace the fixture's placeholder text with the game's speed markup.
+        for (const node of [...dropdown.childNodes]) if (node.nodeType === Node.TEXT_NODE) node.remove();
+        dropdown.insertAdjacentHTML('afterbegin', '<a id="mission_speed_pause" class="label-speedbutton label label-warning dropdown-toggle" style="display: none;" aria-label="Einsatz-Geschwindigkeit, Pause" role="button"><span class="glyphicon glyphicon-pause"></span> Pause</a>'
+            + '<a id="mission_speed_play" class="label-speedbutton label label-success dropdown-toggle" aria-label="Einsatz-Geschwindigkeit, 0x" role="button"><span class="glyphicon glyphicon-play"></span> 2x</a>');
+    });
+    await speed;
+    const play = page.locator('#mission_speed_play');
+    await expect(play).toHaveAttribute('data-lssw-speed', 'fast');
+    await expect(play).toHaveAttribute('title', 'Einsatz-Geschwindigkeit: 2x');
+    await expect(page.locator('#mission_speed_pause')).toHaveAttribute('data-lssw-speed', 'pause');
+    await play.evaluate(node => { node.lastChild.textContent = ' 0.5x'; });
+    await expect(play).toHaveAttribute('data-lssw-speed', 'slow');
+    const [playSize, menuSize] = await Promise.all([play, menu].map(item => item.evaluate(node => [node.offsetWidth, node.offsetHeight])));
+    expect(playSize).toEqual(menuSize);
+    expect(playSize[0]).toBe(playSize[1]);
+    // The hidden text must not push the symbol out of the middle of the square.
+    await expect(play).toHaveCSS('gap', '0px');
+    // The same gap on both sides of the grid.
+    const [speedBox, typeBox, lastBox, menuBox] = await Promise.all([play, types.first(), types.last(), menu].map(item => item.boundingBox()));
+    expect(Math.round(typeBox.x - (speedBox.x + speedBox.width))).toBe(Math.round(menuBox.x - (lastBox.x + lastBox.width)));
+
+    // Known game controls show an emoji instead of the game's icon; it adds nothing to the name.
+    await page.locator('#fixture-category-1').evaluate(node => { node.id = 'mission_select_krankentransporte'; });
+    const ambulance = page.locator('#mission_select_krankentransporte');
+    expect(await ambulance.evaluate(node => getComputedStyle(node, '::before').content)).toContain('🚑');
+    await expect(ambulance.locator('.icon')).toBeHidden();
+    await expect(ambulance).toHaveAccessibleName(/^\s*10$/u);
+    await ambulance.evaluate(node => { node.id = 'fixture-category-1'; });
+
+    // Mission types show only the total; the unattended count moves to the tooltip, and the text stays intact.
+    const firstType = page.locator('#fixture-category-0');
+    await expect(firstType).toHaveText(/◆\s*1$/u, { useInnerText: true });
+    expect(await firstType.evaluate(node => node.textContent.replace(/\s+/gu, ''))).toBe('◆0/1');
+    await expect(firstType).toHaveAttribute('title', /1 · Unbearbeitet: 0$/u);
+    // A changed total is marked once; the first value and a changed unattended count are not.
+    await expect(firstType).not.toHaveClass(/lssw-count-changed/);
+    await firstType.evaluate(node => { node.innerHTML = '<span class="icon">◆</span> 1/1'; });
+    await expect(firstType).toHaveAttribute('title', /1 · Unbearbeitet: 1$/u);
+    await expect(firstType).not.toHaveClass(/lssw-count-changed/);
+    await firstType.evaluate(node => { node.innerHTML = '<span class="icon">◆</span> 1/2'; });
+    await expect(firstType).toHaveClass(/lssw-count-changed/);
+    // It lights up briefly and shows the change.
+    await expect(firstType).toHaveAttribute('data-lssw-delta', '+1');
+    expect(await firstType.evaluate(node => [getComputedStyle(node).animationName, getComputedStyle(node, '::after').animationName,
+        getComputedStyle(node, '::after').content])).toEqual(['lssw-count-flash', 'lssw-count-delta', '"+1"']);
+    await expect(firstType).not.toHaveClass(/lssw-count-changed/, { timeout: 3000 });
+    await expect(firstType).not.toHaveAttribute('data-lssw-delta');
+    await menu.click();
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    await expect(mission).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(mission).toBeHidden();
+    await expect(menu).toBeFocused();
+    await page.keyboard.press('Enter');
     await expect(mission).toBeVisible();
     await expect(event).toBeVisible();
     expect(await group.evaluate(node => node === window.__allianceActionsGroup)).toBe(true);
@@ -85,12 +162,15 @@ test('alliance creation actions stay above the list and keep native delegation',
     await page.keyboard.press('Enter');
     await expect(page.locator('#lssw-tab-buildings')).toHaveAttribute('aria-selected', 'true');
     expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
+    await expect(event).toBeHidden();
 
     await page.setViewportSize({ width: 390, height: 900 });
+    await menu.click();
     await expect(group).toBeVisible();
     await expect(page.locator('.lssw-workspace')).toHaveCount(0);
     await group.evaluate(node => { node.style.display = 'none'; });
     await expect(group).toBeHidden();
+    await expect(menu).toBeHidden();
     await group.evaluate(node => { node.style.display = ''; });
     await expect(mission).toBeVisible();
     await page.evaluate(() => { document.body.classList.replace('dark', 'bright'); });
@@ -105,6 +185,7 @@ test('alliance creation actions stay above the list and keep native delegation',
     await expect(restored.locator('a')).toHaveText(['Verbands-Großeinsatz erstellen', 'Verbands-Event starten']);
     await restored.evaluate(node => { node.querySelector('#btn-alliance-new-event').remove(); });
     await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'layout'));
+    await menu.click();
     await expect(mission).toBeVisible();
     await expect(event).toHaveCount(0);
 
@@ -114,6 +195,7 @@ test('alliance creation actions stay above the list and keep native delegation',
         window.__allianceActionsGroup = replacement;
     });
     await expect.poll(() => group.evaluate(node => node === window.__allianceActionsGroup)).toBe(true);
+    if (await menu.getAttribute('aria-expanded') !== 'true') await menu.click();
     await expect(mission).toBeVisible();
     await expect(page.locator('.alliance_events_buttons')).toHaveCount(1);
     expect(harness.errors).toEqual([]);
@@ -185,8 +267,9 @@ test('filter state follows native changes and releases its attributes in Origina
         node.addEventListener('click', () => node.classList.replace('btn-success', 'btn-danger'), { once: true });
     });
     await filter.click();
-    await expect(page.getByRole('button', { name: /0\/1/, pressed: false }).first()).toBeVisible();
-    await expect(filter).toHaveCSS('border-bottom-style', 'dashed');
+    // The type shows only its total, so its name ends with the total.
+    await expect(page.getByRole('button', { name: /◆\s*1$/u, pressed: false }).first()).toBeVisible();
+    await expect(filter).toHaveCSS('background-image', /linear-gradient/u);
     expect(await filter.evaluate(node => node.getBoundingClientRect().width)).toBe(width);
     expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
 
@@ -208,7 +291,7 @@ test('filter state follows native changes and releases its attributes in Origina
     await expect(page.locator('.map-filters-btn')).not.toHaveAttribute('aria-label');
     await expect(page.locator('#search_input_field_missions')).not.toHaveAttribute('aria-label');
     await expect(page.locator('#missions-sortable-select')).not.toHaveAttribute('aria-label');
-    await expect(filter).not.toHaveCSS('border-bottom-style', 'dashed');
+    await expect(filter).toHaveCSS('background-image', 'none');
     await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'appearance'));
     await expect(page.locator('#fixture-category-1')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.map-filters-btn')).toHaveAccessibleName('Map filters');
