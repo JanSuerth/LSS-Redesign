@@ -48,11 +48,11 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
-### Layout 1.8.9
+### Layout 1.8.10
 
-- Keep the mission window, embedded frame, and dispatch columns at their native dimensions.
-- Display live vehicle names and quantities from the game, with estimates for supported vehicle types.
-- Preserve keyboard focus on native controls when the overview changes width.
+- Summarize on-scene patients, active treatment, and outstanding patient needs in a compact mission bar.
+- Mark the Chat and Radio tabs when new messages or radio requests arrive.
+- Separate vehicle, personnel, and supply requirements. Preview remaining vehicle needs using units en route, checked vehicles, and documented edition-specific substitutions.
 
 ### Tampermonkey installer 1.8.8 (package 1.8.11)
 

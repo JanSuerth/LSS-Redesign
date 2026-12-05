@@ -2,6 +2,14 @@
 
 ## Layout
 
+### 1.8.10
+
+- Summarize on-scene patients, active treatment and outstanding patient needs in a compact mission disclosure. Expanding it reveals grouped game details and the original patient controls.
+- Mark the Chat and Radio tabs when new chat messages or radio requests arrive while their tabs are closed.
+- Stack full-width vehicle, personnel and supply sections. Arrange simple requirements in compact columns, keep alternative vehicle types and personnel qualifications together, and integrate the native water and foam bars.
+- Apply consistent cell padding and calculate remaining needs from units en route and checked vehicles. Add recognized Dutch vehicle types and German motorway patrol cars, hose carriers and helicopter buckets. Use a green border when the vehicle requirements are fully covered.
+- Apply edition-specific vehicle substitutions. Count documented dual-role vehicles such as the German ELW 2 and HLF and the US Mobile Command Vehicle once per supported role, and keep ordinary alternatives as single requirements.
+
 ### 1.8.9
 
 - Keep the game's mission window, iframe, and dispatch columns at their native dimensions. Keep the optional jumps to dispatch rules and vehicles.
