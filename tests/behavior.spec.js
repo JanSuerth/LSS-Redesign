@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { prepare } from './harness.js';
+import { prepare, version } from './harness.js';
 import { fileURLToPath } from 'node:url';
 
 for (const language of ['en', 'de']) {
@@ -344,6 +344,7 @@ for (const width of [390, 1280]) {
 
 test('mission cards group native requirements and update patient counts in place', async ({ context, page }) => {
     const harness = await prepare(context);
+    harness.saved['https://game.test:changelogVersion'] = version;
     await page.goto('https://game.test/');
     const card = page.locator('.missionSideBarEntry').first();
     await card.locator('.panel-body').evaluate(body => body.insertAdjacentHTML('beforeend', `
