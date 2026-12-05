@@ -6,9 +6,13 @@
     "check": "node scripts/check.mjs",
     "test": "playwright test",
     "test:headed": "playwright test --headed",
-    "test:report": "playwright show-report"
+    "test:report": "playwright show-report",
+    "test:extension": "playwright test -c playwright.extension.config.js",
+    "extension:setup": "node scripts/fetch-userscript-manager.mjs",
+    "extension:open": "node scripts/extension-browser.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.65.2"
   }
 }

@@ -22,7 +22,8 @@ The root `*.user.js`, `release.json`, and the modules, manifest and catalog in `
 
 ## Verification
 
-- Run `node scripts/check.mjs`. Build a local userscript with `node scripts/build-dev.mjs`.
+- Run `node scripts/check.mjs`. Build a local userscript with `node scripts/build-dev.mjs`. Run `npm test` (both browsers, including the axe scans) and, for injection-timing or frame changes, `npm run test:extension`, which runs the development build in real Tampermonkey. It does not cover the installer, the Pages bridge or preference changes; use the signed-bridge fixtures for those. [Testing](docs/testing.md)
+- Agent workflows live in `.claude/skills/`: `lss-verify`, `lss-browser-extension`, `lss-ui-review` and `lss-release`. Agents without skill support read the `SKILL.md` files directly.
 - For UI changes, check the affected native markup, theme, narrow layout, and relevant LSSM v4 interaction. Report the game edition, fixture or test environment, and any unverified behavior in the pull request.
 - Preserve the native controls and live counters. Prefer scoped layout changes and keep game actions with the player. Preserve per-origin preferences and the installer/package/layout version separation.
 - Use anonymized or synthetic fixtures. Keep account information, cookies, tokens, private keys, and exact player or mission identifiers out of code, logs, attachments, and public discussion.

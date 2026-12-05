@@ -1,0 +1,47 @@
+---
+name: lss-browser-extension
+description: Run or inspect the LSS-Redesign userscript inside a real Tampermonkey extension in Chromium - automated suite, screenshots of fixture views, or a visible browser for the player to test the real game. Use when a change touches injection timing or frames, or when the user asks to test "in the browser" or "with the extension".
+---
+
+# Test with the real extension
+
+LSS-Redesign ships as a Tampermonkey userscript. The fixture suite (`npm test`) mocks the GM_* APIs; this workflow runs the development build inside real Tampermonkey (MV3) in Playwright's Chromium.
+
+## Setup (once per machine)
+
+```sh
+npm run extension:setup   # downloads Tampermonkey into .local/extensions/tampermonkey/ (ignored, never commit)
+```
+
+The helper enables Chrome's per-extension "Allow user scripts" switch and installs the build through Tampermonkey's own install page, as a player would.
+
+## Automated suite
+
+```sh
+npm run test:extension
+```
+
+Covers standalone and framed missions (live countdown node, native control handler) and the overview across a reload, using the development build. It does not cover the installer, the Pages bridge or preference changes; use the signed-bridge fixtures in `npm test` for those. Page errors from the fixture origins and any request outside the fixtures fail the test. Host name resolution is disabled from browser start; Tampermonkey's own pages and analytics are blocked and ignored.
+
+## Look at a view
+
+```sh
+npm run extension:open -- --headless --screenshot .local/extension.png \
+  --url 'https://game.test/frame?lang=de&theme=dark' --width 390
+```
+
+Then read the screenshot. Fixture URLs: `https://game.test/` (overview), `/missions/1` (mission), `/frame` (mission in a same-origin frame). Query options from `tests/fixtures/native.js` apply (`lang`, `theme`, `scheduled`, `vehicleNeeds`, ...). The launcher adds `loader=extension`.
+
+## Real game (only when the user asks)
+
+```sh
+npm run extension:open -- --url https://www.leitstellenspiel.de/
+```
+
+Opens a visible browser with a persistent profile in `.local/extension-profile/`. Screenshots and headless runs are refused for real game URLs, and page errors are printed without details. The player signs in and performs every game action; an agent never clicks game controls, never reads or stores credentials, and redacts player, mission and location details from any evidence. Report the game edition, browser, Tampermonkey version and LSSM v4 state.
+
+## Limits
+
+- Chromium only. The suite does not load LSSM v4.
+- Fixtures build some markup in a deferred script; the test build waits for the fixture's `data-fixture-ready` marker so the game's server-rendered order is kept. Real game timing is not measured here.
+- Tampermonkey is third-party software: keep it under `.local/`.
