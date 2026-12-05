@@ -1,0 +1,2760 @@
+function lssRedesignStart(installerVersion, updates, platform) {
+    'use strict';
+
+    const releaseVersion = '1.8.9';
+    const {
+        getValue = (...args) => GM_getValue(...args),
+        setValue = (...args) => GM_setValue(...args),
+        addValueChangeListener = (...args) => GM_addValueChangeListener(...args),
+        addStyle = css => GM_addStyle(css),
+        registerMenuCommand = (label, action) => GM_registerMenuCommand(label, action),
+        getMap = () => unsafeWindow.map,
+        featureSettings = true,
+    } = platform ?? {};
+    // Layout-Referenzen: LSSM v3 Layout 01 und Redesign 01 (LSS-Manager/lss-manager-v3).
+    // Richtlinie: https://forum.leitstellenspiel.de/index.php?thread/30427-skript-vs-bot-was-ist-erlaubt-was-nicht/
+    // Das Skript arbeitet mit vorhandenen Seitenelementen und speichert nur Ansichtsoptionen.
+    const documentBody = document.body;
+    const modeKey = 'ansichtsmodus';
+    const widthKey = 'seitenleistenbreite';
+    const missionStyleKey = 'einsatzfensterOptik';
+    const missionFactsKey = 'einsatzEckdaten';
+    const missionNeedsKey = 'einsatzFahrzeugbedarf';
+    const missionColumnsKey = 'einsatzSpalten';
+    const missionCardsKey = 'einsatzkartenOptik';
+    const gameButtonsKey = 'spielbuttonsOptik';
+    const settingKey = name => `${location.origin}:${name}`;
+    const getSetting = (name, fallback) => getValue(settingKey(name), getValue(name, fallback));
+    const setSetting = (name, value) => setValue(settingKey(name), value);
+    const featureEnabled = key => key === missionStyleKey ? getSetting(key, true) !== false
+        : !featureSettings || getValue(settingKey(key), true) !== false;
+    const preferredLanguages = (navigator.languages.length ? navigator.languages : [navigator.language])
+        .map(tag => tag.split('-')[0].toLowerCase());
+    const language = preferredLanguages.find(code => ['de', 'en', 'nl'].includes(code)) ?? 'en';
+
+    // Das Spiel wertet „Automatisch“ selbst aus. bigMapDark färbt nur die Fenster-Kopfzeilen.
+    const nativeDark = '.dark:not(.bright)';
+
+    // Shared palette: only the game decides the effective theme, including Automatic.
+    const themeStyles = `
+        body.lssw-tone, body.lssw-mission, .lssw-settings-dock, .lssw-changelog {
+            --lssw-surface: #fff;
+            --lssw-soft: #f1f5f9;
+            --lssw-raised: #eaf0f6;
+            --lssw-control-line: #8494a7;
+            --lssw-link: #245782;
+            --lssw-success-surface: #e5f2eb;
+            --lssw-shadow-color: #182b4414;
+            --lssw-text: #202c3c;
+            --lssw-muted: #526277;
+            --lssw-line: #cdd7e3;
+            --lssw-selected: #fff;
+            --lssw-focus: #2563a6;
+            --lssw-shadow: 0 2px 8px var(--lssw-shadow-color);
+            --lssw-red: #b6383f;
+            --lssw-yellow: #a56a16;
+            --lssw-green: #287358;
+        }
+        body.lssw-tone${nativeDark}, body.lssw-mission${nativeDark}, body${nativeDark} :is(.lssw-settings-dock, .lssw-changelog) {
+            --lssw-surface: #242c37;
+            --lssw-soft: #1c222b;
+            --lssw-text: #e9edf3;
+            --lssw-muted: #bec9d8;
+            --lssw-line: #465365;
+            --lssw-selected: #39475a;
+            --lssw-focus: #93c5fd;
+            --lssw-shadow-color: #0005;
+            --lssw-success-surface: #294239;
+            --lssw-shadow: 0 2px 8px var(--lssw-shadow-color);
+            --lssw-raised: #2e3846;
+            --lssw-control-line: #748196;
+            --lssw-link: #c4ddff;
+            --lssw-red: #f88389;
+            --lssw-yellow: #f4c469;
+            --lssw-green: #79cba8;
+        }
+        .lssw-summary-badge {
+            margin-inline-start: auto;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: var(--lssw-raised);
+            color: var(--lssw-text);
+            font: 600 11px/1.35 system-ui, sans-serif;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+    `;
+
+    // Spielnavigation und Kartensteuerung verwenden ihre eigenen Button-Stile.
+    const gameButton = `:is(
+        body.lssw-tone.lssw-game-buttons :where(#missions_outer, #buildings_outer, #chat_outer, #radio_outer),
+        body.lssw-mission.lssw-game-buttons :where(#iframe-inside-container, .mission_header_info, #col_left, #col_right, #container_navbar_alarm)
+    ) .btn`;
+    const filledButton = `${gameButton}:is(.btn-default, .btn-primary, .btn-success, .btn-info, .btn-warning, .btn-danger)`;
+    const buttonColors = {
+        primary: ['#245782', '#1b456b'],
+        success: ['#236b50', '#19543e'],
+        info: ['#1b6075', '#144c5d'],
+        warning: ['#8c4d15', '#6e3c11'],
+        danger: ['#a33346', '#832638'],
+    };
+    const buttonStyles = `
+        ${gameButton}:not(.btn-group .btn, .btn-group-vertical .btn, .input-group .btn) {
+            border-radius: 7px;
+        }
+        ${gameButton}.btn-default {
+            --lssw-btn-bg: var(--lssw-surface);
+            --lssw-btn-hover: var(--lssw-raised);
+            --lssw-btn-fg: var(--lssw-text);
+            --lssw-btn-line: var(--lssw-control-line);
+        }
+        ${Object.entries(buttonColors).map(([variant, [base, hover]]) => `
+            ${gameButton}.btn-${variant} {
+                --lssw-btn-bg: ${base};
+                --lssw-btn-hover: ${hover};
+                --lssw-btn-fg: #fff;
+                --lssw-btn-line: ${hover};
+            }
+        `).join('')}
+        ${filledButton} {
+            background: var(--lssw-btn-bg);
+            border-color: var(--lssw-btn-line);
+            color: var(--lssw-btn-fg);
+            text-shadow: none;
+        }
+        ${filledButton}:not(:disabled, .disabled, [aria-disabled="true"]):is(:hover, :focus-visible, :active, .active, [aria-pressed="true"], .open > .dropdown-toggle) {
+            background: var(--lssw-btn-hover);
+            border-color: var(--lssw-btn-line);
+            color: var(--lssw-btn-fg);
+        }
+        ${gameButton}.btn-link { color: var(--lssw-link); }
+        ${gameButton}:focus-visible {
+            outline: 2px solid currentColor;
+            outline-offset: -3px;
+        }
+    `;
+    const inFrame = window.top !== window.self;
+    if (/^\/missions\/\d+\/?$/.test(location.pathname)) {
+        if (inFrame) {
+            try {
+                if (window.top.location.origin !== location.origin) return;
+            } catch {
+                return;
+            }
+        }
+        styleMissionWindow();
+        return;
+    }
+    if (inFrame || location.pathname !== '/' || new URLSearchParams(location.search).has('mapview')) return;
+
+    const mapOuter = document.getElementById('map_outer');
+    const mapElement = document.getElementById('map');
+    if (!mapOuter?.contains(mapElement)) return;
+
+    const translations = {
+        de: {
+            missions: 'Einsätze', buildings: 'Gebäude', chat: 'Chat', radio: 'Funk',
+            tabs: 'Seitenleiste', view: 'Ansicht', layout: 'Kartenlayout',
+            appearance: 'Nur Optik', off: 'Originalansicht',
+            width: 'Breite der Seitenleiste', narrow: 'Schmal', standard: 'Standard', wide: 'Breit',
+            gameLinks: 'Spielinfos & Links', display: 'Darstellung', missionStyle: 'Einsatzfenster gestalten',
+            appearanceOptions: 'Optik', missionOptions: 'Einsatzfenster',
+            missionCards: 'Einsatzkarten gestalten', gameButtons: 'Spielbuttons gestalten',
+            missionFacts: 'Eckdaten in den Einsatzkopf', missionNeeds: 'Fahrzeugbedarf einklappbar',
+            missionColumns: 'Schnellzugriff auf AAO und Fahrzeugliste',
+            featureSettingsUpdate: 'Für einzelne Schalter ist ein Installer-Update nötig.',
+            changelog: 'Changelog', close: 'Schließen', olderReleases: 'Frühere Versionen',
+            layoutVersion: 'Layout-Version', installerVersion: 'Installer-Version',
+            layoutSource: 'Layout-Quelle', bundled: 'Mitgelieferte Fassung',
+            update: {
+                check: 'Nach Updates suchen', available: 'Update verfügbar',
+                checking: 'Update wird geprüft…', current: 'LSS-Redesign ist aktuell.',
+                unavailable: 'Die Updateprüfung ist gerade fehlgeschlagen.',
+                layoutUnavailable: 'Die Layout-Version konnte gerade nicht geprüft werden.',
+                layoutReady: 'Layout {version} ist bereit.',
+                reload: 'Spielseite mit neuem Layout laden',
+                install: 'Update in Tampermonkey öffnen',
+                instructions: 'Bestätige die Aktualisierung in Tampermonkey und lade danach die Spielseite neu.',
+            },
+            narrowScreen: 'Das Kartenlayout braucht mindestens 992 Pixel Fensterbreite.',
+            windowDesign: 'Das Kartenlayout ist im Standardlayout des Spiels verfügbar.',
+            legacyLayout: 'Für das Kartenlayout bitte „Layout 1“ und „Redesign 1“ in LSSM v3 deaktivieren.',
+        },
+        en: {
+            missions: 'Missions', buildings: 'Buildings', chat: 'Chat', radio: 'Radio',
+            tabs: 'Sidebar', view: 'View', layout: 'Map layout',
+            appearance: 'Restyle only', off: 'Original view',
+            width: 'Sidebar width', narrow: 'Narrow', standard: 'Standard', wide: 'Wide',
+            gameLinks: 'Game info & links', display: 'Display mode', missionStyle: 'Restyle mission windows',
+            appearanceOptions: 'Appearance', missionOptions: 'Mission windows',
+            missionCards: 'Restyle mission cards', gameButtons: 'Restyle game buttons',
+            missionFacts: 'Show key details in the header', missionNeeds: 'Collapsible vehicle requirements',
+            missionColumns: 'Quick links to dispatch rules and vehicle list',
+            featureSettingsUpdate: 'Update the installer to use individual switches.',
+            changelog: 'Changelog', close: 'Close', olderReleases: 'Previous versions',
+            layoutVersion: 'Layout version', installerVersion: 'Installer version',
+            layoutSource: 'Layout source', bundled: 'Bundled version',
+            update: {
+                check: 'Check for updates', available: 'Update available',
+                checking: 'Checking for an update…', current: 'LSS-Redesign is up to date.',
+                unavailable: 'Could not check for updates right now.',
+                layoutUnavailable: 'Could not check the layout version right now.',
+                layoutReady: 'Layout {version} is ready.',
+                reload: 'Reload the game with the new layout',
+                install: 'Open update in Tampermonkey',
+                instructions: 'Confirm the update in Tampermonkey, then reload the game page.',
+            },
+            narrowScreen: 'The map layout needs a window at least 992 pixels wide.',
+            windowDesign: 'The map layout is available with the standard game layout.',
+            legacyLayout: 'Turn off Layout 1 and Redesign 1 in LSSM v3 to use the map layout.',
+        },
+        nl: {
+            missions: 'Inzetten', buildings: 'Gebouwen', chat: 'Chat', radio: 'Radio',
+            tabs: 'Zijbalk', view: 'Weergave', layout: 'Kaartindeling',
+            appearance: 'Alleen stijl', off: 'Oorspronkelijke weergave',
+            width: 'Breedte van de zijbalk', narrow: 'Smal', standard: 'Standaard', wide: 'Breed',
+            gameLinks: 'Spelinfo & links', display: 'Weergavemodus', missionStyle: 'Inzetvensters opmaken',
+            appearanceOptions: 'Vormgeving', missionOptions: 'Inzetvensters',
+            missionCards: 'Inzetkaarten opmaken', gameButtons: 'Spelknoppen opmaken',
+            missionFacts: 'Kerngegevens in de inzetkop', missionNeeds: 'Inklapbare voertuigvereisten',
+            missionColumns: 'Snel naar uitrukvoorstellen en voertuiglijst',
+            featureSettingsUpdate: 'Werk de installer bij voor afzonderlijke schakelaars.',
+            changelog: 'Wijzigingen', close: 'Sluiten', olderReleases: 'Eerdere versies',
+            layoutVersion: 'Lay-outversie', installerVersion: 'Installatieversie',
+            layoutSource: 'Lay-outbron', bundled: 'Meegeleverde versie',
+            update: {
+                check: 'Controleren op updates', available: 'Update beschikbaar',
+                checking: 'Controleren op een update…', current: 'LSS-Redesign is bijgewerkt.',
+                unavailable: 'Controleren op updates is op dit moment mislukt.',
+                layoutUnavailable: 'De lay-outversie kon niet worden gecontroleerd.',
+                layoutReady: 'Lay-out {version} is beschikbaar.',
+                reload: 'Spelpagina met de nieuwe lay-out laden',
+                install: 'Update openen in Tampermonkey',
+                instructions: 'Bevestig de update in Tampermonkey en laad de spelpagina opnieuw.',
+            },
+            narrowScreen: 'De kaartindeling vereist een venster van minstens 992 pixels breed.',
+            windowDesign: 'De kaartindeling is beschikbaar met de standaardindeling van het spel.',
+            legacyLayout: 'Schakel Layout 1 en Redesign 1 in LSSM v3 uit om de kaartindeling te gebruiken.',
+        },
+    };
+    const strings = translations[language];
+    // Neueste Version zuerst. Die Versionsnummer bestimmt, ob der Hinweis erneut erscheint.
+    const releases = [
+        {
+            version: releaseVersion,
+            de: ['Das Einsatzfenster und seine Spalten verwenden wieder die Maße des Spiels.', 'Der Fahrzeugbedarf übernimmt die Fahrzeugnamen und Mengen aus dem laufenden Einsatz.', 'Beim Wechsel der Übersichtsbreite bleibt der Tastaturfokus auf dem Spiel-Bedienelement.'],
+            en: ['The mission window and its columns use the game’s original dimensions.', 'Vehicle requirements use names and quantities from the live mission.', 'Keyboard focus stays on native game controls when the overview changes width.'],
+            nl: ['Het inzetvenster en de kolommen gebruiken weer de afmetingen van het spel.', 'De voertuigvereisten gebruiken de namen en aantallen uit de actuele inzet.', 'Bij een andere breedte van het overzicht blijft de toetsenbordfocus op het oorspronkelijke bedieningselement.'],
+        },
+        {
+            version: '1.8.8',
+            de: ['Die Fahrzeugliste nutzt bei schmalen Einsatzfenstern die volle Breite. Verbandsaktionen stehen oben in der Einsatzliste.', 'Suche und Sortierung bleiben bei geschlossenen Filtern erreichbar. Die Filterleiste zeigt die aktiven Filter.', 'Der Fahrzeugbedarf zeigt offene Fahrzeuge oder eine Teilvorschau. Die Ansichtseinstellungen sind übersichtlicher gruppiert.'],
+            en: ['The vehicle list uses the full width in narrower mission windows. Alliance actions are at the top of the mission list.', 'Mission search and sorting stay visible when filters are closed. The filter bar counts active filters.', 'The vehicle requirements summary shows what is open or indicates a partial preview. View settings are now grouped more clearly.'],
+            nl: ['De voertuigenlijst gebruikt de volledige breedte in smallere inzetvensters. Alliantieacties staan boven de inzetlijst.', 'Zoeken en sorteren blijven beschikbaar als filters gesloten zijn. De filterbalk toont het aantal actieve filters.', 'De samenvatting toont hoeveel voertuigen nog nodig zijn of geeft een gedeeltelijk overzicht aan. Weergave-instellingen zijn duidelijker gegroepeerd.'],
+        },
+        {
+            version: '1.8.7',
+            de: [
+                'Beim Verkleinern des Browsers bleiben das Einsatzfenster, der Schließen-Knopf und die Alarmleiste erreichbar.',
+                'Ab 900 Pixeln Innenbreite stehen AAO und Fahrzeugliste nebeneinander. Sprungschaltflächen führen auch per Tastatur zu beiden Bereichen.',
+                'Die Fahrzeugliste ist bis zu 480 Pixel breit und bricht lange Fahrzeug- und Wachennamen um.',
+                'Der laufende Start-Countdown fällt bei geplanten Einsätzen im Einsatzkopf stärker auf.',
+                'Im deutschen Leitstellenspiel zeigt der Fahrzeugbedarf, welche häufigen Anforderungen bereits abgedeckt und welche noch offen sind.',
+                'Kartenfilter, Einsatzsuche und Sortierung haben zugängliche Namen. Ein gestrichelter Rand kennzeichnet ausgeschlossene Einsatzfilter zusätzlich zur Farbe.',
+            ],
+            en: [
+                'The mission window, close button and dispatch bar stay in view when you make the browser smaller.',
+                'Dispatch rules and the vehicle list sit side by side from 900 pixels of mission width. Jump buttons take you to either section by keyboard or mouse.',
+                'The vehicle list uses up to 480 pixels and wraps long vehicle and station names.',
+                'The scheduled mission header highlights the live countdown to the start.',
+                'In the German edition, vehicle requirements show which common needs are covered and which are still open.',
+                'Map filters, mission search and sorting have accessible names. A dashed edge marks excluded mission filters in addition to color.',
+            ],
+            nl: [
+                'Het inzetvenster, de sluitknop en de alarmeringsbalk blijven bereikbaar als je het browservenster verkleint.',
+                'Vanaf 900 pixels binnenbreedte staan de uitrukvoorstellen en de voertuigenlijst naast elkaar. Met snelknoppen ga je ook via het toetsenbord naar beide onderdelen.',
+                'De voertuigenlijst is maximaal 480 pixels breed. Lange voertuig- en postnamen lopen door op de volgende regel.',
+                'Bij geplande inzetten valt de lopende afteltimer tot de start beter op in de inzetkop.',
+                'In de Duitse spelversie zie je welke veelvoorkomende voertuigvereisten zijn gedekt en welke nog openstaan.',
+                'Kaartfilters, de zoekfunctie en de sortering hebben toegankelijke namen. Een gestreepte rand markeert uitgeschakelde inzetfilters ook zonder kleur.',
+            ],
+        },
+        {
+            version: '1.8.6',
+            de: ['Die Einsatzfilter bleiben kompakt und behalten unabhängig vom Zählerstand gleich breite Buttons.', 'Einheitliche Farben für Übersicht und Einsatzfenster folgen dem Hell-, Dunkel- oder Automatikmodus des Spiels.', 'Ansichtsmodus und Seitenleistenbreite werden zwischen offenen Übersichten derselben Spieladresse synchronisiert.'],
+            en: ['Mission filters stay compact with equal button widths independent of their counters.', 'Consistent overview and mission colors follow the game’s Light, Dark or Automatic theme.', 'Display mode and sidebar width stay synchronized between open overviews on the same game site.'],
+            nl: ['Inzetfilters blijven compact met even brede knoppen, onafhankelijk van de tellerstand.', 'Gelijke kleuren voor overzicht en inzetvensters volgen het lichte, donkere of automatische spelthema.', 'Weergavemodus en zijbalkbreedte blijven gelijk tussen geopende overzichten op hetzelfde speladres.'],
+        },
+        {
+            version: '1.8.5',
+            de: [
+                'Die Statusleiste steht bei vorgeplanten Einsätzen auf einer Höhe mit Countdown, Dauer und Credits.',
+                'Unter Ansicht kannst du Einsatzkarten, Spielbuttons, Eckdaten, Fahrzeugbedarf und Spalten einzeln umschalten.',
+            ],
+            en: [
+                'The status bar lines up with the countdown, duration and reward in scheduled missions.',
+                'View lets you toggle mission cards, game buttons, key details, vehicle requirements and columns individually.',
+            ],
+            nl: [
+                'De statusbalk staat op dezelfde hoogte als de afteltimer, duur en beloning van geplande inzetten.',
+                'Via Weergave kun je inzetkaarten, spelknoppen, kerngegevens, voertuigvereisten en kolommen apart schakelen.',
+            ],
+        },
+        {
+            version: '1.8.4',
+            de: [
+                'Countdown, Dauer und Verdienst stehen im Einsatzkopf beim Einsatznamen.',
+                'Die Übersicht erkennt das gemeinsame Format vorgeplanter Einsätze auch auf anderen Spielversionen.',
+            ],
+            en: [
+                'The countdown, duration and reward appear in the mission header beside the title.',
+                'Scheduled mission details are recognized in other game versions that use the same format.',
+            ],
+            nl: [
+                'De afteltimer, duur en beloning staan bij de titel in de inzetkop.',
+                'De gegevens van geplande inzetten worden ook herkend in andere spelversies met hetzelfde formaat.',
+            ],
+        },
+        {
+            version: '1.8.3',
+            de: [
+                'Vorgeplante Einsätze im deutschen Leitstellenspiel zeigen Countdown, Dauer und Verdienst direkt unter dem Einsatzkopf.',
+                'Der Fahrzeugbedarf lässt sich aufklappen. Lange Fahrzeugnamen können umbrechen.',
+            ],
+            en: [
+                'Scheduled missions in German Leitstellenspiel show the countdown, duration and reward just below the header.',
+                'Open the vehicle requirements to see counts and full vehicle names.',
+            ],
+            nl: [
+                'Geplande inzetten in het Duitse Leitstellenspiel tonen de afteltimer, duur en beloning direct onder de kop.',
+                'Klap de voertuigvereisten uit om de aantallen en volledige voertuignamen te zien.',
+            ],
+        },
+        {
+            version: '1.8.2',
+            de: [
+                'Unter Ansicht kannst du Layout-Updates direkt prüfen und die Spielseite mit der neuen Version laden.',
+                'Das Ansichtsmenü zeigt, ob das Layout von GitHub Pages stammt oder aus dem Installer geladen wurde.',
+            ],
+            en: [
+                'In View you can check for layout updates and reload the game with the new version.',
+                'The View menu shows where the layout came from.',
+            ],
+            nl: [
+                'Via Weergave kun je lay-outupdates zoeken en de spelpagina met de nieuwe versie laden.',
+                'Weergave toont waar de lay-out vandaan komt.',
+            ],
+        },
+        {
+            version: '1.8.1',
+            de: [
+                'Infohinweise und Fahrzeugdetails sind im Dunkelmodus kontrastreicher.',
+                'AAO und Fahrzeugliste stehen ab 1.080 Pixeln Fensterbreite nebeneinander.',
+            ],
+            en: [
+                'Info notices and vehicle details have higher contrast in dark mode.',
+                'Dispatch rules and the vehicle list sit side by side from a window width of 1,080 pixels.',
+            ],
+            nl: [
+                'Infomeldingen en voertuigdetails hebben meer contrast in de donkere modus.',
+                'Uitrukvoorstellen en de voertuiglijst staan naast elkaar vanaf 1.080 pixels vensterbreedte.',
+            ],
+        },
+        {
+            version: '1.8.0',
+            de: ['Neue Layout-Versionen werden nach einer Signaturprüfung von GitHub Pages geladen.'],
+            en: ['New layout versions load from GitHub Pages after signature verification.'],
+            nl: ['Nieuwe lay-outversies worden na controle van de handtekening geladen via GitHub Pages.'],
+        },
+        {
+            version: '1.7.4',
+            de: ['Die Spielübersicht meldet verfügbare Updates und bietet einen direkten Installationslink.'],
+            en: ['The game overview reports available updates and offers a direct installation link.'],
+            nl: ['Het speloverzicht meldt beschikbare updates en biedt een directe installatielink.'],
+        },
+        {
+            version: '1.7.3',
+            de: [
+                'Einsatzkarten und ihre Buttons haben mehr Innenabstand.',
+                'Die Layout-Version und die Installer-Version erscheinen getrennt unter Ansicht.',
+            ],
+            en: [
+                'Mission cards and their buttons have more padding.',
+                'View lists the layout version and installer version separately.',
+            ],
+            nl: [
+                'Inzetkaarten en hun knoppen hebben meer binnenruimte.',
+                'Weergave toont de lay-out- en installatieversie apart.',
+            ],
+        },
+        {
+            version: '1.7.2',
+            de: ['Das Ansichtsmenü zeigt die Layout- und Installer-Version getrennt an.'],
+            en: ['The View menu shows the layout and installer versions separately.'],
+            nl: ['Het menu Weergave toont de lay-out- en installatieversie apart.'],
+        },
+        {
+            version: '1.7.1',
+            de: [
+                'Das Layout folgt Hell, Dunkel und Automatisch aus den Spieleinstellungen.',
+                'Ein Farbwechsel berechnet das Kartenlayout nicht mehr neu.',
+            ],
+            en: [
+                'The layout follows Light, Dark and Automatic in the game settings.',
+                'Theme changes no longer recalculate the map layout.',
+            ],
+            nl: [
+                'De lay-out volgt Licht, Donker en Automatisch in de spelinstellingen.',
+                'Een themawisseling berekent de kaartindeling niet meer opnieuw.',
+            ],
+        },
+        {
+            version: '1.7.0',
+            de: ['Das Ansichtsmenü zeigt die geladene Layout-Version.'],
+            en: ['The View menu shows the layout version currently running.'],
+            nl: ['Het menu Weergave toont de actieve lay-outversie.'],
+        },
+        {
+            version: '1.6.0',
+            de: [
+                'Beim ersten Öffnen der Spielübersicht nach dem Update erscheint dieses Changelog.',
+                'Über das Ansichtsmenü kannst du es jederzeit wieder öffnen.',
+            ],
+            en: [
+                'The changelog appears the first time you open the game overview after an update.',
+                'You can reopen it from the View menu at any time.',
+            ],
+            nl: [
+                'Bij de eerste keer openen van het speloverzicht na een update verschijnen deze wijzigingen.',
+                'Je kunt ze altijd opnieuw bekijken via het menu Weergave.',
+            ],
+        },
+        {
+            version: '1.5.0',
+            de: [
+                'Ansichtsmodus, Seitenleistenbreite und Einsatzfenster-Optik werden je Spieladresse gespeichert.',
+                'Überarbeitete Buttons, breitere Fahrzeuglisten und besser lesbare Einsatzkarten im Dunkelmodus.',
+            ],
+            en: [
+                'Display mode, sidebar width and mission-window styling are saved separately for each game site.',
+                'Updated buttons, wider vehicle lists and more readable mission cards in dark mode.',
+            ],
+            nl: [
+                'Weergavemodus, zijbalkbreedte en de opmaak van inzetvensters worden per speladres opgeslagen.',
+                'Vernieuwde knoppen, bredere voertuiglijsten en beter leesbare inzetten in de donkere modus.',
+            ],
+        },
+    ];
+    const panelDefinitions = [
+        ['missions', 'missions-panel-body', 'list-alt'],
+        ['buildings', 'building_panel_body', 'home'],
+        ['chat', 'chat_panel_body', 'comment'],
+        ['radio', 'radio_panel_body', 'signal'],
+    ];
+    const panels = panelDefinitions.map(([id, scrollId, icon]) => ({
+        id, scrollId, icon, node: document.getElementById(`${id}_outer`),
+    })).filter(({ node }) => documentBody.contains(node));
+    if (panels[0]?.id !== 'missions' || panels.length < 2) return;
+
+    addStyle(`
+        ${buttonStyles}
+        ${themeStyles}
+        body.lssw-tone.lssw-mission-cards #missions_outer .missionSideBarEntry > .panel {
+            border-radius: 8px;
+            box-shadow: none;
+        }
+        body.lssw-tone.lssw-mission-cards #missions-panel-body .missionSideBarEntry > .panel {
+            margin-bottom: 8px;
+        }
+        body.lssw-tone.lssw-mission-cards #missions_outer .missionSideBarEntry > .panel > .panel-heading {
+            padding: 7px 10px !important;
+        }
+        body.lssw-tone.lssw-mission-cards #missions_outer .missionSideBarEntry > .panel > .panel-body {
+            padding: 6px 10px !important;
+        }
+        body.lssw-tone.lssw-mission-cards #missions_outer .missionSideBarEntry .map_position_mover {
+            overflow-wrap: anywhere;
+        }
+        body.lssw-tone.lssw-game-buttons #missions_outer .btn {
+            min-height: 32px;
+            padding: 5px 10px;
+        }
+        body.lssw-tone.lssw-game-buttons #missions_outer .btn-xs {
+            min-height: 28px;
+            padding: 3px 8px;
+        }
+        body.lssw-tone.lssw-game-buttons #missions_outer .btn-lg {
+            min-height: 38px;
+            padding: 7px 12px;
+        }
+        /* Keep native filter nodes and counters intact; widths must not depend on counts. */
+        body.lssw-tone #missions-panel-head {
+            padding: 0;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            color: var(--lssw-text);
+        }
+        body.lssw-tone #missions-panel-main {
+            display: grid;
+            grid-template-columns: auto repeat(5, minmax(0, 1fr)) 22px;
+            gap: 3px;
+            align-items: stretch;
+        }
+        body.lssw-tone #missions-panel-main > .dropdown { grid-column: auto; }
+        body.lssw-tone #missions-panel-main:has(~ .lssw-filter-toggle) {
+            grid-template-columns: auto repeat(5, minmax(0, 1fr));
+        }
+        body.lssw-tone .lssw-mission-search {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 38%);
+            align-items: center;
+            gap: 5px;
+            margin-block: 5px;
+        }
+        body.lssw-tone .lssw-mission-search > :only-child { grid-column: 1 / -1; }
+        body.lssw-tone #missions_outer #missions-panel-head .lssw-filter-toggle {
+            display: flex;
+            justify-content: flex-start;
+            width: 100%;
+            min-height: 32px;
+            padding: 4px 8px;
+            border: 1px solid var(--lssw-control-line);
+            border-radius: 7px;
+            background: var(--lssw-surface);
+            color: var(--lssw-text);
+            font: 600 12px/1.4 system-ui, sans-serif;
+            cursor: pointer;
+        }
+        .lssw-filter-toggle::before { display: none; }
+        .lssw-filter-toggle::after {
+            content: "";
+            width: 6px;
+            height: 6px;
+            margin-inline: 5px 2px;
+            border: solid currentColor;
+            border-width: 0 1px 1px 0;
+            transform: translateY(-1px) rotate(45deg);
+        }
+        .lssw-filter-toggle[aria-expanded="true"]::after { transform: translateY(1px) rotate(225deg); }
+        body.lssw-tone #missions-panel-head > .alliance_events_buttons:not([hidden]) {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-block: 5px;
+        }
+        body.lssw-tone #missions-panel-head > .alliance_events_buttons > .btn {
+            margin: 0;
+            border-radius: 7px;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+        body.lssw-tone #missions-panel-head .mission-filters-top { margin-top: 4px; }
+        body.lssw-tone #missions-panel-head .mission-filters {
+            display: flex;
+            flex-flow: row wrap;
+            align-items: center;
+            gap: 4px;
+            min-width: 0;
+        }
+        body.lssw-tone #missions-panel-head .mission-filters-row {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            flex: 1 1 210px;
+            gap: 3px;
+            margin: 0;
+        }
+        body.lssw-tone #missions-panel-head :is(.mission-state-filters, .mission-participation-filters) {
+            display: grid;
+            grid-column: span 3;
+            grid-template-columns: subgrid;
+            gap: 3px;
+            min-width: 0;
+            margin: 0;
+        }
+        body.lssw-tone #missions-panel-head .mission-participation-filters {
+            grid-column: span 2;
+        }
+        body.lssw-tone #missions_outer #missions-panel-head :is(.mission_selection, .filters-display-control) {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            min-width: 0;
+            min-height: 23px;
+            margin: 0;
+            padding: 2px 3px;
+            font-size: 11px;
+            border-radius: 4px;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.3;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+        body.lssw-tone #missions-panel-head .mission_selection > :is(.icon, .glyphicon) {
+            flex: 0 0 auto;
+        }
+        body.lssw-tone #missions-panel-head .mission_selection[role="button"].btn-danger:not(.btn-success) {
+            border-bottom-style: dashed;
+            border-bottom-color: currentColor;
+        }
+        body.lssw-tone #missions-panel-head .counter {
+            min-width: 0;
+            font-weight: 650;
+        }
+        body.lssw-tone #missions-panel-head .mission-sorting { flex: 1 1 120px; width: auto; min-width: 0; }
+        body.lssw-tone #missions-panel-head :is(#missions-sortable-select, #search_input_field_missions) {
+            box-sizing: border-box;
+            width: 100%;
+            height: 24px;
+            min-height: 24px;
+            padding-block: 2px;
+            font-size: 12px;
+            border: 1px solid var(--lssw-control-line);
+            border-radius: 4px;
+            background-color: var(--lssw-soft);
+            color: var(--lssw-text);
+        }
+        body.lssw-tone #missions-panel-head #search_input_field_missions { margin: 4px 0 0; }
+        body.lssw-tone #missions-panel-head .lssw-mission-search :is(#search_input_field_missions, #missions-sortable-select) {
+            height: 31px;
+            margin: 0;
+            border-radius: 6px;
+            background: var(--lssw-surface);
+        }
+        body.lssw-tone #missions-panel-head :focus-visible {
+            outline: 2px solid var(--lssw-focus);
+            outline-offset: -2px;
+        }
+
+        body.lssw-tone.lssw-mission-cards #missions_outer .mission_panel_red { border-left: 4px solid var(--lssw-red) !important; }
+        body.lssw-tone.lssw-mission-cards #missions_outer .mission_panel_yellow { border-left: 4px solid var(--lssw-yellow) !important; }
+        body.lssw-tone.lssw-mission-cards #missions_outer .mission_panel_green { border-left: 4px solid var(--lssw-green) !important; }
+
+        body.lssw-tone.lssw-mission-cards #missions_outer {
+            background-color: var(--lssw-soft);
+            color: var(--lssw-text);
+        }
+        body.lssw-tone.lssw-mission-cards #missions_outer .missionSideBarEntry > .panel:not(.panel-primary, .panel-info, .panel-warning, .panel-danger) {
+            --lssw-mission-heading: var(--lssw-raised);
+            background: var(--lssw-surface);
+            border-color: var(--lssw-line);
+            color: var(--lssw-text);
+        }
+        body.lssw-tone.lssw-mission-cards #missions_outer .missionSideBarEntry > .panel-success {
+            --lssw-mission-heading: var(--lssw-success-surface);
+        }
+        body.lssw-tone.lssw-mission-cards #missions_outer .missionSideBarEntry > .panel:not(.panel-primary, .panel-info, .panel-warning, .panel-danger) > .panel-heading {
+            background: var(--lssw-mission-heading);
+            border-color: var(--lssw-line);
+            color: inherit;
+        }
+        body.lssw-tone.lssw-mission-cards #missions_outer .missionSideBarEntry > .panel:not(.panel-primary, .panel-info, .panel-warning, .panel-danger) > .panel-body {
+            background: transparent;
+            color: inherit;
+        }
+        body.lssw-tone.lssw-mission-cards #missions_outer .missionSideBarEntry .map_position_mover {
+            color: var(--lssw-link);
+        }
+        body.lssw-tone.lssw-mission-cards${nativeDark} #missions_outer .missionSideBarEntry .alert-danger {
+            background: #4a2932;
+            border-color: #89515e;
+            color: #ffe2e7;
+        }
+        body.lssw-tone.lssw-mission-cards${nativeDark} #missions_outer .mission_progress {
+            background: #171d25;
+        }
+        body.lssw-tone.lssw-mission-cards${nativeDark} #missions_outer .missionSideBarEntryScrollInvisible {
+            background-color: transparent;
+        }
+
+        .lssw-workspace {
+            --lssw-sidebar-width: clamp(350px, 36%, 550px);
+            position: relative;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) var(--lssw-sidebar-width);
+            gap: 12px;
+            block-size: max(280px, calc(100dvh - var(--lssw-top, 75px) - 16px));
+            margin: 0 0 16px;
+            clear: both;
+        }
+        .lssw-workspace[data-width="narrow"] { --lssw-sidebar-width: clamp(340px, 31%, 480px); }
+        .lssw-workspace[data-width="wide"] { --lssw-sidebar-width: clamp(400px, 44%, 660px); }
+        .row > .lssw-workspace { margin-inline: 15px; }
+        .lssw-workspace.lssw-map-away {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0;
+        }
+        .lssw-workspace.lssw-map-away > .lssw-map-slot { display: none; }
+        .lssw-map-slot, .lssw-sidebar {
+            min-inline-size: 0;
+            min-block-size: 0;
+            border: 1px solid var(--lssw-line);
+            border-radius: 12px;
+            background: var(--lssw-surface);
+            box-shadow: var(--lssw-shadow);
+        }
+        .lssw-map-slot { padding: 3px; }
+        .lssw-workspace #map_outer,
+        .lssw-workspace .lssw-outer {
+            position: relative;
+            inset: auto;
+            float: none;
+            inline-size: 100% !important;
+            block-size: 100% !important;
+            min-inline-size: 0;
+            min-block-size: 0;
+            padding: 0;
+            margin: 0;
+        }
+        .lssw-workspace .lssw-map-fill, .lssw-workspace #map {
+            inline-size: 100% !important;
+            block-size: 100% !important;
+            margin: 0;
+        }
+        .lssw-workspace #map { border-radius: 8px; }
+        .lssw-sidebar {
+            display: flex;
+            flex-direction: column;
+            color: var(--lssw-text);
+            font-family: system-ui, sans-serif;
+        }
+        .lssw-toolbar {
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+            padding: 7px;
+            border-bottom: 1px solid var(--lssw-line);
+            border-radius: 11px 11px 0 0;
+        }
+        .lssw-tabs {
+            display: flex;
+            flex: 1;
+            flex-wrap: wrap;
+            gap: 3px;
+            min-inline-size: 0;
+            padding: 2px;
+            border: 1px solid var(--lssw-line);
+            border-radius: 9px;
+            background: var(--lssw-soft);
+        }
+        .lssw-tab, .lssw-view summary, .lssw-view button {
+            border: 1px solid transparent;
+            border-radius: 7px;
+            background: transparent;
+            color: var(--lssw-muted);
+            cursor: pointer;
+            font: 600 12px/1.3 system-ui, sans-serif;
+        }
+        .lssw-tab {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 7px 6px;
+        }
+        .lssw-tab:hover { color: var(--lssw-text); }
+        .lssw-tab[aria-selected="true"] {
+            background: var(--lssw-selected);
+            border-color: var(--lssw-line);
+            color: var(--lssw-text);
+            box-shadow: var(--lssw-shadow);
+        }
+        .lssw-toolbar :focus-visible, .lssw-pane:focus-visible {
+            outline: 2px solid var(--lssw-focus);
+            outline-offset: -2px;
+        }
+        .lssw-view { position: relative; flex: none; }
+        .lssw-settings-dock {
+            position: fixed;
+            inset-inline-end: 14px;
+            inset-block-end: 14px;
+            z-index: 1031;
+            color: var(--lssw-text);
+            font-family: system-ui, sans-serif;
+        }
+        .lssw-settings-dock[hidden], .lssw-game-links[hidden], .lssw-view-hint[hidden] { display: none !important; }
+        @media (max-width: 767px) {
+            .lssw-settings-dock { inset-block-end: 68px; }
+        }
+        .lssw-settings-dock .lssw-view > summary {
+            background: var(--lssw-surface);
+            box-shadow: var(--lssw-shadow);
+        }
+        .lssw-settings-dock .lssw-choices {
+            inset-block-end: calc(100% + 5px);
+            max-block-size: calc(100dvh - 120px);
+            margin-top: 0;
+        }
+        .lssw-view summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: 8px;
+            list-style: none;
+        }
+        .lssw-view summary::-webkit-details-marker { display: none; }
+        .lssw-view summary::after {
+            content: "";
+            inline-size: 5px;
+            block-size: 5px;
+            border: solid currentColor;
+            border-width: 0 1px 1px 0;
+            transform: translateY(-1px) rotate(45deg);
+        }
+        .lssw-view details[open] > summary::after, .lssw-view[open] > summary::after {
+            transform: translateY(1px) rotate(225deg);
+        }
+        .lssw-view > summary { border-color: var(--lssw-line); }
+        .lssw-view summary:hover, .lssw-view details[open] > summary,
+        .lssw-view[open] > summary { background: var(--lssw-soft); color: var(--lssw-text); }
+        .lssw-choices {
+            position: absolute;
+            inset-inline-end: 0;
+            z-index: 20;
+            inline-size: clamp(235px, 28vw, 320px);
+            max-block-size: max(100px, calc(100dvh - var(--lssw-top, 75px) - 62px));
+            overflow-y: auto;
+            overscroll-behavior-y: contain;
+            margin-top: 5px;
+            padding: 5px;
+            background: var(--lssw-surface);
+            border: 1px solid var(--lssw-line);
+            border-radius: 8px;
+            box-shadow: 0 9px 24px #18181b26;
+        }
+        .lssw-view button { display: block; width: 100%; padding: 8px; text-align: start; }
+        .lssw-view button:hover { background: var(--lssw-soft); color: var(--lssw-text); }
+        .lssw-setting-group {
+            min-inline-size: 0;
+            margin: 4px 3px 8px;
+            padding: 3px 5px 5px;
+            border: 1px solid var(--lssw-line);
+            border-radius: 7px;
+        }
+        .lssw-setting-group legend {
+            width: auto;
+            margin: 0 2px;
+            padding-inline: 4px;
+            border: 0;
+            color: var(--lssw-muted);
+            font: 600 12px/1.3 system-ui, sans-serif;
+        }
+        .lssw-width-options {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 2px;
+            padding: 2px;
+            border-radius: 6px;
+            background: var(--lssw-soft);
+        }
+        .lssw-width-options button { padding: 6px 2px; text-align: center; overflow-wrap: anywhere; }
+        .lssw-view button[aria-pressed="true"] {
+            background: var(--lssw-selected);
+            border-color: var(--lssw-line);
+            color: var(--lssw-text);
+            box-shadow: var(--lssw-shadow);
+        }
+        .lssw-view :focus-visible { outline: 2px solid var(--lssw-focus); outline-offset: -2px; }
+        .lssw-view-hint {
+            margin: 4px 8px 6px;
+            color: var(--lssw-muted);
+            font-size: 12px;
+        }
+        .lssw-feature-toggle {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            margin: 0;
+            padding: 8px;
+            color: var(--lssw-text);
+            cursor: pointer;
+            font: 600 12px/1.3 system-ui, sans-serif;
+        }
+        .lssw-feature-toggle input { margin: 0; flex: 0 0 auto; accent-color: var(--lssw-focus); }
+        .lssw-feature-toggle:hover { background: var(--lssw-soft); border-radius: 6px; }
+        .lssw-mission-options .lssw-feature-toggle ~ .lssw-feature-toggle { padding-inline-start: 18px; }
+        .lssw-feature-toggle:has(input:disabled) { opacity: 0.65; cursor: default; }
+        .lssw-game-links { margin: 3px 0 0; padding-top: 3px; border-top: 1px solid var(--lssw-line); }
+        .lssw-versions {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 2px 8px;
+            margin: 3px 0 0;
+            padding: 6px 8px 3px;
+            border-top: 1px solid var(--lssw-line);
+            color: var(--lssw-muted);
+            font-size: 11px;
+        }
+        .lssw-versions dt { font-weight: 400; }
+        .lssw-versions dd { margin: 0; font-variant-numeric: tabular-nums; }
+        .lssw-changelog {
+            --lssw-changelog-bottom: 56px;
+            position: fixed;
+            z-index: 1032;
+            inset-inline-end: 14px;
+            inset-block-end: var(--lssw-changelog-bottom);
+            display: flex;
+            flex-direction: column;
+            inline-size: min(390px, calc(100vw - 28px));
+            max-block-size: min(420px, calc(100dvh - var(--lssw-changelog-bottom) - 14px));
+            background: var(--lssw-surface);
+            color: var(--lssw-text);
+            border: 1px solid var(--lssw-line);
+            border-radius: 12px;
+            box-shadow: 0 9px 24px #0004;
+            font: 14px/1.5 system-ui, sans-serif;
+        }
+        .lssw-changelog[hidden] { display: none; }
+        @media (max-width: 767px) {
+            .lssw-changelog { --lssw-changelog-bottom: 114px; }
+        }
+        .lssw-changelog-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--lssw-line);
+        }
+        .lssw-changelog-header h2 { margin: 0; color: inherit; font: 650 14px/1.3 system-ui, sans-serif; }
+        :is(.lssw-changelog-header, .lssw-update-notice) button {
+            min-block-size: 32px;
+            padding-inline: 8px;
+            border: 1px solid var(--lssw-line);
+            border-radius: 6px;
+            background: var(--lssw-surface);
+            color: inherit;
+        }
+        :is(.lssw-changelog-header, .lssw-update-notice) button:hover { background: var(--lssw-soft); }
+        .lssw-changelog :focus-visible { outline: 2px solid var(--lssw-focus); outline-offset: -2px; }
+        .lssw-changelog-notes { overflow-y: auto; overscroll-behavior-y: contain; padding: 10px; }
+        .lssw-changelog-notes h3 { margin: 0 0 5px; color: inherit; font: 650 13px/1.3 system-ui, sans-serif; }
+        .lssw-changelog-notes ul { padding-inline-start: 20px; margin-block: 0 10px; }
+        .lssw-changelog-notes summary { cursor: pointer; color: var(--lssw-muted); }
+        .lssw-changelog-notes details > section { margin-block-start: 10px; }
+        .lssw-update-notice {
+            margin-block-end: 10px;
+            padding: 8px 10px;
+            border: 1px solid var(--lssw-line);
+            border-radius: 8px;
+            background: var(--lssw-soft);
+        }
+        .lssw-update-notice p { margin: 0; }
+        .lssw-update-notice button { margin-block-start: 5px; }
+        .lssw-update-notice a {
+            display: inline-block;
+            margin-block: 4px;
+            color: var(--lssw-link, var(--lssw-focus));
+            text-decoration: underline;
+        }
+        .lssw-footer-divider { display: none; }
+        .lssw-site-footer { margin: 0; padding: 7px 8px 4px; color: var(--lssw-muted); }
+        .lssw-site-footer :is(.pull-left, .pull-right) {
+            display: block;
+            float: none !important;
+            margin-bottom: 6px;
+        }
+        .lssw-site-footer :is(.clearfix, br) { display: none; }
+        .lssw-site-footer > div:has(.social-media-links) { text-align: start !important; }
+        .lssw-site-footer .social-media-links { display: flex; flex-wrap: wrap; gap: 4px; }
+        .lssw-site-footer .social-media-links a {
+            display: inline-grid;
+            place-items: center;
+            inline-size: 28px;
+            block-size: 28px;
+            border: 1px solid var(--lssw-line);
+            border-radius: 6px;
+        }
+        .lssw-site-footer .social-media-links img { inline-size: 18px; }
+        .lssw-site-footer a { display: inline-block; line-height: 1.65; }
+        .lssw-site-footer a:hover { background: var(--lssw-soft); }
+        .client-id.lssw-client-id {
+            inline-size: auto;
+            margin: 4px 8px;
+            padding-block: 6px 2px;
+            border-top: 1px solid var(--lssw-line);
+            color: var(--lssw-muted);
+            text-align: start;
+            font: 11px/1.5 ui-monospace, monospace;
+            overflow-wrap: anywhere;
+        }
+        .lssw-client-id::before {
+            content: "Client-ID";
+            display: block;
+            font: 600 11px/1.5 system-ui, sans-serif;
+        }
+        .lssw-workspace .lssw-pane .form-control {
+            border-radius: 7px;
+            box-shadow: none;
+        }
+        .lssw-workspace .lssw-pane .form-control:focus-visible {
+            outline: 2px solid var(--lssw-focus);
+            outline-offset: -1px;
+        }
+        body.lssw-tone .lssw-sidebar { color-scheme: light; }
+        body.lssw-tone${nativeDark} .lssw-sidebar { color-scheme: dark; }
+        body.lssw-tone :is(#missions_outer, #buildings_outer, #chat_outer, #radio_outer) :is(.panel-default, .panel-default > .panel-body):where(:not(.missionSideBarEntry *)) {
+            background-color: var(--lssw-surface);
+            border-color: var(--lssw-line);
+        }
+        body.lssw-tone :is(#missions_outer, #buildings_outer, #chat_outer, #radio_outer) .panel-default > :is(.panel-heading, .panel-footer):where(:not(.missionSideBarEntry *)) {
+            background: var(--lssw-raised);
+            border-color: var(--lssw-line);
+            color: var(--lssw-text);
+        }
+        body.lssw-tone :is(#missions_outer, #buildings_outer, #chat_outer, #radio_outer) .form-control:not(:disabled, [readonly]) {
+            background-color: var(--lssw-soft);
+            border-color: var(--lssw-control-line);
+            color: var(--lssw-text);
+        }
+        body.lssw-tone :is(#missions_outer, #buildings_outer, #chat_outer, #radio_outer) .form-control::placeholder {
+            color: var(--lssw-muted);
+        }
+        body.lssw-tone .lssw-site-footer a { color: var(--lssw-link); }
+        .lssw-pane {
+            flex: 1;
+            min-block-size: 0;
+            min-inline-size: 0;
+            overflow: auto;
+            overscroll-behavior-y: contain;
+            padding: 9px;
+        }
+        .lssw-pane[hidden] { display: none !important; }
+        .lssw-flex {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            min-inline-size: 0;
+            min-block-size: 0;
+            block-size: auto !important;
+            margin-bottom: 0;
+        }
+        .lssw-flex > :not(.lssw-flex, .lssw-scroll) { flex-shrink: 0; }
+        .lssw-workspace .lssw-outer.lssw-flex { block-size: 100% !important; }
+        .lssw-workspace .lssw-scroll {
+            flex: 1 1 auto;
+            block-size: auto !important;
+            min-block-size: 0;
+            max-block-size: none !important;
+            margin-bottom: 0;
+            padding-bottom: 8px;
+            overflow-y: auto;
+            overscroll-behavior-y: contain;
+        }
+        .lssw-workspace :is(.missions-panel-head, #building_panel_heading, #chat_panel_heading, #radio_panel_heading) {
+            margin-bottom: 7px;
+        }
+    `);
+
+    const desktop = matchMedia('(min-width: 992px)');
+    const modes = ['layout', 'appearance', 'off'];
+    const widths = ['narrow', 'standard', 'wide'];
+    const legacy = '#lss-layout-01, #lssm_layout01_menu, #lss-redesign-01, .lssmv3-redesign-01';
+    const storedMode = getSetting(modeKey, 'layout');
+    let mode = modes.includes(storedMode) ? storedMode : 'layout';
+    const storedWidth = getSetting(widthKey, 'standard');
+    let sidebarWidth = widths.includes(storedWidth) ? storedWidth : 'standard';
+    let active = panels[0].id;
+    let workspace;
+    let scheduled = 0;
+    let lastMapSize;
+    let nativeWindows;
+    let legacyActive;
+    const navbar = document.getElementById('col_navbar_holder');
+    const settings = createSettings();
+
+    function setMode(next) {
+        mode = next;
+        setSetting(modeKey, next);
+        applyMode();
+    }
+
+    // Das Menü bleibt auch bei abgeschalteter Optik verfügbar.
+    for (const option of modes) {
+        registerMenuCommand(`${strings.view} · ${strings[option]}`, () => setMode(option), option);
+    }
+
+    function updateDimensions() {
+        scheduled = 0;
+        if (workspace) {
+            const top = Math.max(0, Math.round(workspace.shell.getBoundingClientRect().top + scrollY));
+            workspace.shell.style.setProperty('--lssw-top', `${top}px`);
+            // Auch prüfen, wenn der Kartenrahmen wegen des ausgekoppelten Fensters weggeklappt ist.
+            const outerHidden = mapOuter.hidden || mapOuter.style.display === 'none';
+            const mapHidden = mapElement.hidden || mapElement.style.display === 'none';
+            const restoreInSlot = mapOuter.contains(document.getElementById('restore_map'));
+            const mapAway = outerHidden || (mapHidden && !restoreInSlot);
+            workspace.shell.classList.toggle('lssw-map-away', mapAway);
+        }
+        const width = mapElement.clientWidth;
+        const height = mapElement.clientHeight;
+        if (!width || !height) {
+            lastMapSize = undefined;
+            return;
+        }
+        const size = `${width}×${height}`;
+        if (size === lastMapSize) return;
+        lastMapSize = size;
+
+        // Leaflet benötigt nach einer Änderung seines Containers eine neue Größenberechnung.
+        // MapKit passt sich über seinen Container an.
+        const map = getMap();
+        if (map?.getContainer?.() === mapElement) map.invalidateSize({ debounceMoveend: true });
+    }
+
+    function scheduleDimensions() {
+        if (!scheduled) scheduled = requestAnimationFrame(updateDimensions);
+    }
+
+    const dimensions = new ResizeObserver(scheduleDimensions);
+    const popout = new MutationObserver(scheduleDimensions);
+
+    function tag(element, name, marked) {
+        element.classList.add(name);
+        marked.push([element, name]);
+    }
+
+    function selectPanel(id, focus = false) {
+        if (!workspace?.tabs.has(id)) return;
+        active = id;
+        for (const [key, { button, pane }] of workspace.tabs) {
+            const selected = id === key;
+            button.setAttribute('aria-selected', String(selected));
+            button.tabIndex = selected ? 0 : -1;
+            pane.hidden = !selected;
+            if (selected && focus) button.focus();
+        }
+    }
+
+    function setPressed(buttons, selected) {
+        for (const [option, button] of buttons) {
+            button.setAttribute('aria-pressed', String(option === selected));
+        }
+    }
+
+    function createSettings() {
+        const dock = document.createElement('div');
+        dock.className = 'lssw-settings-dock';
+        const view = document.createElement('details');
+        view.className = 'lssw-view';
+        const label = document.createElement('summary');
+        label.textContent = strings.view;
+        const choices = document.createElement('div');
+        choices.className = 'lssw-choices';
+
+        function addGroup(title, options, onSelect, inline = false) {
+            const group = document.createElement('fieldset');
+            group.className = 'lssw-setting-group';
+            const legend = document.createElement('legend');
+            legend.textContent = title;
+            const controls = document.createElement('div');
+            if (inline) controls.className = 'lssw-width-options';
+            const buttons = new Map();
+            for (const option of options) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = strings[option];
+                button.addEventListener('click', () => onSelect(option));
+                controls.append(button);
+                buttons.set(option, button);
+            }
+            group.append(legend, controls);
+            choices.append(group);
+            return buttons;
+        }
+
+        const modeButtons = addGroup(strings.display, modes, option => {
+            view.open = false;
+            setMode(option);
+            label.focus({ preventScroll: true });
+        });
+        const hint = document.createElement('p');
+        hint.className = 'lssw-view-hint';
+        hint.hidden = true;
+        choices.append(hint);
+
+        const widthButtons = addGroup(strings.width, widths, width => {
+            sidebarWidth = width;
+            setSetting(widthKey, width);
+            if (workspace) workspace.shell.dataset.width = width;
+            setPressed(widthButtons, width);
+        }, true);
+        setPressed(widthButtons, sidebarWidth);
+
+        function addToggles(title, options, className = '') {
+            const group = document.createElement('fieldset');
+            group.className = `lssw-setting-group ${className}`.trim();
+            const legend = document.createElement('legend');
+            legend.textContent = title;
+            group.append(legend);
+            const toggles = new Map();
+            for (const [key, text] of options) {
+                const control = document.createElement('label');
+                control.className = 'lssw-feature-toggle';
+                const toggle = document.createElement('input');
+                toggle.type = 'checkbox';
+                toggle.addEventListener('change', () => {
+                    setSetting(key, toggle.checked);
+                    syncFeatures();
+                });
+                control.append(toggle, text);
+                group.append(control);
+                toggles.set(key, toggle);
+            }
+            choices.append(group);
+            return toggles;
+        }
+
+        const appearanceToggles = featureSettings ? addToggles(strings.appearanceOptions, [
+            [missionCardsKey, strings.missionCards],
+            [gameButtonsKey, strings.gameButtons],
+        ]) : new Map();
+        const missionOptions = [[missionStyleKey, strings.missionStyle]];
+        if (featureSettings) missionOptions.push(
+            [missionFactsKey, strings.missionFacts],
+            [missionNeedsKey, strings.missionNeeds],
+            [missionColumnsKey, strings.missionColumns],
+        );
+        const missionToggles = addToggles(strings.missionOptions, missionOptions, 'lssw-mission-options');
+        if (!featureSettings) {
+            const updateHint = document.createElement('p');
+            updateHint.className = 'lssw-view-hint';
+            updateHint.textContent = strings.featureSettingsUpdate;
+            choices.append(updateHint);
+        }
+
+        const gameLinks = document.createElement('details');
+        gameLinks.className = 'lssw-game-links';
+        gameLinks.hidden = true;
+        const linksLabel = document.createElement('summary');
+        linksLabel.textContent = strings.gameLinks;
+        gameLinks.append(linksLabel);
+        choices.append(gameLinks);
+
+        const changelogButton = document.createElement('button');
+        changelogButton.type = 'button';
+        changelogButton.textContent = strings.changelog;
+        choices.append(changelogButton);
+        const updateButton = updates && document.createElement('button');
+        if (updateButton) {
+            updateButton.type = 'button';
+            choices.append(updateButton);
+        }
+        const versions = document.createElement('dl');
+        versions.className = 'lssw-versions';
+        // Installer 1.7.0 hat den ersten Updatekanal eingeführt und übergibt noch keine Versionsnummer.
+        const versionRows = [
+            [strings.layoutVersion, releaseVersion],
+            [strings.installerVersion, installerVersion ?? '1.7.0'],
+        ];
+        const runtime = document.documentElement.dataset.lsswRuntime;
+        if (runtime === 'pages' || runtime === 'bundled') {
+            versionRows.push([strings.layoutSource, runtime === 'pages' ? 'GitHub Pages' : strings.bundled]);
+        }
+        for (const [name, number] of versionRows) {
+            const term = document.createElement('dt');
+            term.textContent = name;
+            const value = document.createElement('dd');
+            value.textContent = number;
+            versions.append(term, value);
+        }
+        choices.append(versions);
+
+        view.append(label, choices);
+        view.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || !view.open) return;
+            event.preventDefault();
+            event.stopPropagation();
+            view.open = false;
+            label.focus({ preventScroll: true });
+        });
+        dock.append(view);
+        documentBody.append(dock);
+        setupChangelog(changelogButton, view, label, updateButton);
+        return { dock, view, label, modeButtons, widthButtons, hint, gameLinks, appearanceToggles, missionToggles };
+    }
+
+    function setupChangelog(trigger, view, viewLabel, updateButton) {
+        const panel = document.createElement('aside');
+        panel.id = 'lssw-changelog';
+        panel.className = 'lssw-changelog';
+        panel.hidden = true;
+        const header = document.createElement('header');
+        header.className = 'lssw-changelog-header';
+        const title = document.createElement('h2');
+        title.id = 'lssw-changelog-title';
+        title.textContent = `LSS-Redesign · ${strings.changelog}`;
+        panel.setAttribute('aria-labelledby', title.id);
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.textContent = strings.close;
+        header.append(title, close);
+
+        const notes = document.createElement('div');
+        notes.className = 'lssw-changelog-notes';
+        const older = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = strings.olderReleases;
+        older.append(summary);
+        const latest = releases[0];
+        for (const release of releases) {
+            const section = document.createElement('section');
+            const heading = document.createElement('h3');
+            heading.textContent = release.version;
+            const list = document.createElement('ul');
+            for (const change of release[language]) {
+                const item = document.createElement('li');
+                item.textContent = change;
+                list.append(item);
+            }
+            section.append(heading, list);
+            (release === latest ? notes : older).append(section);
+        }
+        if (releases.length > 1) notes.append(older);
+        panel.append(header, notes);
+        documentBody.append(panel);
+        trigger.setAttribute('aria-controls', panel.id);
+
+        function setOpen(open) {
+            panel.hidden = !open;
+            trigger.setAttribute('aria-expanded', String(open));
+        }
+
+        function dismiss() {
+            const restoreFocus = panel.contains(document.activeElement);
+            setOpen(false);
+            if (restoreFocus) viewLabel.focus({ preventScroll: true });
+        }
+
+        trigger.addEventListener('click', () => {
+            view.open = false;
+            setOpen(true);
+            close.focus({ preventScroll: true });
+        });
+        view.addEventListener('toggle', () => {
+            if (view.open) setOpen(false);
+        });
+        close.addEventListener('click', dismiss);
+        panel.addEventListener('keydown', event => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
+            dismiss();
+        });
+
+        const seenKey = 'changelogVersion';
+        const isNew = getSetting(seenKey, '') !== latest.version;
+        setOpen(isNew);
+        if (isNew) setSetting(seenKey, latest.version);
+
+        if (updateButton) {
+            updateButton.setAttribute('aria-controls', panel.id);
+            setupUpdateNotice(updateButton, notes, manual => {
+                if (!manual && view.open) return false;
+                view.open = false;
+                setOpen(true);
+                if (manual) close.focus({ preventScroll: true });
+                return true;
+            });
+        }
+    }
+
+    function setupUpdateNotice(button, notes, openNotice) {
+        const text = strings.update;
+        const section = document.createElement('section');
+        section.className = 'lssw-update-notice';
+        section.hidden = true;
+        const message = document.createElement('p');
+        message.setAttribute('role', 'status');
+        const action = document.createElement('div');
+        const link = document.createElement('a');
+        link.href = updates.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = text.install;
+        const instructions = document.createElement('p');
+        instructions.textContent = text.instructions;
+        action.append(link, instructions);
+        const reload = document.createElement('button');
+        reload.type = 'button';
+        reload.textContent = text.reload;
+        reload.addEventListener('click', () => location.reload());
+        section.append(message, action, reload);
+        notes.prepend(section);
+        button.textContent = text.check;
+
+        // Der veröffentlichte Paketstand gilt für alle Spieladressen.
+        const cacheKey = 'lssw-update-check-v1';
+        const seenKey = 'lssw-update-notice-v1';
+        const interval = 30 * 60 * 1000;
+        const versionPattern = /^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
+        const localVersion = updates.packageVersion.split('.').map(Number);
+        const localLayout = releaseVersion.split('.').map(Number);
+        let cached = getValue(cacheKey, null) ?? {};
+        let availableLayout;
+        let checking = false;
+        let manualCheck = false;
+
+        function isNewer(version, installed = localVersion) {
+            if (typeof version !== 'string' || !versionPattern.test(version)) return false;
+            const parts = version.split('.').map(Number);
+            const change = parts.findIndex((part, i) => part !== installed[i]);
+            return change >= 0 && parts[change] > installed[change];
+        }
+
+        function show(state) {
+            message.textContent = state === 'layoutReady' ? text.layoutReady.replace('{version}', availableLayout) : text[state];
+            action.hidden = state !== 'available';
+            reload.hidden = state !== 'layoutReady';
+            section.hidden = false;
+        }
+
+        function report(version, manual, layoutFailed = false) {
+            const available = isNewer(version);
+            button.textContent = available || availableLayout ? text.available : text.check;
+            if (available) {
+                show('available');
+                if (manual || (getValue(seenKey, '') !== version && openNotice(false))) {
+                    setValue(seenKey, version);
+                }
+            } else if (availableLayout) {
+                show('layoutReady');
+            } else if (manual || !section.hidden) {
+                show(layoutFailed ? 'layoutUnavailable' : 'current');
+            }
+        }
+
+        function check(manual) {
+            if (manual) {
+                manualCheck = true;
+                show('checking');
+                openNotice(true);
+            }
+            if (checking) return;
+            checking = true;
+            cached = { ...cached, checkedAt: Date.now() };
+            setValue(cacheKey, cached);
+
+            let settled = false;
+            function finish(version, latestLayout) {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                checking = false;
+                if (manualCheck && !manual && updates.onLayoutRelease) {
+                    check(true);
+                    return;
+                }
+                if (isNewer(latestLayout, localLayout)) availableLayout = latestLayout;
+                if (version) {
+                    cached = { ...cached, version };
+                    setValue(cacheKey, cached);
+                    report(version, manualCheck, manualCheck && latestLayout === null);
+                } else if (isNewer(cached.version) || availableLayout) {
+                    report(cached.version, manualCheck);
+                } else if (manualCheck) {
+                    show('unavailable');
+                }
+                manualCheck = false;
+            }
+
+            let request;
+            const timer = setTimeout(() => {
+                finish();
+                request?.abort();
+            }, 15000); // Queue plus an in-flight discovery and a fresh check (six seconds each).
+            try {
+                request = updates.request({
+                    url: updates.url,
+                    method: 'GET',
+                    anonymous: true,
+                    redirect: 'error',
+                    checkLayout: manual,
+                    onload(response) {
+                        if (response.status !== 200 || response.finalUrl !== updates.url) {
+                            finish(undefined, response.layoutVersion);
+                            return;
+                        }
+                        const header = /^\/\/ ==UserScript==\r?\n([\s\S]*?)^\/\/ ==\/UserScript==/m
+                            .exec(response.responseText)?.[1];
+                        const version = /^\/\/[ \t]+@version[ \t]+([^\s]+)/m.exec(header ?? '')?.[1];
+                        finish(version && versionPattern.test(version) ? version : undefined, response.layoutVersion);
+                    },
+                    onerror: () => finish(),
+                    ontimeout: () => finish(),
+                    onabort: () => finish(),
+                });
+            } catch {
+                finish();
+            }
+        }
+
+        button.addEventListener('click', () => {
+            if (isNewer(cached.version) || availableLayout) {
+                openNotice(true);
+                report(cached.version, true);
+            } else {
+                check(true);
+            }
+        });
+        updates.onLayoutRelease?.(version => {
+            if (!isNewer(version, localLayout)) return;
+            availableLayout = version;
+            if (!isNewer(cached.version)) {
+                report(cached.version, false);
+                openNotice(false);
+            }
+        });
+
+        function checkWhenVisible() {
+            if (document.hidden || checking) return;
+            cached = getValue(cacheKey, null) ?? {};
+            const elapsed = Date.now() - cached.checkedAt;
+            if (elapsed >= 0 && elapsed < interval) {
+                if (cached.version) report(cached.version, false);
+            } else {
+                check(false);
+            }
+        }
+
+        document.addEventListener('visibilitychange', checkWhenVisible);
+        checkWhenVisible();
+    }
+
+    function placeSettings(target) {
+        const focused = settings.view.contains(document.activeElement);
+        target.append(settings.view);
+        settings.dock.hidden = target !== settings.dock;
+        if (focused) settings.label.focus({ preventScroll: true });
+    }
+
+    function mount() {
+        const focused = document.activeElement;
+        const focusedPanel = panels.find(({ node }) => node.contains(focused));
+        const shell = document.createElement('div');
+        shell.className = 'lssw-workspace';
+        shell.dataset.width = sidebarWidth;
+        const mapSlot = document.createElement('div');
+        mapSlot.className = 'lssw-map-slot';
+        const sidebar = document.createElement('div');
+        sidebar.className = 'lssw-sidebar';
+        const toolbar = document.createElement('div');
+        toolbar.className = 'lssw-toolbar';
+        const tablist = document.createElement('div');
+        tablist.className = 'lssw-tabs';
+        tablist.setAttribute('role', 'tablist');
+        tablist.setAttribute('aria-label', strings.tabs);
+
+        const footerDivider = document.getElementById('footer_hr');
+        const nextToDivider = footerDivider?.nextElementSibling;
+        const siteFooter = nextToDivider?.matches('footer.footer') ? nextToDivider
+            : document.querySelector('#main_container > footer.footer');
+        const clientId = documentBody.querySelector(':scope > .client-id');
+        const { gameLinks } = settings;
+        gameLinks.hidden = !(siteFooter || clientId);
+        toolbar.append(tablist);
+        sidebar.append(toolbar);
+        shell.append(mapSlot, sidebar);
+
+        // Den gemeinsamen Elternknoten beibehalten, damit die nativen delegierten Handler greifen.
+        let parent = mapOuter.parentElement;
+        while (panels.some(({ node }) => !parent.contains(node))) parent = parent.parentElement;
+        let anchor = mapOuter;
+        while (anchor.parentElement !== parent) anchor = anchor.parentElement;
+        parent.insertBefore(shell, anchor);
+        placeSettings(toolbar);
+
+        const moved = [];
+        const marked = [];
+        const tabs = new Map();
+        function move(node, target) {
+            const marker = document.createComment('lssw');
+            node.before(marker);
+            moved.push({ node, marker });
+            target.append(node);
+        }
+        if (siteFooter) {
+            if (nextToDivider === siteFooter) tag(footerDivider, 'lssw-footer-divider', marked);
+            move(siteFooter, gameLinks);
+            tag(siteFooter, 'lssw-site-footer', marked);
+        }
+        if (clientId) {
+            move(clientId, gameLinks);
+            tag(clientId, 'lssw-client-id', marked);
+        }
+        move(mapOuter, mapSlot);
+        for (let element = mapElement.parentElement; element !== mapOuter; element = element.parentElement) {
+            tag(element, 'lssw-map-fill', marked);
+        }
+
+        for (const { id, scrollId, icon, node } of panels) {
+            const button = document.createElement('button');
+            button.id = `lssw-tab-${id}`;
+            button.className = 'lssw-tab';
+            button.type = 'button';
+            button.setAttribute('role', 'tab');
+            button.setAttribute('aria-controls', `lssw-pane-${id}`);
+            const symbol = document.createElement('span');
+            symbol.className = `glyphicon glyphicon-${icon}`;
+            symbol.setAttribute('aria-hidden', 'true');
+            button.append(symbol, strings[id]);
+            button.addEventListener('click', () => selectPanel(id));
+            tablist.append(button);
+
+            const pane = document.createElement('div');
+            pane.id = `lssw-pane-${id}`;
+            pane.className = 'lssw-pane';
+            pane.setAttribute('role', 'tabpanel');
+            pane.setAttribute('aria-labelledby', button.id);
+            pane.tabIndex = 0;
+            sidebar.append(pane);
+            move(node, pane);
+            tag(node, 'lssw-outer', marked);
+
+            const scroll = document.getElementById(scrollId);
+            if (scroll && node.contains(scroll)) {
+                tag(scroll, 'lssw-scroll', marked);
+                for (let element = scroll.parentElement; element !== pane; element = element.parentElement) {
+                    tag(element, 'lssw-flex', marked);
+                }
+            }
+            tabs.set(id, { button, pane });
+        }
+
+        tablist.addEventListener('keydown', event => {
+            const ids = [...tabs.keys()];
+            const index = ids.indexOf(active);
+            const next = {
+                ArrowLeft: ids[(index + ids.length - 1) % ids.length],
+                ArrowRight: ids[(index + 1) % ids.length],
+                Home: ids[0],
+                End: ids.at(-1),
+            }[event.key];
+            if (!next) return;
+            event.preventDefault();
+            event.stopPropagation();
+            selectPanel(next, true);
+        });
+
+        workspace = { shell, tabs, moved, marked };
+        selectPanel(focusedPanel?.id ?? active);
+        if (focusedPanel || mapOuter.contains(focused)) focused.focus({ preventScroll: true });
+        dimensions.observe(mapElement);
+        if (navbar) dimensions.observe(navbar);
+        for (const node of [mapOuter, mapElement]) {
+            popout.observe(node, { attributes: true, attributeFilter: ['style', 'hidden'] });
+        }
+        scheduleDimensions();
+    }
+
+    function unmount() {
+        if (!workspace) return;
+        const focused = document.activeElement;
+        const restoreFocus = mapOuter.contains(focused) || panels.some(({ node }) => node.contains(focused));
+        dimensions.disconnect();
+        popout.disconnect();
+        for (const { node, marker } of workspace.moved) marker.replaceWith(node);
+        for (const [element, name] of workspace.marked) element.classList.remove(name);
+        settings.gameLinks.hidden = true;
+        settings.gameLinks.open = false;
+        placeSettings(settings.dock);
+        workspace.shell.remove();
+        workspace = undefined;
+        if (restoreFocus) focused.focus({ preventScroll: true });
+        scheduleDimensions();
+    }
+
+    const overviewLabelSelectors = ['.map-filters-btn', '#search_input_field_missions', '#missions-sortable-select'];
+    const overviewLabels = {
+        de: ['Kartenfilter', 'Einsätze suchen', 'Einsätze sortieren', 'Filter', '{count} aktiv'],
+        en: ['Map filters', 'Search missions', 'Sort missions', 'Filters', '{count} active'],
+        nl: ['Kaartfilters', 'Inzetten zoeken', 'Inzetten sorteren', 'Filters', '{count} actief'],
+    };
+    const missionsOuter = panels[0].node;
+    const filterSelector = '#missions-panel-head .mission_selection[role="button"]';
+    const missionActionsSelector = '.alliance_events_buttons:has(> :is(#btn-alliance-new-mission, #btn-alliance-new-event))';
+    let missionActions;
+    let missionFilters;
+    const ownedOverviewAttributes = new Map();
+    const overviewAccessibility = new MutationObserver(records => {
+        const replacedMissionList = missionActions && !missionsOuter.contains(missionActions.marker);
+        if (replacedMissionList || records.some(({ target, addedNodes }) => {
+            const element = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
+            return !element?.closest('#missions-panel-body, .leaflet-pane') ||
+                (!missionActions && [...addedNodes].some(node => node.nodeType === Node.ELEMENT_NODE &&
+                    (node.matches(missionActionsSelector) || node.querySelector(missionActionsSelector))));
+        })) syncOverviewAccessibility(true, records);
+    });
+
+    function syncMissionActions(styled) {
+        const main = styled && missionsOuter.querySelector('#missions-panel-head > #missions-panel-main');
+        if (missionActions && (!main || missionActions.group.parentElement !== main.parentElement ||
+            !missionsOuter.contains(missionActions.marker))) {
+            const { group, marker } = missionActions;
+            if (missionsOuter.contains(marker)) marker.replaceWith(group);
+            else group.remove();
+            missionActions = undefined;
+        }
+        if (!main || missionActions) return;
+        const group = missionsOuter.querySelector(`#missions-panel-body ${missionActionsSelector}`);
+        if (!group || group.closest('#missions') !== main.closest('#missions')) return;
+        // Keep both links under the game's #missions delegate and retain its alliance visibility flag.
+        const marker = document.createComment('lssw');
+        group.before(marker);
+        main.after(group);
+        missionActions = { group, marker };
+    }
+
+    function syncMissionFilters(styled, labels) {
+        const head = styled ? missionsOuter.querySelector('#missions-panel-head') : null;
+        const toggle = head?.querySelector('.filters-display-control');
+        const panel = head?.querySelector('#mission-filters-block .mission-filters');
+        if (missionFilters && (missionFilters.toggle !== toggle || missionFilters.panel !== panel)) {
+            missionFilters.restore();
+            missionFilters = undefined;
+        }
+        if (!toggle || !panel) return;
+        if (!missionFilters) {
+            const block = panel.closest('#mission-filters-block');
+            const search = head.querySelector('#search_input_field_missions');
+            const sort = head.querySelector('#missions-sortable-select')?.closest('.mission-sorting');
+            const originals = [];
+            const move = (node, place) => {
+                const marker = document.createComment('lssw');
+                node.before(marker);
+                originals.push([node, marker]);
+                place(node);
+            };
+            const searchRow = document.createElement('div');
+            searchRow.className = 'lssw-mission-search';
+            const main = head.querySelector('#missions-panel-main');
+            if (main && (search || sort)) {
+                main.after(searchRow);
+                for (const control of [search, sort]) {
+                    if (control) move(control, node => searchRow.append(node));
+                }
+            }
+            move(toggle, node => block.before(node));
+            toggle.classList.add('lssw-filter-toggle');
+            const label = document.createElement('span');
+            const status = document.createElement('span');
+            status.className = 'lssw-summary-badge';
+            status.id = 'lssw-mission-filter-count';
+            toggle.append(label, status);
+            const saved = new Map(['tabindex', 'aria-controls', 'aria-expanded', 'aria-describedby']
+                .map(name => [name, toggle.getAttribute(name)]));
+            if (toggle.tabIndex < 0) toggle.tabIndex = 0;
+            if (!panel.id) panel.id = 'lssw-mission-filter-options';
+            toggle.setAttribute('aria-controls', panel.id);
+            toggle.setAttribute('aria-describedby', [saved.get('aria-describedby'), status.id].filter(Boolean).join(' '));
+            const onKey = event => {
+                if (!['Enter', ' '].includes(event.key) || toggle.matches('button, a[href], input')) return;
+                event.preventDefault();
+                toggle.click();
+            };
+            toggle.addEventListener('keydown', onKey);
+            missionFilters = { toggle, panel, label, status, restore() {
+                toggle.removeEventListener('keydown', onKey);
+                toggle.classList.remove('lssw-filter-toggle');
+                for (const [name, value] of saved) {
+                    if (value === null) toggle.removeAttribute(name);
+                    else toggle.setAttribute(name, value);
+                }
+                if (panel.id === 'lssw-mission-filter-options') panel.removeAttribute('id');
+                label.remove();
+                status.remove();
+                for (const [node, marker] of originals) marker.replaceWith(node);
+                searchRow.remove();
+            } };
+        }
+        const count = panel.querySelectorAll('.mission_selection.btn-success:not(.btn-danger)').length;
+        const { label, status } = missionFilters;
+        if (label.textContent !== labels[3]) label.textContent = labels[3];
+        const activeText = labels[4].replace('{count}', count);
+        if (status.textContent !== activeText) status.textContent = activeText;
+        const expanded = String(!panel.hidden && !panel.classList.contains('hidden') && panel.style.display !== 'none');
+        if (toggle.getAttribute('aria-expanded') !== expanded) toggle.setAttribute('aria-expanded', expanded);
+    }
+
+    function syncOverviewAccessibility(styled, records = overviewAccessibility.takeRecords()) {
+        overviewAccessibility.disconnect();
+        syncMissionActions(styled);
+        const gameLanguage = document.documentElement.lang.toLowerCase().split(/[-_]/)[0];
+        const labels = Object.hasOwn(overviewLabels, gameLanguage) ? overviewLabels[gameLanguage] : overviewLabels[language];
+        syncMissionFilters(styled, labels);
+        for (const { target, attributeName } of records) {
+            // External writes take ownership, even if they repeat the current value.
+            if (ownedOverviewAttributes.get(target) === attributeName) ownedOverviewAttributes.delete(target);
+        }
+
+        const wanted = new Map();
+        if (styled) {
+            overviewLabelSelectors.forEach((selector, index) => {
+                const root = index === 0 ? mapOuter : missionsOuter;
+                for (const control of root.querySelectorAll(selector)) {
+                    if (control.matches('[aria-labelledby], [title]') || control.labels?.length ||
+                        (index === 0 && (control.innerText?.trim() || control.querySelector('img[alt]:not([alt=""]), svg title')))) continue;
+                    wanted.set(control, ['aria-label', labels[index]]);
+                }
+            });
+            for (const control of missionsOuter.querySelectorAll(filterSelector)) {
+                const included = control.classList.contains('btn-success');
+                const excluded = control.classList.contains('btn-danger');
+                if (included !== excluded) wanted.set(control, ['aria-pressed', String(included)]);
+            }
+        }
+
+        for (const [control, attribute] of ownedOverviewAttributes) {
+            if (wanted.get(control)?.[0] === attribute) continue;
+            control.removeAttribute(attribute);
+            ownedOverviewAttributes.delete(control);
+        }
+        for (const [control, [attribute, value]] of wanted) {
+            if (ownedOverviewAttributes.get(control) !== attribute && control.hasAttribute(attribute)) continue;
+            if (control.getAttribute(attribute) !== value) control.setAttribute(attribute, value);
+            ownedOverviewAttributes.set(control, attribute);
+        }
+        if (!styled) return;
+        for (const root of [mapOuter, missionsOuter]) {
+            overviewAccessibility.observe(root, {
+                subtree: true, childList: true, characterData: true,
+                attributes: true, attributeFilter: ['class', 'role', 'id', 'for', 'title', 'alt', 'aria-labelledby', 'aria-label', 'aria-pressed'],
+            });
+        }
+        overviewAccessibility.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    }
+
+    function syncFeatures() {
+        const styled = documentBody.classList.contains('lssw-tone');
+        const missionStyled = featureEnabled(missionStyleKey);
+        for (const [key, toggle] of settings.appearanceToggles) {
+            toggle.checked = featureEnabled(key);
+            toggle.disabled = key === gameButtonsKey ? mode === 'off' || (!styled && !missionStyled) : !styled;
+        }
+        for (const [key, toggle] of settings.missionToggles) {
+            toggle.checked = featureEnabled(key);
+            toggle.disabled = mode === 'off' || (key !== missionStyleKey && !missionStyled);
+        }
+        documentBody.classList.toggle('lssw-mission-cards', styled && featureEnabled(missionCardsKey));
+        documentBody.classList.toggle('lssw-game-buttons', styled && featureEnabled(gameButtonsKey));
+    }
+
+    function applyMode() {
+        nativeWindows = documentBody.classList.contains('bigMap');
+        legacyActive = Boolean(document.querySelector(legacy));
+        const styled = mode !== 'off' && !legacyActive;
+        documentBody.classList.toggle('lssw-tone', styled);
+        syncOverviewAccessibility(styled);
+        setPressed(settings.modeButtons, mode);
+        syncFeatures();
+        const hint = mode !== 'layout' ? '' : legacyActive ? strings.legacyLayout
+            : nativeWindows ? strings.windowDesign : !desktop.matches ? strings.narrowScreen : '';
+        settings.hint.hidden = !hint;
+        settings.hint.textContent = hint;
+        if (styled && mode === 'layout' && desktop.matches && !nativeWindows) {
+            if (!workspace) mount();
+        } else {
+            unmount();
+        }
+    }
+
+    document.addEventListener('click', event => {
+        if (!(event.target instanceof Element)) return;
+        const { view } = settings;
+        if (view.open && !view.contains(event.target)) view.open = false;
+        // Normale Klicks auf die vorhandenen Verbandsfunktionen dürfen das passende Panel zeigen.
+        if (event.target.closest('#btn-alliance-new-mission, #btn-alliance-new-event')) {
+            selectPanel('buildings');
+        }
+    });
+    desktop.addEventListener('change', applyMode);
+    window.addEventListener('resize', () => { if (workspace) scheduleDimensions(); }, { passive: true });
+    const layoutChanges = new MutationObserver(records => {
+        const headChanged = records.some(record => record.target === document.head);
+        if (documentBody.classList.contains('bigMap') !== nativeWindows ||
+            (headChanged && Boolean(document.querySelector(legacy)) !== legacyActive)) {
+            applyMode();
+        }
+    });
+    layoutChanges.observe(documentBody, { attributes: true, attributeFilter: ['class'] });
+    layoutChanges.observe(document.head, { childList: true });
+    for (const key of [...settings.appearanceToggles.keys(), ...settings.missionToggles.keys()]) {
+        addValueChangeListener(settingKey(key), syncFeatures);
+    }
+    addValueChangeListener(settingKey(modeKey), () => {
+        const saved = getSetting(modeKey, 'layout');
+        mode = modes.includes(saved) ? saved : 'layout';
+        applyMode();
+    });
+    addValueChangeListener(settingKey(widthKey), () => {
+        const saved = getSetting(widthKey, 'standard');
+        sidebarWidth = widths.includes(saved) ? saved : 'standard';
+        if (workspace) workspace.shell.dataset.width = sidebarWidth;
+        setPressed(settings.widthButtons, sidebarWidth);
+    });
+    applyMode();
+
+    function styleMissionWindow() {
+        const title = document.getElementById('missionH1');
+        if (!title) return;
+
+        const missionHeader = '.lssw-mission .mission_header_info:has(> #mission_general_info):has(> #mission_progress_info)';
+        const alignedHeader = `${missionHeader}:has(> .lssw-scheduled-facts)`;
+        const columnRow = '.row:has(> #col_left.col-lg-6):has(> #col_right.col-lg-6)';
+        const missionColumns = `.lssw-mission-columns ${columnRow}`;
+        const vehicleTable = '.lssw-mission #mission-form table[id^="vehicle_show_table_"]';
+        const header = title.closest('.mission_header_info');
+        const columns = document.querySelector(columnRow);
+        addStyle(`
+            ${buttonStyles}
+            ${themeStyles}
+            body.lssw-mission {
+                color-scheme: light;
+                --lssw-window-surface: var(--lssw-surface);
+                --lssw-window-raised: var(--lssw-raised);
+                --lssw-window-text: var(--lssw-text);
+                --lssw-window-muted: var(--lssw-muted);
+                --lssw-window-line: var(--lssw-line);
+                --lssw-window-focus: var(--lssw-focus);
+                --lssw-window-shadow: var(--lssw-shadow-color);
+            }
+            body.lssw-mission${nativeDark} { color-scheme: dark; }
+            .lssw-mission .mission_header_info {
+                margin: 0 0 10px;
+                padding: 8px 0;
+                border: 1px solid var(--lssw-window-line);
+                border-radius: 10px;
+                background: var(--lssw-window-surface);
+                color: var(--lssw-window-text);
+                box-shadow: 0 1px 3px var(--lssw-window-shadow);
+            }
+            ${missionHeader} {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr);
+                gap: 12px;
+                margin-inline: 0;
+                padding: 12px;
+                align-items: start;
+            }
+            ${alignedHeader} {
+                grid-template-areas: "title" "facts" "progress";
+            }
+            ${alignedHeader} > #mission_general_info { grid-area: title; }
+            ${alignedHeader} > .lssw-scheduled-facts { grid-area: facts; }
+            ${alignedHeader} > #mission_progress_info { grid-area: progress; }
+            ${missionHeader}::before,
+            ${missionHeader}::after { display: none; }
+            ${missionHeader} > :is(#mission_general_info, #mission_progress_info) {
+                width: auto;
+                min-width: 0;
+                padding: 0;
+            }
+            ${missionHeader} > #mission_progress_info {
+                padding: 9px 11px;
+                border-radius: 7px;
+                background: var(--lssw-window-raised);
+            }
+            @media (min-width: 768px) {
+                ${missionHeader} {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                }
+                ${alignedHeader} { grid-template-areas: "title title" "facts progress"; }
+            }
+            .lssw-mission :is(#mission_vehicle_at_mission, #mission_vehicle_driving) :is(th, td),
+            ${vehicleTable} > :is(thead, tbody, tfoot) > tr > :is(th, td),
+            ${vehicleTable} :is(.mission_vehicle_label, a:not(.btn), .text-nowrap) {
+                white-space: normal;
+                overflow-wrap: anywhere;
+            }
+            ${vehicleTable} > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+                padding: 4px 6px;
+            }
+            .lssw-mission-jumps {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                margin: 0 0 10px;
+            }
+            .lssw-mission-jumps > button {
+                min-height: 30px;
+                padding: 3px 9px;
+                border: 1px solid var(--lssw-control-line);
+                border-radius: 6px;
+                background: var(--lssw-window-surface);
+                color: var(--lssw-link);
+                font-weight: 600;
+                cursor: pointer;
+            }
+            .lssw-mission-jumps > button:hover { background: var(--lssw-window-raised); }
+            .lssw-mission-jumps > button:focus-visible {
+                outline: 2px solid var(--lssw-window-focus);
+                outline-offset: -2px;
+            }
+            ${missionColumns} :is(#mission-aao-group, #mission-form) {
+                scroll-margin-block-start: var(--lssw-mission-jump-offset, 8px);
+            }
+            .lssw-mission #missionH1 {
+                margin-block: 0 5px;
+                font: 650 clamp(17px, 2.2vw, 22px)/1.3 system-ui, sans-serif;
+                overflow-wrap: anywhere;
+            }
+            .lssw-scheduled-mission {
+                margin-block: 0 12px;
+                padding: 10px 12px;
+                border: 1px solid var(--lssw-window-line);
+                border-radius: 10px;
+                background: var(--lssw-window-surface);
+                color: var(--lssw-window-text);
+            }
+            .lssw-mission dl.lssw-scheduled-facts {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(min(100%, 90px), 1fr));
+                gap: 6px;
+                margin: 0;
+            }
+            .lssw-scheduled-facts > div {
+                min-width: 0;
+                padding: 6px 9px;
+                border-radius: 7px;
+                background: var(--lssw-window-raised);
+                overflow-wrap: anywhere;
+            }
+            .lssw-scheduled-facts > div:first-child {
+                border-inline-start: 3px solid var(--lssw-window-focus);
+            }
+            .lssw-scheduled-facts dt {
+                color: var(--lssw-window-muted);
+                font-size: 12px;
+                font-weight: 500;
+            }
+            .lssw-mission :is(.lssw-scheduled-facts, .lssw-scheduled-requirements) dd {
+                font-weight: 650;
+                font-variant-numeric: tabular-nums;
+            }
+            .lssw-active-needs {
+                margin-block: 4px 8px;
+                border: 1px solid var(--lssw-window-line);
+                border-radius: 8px;
+                background: var(--lssw-window-surface);
+                color: var(--lssw-window-text);
+            }
+            :is(.lssw-scheduled-mission, .lssw-active-needs) > summary {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 6px 8px;
+                font-weight: 600;
+                cursor: pointer;
+                list-style: none;
+            }
+            :is(.lssw-scheduled-mission, .lssw-active-needs) > summary::-webkit-details-marker { display: none; }
+            :is(.lssw-scheduled-mission, .lssw-active-needs) > summary::after {
+                content: "";
+                width: 6px;
+                height: 6px;
+                margin-inline-start: auto;
+                border: solid currentColor;
+                border-width: 0 1px 1px 0;
+                transform: translateY(-1px) rotate(45deg);
+            }
+            :is(.lssw-scheduled-mission, .lssw-active-needs)[open] > summary::after {
+                transform: translateY(1px) rotate(225deg);
+            }
+            :is(.lssw-scheduled-mission, .lssw-active-needs) > summary:has(.lssw-summary-badge)::after {
+                margin-inline-start: 2px;
+            }
+            .lssw-mission .lssw-summary-badge[data-open="false"] {
+                background: var(--lssw-success-surface);
+            }
+            :is(.lssw-scheduled-mission, .lssw-active-needs) > summary:focus-visible {
+                outline: 2px solid var(--lssw-window-focus);
+                outline-offset: -2px;
+                border-radius: 5px;
+            }
+            .lssw-mission dl.lssw-scheduled-requirements {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+                gap: 5px 12px;
+                margin: 0;
+                padding-top: 6px;
+            }
+            .lssw-scheduled-requirements > div {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                align-items: start;
+                gap: 8px;
+                padding: 5px 8px;
+                border-bottom: 1px solid var(--lssw-window-line);
+            }
+            .lssw-scheduled-requirements dt { font-weight: 500; overflow-wrap: anywhere; }
+            .lssw-scheduled-requirements dd {
+                min-width: 2em;
+                border-radius: 5px;
+                background: var(--lssw-window-raised);
+                text-align: center;
+            }
+            .lssw-mission dl.lssw-scheduled-requirements[hidden],
+            .lssw-scheduled-requirements > div[hidden],
+            .lssw-mission #missing_text .lssw-mission-needs-source { display: none; }
+            .lssw-mission-needs {
+                width: 100%;
+                margin-block: 4px 8px;
+                table-layout: fixed;
+                border-collapse: separate;
+                border-spacing: 0;
+                background: var(--lssw-window-surface);
+                color: var(--lssw-window-text);
+                font-variant-numeric: tabular-nums;
+            }
+            .lssw-active-needs .lssw-mission-needs { margin-block: 0; }
+            .lssw-mission-needs caption {
+                padding: 5px 8px;
+                background: var(--lssw-window-surface);
+                color: var(--lssw-window-muted);
+                text-align: start;
+                font-size: 12px;
+            }
+            .lssw-mission-needs :is(th, td) {
+                padding: 5px clamp(2px, 1vw, 8px);
+                border-bottom: 1px solid var(--lssw-window-line);
+                overflow-wrap: anywhere;
+                text-align: center;
+            }
+            .lssw-mission-needs tr > :first-child { text-align: start; }
+            .lssw-mission-needs thead th {
+                background: var(--lssw-window-raised);
+                font-size: 12px;
+                vertical-align: bottom;
+            }
+            .lssw-mission-needs thead th:not(:first-child) { width: 15%; }
+            .lssw-mission-needs tbody th { font-weight: 500; }
+            .lssw-mission-needs[hidden], .lssw-active-needs [hidden] { display: none; }
+            .lssw-native-needs td:last-child { width: 4em; }
+            .lssw-mission-needs tbody td:last-child { font-weight: 700; }
+            .lssw-mission-needs tr[data-open] td:last-child,
+            .lssw-native-needs td:last-child { background: var(--lssw-window-raised); }
+            .lssw-mission-needs:not(.lssw-native-needs) tr:not([data-open]) td:last-child {
+                background: var(--lssw-success-surface);
+            }
+            .lssw-mission #missing_text {
+                border-radius: 8px;
+                overflow-wrap: anywhere;
+            }
+            .lssw-mission #missing_text [data-requirement-type="vehicles"] > :is(b, strong):first-child {
+                font-weight: 650;
+            }
+            body.lssw-mission${nativeDark} #missing_text.alert-danger {
+                background: #4a2932;
+                border-color: #89515e;
+                color: #ffe2e7;
+            }
+            body.lssw-mission${nativeDark} :is(#col_left, #col_right) .alert-info {
+                background: #183746;
+                border-color: #437285;
+                color: #e1f4ff;
+            }
+            body.lssw-mission${nativeDark} :is(#col_left, #col_right) .alert-info a:not(.btn) {
+                color: inherit;
+                text-decoration: underline;
+            }
+            body.lssw-mission${nativeDark} #col_right table[id^="vehicle_show_table_"]
+                > tbody > tr:not(.active, .success, .info, .warning, .danger) .text-muted {
+                color: #c0cddd;
+            }
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs { border-color: var(--lssw-window-line); }
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li:not(.disabled) > a {
+                border-radius: 7px 7px 0 0;
+            }
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li.active > a {
+                background: var(--lssw-window-surface);
+                color: var(--lssw-window-text);
+                border-color: var(--lssw-window-line) var(--lssw-window-line) transparent;
+            }
+            .lssw-mission table[id^="vehicle_show_table_"] > thead > tr > th {
+                background-color: var(--lssw-window-raised);
+                color: var(--lssw-window-text);
+                border-bottom-color: var(--lssw-window-line);
+            }
+            .lssw-mission #container_navbar_alarm {
+                background-color: var(--lssw-window-surface);
+                background-image: none;
+                border-top-color: var(--lssw-window-line);
+                box-shadow: 0 -3px 12px var(--lssw-window-shadow);
+            }
+            .lssw-mission.lssw-game-buttons #lightbox_close_inside { border-radius: 7px; }
+            .lssw-mission :is(#mission-form, #aao-tabs, #container_navbar_alarm) :focus-visible,
+            .lssw-mission #lightbox_close_inside:focus-visible {
+                outline: 2px solid var(--lssw-window-focus);
+                outline-offset: -2px;
+            }
+        `);
+
+        // LSSM v4 uses a sibling spacer for its fixed header.
+        const refreshStickyHeader = () => {
+            if (header?.nextElementSibling?.id.endsWith('ecw-sticky_header-heightdiv')) {
+                header.dispatchEvent(new Event('resize'));
+            }
+        };
+        const headerSize = header ? new ResizeObserver(refreshStickyHeader) : undefined;
+        let scheduledSummary;
+        let removeVehicleNeeds;
+        let removeJumps;
+        let showFacts;
+        let showNeeds;
+        const syncStyle = () => {
+            const enabled = getSetting(modeKey, 'layout') !== 'off' && featureEnabled(missionStyleKey);
+            const showColumns = enabled && featureEnabled(missionColumnsKey);
+            documentBody.classList.toggle('lssw-mission', enabled);
+            documentBody.classList.toggle('lssw-mission-columns', showColumns);
+            documentBody.classList.toggle('lssw-game-buttons', enabled && featureEnabled(gameButtonsKey));
+            const nextFacts = enabled && featureEnabled(missionFactsKey);
+            const nextNeeds = enabled && featureEnabled(missionNeedsKey);
+            if (showFacts !== nextFacts || showNeeds !== nextNeeds) {
+                const wasOpen = scheduledSummary?.details?.open;
+                removeVehicleNeeds?.();
+                scheduledSummary?.restore();
+                scheduledSummary = nextFacts || nextNeeds ? mountScheduledMissionSummary(nextFacts, nextNeeds, columns) : undefined;
+                if (wasOpen && scheduledSummary?.details) scheduledSummary.details.open = true;
+                removeVehicleNeeds = nextNeeds
+                    ? mountMissionVehicleNeeds(scheduledSummary?.requirementList) : undefined;
+                showFacts = nextFacts;
+                showNeeds = nextNeeds;
+            }
+            if (showColumns && columns) {
+                removeJumps ??= mountMissionJumps(columns, header, scheduledSummary?.details ?? columns);
+            } else {
+                removeJumps?.();
+                removeJumps = undefined;
+            }
+            if (enabled) headerSize?.observe(header);
+            else headerSize?.disconnect();
+            refreshStickyHeader();
+        };
+        const watchKeys = [modeKey, missionStyleKey];
+        if (featureSettings) watchKeys.push(missionFactsKey, missionNeedsKey, missionColumnsKey, gameButtonsKey);
+        for (const key of watchKeys) {
+            addValueChangeListener(settingKey(key), syncStyle);
+        }
+        syncStyle();
+    }
+
+    function mountMissionJumps(columns, header, before) {
+        const captions = {
+            de: ['Zum Einsatzbereich', 'Zur AAO', 'Zur Fahrzeugliste'],
+            en: ['Jump to mission section', 'To dispatch rules', 'To vehicle list'],
+            nl: ['Naar inzetonderdeel', 'Naar uitrukvoorstellen', 'Naar voertuigenlijst'],
+        };
+        const gameLanguage = document.documentElement.lang.toLowerCase().split(/[-_]/)[0];
+        const [label, toRules, toVehicles] = captions[Object.hasOwn(captions, gameLanguage) ? gameLanguage : language];
+        const links = [
+            [columns.querySelector('#col_left #mission-aao-group'), toRules],
+            [columns.querySelector('#col_right #mission-form'), toVehicles],
+        ].filter(([target]) => target);
+        if (!links.length) return;
+
+        const group = document.createElement('div');
+        group.className = 'lssw-mission-jumps';
+        group.setAttribute('role', 'group');
+        group.setAttribute('aria-label', label);
+        const temporaryTargets = [];
+        for (const [target, text] of links) {
+            if (!target.hasAttribute('tabindex')) {
+                target.tabIndex = -1;
+                temporaryTargets.push(target);
+            }
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = text;
+            button.addEventListener('click', () => {
+                const headerStyle = header && getComputedStyle(header);
+                const headerOffset = headerStyle && ['fixed', 'sticky'].includes(headerStyle.position)
+                    ? header.getBoundingClientRect().height + (parseFloat(headerStyle.top) || 0) : 0;
+                columns.style.setProperty('--lssw-mission-jump-offset', `${headerOffset + 8}px`);
+                target.focus({ preventScroll: true });
+                target.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
+            });
+            group.append(button);
+        }
+        before.before(group);
+        return () => {
+            group.remove();
+            columns.style.removeProperty('--lssw-mission-jump-offset');
+            for (const target of temporaryTargets) {
+                if (target.getAttribute('tabindex') === '-1') target.removeAttribute('tabindex');
+            }
+        };
+    }
+
+    function mountMissionVehicleNeeds(requirementList) {
+        // Vehicle type IDs and eligibility differ by edition. Keep each mapping origin-specific.
+        // Reference: LSSM v4 extendedCallWindow/i18n, vehiclesByRequirement.
+        const fireEngines = [0, 1, 6, 7, 8, 9, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
+            30, 37, 87, 88, 89, 90, 107, 119, 121, 163, 166, 167, 187, 188, 189];
+        const typesByLabel = new Map();
+        const normalize = label => label.trim().replace(/\s+/gu, ' ').toLowerCase();
+        const germanTypes = [
+            [['Löschfahrzeug', 'Löschfahrzeuge', 'Löschfahrzeug (LF)', 'Löschfahrzeuge (LF)'], fireEngines],
+            [['Löschfahrzeug oder Rüstwagen'], [...fireEngines, 4, 47, 162]],
+            [['Rüstwagen oder HLF'], [4, 30, 39, 47, 90, 162, 163]],
+            [['Drehleiter', 'Drehleitern', 'Drehleiter (DLK 23)', 'Drehleitern (DLK 23)'], [2, 85]],
+            [['ELW 1'], [3, 34, 78, 128, 129]],
+            [['ELW 2'], [34, 78, 129]],
+            [['ELW 1 (SEG)'], [59]],
+            [['GW-Atemschutz'], [5, 48]],
+            [['GW-Gefahrgut'], [27, 77]],
+            [['GW-Messtechnik'], [12]],
+            [['GW-Öl'], [10, 49]],
+            [['RTW', 'Rettungswagen'], [28, 74, 97]],
+            [['RTW oder KTW oder KTW-B'], [28, 38, 58, 74, 97]],
+            [['FuStW', 'Funkstreifenwagen'], [32, 103]],
+            [['Funkstreifenwagen (Dienstgruppenleitung)'], [103]],
+            [['Funkstreifenwagen oder Polizeimotorrad', 'Funkstreifenwagen oder Polizeimotorräder'], [32, 95, 103]],
+            [['Funkstreifenwagen oder Zivilstreifenwagen'], [32, 98, 103]],
+        ];
+        const editionTypes = {
+            'www.leitstellenspiel.de': germanTypes,
+            'www.missionchief.co.uk': [
+                [['Fire engine', 'Fire engines'], [0, 1, 16, 17, 26, 37, 38, 47]],
+            ],
+        };
+        for (const [labels, types] of editionTypes[location.hostname] ?? []) {
+            for (const label of labels) typesByLabel.set(normalize(label), types);
+        }
+        const count = String.raw`\d+(?:[.,\u00a0\u202f ]\d{3})*`;
+        const requirementPattern = new RegExp(
+            String.raw`^(?:(${count})(?:\s*[x×]\s*|\s+)(\p{L}.*)|(\p{L}.*?)\s*[:：]\s*(${count}))$`,
+            'iu',
+        );
+        const readCount = value => Number(value.replace(/[.,\s]/gu, ''));
+        const createRequirement = (label, amount) => ({ label, amount, types: typesByLabel.get(normalize(label)) });
+        const nativeNeedsHeading = source => {
+            const heading = source.firstElementChild;
+            if (!heading?.matches('b, strong')) return;
+            const label = heading.textContent.trim();
+            const text = source.textContent.trim();
+            if (!label || !text.startsWith(label) || /\p{Nd}/u.test(label)) return;
+            const rest = text.slice(label.length).trim().replace(/^[:：]\s*/u, '');
+            // A standalone label and count can itself be a bold-faced requirement.
+            if (/^\d+[\d.,\s]*[x×]?\s*\p{L}/iu.test(rest) ||
+                (/[:：]$/u.test(label) && /^\p{L}/u.test(rest))) return heading;
+        };
+        const parseActiveRequirements = source => {
+            const copy = source.cloneNode(true);
+            nativeNeedsHeading(copy)?.remove();
+            for (const lineBreak of copy.querySelectorAll('br')) lineBreak.replaceWith('\n');
+            const text = copy.textContent.replace(/^\s*[:：]\s*/u, '').replace(/[^\S\n]+/gu, ' ');
+            const entries = text.split(/[;\n]|(?<!\d)\.|\.(?!\d)/u).flatMap(line => {
+                const entries = [];
+                let entry = '';
+                // Commas can be part of a single requirement label.
+                for (const fragment of line.split(/,(?!\d{3}(?:\D|$))/u).map(part => part.trim()).filter(Boolean)) {
+                    const match = requirementPattern.exec(fragment);
+                    // A count after a list of alternatives can belong to the whole list.
+                    const ambiguousAlternative = entry.includes(',') && /\boder\b/iu.test(match?.[3] ?? '');
+                    if (entry && (match?.[1] || (match?.[4] && requirementPattern.test(entry) && !ambiguousAlternative))) {
+                        entries.push(entry);
+                        entry = fragment;
+                    } else {
+                        entry = entry ? `${entry}, ${fragment}` : fragment;
+                    }
+                }
+                if (entry) entries.push(entry);
+                return entries;
+            });
+            return entries.map(entry => {
+                const match = requirementPattern.exec(entry);
+                if (!match) return;
+                const [, leadingCount, leadingLabel, trailingLabel, trailingCount] = match;
+                const countText = leadingCount ?? trailingCount;
+                const requirement = createRequirement(leadingLabel ?? trailingLabel, readCount(countText));
+                if (Number.isSafeInteger(requirement.amount)) return { ...requirement, countText };
+            });
+        };
+        const scheduledEntries = Array.from(requirementList?.children ?? [], row => ({
+            row,
+            requirement: createRequirement(row.firstElementChild.textContent, readCount(row.lastElementChild.textContent)),
+        })).filter(({ requirement }) => requirement.types && Number.isSafeInteger(requirement.amount));
+        const activeDetails = document.createElement('details');
+        activeDetails.className = 'lssw-active-needs';
+        activeDetails.open = true;
+        const activeSummary = document.createElement('summary');
+        const activeTitle = document.createElement('span');
+        activeSummary.append(activeTitle);
+        const active = createMissionVehicleNeedsTable(false, activeSummary);
+        const nativeTable = document.createElement('table');
+        nativeTable.className = 'lssw-mission-needs lssw-native-needs';
+        const nativeBody = nativeTable.createTBody();
+        let nativeSignature;
+        activeDetails.append(activeSummary, active.table, nativeTable);
+        const scheduled = scheduledEntries.length
+            ? createMissionVehicleNeedsTable(true, requirementList.previousElementSibling) : undefined;
+        const partialScheduled = scheduled && scheduledEntries.length < requirementList.childElementCount;
+        if (scheduled) {
+            requirementList.before(scheduled.table);
+            for (const { row } of scheduledEntries) row.hidden = true;
+            requirementList.hidden = !partialScheduled;
+        }
+
+        let hiddenSource;
+        const showOriginal = () => {
+            hiddenSource?.classList.remove('lssw-mission-needs-source');
+            hiddenSource = undefined;
+        };
+        const selectedSelector = ':is(#mission-form, #occupied) input.vehicle_checkbox:checked:enabled';
+        const interactive = 'a, button, input, select, textarea, summary, [role="button"], [role="link"], [tabindex], [contenteditable], [onclick]';
+        const relevant = '#missing_text, #mission_vehicle_driving, #mission_vehicle_at_mission, #vehicle_amount, #mission-form, #occupied';
+        const refresh = () => {
+            // LSSM v4 replaces the native alert with its own UI, marked by data-raw-html.
+            const source = document.querySelector('#missing_text:not([data-raw-html]) [data-requirement-type="vehicles"]');
+            const entries = source ? parseActiveRequirements(source) : [];
+            const activeEntries = entries.filter(requirement => requirement?.types);
+            const partialActive = activeEntries.length < entries.length;
+            const showNativeTable = !activeEntries.length && entries.length &&
+                entries.every(requirement => requirement && !/[,;:：]/u.test(requirement.label));
+            const hideSource = (showNativeTable || (activeEntries.length && !partialActive)) &&
+                !source.matches(interactive) && !source.querySelector(interactive);
+            const showActive = activeEntries.length || (showNativeTable && hideSource);
+            if (hiddenSource && (hiddenSource !== source || !hideSource)) showOriginal();
+
+            if (!showActive) activeDetails.remove();
+            if (!showActive && !scheduled) return;
+
+            const readVehicles = (elements, status, seen) => Array.from(elements).flatMap(element => {
+                const row = element.closest('tr');
+                const type = element.getAttribute('vehicle_type_id') ?? row?.getAttribute('vehicle_type_id') ??
+                    row?.querySelector('[vehicle_type_id]')?.getAttribute('vehicle_type_id') ?? '';
+                if (!/^\d+$/u.test(type)) return [];
+                const link = row?.querySelector(`a[href^="/vehicles/"], a[href^="${location.origin}/vehicles/"]`);
+                const value = element.matches('input') ? element.value : row?.getAttribute('vehicle_id');
+                const id = /^\d+$/u.test(value ?? '') ? value : link?.getAttribute('href').match(/\/vehicles\/(\d+)(?:[/?#]|$)/u)?.[1];
+                if (id && seen.has(id)) return [];
+                if (id) seen.add(id);
+                return [{ type: Number(type), status }];
+            });
+            const seen = new Set();
+            const arrived = readVehicles(document.querySelectorAll('#mission_vehicle_at_mission tbody tr'), 'arrived', seen);
+            const driving = readVehicles(document.querySelectorAll('#mission_vehicle_driving tbody tr'), 'driving', seen);
+            const selected = readVehicles(document.querySelectorAll(selectedSelector), 'selected', seen);
+            if (scheduled) scheduled.update(scheduledEntries.map(({ requirement }) => requirement), [...arrived, ...driving, ...selected], partialScheduled);
+            if (showActive) {
+                const heading = nativeNeedsHeading(source)?.textContent.trim().replace(/[:：]$/u, '');
+                const title = activeEntries.length ? active.title : heading || active.title;
+                if (activeTitle.textContent !== title) activeTitle.textContent = title;
+                active.table.hidden = Boolean(showNativeTable);
+                active.status.hidden = Boolean(showNativeTable);
+                nativeTable.hidden = !showNativeTable;
+                if (showNativeTable) {
+                    const signature = JSON.stringify(entries);
+                    if (nativeSignature !== signature) {
+                        nativeSignature = signature;
+                        nativeBody.replaceChildren(...entries.map(({ label, countText }) => {
+                            const row = document.createElement('tr');
+                            const name = document.createElement('th');
+                            name.scope = 'row';
+                            name.textContent = label;
+                            row.append(name);
+                            row.insertCell().textContent = countText;
+                            return row;
+                        }));
+                    }
+                    nativeTable.setAttribute('aria-label', title);
+                } else {
+                    active.update(activeEntries, [...driving, ...selected], partialActive);
+                }
+                if (source.previousElementSibling !== activeDetails) source.before(activeDetails);
+                if (hideSource && !hiddenSource) {
+                    source.classList.add('lssw-mission-needs-source');
+                    hiddenSource = source;
+                }
+            }
+        };
+
+        let frame;
+        const queueRefresh = () => {
+            frame ??= requestAnimationFrame(() => {
+                frame = undefined;
+                refresh();
+            });
+        };
+        const observer = new MutationObserver(records => {
+            if (records.some(({ target, addedNodes, removedNodes }) => {
+                const element = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
+                return (element?.closest(relevant) && !element.closest('.lssw-active-needs')) ||
+                    [...addedNodes, ...removedNodes].some(node => node.nodeType === Node.ELEMENT_NODE &&
+                        (node.matches(relevant) || node.querySelector(relevant)));
+            })) queueRefresh();
+        });
+        observer.observe(documentBody, { childList: true, subtree: true, characterData: true, attributes: true,
+            attributeFilter: ['checked', 'disabled', 'vehicle_type_id', 'value', 'data-requirement-type', 'vehicle_id',
+                'href', 'role', 'tabindex', 'contenteditable', 'onclick', 'data-raw-html'] });
+        const onSelection = event => {
+            if (event.target.closest('input.vehicle_checkbox, #mission-aao-group, #mission-form')) queueRefresh();
+        };
+        for (const type of ['change', 'click']) documentBody.addEventListener(type, onSelection, true);
+        refresh();
+
+        return () => {
+            observer.disconnect();
+            if (frame !== undefined) cancelAnimationFrame(frame);
+            for (const type of ['change', 'click']) documentBody.removeEventListener(type, onSelection, true);
+            showOriginal();
+            activeDetails.remove();
+        };
+    }
+
+    function createMissionVehicleNeedsTable(scheduled, summary) {
+        const german = location.hostname === 'www.leitstellenspiel.de';
+        const title = german ? 'Fahrzeugbedarf' : 'Vehicle requirements';
+        const status = document.createElement('span');
+        status.className = 'lssw-summary-badge';
+        status.setAttribute('role', 'status');
+        summary.append(' ', status);
+        const table = document.createElement('table');
+        table.className = 'lssw-mission-needs';
+        const scheduledTitle = german ? 'Fahrzeugbedarf des geplanten Einsatzes' : 'Scheduled mission vehicle requirements';
+        table.setAttribute('aria-label', scheduled ? scheduledTitle : title);
+        const explanation = table.createCaption();
+        const header = table.createTHead().insertRow();
+        const captions = german ? ['Fahrzeugtyp', scheduled ? 'Bedarf gesamt' : 'Fehlen vor Ort',
+            ...(scheduled ? ['Vor Ort'] : []), 'Auf Anfahrt', 'Ausgewählt', 'Noch benötigt']
+            : ['Vehicle type', scheduled ? 'Total required' : 'Missing on scene',
+                ...(scheduled ? ['On scene'] : []), 'En route', 'Selected', 'Still needed'];
+        for (const caption of captions) {
+            const cell = document.createElement('th');
+            cell.scope = 'col';
+            cell.textContent = caption;
+            header.append(cell);
+        }
+        const body = table.createTBody();
+        let previous;
+        return { table, status, title, update(requirements, vehicles, partial) {
+            const rows = requirements.map(requirement => ({ ...requirement, assigned: [] }));
+            const matchingOrder = [...rows].sort((a, b) => a.types.length - b.types.length);
+            // A vehicle can fill one slot. Reassign flexible matches when they block another vehicle.
+            // Process vehicles in status order so later selections never displace an assigned vehicle.
+            const assign = (vehicle, visited) => {
+                for (const row of matchingOrder) {
+                    if (visited.has(row) || !row.types.includes(vehicle.type)) continue;
+                    visited.add(row);
+                    if (row.assigned.length < row.amount) {
+                        row.assigned.push(vehicle);
+                        return true;
+                    }
+                    const slot = row.assigned.findIndex(occupant => assign(occupant, visited));
+                    if (slot < 0) continue;
+                    row.assigned[slot] = vehicle;
+                    return true;
+                }
+                return false;
+            };
+            for (const vehicle of vehicles) assign(vehicle, new Set());
+
+            const values = rows.map(({ label, amount, assigned }) => {
+                const counts = { arrived: 0, driving: 0, selected: 0 };
+                for (const vehicle of assigned) counts[vehicle.status]++;
+                return { label, open: amount - assigned.length, amounts: [amount,
+                    ...(scheduled ? [counts.arrived] : []), counts.driving, counts.selected] };
+            });
+            const signature = JSON.stringify([values, partial]);
+            if (signature === previous) return;
+            previous = signature;
+            const open = values.reduce((total, row) => total + row.open, 0);
+            const isPartial = partial || !Number.isSafeInteger(open);
+            const statusText = isPartial ? (german ? 'Teilvorschau' : 'Partial preview')
+                : `${open.toLocaleString(german ? 'de-DE' : 'en-GB')} ${german ? 'offen' : 'still needed'}`;
+            if (status.textContent !== statusText) status.textContent = statusText;
+            status.dataset.open = String(isPartial || open > 0);
+            const preview = german ? 'Vorschau mit ausgewählten Fahrzeugen.' : 'Preview including selected vehicles.';
+            const more = german ? 'Weitere Anforderungen stehen im Spieltext.' : 'See the game notice for other requirements.';
+            explanation.textContent = partial ? `${preview} ${more}` : preview;
+            body.replaceChildren(...values.map(({ label, open, amounts }) => {
+                const row = document.createElement('tr');
+                row.toggleAttribute('data-open', open > 0);
+                const name = document.createElement('th');
+                name.scope = 'row';
+                name.textContent = label;
+                row.append(name);
+                for (const amount of [...amounts, open]) row.insertCell().textContent = amount;
+                return row;
+            }));
+        } };
+    }
+
+    function mountScheduledMissionSummary(showFacts, showNeeds, columns) {
+        const title = document.querySelector('.mission_header_info > #mission_general_info > #missionH1');
+        if (!title) return;
+        const generalInfo = title.parentElement;
+        const countdown = columns?.querySelector('#col_left > span[id^="mission_countdown_start_in"]');
+        const startLabel = countdown?.previousSibling;
+        const startEnd = countdown?.nextSibling;
+        const start = startLabel?.nodeType === Node.TEXT_NODE &&
+            /^([^:\uFF1A\r\n]+)[:\uFF1A]$/u.exec(startLabel.textContent.trim());
+        if (!start || startEnd?.nodeName !== 'BR') return;
+
+        const facts = [{ label: start[1].trim(), value: countdown, nodes: [startLabel, countdown, startEnd] }];
+        const requirements = [];
+        let node = startEnd.nextSibling;
+        while (node) {
+            // Das native Countdown-Skript bleibt an seiner Position.
+            if (node.nodeName === 'SCRIPT' || (node.nodeType === Node.TEXT_NODE && !node.textContent.trim())) {
+                node = node.nextSibling;
+                continue;
+            }
+            const end = node.nextSibling;
+            if (node.nodeType !== Node.TEXT_NODE || end?.nodeName !== 'BR') break;
+            const line = /^([^:\uFF1A\r\n]+)[:\uFF1A]([^\r\n]+)$/u.exec(node.textContent.trim());
+            if (!line) break;
+            const label = line[1].trim();
+            const value = line[2].trim();
+            // Auf den Countdown folgen Dauer und Verdienst, anschließend die Mengenangaben.
+            if (facts.length < 3) {
+                if (!/\p{Nd}/u.test(value)) break;
+                facts.push({ label, value, nodes: [node, end] });
+            } else {
+                if (!/^\p{Nd}+(?:[.,\p{Zs}]\p{Nd}{3})*$/u.test(value)) break;
+                requirements.push({ label: label.replace(/^Benötigte[rsn]?\s+(?=\S)/u, ''), value, nodes: [node, end] });
+            }
+            node = end.nextSibling;
+        }
+        if (facts.length !== 3) return;
+
+        const restoreRows = [];
+        const createList = (className, rows) => {
+            const list = document.createElement('dl');
+            list.className = className;
+            for (const { label, value, nodes } of rows) {
+                const marker = document.createComment('');
+                const [first, ...rest] = nodes;
+                first.replaceWith(marker);
+                rest.forEach(item => item.remove());
+                restoreRows.push(() => marker.replaceWith(...nodes));
+
+                const row = document.createElement('div');
+                const term = document.createElement('dt');
+                const description = document.createElement('dd');
+                term.textContent = label;
+                description.append(value);
+                row.append(term, description);
+                list.append(row);
+            }
+            return list;
+        };
+        let factList;
+        if (showFacts) {
+            factList = createList('lssw-scheduled-facts', facts);
+            generalInfo.after(factList);
+        }
+        let details;
+        let requirementList;
+        if (showNeeds && requirements.length) {
+            details = document.createElement('details');
+            details.className = 'lssw-scheduled-mission';
+            const toggle = document.createElement('summary');
+            const captions = {
+                cs: 'Potřebná vozidla', da: 'Nødvendige køretøjer', de: 'Fahrzeugbedarf',
+                en: 'Required vehicles', es: 'Vehículos requeridos', fi: 'Tarvittavat ajoneuvot',
+                fr: 'Véhicules requis', it: 'Veicoli richiesti', ja: '必要車両', ko: '필요 차량',
+                nb: 'Nødvendige kjøretøy', no: 'Nødvendige kjøretøy', nn: 'Nødvendige køyretøy',
+                nl: 'Benodigde voertuigen', pl: 'Wymagane pojazdy', pt: 'Veículos necessários',
+                ro: 'Vehicule necesare', ru: 'Необходимые машины', sk: 'Potrebné vozidlá',
+                sv: 'Nödvändiga fordon', tr: 'Gerekli araçlar', uk: 'Необхідні автомобілі',
+            };
+            const gameLanguage = document.documentElement.lang.toLowerCase().split(/[-_]/u)[0];
+            const captionLanguage = [gameLanguage, ...preferredLanguages].find(code => Object.hasOwn(captions, code)) ?? 'en';
+            toggle.textContent = `${captions[captionLanguage]} (${requirements.length})`;
+            requirementList = createList('lssw-scheduled-requirements', requirements);
+            details.append(toggle, requirementList);
+            columns.before(details);
+        }
+
+        return {
+            details,
+            requirementList,
+            restore() {
+                restoreRows.forEach(restore => restore());
+                factList?.remove();
+                details?.remove();
+            },
+        };
+    }
+}
+
+// Dieses Ende wird mit dem Layout zu einer einzigen Browser-Moduldatei gebaut.
+(() => {
+    const target = document.getElementById('lss-redesign-pages-runtime');
+    if (!target?.dataset.lsswConfig) return;
+    const config = JSON.parse(target.dataset.lsswConfig);
+
+    function call(...args) {
+        delete target.dataset.lsswReply;
+        target.dispatchEvent(new CustomEvent('lssw-pages-request', { detail: JSON.stringify(args) }));
+        const reply = target.dataset.lsswReply;
+        delete target.dataset.lsswReply;
+        return reply ? JSON.parse(reply) : undefined;
+    }
+
+    function addStyle(css) {
+        const style = document.createElement('style');
+        style.textContent = css;
+        document.head.append(style);
+        return style;
+    }
+
+    const styleProbe = addStyle('.lssw-pages-style-probe {}');
+    const stylesAllowed = Boolean(styleProbe.sheet);
+    styleProbe.remove();
+    if (!stylesAllowed || call('activate') !== true) return;
+
+    const listeners = new Map();
+    const menu = new Map();
+    target.addEventListener('lssw-pages-change', event => {
+        for (const listener of listeners.get(event.detail) ?? []) listener();
+    });
+    target.addEventListener('lssw-pages-menu', event => menu.get(event.detail)?.());
+
+    let updateRequestId = 0;
+    lssRedesignStart(config.installerVersion, {
+        packageVersion: config.packageVersion,
+        url: config.updateUrl,
+        onLayoutRelease(listener) {
+            target.addEventListener('lssw-pages-layout-release', event => listener(event.detail));
+            call('watch-layout-release');
+        },
+        request(details) {
+            const id = ++updateRequestId;
+            function listener(event) {
+                const result = JSON.parse(event.detail);
+                if (result.id !== id) return;
+                abort();
+                if (result.response) details.onload(result.response);
+                else details.onerror();
+            }
+            function abort() {
+                target.removeEventListener('lssw-pages-update', listener);
+            }
+            target.addEventListener('lssw-pages-update', listener);
+            if (call('check-update', id, details.checkLayout === true) !== true) {
+                abort();
+                details.onerror();
+            }
+            return { abort };
+        },
+    }, {
+        addStyle,
+        featureSettings: config.featureSettings === true,
+        getValue: (key, fallback) => call('get', key) ?? fallback,
+        setValue: (key, value) => call('set', key, value),
+        addValueChangeListener(key, listener) {
+            if (!listeners.has(key)) listeners.set(key, []);
+            listeners.get(key).push(listener);
+            call('watch', key);
+        },
+        registerMenuCommand(label, listener, mode) {
+            menu.set(mode, listener);
+            call('menu', mode);
+        },
+        getMap: () => window.map,
+    });
+})();
