@@ -2,6 +2,10 @@
 
 ## Layout
 
+### Unreleased
+
+- Show how many advanced mission filters are active out of the available options, including while the filter panel is closed.
+
 ### 1.8.12
 
 - Mark expandable requirements and patient summaries with a chevron that changes direction when opened.

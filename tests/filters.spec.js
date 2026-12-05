@@ -19,7 +19,7 @@ for (const width of [390, 1280]) {
             expect(Math.max(...categoryRows) - Math.min(...categoryRows)).toBeLessThan(1);
             const disclosure = page.locator('.filters-display-control');
             await expect(disclosure).toHaveAttribute('aria-expanded', 'true');
-            await expect(disclosure).toContainText('5 active');
+            await expect(disclosure).toContainText('5 of 5 active');
             const before = await widths();
             expect(Math.max(...before) - Math.min(...before)).toBeLessThan(1);
             await filters.first().evaluate(node => {
@@ -39,11 +39,18 @@ for (const width of [390, 1280]) {
             await page.keyboard.press('Enter');
             await expect(disclosure).toHaveAttribute('aria-expanded', 'false');
             await expect(counter).toBeHidden();
+            const option = page.locator('.mission-filters-row .mission_selection').first();
+            await option.evaluate(node => node.classList.replace('btn-success', 'btn-danger'));
+            await expect(disclosure).toContainText('4 of 5 active');
+            const options = page.locator('.mission-filters-row .mission_selection');
+            await options.evaluateAll(nodes => nodes.forEach(node => node.classList.replace('btn-success', 'btn-danger')));
+            await expect(disclosure).toContainText('0 of 5 active');
             await expect(page.getByLabel('Search missions')).toBeVisible();
             await expect(page.getByLabel('Sort missions')).toBeVisible();
             expect(await page.locator('#missions-panel-head').evaluate(n => n.getBoundingClientRect().height)).toBeLessThan(115);
             await page.keyboard.press('Space');
             await expect(counter).toBeVisible();
+            await expect(disclosure).toBeFocused();
             await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
             await expect(page.locator('#mission-filters-block .mission-sorting #missions-sortable-select')).toHaveCount(1);
             await expect(page.locator('#mission-filters-block > #search_input_field_missions')).toHaveCount(1);
@@ -122,11 +129,13 @@ test('overview names follow the game locale and preserve native names', async ({
     await expect(mapFilter).toHaveAccessibleName('Kartenfilter');
     await expect(search).toHaveAccessibleName('Einsätze suchen');
     await expect(sort).toHaveAccessibleName('Einsätze sortieren');
+    await expect(page.locator('.lssw-filter-toggle')).toContainText('5 von 5 aktiv');
 
     await page.evaluate(() => { document.documentElement.lang = 'nl-NL'; });
     await expect(mapFilter).toHaveAccessibleName('Kaartfilters');
     await expect(search).toHaveAccessibleName('Inzetten zoeken');
     await expect(sort).toHaveAccessibleName('Inzetten sorteren');
+    await expect(page.locator('.lssw-filter-toggle')).toContainText('5 van 5 actief');
 
     await page.evaluate(() => {
         document.querySelector('.map-filters-btn').textContent = 'Native map filter';

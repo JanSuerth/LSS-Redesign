@@ -569,10 +569,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
         body.lssw-tone .lssw-mission-search > :only-child { grid-column: 1 / -1; }
         body.lssw-tone #missions_outer #missions-panel-head .lssw-filter-toggle {
             display: flex;
+            align-items: center;
             justify-content: flex-start;
+            flex-wrap: wrap;
+            gap: 5px;
+            box-sizing: border-box;
             width: 100%;
-            min-height: 32px;
-            padding: 4px 8px;
+            min-height: 24px;
+            padding: 2px 8px;
             border: 1px solid var(--lssw-control-line);
             border-radius: 7px;
             background: var(--lssw-surface);
@@ -580,12 +584,16 @@ function lssRedesignStart(installerVersion, updates, platform) {
             font: 600 12px/1.4 system-ui, sans-serif;
             cursor: pointer;
         }
+        .lssw-filter-toggle .lssw-summary-badge {
+            margin-inline-start: 0;
+            white-space: normal;
+        }
         .lssw-filter-toggle::before { display: none; }
         .lssw-filter-toggle::after {
             content: "";
             width: 6px;
             height: 6px;
-            margin-inline: 5px 2px;
+            margin-inline: auto 2px;
             border: solid currentColor;
             border-width: 0 1px 1px 0;
             transform: translateY(-1px) rotate(45deg);
@@ -629,13 +637,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
         body.lssw-tone #missions-panel-head .mission-participation-filters {
             grid-column: span 2;
         }
-        body.lssw-tone #missions_outer #missions-panel-head :is(.mission_selection, .filters-display-control) {
+        body.lssw-tone #missions_outer #missions-panel-head :is(.mission_selection, .filters-display-control:where(:not(.lssw-filter-toggle))) {
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 3px;
             min-width: 0;
-            min-height: 23px;
+            min-height: 24px;
             margin: 0;
             padding: 2px 3px;
             font-size: 11px;
@@ -1827,9 +1835,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
     const overviewLabelSelectors = ['.map-filters-btn', '#search_input_field_missions', '#missions-sortable-select'];
     const overviewLabels = {
-        de: ['Kartenfilter', 'Einsätze suchen', 'Einsätze sortieren', 'Filter', '{count} aktiv'],
-        en: ['Map filters', 'Search missions', 'Sort missions', 'Filters', '{count} active'],
-        nl: ['Kaartfilters', 'Inzetten zoeken', 'Inzetten sorteren', 'Filters', '{count} actief'],
+        de: ['Kartenfilter', 'Einsätze suchen', 'Einsätze sortieren', 'Filter', '{enabled} von {total} aktiv'],
+        en: ['Map filters', 'Search missions', 'Sort missions', 'Filters', '{enabled} of {total} active'],
+        nl: ['Kaartfilters', 'Inzetten zoeken', 'Inzetten sorteren', 'Filters', '{enabled} van {total} actief'],
     };
     const missionsOuter = panels[0].node;
     const filterSelector = '#missions-panel-head .mission_selection[role="button"]';
@@ -1928,11 +1936,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 searchRow.remove();
             } };
         }
-        const count = panel.querySelectorAll('.mission_selection.btn-success:not(.btn-danger)').length;
+        const options = panel.querySelectorAll('.mission_selection:is(.btn-success, .btn-danger):not(.btn-success.btn-danger)');
+        const enabled = [...options].filter(option => option.classList.contains('btn-success')).length;
         const { label, status } = missionFilters;
         if (label.textContent !== labels[3]) label.textContent = labels[3];
-        const activeText = labels[4].replace('{count}', count);
+        const activeText = options.length ? labels[4].replace('{enabled}', enabled).replace('{total}', options.length) : '';
         if (status.textContent !== activeText) status.textContent = activeText;
+        status.hidden = !options.length;
         const expanded = String(!panel.hidden && !panel.classList.contains('hidden') && panel.style.display !== 'none');
         if (toggle.getAttribute('aria-expanded') !== expanded) toggle.setAttribute('aria-expanded', expanded);
     }
