@@ -1,7 +1,7 @@
 function lssRedesignStart(installerVersion, updates, platform) {
     'use strict';
 
-    const releaseVersion = '1.8.11';
+    const releaseVersion = '1.8.12';
     const {
         getValue = (...args) => GM_getValue(...args),
         setValue = (...args) => GM_setValue(...args),
@@ -245,6 +245,21 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const releases = [
         {
             version: releaseVersion,
+            de: [
+                'Pfeile zeigen, welche Bedarfs- und Patientenleisten du aufklappen kannst.',
+                'Die Einsatzliste baut Bedarfszeilen beim Aufklappen auf und berechnet sie nur bei relevanten Spieländerungen neu.',
+            ],
+            en: [
+                'Chevrons identify expandable requirements and patient summaries.',
+                'The mission list builds requirement rows when opened and refreshes them only when the relevant game data changes.',
+            ],
+            nl: [
+                'Pijltjes geven aan welke overzichten van behoeften en patiënten je kunt uitklappen.',
+                'De inzetlijst bouwt behoefteregels bij het uitklappen op en werkt ze alleen bij als de bijbehorende spelgegevens veranderen.',
+            ],
+        },
+        {
+            version: '1.8.11',
             de: [
                 'Der Personalbedarf berücksichtigt geeignete anfahrende und angehakte Fahrzeuge. Ohne genaue Besatzungsstärke zeigt die Vorschau eine Spanne.',
                 'Fahrzeuge, Personal und weitere Ressourcen lassen sich nach Name oder offener Menge sortieren.',
@@ -679,23 +694,34 @@ function lssRedesignStart(installerVersion, updates, platform) {
             display: none !important;
         }
         .lssw-card-needs > summary, .lssw-card-patients {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 8px;
+            border: 1px solid var(--lssw-control-line);
+            border-radius: 6px;
+            background: var(--lssw-soft);
+            color: var(--lssw-text);
             cursor: pointer;
             font-weight: 600;
-        }
-        .lssw-card-patients {
-            width: 100%;
-            padding: 5px 8px;
-            border: 1px solid var(--lssw-line);
-            border-radius: 6px;
-            color: var(--lssw-text);
-            background: var(--lssw-soft);
+            list-style: none;
             text-align: start;
         }
-        .lssw-card-patients::before {
-            content: '▸';
-            margin-inline-end: 6px;
+        .lssw-card-patients { width: 100%; }
+        .lssw-card-needs > summary::-webkit-details-marker { display: none; }
+        :is(.lssw-card-needs > summary, .lssw-card-patients):hover { background: var(--lssw-raised); }
+        :is(.lssw-card-needs > summary, .lssw-card-patients)::after {
+            content: "";
+            flex: 0 0 8px;
+            height: 8px;
+            margin-inline: auto 3px;
+            border: solid currentColor;
+            border-width: 0 2px 2px 0;
+            transform: rotate(-45deg);
         }
-        .lssw-card-patients[aria-expanded="true"]::before { content: '▾'; }
+        :is(.lssw-card-needs[open] > summary, .lssw-card-patients[aria-expanded="true"])::after {
+            transform: translateY(-2px) rotate(45deg);
+        }
         :is(.lssw-card-needs > summary, .lssw-card-patients):focus-visible {
             outline: 2px solid var(--lssw-focus);
             outline-offset: 2px;
@@ -2079,8 +2105,17 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 color: var(--lssw-window-text);
             }
             .lssw-mission .lssw-patients > summary {
+                position: relative;
                 padding: 6px 9px;
+                padding-inline-end: 28px;
                 cursor: pointer;
+                list-style: none;
+            }
+            .lssw-patients > summary::-webkit-details-marker { display: none; }
+            .lssw-patients > summary::after {
+                position: absolute;
+                inset-inline-end: 12px;
+                inset-block-start: calc(50% - 4px);
             }
             .lssw-mission .lssw-patients > summary:focus-visible {
                 outline: 2px solid var(--lssw-window-focus);
@@ -2219,17 +2254,18 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 list-style: none;
             }
             .lssw-needs-section > summary::-webkit-details-marker { display: none; }
-            .lssw-needs-section > summary::after {
+            :is(.lssw-needs-section, .lssw-patients) > summary::after {
                 content: "";
-                width: 6px;
-                height: 6px;
+                flex: 0 0 8px;
+                width: 8px;
+                height: 8px;
                 margin-inline-start: auto;
                 border: solid currentColor;
-                border-width: 0 1px 1px 0;
-                transform: translateY(-1px) rotate(45deg);
+                border-width: 0 2px 2px 0;
+                transform: rotate(-45deg);
             }
-            .lssw-needs-section[open] > summary::after {
-                transform: translateY(1px) rotate(225deg);
+            :is(.lssw-needs-section, .lssw-patients)[open] > summary::after {
+                transform: translateY(-2px) rotate(45deg);
             }
             .lssw-needs-section > summary:has(.lssw-summary-badge)::after {
                 margin-inline-start: 2px;
@@ -2828,52 +2864,66 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const own = '.lssw-card-needs, .lssw-card-patients';
         const sections = new WeakMap();
         const visible = new Set();
+        const dirty = new WeakMap();
         const pending = new Set();
+        const needsChanged = 1;
+        const patientsChanged = 2;
+        const allChanged = needsChanged | patientsChanged;
         let frame;
-        function refresh(card) {
+        function refreshNeeds(card) {
             const notice = card.querySelector(nativeNeeds);
-            if (notice) {
-                let view = sections.get(notice);
-                for (const [index, type] of ['vehicles', 'personnel', 'other'].entries()) {
-                    const source = notice.querySelector(`:scope > [data-requirement-type="${type}"]`);
-                    const interactive = source?.querySelector('a, button, input, select, textarea, [onclick], [role], [tabindex], [contenteditable]');
-                    const supplies = source && !interactive && type === 'other' ? parseSupplyNeeds(source) : [];
-                    const entries = !source || interactive ? [] : supplies.length && supplies.every(Boolean)
-                        ? supplies : parseNativeNeeds(source);
-                    const usable = entries.length && entries.every(entry => entry && !/[:：]/u.test(entry.label));
-                    source?.classList.toggle('lssw-card-native-need', Boolean(usable));
-                    if (!usable) {
-                        view?.groups[index].remove();
-                        continue;
+            if (!notice) return;
+            let view = sections.get(notice);
+            for (const [index, type] of ['vehicles', 'personnel', 'other'].entries()) {
+                const source = notice.querySelector(`:scope > [data-requirement-type="${type}"]`);
+                const interactive = source?.querySelector('a, button, input, select, textarea, [onclick], [role], [tabindex], [contenteditable]');
+                const supplies = source && !interactive && type === 'other' ? parseSupplyNeeds(source) : [];
+                const entries = !source || interactive ? [] : supplies.length && supplies.every(Boolean)
+                    ? supplies : parseNativeNeeds(source);
+                const usable = entries.length && entries.every(entry => entry && !/[:：]/u.test(entry.label));
+                source?.classList.toggle('lssw-card-native-need', Boolean(usable));
+                if (!usable) {
+                    if (view) {
+                        view.entries[index] = undefined;
+                        view.groups[index].remove();
                     }
-                    if (!view) {
-                        const details = document.createElement('details');
-                        details.className = 'lssw-card-needs';
-                        const summary = document.createElement('summary');
-                        summary.textContent = needsTitle;
-                        details.append(summary);
-                        const lists = labels.slice(0, 3).map(() => createNativeNeedsList());
-                        const groups = lists.map(({ list }, index) => {
-                            const group = document.createElement('div');
-                            const title = document.createElement('strong');
-                            title.textContent = labels[index];
-                            group.append(title, list);
-                            return group;
-                        });
-                        view = { details, lists, groups };
-                        sections.set(notice, view);
-                    }
-                    view.lists[index].update(entries);
-                    const group = view.groups[index];
-                    if (!view.details.contains(group)) {
-                        const next = view.groups.slice(index + 1).find(item => view.details.contains(item));
-                        view.details.insertBefore(group, next ?? null);
-                    }
+                    continue;
                 }
-                if (view?.details.childElementCount > 1) {
-                    if (!notice.contains(view.details)) notice.prepend(view.details);
-                } else view?.details.remove();
+                if (!view) {
+                    const details = document.createElement('details');
+                    details.className = 'lssw-card-needs';
+                    const summary = document.createElement('summary');
+                    summary.textContent = needsTitle;
+                    details.append(summary);
+                    const lists = labels.slice(0, 3).map(() => createNativeNeedsList());
+                    const groups = lists.map(({ list }, index) => {
+                        const group = document.createElement('div');
+                        const title = document.createElement('strong');
+                        title.textContent = labels[index];
+                        group.append(title, list);
+                        return group;
+                    });
+                    view = { details, lists, groups, entries: [] };
+                    details.addEventListener('toggle', () => {
+                        if (details.open) view.entries.forEach((entries, index) => {
+                            if (entries) view.lists[index].update(entries);
+                        });
+                    });
+                    sections.set(notice, view);
+                }
+                view.entries[index] = entries;
+                if (view.details.open) view.lists[index].update(entries);
+                const group = view.groups[index];
+                if (!view.details.contains(group)) {
+                    const next = view.groups.slice(index + 1).find(item => view.details.contains(item));
+                    view.details.insertBefore(group, next ?? null);
+                }
             }
+            if (view?.details.childElementCount > 1) {
+                if (!notice.contains(view.details)) notice.prepend(view.details);
+            } else view?.details.remove();
+        }
+        function refreshPatients(card) {
             const holder = card.querySelector(nativePatients);
             if (!holder) return;
             const patients = [...holder.querySelectorAll(':scope > [id^="patient_"]:has(.patient_progress)')];
@@ -2897,50 +2947,98 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 (outstanding ? ` · ${outstanding} ${needs}` : '');
             if (button.textContent !== next) button.textContent = next;
         }
-        function schedule(card) {
-            if (!visible.has(card)) return;
+        function flush() {
+            frame = undefined;
+            // Keep large batches from taking an entire frame while the player scrolls.
+            const deadline = performance.now() + 4;
+            for (const card of pending) {
+                pending.delete(card);
+                if (!visible.has(card) || !root.contains(card)) continue;
+                const changed = dirty.get(card);
+                dirty.delete(card);
+                if (changed & needsChanged) refreshNeeds(card);
+                if (changed & patientsChanged) refreshPatients(card);
+                if (performance.now() >= deadline) break;
+            }
+            if (pending.size) frame = requestAnimationFrame(flush);
+        }
+        function schedule(card, changed = 0) {
+            if (changed) dirty.set(card, (dirty.get(card) ?? 0) | changed);
+            if (!visible.has(card) || !dirty.has(card)) return;
             pending.add(card);
-            frame ??= requestAnimationFrame(() => {
-                frame = undefined;
-                for (const item of pending) if (root.contains(item)) refresh(item);
-                pending.clear();
-            });
+            frame ??= requestAnimationFrame(flush);
         }
         const intersection = new IntersectionObserver(records => {
             for (const { target, isIntersecting } of records) {
-                if (!isIntersecting || !root.contains(target)) {
+                if (isIntersecting && root.contains(target)) {
+                    visible.add(target);
+                    schedule(target);
+                } else {
                     visible.delete(target);
-                    continue;
+                    pending.delete(target);
                 }
-                visible.add(target);
-                schedule(target);
             }
         }, { rootMargin: '100px 0px' });
         const track = (element, action) => {
             if (!(element instanceof Element)) return;
             if (element.matches(cardSelector)) action(element);
-            for (const card of element.querySelectorAll(cardSelector)) action(card);
+            if (element.firstElementChild) element.querySelectorAll(cardSelector).forEach(action);
         };
-        track(root, card => intersection.observe(card));
+        function observe(card) {
+            intersection.observe(card);
+            schedule(card, allChanged);
+        }
+        function unobserve(card) {
+            if (root.contains(card)) return;
+            intersection.unobserve(card);
+            visible.delete(card);
+            pending.delete(card);
+            dirty.delete(card);
+        }
+        const contains = (element, selector) => element.matches(selector) ||
+            Boolean(element.firstElementChild && element.querySelector(selector));
+        const patientState = classes => {
+            const names = classes?.split(/\s+/u) ?? [];
+            return (names.includes('patient_progress') ? 1 : 0) |
+                (names.includes('progress-striped-inner-active') ? 2 : 0) |
+                (names.includes('alert') && names.includes('alert-danger') ? 4 : 0);
+        };
+        track(root, observe);
         const changes = new MutationObserver(records => {
-            for (const { type, target, addedNodes, removedNodes } of records) {
+            for (const { type, target, addedNodes, removedNodes, attributeName, oldValue } of records) {
                 const element = target instanceof Element ? target : target.parentElement;
                 if (!element || element.closest(own)) continue;
                 const card = element.closest(cardSelector);
-                if (card) {
-                    if (type !== 'attributes' || element.closest(nativePatients) || element.matches('[data-requirement-type], .lssw-card-native-need')) schedule(card);
+                if (!card) {
+                    if (type !== 'childList') continue;
+                    for (const node of addedNodes) track(node, observe);
+                    for (const node of removedNodes) track(node, unobserve);
                     continue;
                 }
-                for (const node of addedNodes) track(node, added => intersection.observe(added));
-                for (const node of removedNodes) track(node, removed => {
-                    if (root.contains(removed)) return;
-                    intersection.unobserve(removed);
-                    visible.delete(removed);
-                });
+                if (type === 'attributes') {
+                    if (attributeName === 'data-requirement-type' && element.closest(nativeNeeds)) schedule(card, needsChanged);
+                    if (attributeName === 'class' && element.closest(nativePatients) &&
+                        patientState(oldValue) !== patientState(element.getAttribute('class'))) schedule(card, patientsChanged);
+                    continue;
+                }
+                const inNeeds = element.closest(nativeNeeds);
+                if (type === 'characterData') {
+                    if (inNeeds) schedule(card, needsChanged);
+                    continue;
+                }
+                const modified = [...addedNodes, ...removedNodes];
+                const nodes = modified.filter(node => node instanceof Element && !node.matches(own));
+                if (inNeeds && (nodes.length || modified.some(node => node.nodeType === Node.TEXT_NODE))) schedule(card, needsChanged);
+                if (!nodes.length) continue;
+                if (element.closest(nativePatients)) schedule(card, patientsChanged);
+                for (const node of nodes) {
+                    if (contains(node, nativeNeeds)) schedule(card, needsChanged);
+                    if (contains(node, nativePatients)) schedule(card, patientsChanged);
+                }
             }
         });
-        changes.observe(root, { subtree: true, childList: true, characterData: true,
-            attributes: true, attributeFilter: ['class', 'data-requirement-type'] });
+        changes.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeOldValue: true,
+            attributeFilter: ['class', 'data-requirement-type'] });
         return () => {
             changes.disconnect();
             intersection.disconnect();

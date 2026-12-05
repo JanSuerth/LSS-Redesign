@@ -358,7 +358,16 @@ test('mission cards group native requirements and update patient counts in place
             <div id="patient_second"><div class="patient_progress" style="height:16px"></div></div>
         </div>`));
     const need = card.locator('.lssw-card-needs');
-    await need.locator('summary').click();
+    const toggle = need.locator('summary');
+    await expect(toggle).toBeVisible();
+    const chevron = () => toggle.evaluate(element => getComputedStyle(element, '::after').transform);
+    const collapsed = await chevron();
+    expect(collapsed).not.toBe('none');
+    await expect(need.locator('dd')).toHaveCount(0);
+    await toggle.focus();
+    await toggle.press('Enter');
+    await expect(need).toHaveAttribute('open', '');
+    expect(await chevron()).not.toBe(collapsed);
     await expect(need.locator('dd')).toHaveText(['2', '1', '3', '1,000 gal.']);
     await expect(card.locator('[data-requirement-type="vehicles"]')).toBeHidden();
     await expect(card.locator('#patient_first')).toBeHidden();
@@ -376,5 +385,74 @@ test('mission cards group native requirements and update patient counts in place
     await page.getByRole('button', { name: 'Original view', exact: true }).click();
     await expect(need).toHaveCount(0);
     await expect(card.locator('[data-requirement-type="vehicles"]')).toBeVisible();
+    expect(harness.errors).toEqual([]);
+});
+
+test('a large mission list formats visible changes and defers offscreen updates', async ({ context, page }) => {
+    const harness = await prepare(context);
+    harness.saved['https://game.test:changelogVersion'] = version;
+    await page.goto('https://game.test/?theme=dark');
+    const list = page.locator('#missions-panel-body');
+    await list.evaluate(root => {
+        const cards = document.createDocumentFragment();
+        const text = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
+        window.requirementReads = 0;
+        for (let index = 0; index < 650; index++) {
+            const card = document.createElement('article');
+            card.className = 'missionSideBarEntry';
+            card.dataset.fixtureCard = index;
+            card.style.minHeight = '100px';
+            card.innerHTML = `
+                <span class="game-marker"></span>
+                <div id="mission_missing_${index}">
+                    <div data-requirement-type="vehicles"><b>Missing vehicles:</b> 2 Firetrucks</div>
+                </div>
+                <div id="mission_patients_${index}">
+                    <div id="patient_${index}"><div class="patient_progress"><span></span></div></div>
+                </div>`;
+            Object.defineProperties(card.querySelector('[data-requirement-type]'), {
+                textContent: { get() { window.requirementReads++; return text.get.call(this); } },
+                cloneNode: {
+                    value(deep) {
+                        window.requirementReads++;
+                        return Node.prototype.cloneNode.call(this, deep);
+                    },
+                },
+            });
+            cards.append(card);
+        }
+        root.replaceChildren(cards);
+    });
+    const first = list.locator('[data-fixture-card="0"]');
+    const last = list.locator('[data-fixture-card="649"]');
+    await expect(first.locator('.lssw-card-needs')).toBeVisible();
+    const settle = () => page.evaluate(() => new Promise(resolve => {
+        requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }));
+    await settle();
+    const initialReads = await page.evaluate(() => window.requirementReads);
+    expect(initialReads).toBeGreaterThan(0);
+    expect(initialReads).toBeLessThan(30);
+    await expect(last.locator('.lssw-card-needs')).toHaveCount(0);
+    await expect(list.locator('.lssw-card-needs dd')).toHaveCount(0);
+    await page.evaluate(() => { window.requirementReads = 0; });
+
+    await list.evaluate(root => {
+        for (const marker of root.querySelectorAll('.game-marker')) marker.textContent = 'Native status updated';
+        root.querySelector('[data-fixture-card="0"] .patient_progress span').classList.add('progress-striped-inner-active');
+        root.querySelector('[data-fixture-card="649"] [data-requirement-type]').lastChild.textContent = ' 7 Firetrucks';
+    });
+    await expect(first.locator('.lssw-card-patients')).toContainText('1 in treatment');
+    await settle();
+    expect(await page.evaluate(() => window.requirementReads)).toBe(0);
+
+    await last.scrollIntoViewIfNeeded();
+    await last.locator('.lssw-card-needs summary').click();
+    await expect(last.locator('.lssw-card-needs dd')).toHaveText('7');
+    await settle();
+    await first.locator('[data-requirement-type]').evaluate(group => { group.lastChild.textContent = ' 9 Firetrucks'; });
+    await first.scrollIntoViewIfNeeded();
+    await first.locator('.lssw-card-needs summary').click();
+    await expect(first.locator('.lssw-card-needs dd')).toHaveText('9');
     expect(harness.errors).toEqual([]);
 });

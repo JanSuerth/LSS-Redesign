@@ -2,6 +2,11 @@
 
 ## Layout
 
+### 1.8.12
+
+- Mark expandable requirements and patient summaries with a chevron that changes direction when opened.
+- Build overview requirement rows when opened and update visible cards only when their relevant game data changes.
+
 ### 1.8.11
 
 - Use the same vehicle, personnel and resource sections for active and scheduled missions across editions. Show the start time when the native countdown can be read, and preserve the game's replies.

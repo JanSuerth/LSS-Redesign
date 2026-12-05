@@ -48,6 +48,11 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Layout 1.8.12
+
+- Add clear expand and collapse indicators to requirements and patient summaries.
+- Build overview requirement rows on demand and refresh cards only when relevant data changes.
+
 ### Layout 1.8.11
 
 - Preview eligible personnel from checked and en-route vehicles, with crew-size ranges where needed.
