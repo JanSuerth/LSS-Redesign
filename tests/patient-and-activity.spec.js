@@ -56,8 +56,13 @@ for (const { origin, locale, theme, framed, status, needs, warning, unit, transp
             await expect(stats.locator('.lssw-patient-open')).toHaveText(`${unit} 1`);
             await expect(bar.locator('.lssw-patient-blocked')).toHaveCount(0);
             await expect(view.locator('details.lssw-patients, .lssw-patient-details')).toHaveCount(0);
+            // Shown cards continue the bar's frame.
+            const full = view.locator('#patient_full_view');
+            expect(await full.evaluate(node => getComputedStyle(node).borderBottomWidth)).toBe('1px');
+            expect(await bar.evaluate(node => getComputedStyle(node).borderBottomLeftRadius)).toBe('0px');
             const toggle = bar.locator('#toggle_button');
             await toggle.click();
+            expect(await bar.evaluate(node => getComputedStyle(node).borderBottomLeftRadius)).toBe('8px');
             expect(await toggle.evaluate(button => button === window.__nativeToggle && window.__nativeActions === 1)).toBe(true);
             await expect(view.locator('#patient_full_view')).toBeHidden();
             await expect(stats).toBeVisible();

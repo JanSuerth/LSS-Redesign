@@ -2151,6 +2151,22 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 color: var(--lssw-red);
             }
             .lssw-patient-blocked::before { content: "⚠ "; }
+            /* Shown patient cards continue the bar's frame, so bar and cards read as one box. */
+            .lssw-mission #patient_button_form.lssw-patient-bar:has(~ #patient_full_view:not([style*="none"])) {
+                margin-block-end: 0 !important;
+                border-end-start-radius: 0;
+                border-end-end-radius: 0;
+            }
+            .lssw-mission .lssw-patient-bar ~ #patient_full_view:not([style*="none"]) {
+                display: flow-root;
+                margin-block-end: 8px;
+                padding: 6px 0 0;
+                border: 1px solid var(--lssw-window-line);
+                border-block-start: 0;
+                border-radius: 0 0 8px 8px;
+                background: var(--lssw-window-surface);
+            }
+            .lssw-mission .lssw-patients-done ~ #patient_full_view { border-color: var(--lssw-green); }
             /* Our bar shows the open needs, so the game's grouped list would repeat them. */
             .lssw-mission .lssw-patient-bar ~ #patient_missing_requirements { display: none !important; }
             ${missionHeader} {
