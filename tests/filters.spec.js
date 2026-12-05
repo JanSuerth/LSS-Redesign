@@ -63,14 +63,62 @@ for (const width of [390, 1280]) {
     }
 }
 
-test('alliance creation actions stay above the list and keep native delegation', async ({ context, page }) => {
+test('alliance creation actions sit in a menu next to search and keep native delegation', async ({ context, page }) => {
     const harness = await prepare(context, { gameOrigin: 'https://www.leitstellenspiel.de' });
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('https://www.leitstellenspiel.de/?lang=de&theme=dark&allianceActions');
-    const group = page.locator('#missions-panel-head > .alliance_events_buttons');
+    const group = page.locator('#missions-panel-main > .dropdown > .lssw-mission-menu > .alliance_events_buttons');
     const mission = group.getByRole('link', { name: 'Verbands-Großeinsatz erstellen' });
     const event = group.getByRole('link', { name: 'Verbands-Event starten' });
     const original = page.locator('.fixture-alliance-actions-origin');
+    const menu = page.locator('.lssw-mission-menu-toggle');
+    // The game's own link texts name the button, so every edition reads it in its language.
+    await expect(menu).toHaveAccessibleName('Verbands-Großeinsatz erstellen, Verbands-Event starten');
+    // Speed and actions, types and filters share the framed head; search and sorting follow below it.
+    await expect(page.locator('#missions-panel-head + .lssw-mission-search')).toHaveCount(1);
+    await expect(page.locator('#missions-panel-head > .lssw-filter-toggle + #mission-filters-block')).toHaveCount(1);
+    await expect(mission).toBeHidden();
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await expect(menu).toHaveText('+');
+    // Speed and actions are squares in the same row as the mission types.
+    const [square, type] = await Promise.all([menu, page.locator('#fixture-category-0')].map(item => item.boundingBox()));
+    expect(Math.round(square.width)).toBe(Math.round(square.height));
+    expect(Math.abs(square.y - type.y)).toBeLessThan(2);
+    expect(type.x).toBeGreaterThanOrEqual(square.x + square.width);
+    const speed = page.locator('#missions-panel-main > .dropdown').evaluate(dropdown => {
+        // Replace the fixture's placeholder text with the game's speed markup.
+        for (const node of [...dropdown.childNodes]) if (node.nodeType === Node.TEXT_NODE) node.remove();
+        dropdown.insertAdjacentHTML('afterbegin', '<a id="mission_speed_pause" class="label-speedbutton label label-warning dropdown-toggle" style="display: none;" aria-label="Einsatz-Geschwindigkeit, Pause" role="button"><span class="glyphicon glyphicon-pause"></span> Pause</a>'
+            + '<a id="mission_speed_play" class="label-speedbutton label label-success dropdown-toggle" aria-label="Einsatz-Geschwindigkeit, 0x" role="button"><span class="glyphicon glyphicon-play"></span> 2x</a>');
+    });
+    await speed;
+    const play = page.locator('#mission_speed_play');
+    await expect(play).toHaveAttribute('data-lssw-speed', 'fast');
+    await expect(play).toHaveAttribute('title', 'Einsatz-Geschwindigkeit: 2x');
+    await expect(page.locator('#mission_speed_pause')).toHaveAttribute('data-lssw-speed', 'pause');
+    await play.evaluate(node => { node.lastChild.textContent = ' 0.5x'; });
+    await expect(play).toHaveAttribute('data-lssw-speed', 'slow');
+    expect(await play.evaluate(node => [node.offsetWidth, node.offsetHeight])).toEqual([24, 24]);
+    // The hidden text must not push the symbol out of the middle of the square.
+    await expect(play).toHaveCSS('gap', '0px');
+    // Same spacing between speed, actions and the first mission type.
+    const [speedBox, menuBox, typeBox] = await Promise.all([play, menu, page.locator('#fixture-category-0')].map(item => item.boundingBox()));
+    expect(Math.round(menuBox.x - (speedBox.x + speedBox.width))).toBe(Math.round(typeBox.x - (menuBox.x + menuBox.width)));
+
+    // A changed count shimmers once; the first value does not.
+    const firstType = page.locator('#fixture-category-0');
+    await expect(firstType).not.toHaveClass(/lssw-count-changed/);
+    await firstType.evaluate(node => { node.lastChild.textContent = ' 1/1'; });
+    await expect(firstType).toHaveClass(/lssw-count-changed/);
+    expect(await firstType.evaluate(node => getComputedStyle(node, '::after').animationName)).toBe('lssw-count-shimmer');
+    await expect(firstType).not.toHaveClass(/lssw-count-changed/, { timeout: 3000 });
+    await menu.click();
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    await expect(mission).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(mission).toBeHidden();
+    await expect(menu).toBeFocused();
+    await page.keyboard.press('Enter');
     await expect(mission).toBeVisible();
     await expect(event).toBeVisible();
     expect(await group.evaluate(node => node === window.__allianceActionsGroup)).toBe(true);
@@ -85,12 +133,15 @@ test('alliance creation actions stay above the list and keep native delegation',
     await page.keyboard.press('Enter');
     await expect(page.locator('#lssw-tab-buildings')).toHaveAttribute('aria-selected', 'true');
     expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
+    await expect(event).toBeHidden();
 
     await page.setViewportSize({ width: 390, height: 900 });
+    await menu.click();
     await expect(group).toBeVisible();
     await expect(page.locator('.lssw-workspace')).toHaveCount(0);
     await group.evaluate(node => { node.style.display = 'none'; });
     await expect(group).toBeHidden();
+    await expect(menu).toBeHidden();
     await group.evaluate(node => { node.style.display = ''; });
     await expect(mission).toBeVisible();
     await page.evaluate(() => { document.body.classList.replace('dark', 'bright'); });
@@ -105,6 +156,7 @@ test('alliance creation actions stay above the list and keep native delegation',
     await expect(restored.locator('a')).toHaveText(['Verbands-Großeinsatz erstellen', 'Verbands-Event starten']);
     await restored.evaluate(node => { node.querySelector('#btn-alliance-new-event').remove(); });
     await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'layout'));
+    await menu.click();
     await expect(mission).toBeVisible();
     await expect(event).toHaveCount(0);
 
@@ -114,6 +166,7 @@ test('alliance creation actions stay above the list and keep native delegation',
         window.__allianceActionsGroup = replacement;
     });
     await expect.poll(() => group.evaluate(node => node === window.__allianceActionsGroup)).toBe(true);
+    if (await menu.getAttribute('aria-expanded') !== 'true') await menu.click();
     await expect(mission).toBeVisible();
     await expect(page.locator('.alliance_events_buttons')).toHaveCount(1);
     expect(harness.errors).toEqual([]);
