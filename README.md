@@ -53,7 +53,7 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 - The wider mission window gives the vehicle list the full row at narrower sizes and wraps long names.
 - Alliance actions, search and sorting stay above the mission list. The filter disclosure shows how many optional filters are active.
 - The German vehicle-needs preview shows an open count or identifies a partial result. The estimate can be expanded from its summary.
-- The signed Pages channel is at 1.8.5. Update to Tampermonkey package 1.8.11 for bundled layout 1.8.8.
+- Published on the signed Pages channel (1.8.8) and bundled in Tampermonkey package 1.8.11.
 
 ### Tampermonkey installer 1.8.8 (package 1.8.11)
 

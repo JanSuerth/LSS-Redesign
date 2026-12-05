@@ -10,7 +10,7 @@
 - Show the estimated remaining vehicle requirements in a stable order and label partial results. Keep compound requirements outside the table when their full vehicle label is unknown.
 - Show remaining vehicle requirements in an expandable summary. Use a numeric count for complete previews and identify partial previews without a total.
 - Group the View settings with a segmented sidebar-width control and clearer section boundaries.
-- Distributed in Tampermonkey package 1.8.11. The signed Pages channel is at 1.8.5.
+- Published on the signed Pages channel (1.8.8) and in Tampermonkey package 1.8.11.
 
 ### 1.8.7
 
@@ -99,7 +99,7 @@
 ### 1.8.8
 
 - Show installer update notices once per game address. The game addresses still share the package version check.
-- Package version: 1.8.11 (previously 1.8.10). Bundled layout: 1.8.8 (previously 1.8.7). Signed Pages layout: 1.8.5.
+- Package version: 1.8.11 (previously 1.8.10). Bundled layout: 1.8.8 (previously 1.8.7). Signed Pages layout: 1.8.8 (previously 1.8.5).
 
 ### 1.8.7
 

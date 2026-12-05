@@ -1,0 +1,115 @@
+name: Publish signed Pages layout
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/kartenlayout.js
+      - src/pages-runtime.js
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: pages-release
+    outputs:
+      published: ${{ steps.check.outputs.changed }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Check whether the Pages module changed
+        id: check
+        run: |
+          node --input-type=module << 'EOF'
+          import { createHash } from 'node:crypto';
+          import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+
+          const moduleSource = readFileSync('src/kartenlayout.js', 'utf8') + '\n' + readFileSync('src/pages-runtime.js', 'utf8');
+          const sha256 = createHash('sha256').update(moduleSource).digest('hex');
+          const current = existsSync('docs/layout-release.json')
+            ? JSON.parse(readFileSync('docs/layout-release.json', 'utf8'))
+            : null;
+          const changed = current?.sha256 !== sha256;
+          appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\n`);
+          EOF
+
+      - name: Install test dependencies
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium firefox
+
+      - name: Sign Pages layout module
+        if: steps.check.outputs.changed == 'true'
+        env:
+          SIGNING_KEY: ${{ secrets.LSS_REDESIGN_SIGNING_KEY }}
+        run: |
+          KEY_FILE="$RUNNER_TEMP/pages-signing-key.pem"
+          umask 077
+          printf '%s\n' "$SIGNING_KEY" > "$KEY_FILE"
+          LSS_REDESIGN_SIGNING_KEY_FILE="$KEY_FILE" node scripts/build-pages.mjs "$GITHUB_SHA"
+          rm -f "$KEY_FILE"
+
+      - name: Clean up signing key on failure
+        if: failure()
+        run: rm -f "$RUNNER_TEMP/pages-signing-key.pem"
+
+      - name: Verify integrity and browser suite
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          node scripts/check.mjs
+          npm test
+
+      - name: Commit and push signed Pages files
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          VERSION=$(node -e "console.log(JSON.parse(require('fs').readFileSync('docs/layout-release.json','utf8')).version)")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/layouts/ docs/layout-release.json docs/layout-catalog.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish signed Pages layout $VERSION"
+            git fetch origin main
+            git rebase origin/main
+            node scripts/check.mjs
+            git push origin HEAD:main
+          fi
+
+      - name: Upload Pages artifact
+        if: steps.check.outputs.changed == 'true'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: docs
+
+  deploy:
+    needs: publish
+    if: needs.publish.outputs.published == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -8,18 +8,20 @@ For UI changes, complete the [player checklist](spieltest.md) on the candidate v
 
 ## Publish a layout update
 
-1. Bump `releaseVersion` in the layout source and update the in-game notes and the Layout changelog.
-2. Commit the source revision. Build a signed module from that exact commit.
+1. Bump `releaseVersion` in `src/kartenlayout.js` and update the in-game notes and the Layout changelog.
+2. Merge the source change into `main`. The [Publish signed Pages layout](../.github/workflows/publish-layout.yml) workflow runs in the `main`-only `pages-release` environment, verifies `scripts/check.mjs` and `npm test`, signs the module using the `LSS_REDESIGN_SIGNING_KEY` secret, commits `docs/layouts/`, `docs/layout-release.json`, and `docs/layout-catalog.json`, and deploys GitHub Pages.
+
+For a manual release from a maintainer machine (keeping the signing key outside the checkout):
 
 ```sh
 LSS_REDESIGN_SIGNING_KEY_FILE=/path/to/private-key.pem \
   node scripts/build-pages.mjs SOURCE_COMMIT_SHA
+node scripts/check.mjs
 ```
 
-3. The builder also regenerates `docs/layout-catalog.json` from verified historical manifests. Run `node scripts/check.mjs`. Commit the catalog, updated `docs/layout-release.json` and new module in `docs/layouts/` together. Keep existing immutable modules available.
-4. Publish via `main` and verify the Pages manifest and its module at the public URLs. Confirm the layout version in the game's View menu.
+Commit the updated catalog, `docs/layout-release.json`, and the new immutable module in `docs/layouts/` together and push to `main`. Keep existing immutable modules available. GitHub Actions deploys `docs/` via [Deploy GitHub Pages](../.github/workflows/pages.yml). Verify the Pages manifest and its module at the public URLs and confirm the layout version in the game's View menu.
 
-Use the private signing key on a maintainer's machine and keep it outside the checkout. CI verifies releases with the public key only. GitHub Pages serves the files in `docs/` from `main`.
+CI pull-request checks verify releases with the public key only and cannot access `pages-release`.
 
 ## Publish an installer update
 
