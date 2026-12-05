@@ -410,7 +410,13 @@ test('Dutch vehicle, trained personnel and supply sections keep their order and 
     expect(resourcesBox.y).toBeGreaterThanOrEqual(personnelBox.y + personnelBox.height);
     const firstVehicle = vehicle.getByRole('rowheader').first();
     const secondVehicle = vehicle.getByRole('rowheader').nth(1);
-    expect((await secondVehicle.boundingBox()).y).toBeGreaterThan((await firstVehicle.boundingBox()).y);
+    // Wide windows place requirements side by side, row by row.
+    const rows = vehicle.locator('tbody tr');
+    const [first, second, third] = await Promise.all([0, 1, 2].map(index => rows.nth(index).boundingBox()));
+    expect(second.x).toBeGreaterThan(first.x + first.width);
+    expect(Math.abs(second.y - first.y)).toBeLessThan(2);
+    expect(third.y).toBeGreaterThan(first.y);
+    expect(Math.abs(third.x - first.x)).toBeLessThan(2);
     await expect(other).toBeHidden();
     await expect(staffSource).toBeHidden();
     await expect(readouts.getByRole('progressbar')).toHaveCount(2);

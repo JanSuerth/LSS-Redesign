@@ -1,94 +1,142 @@
 import { expect, test } from '@playwright/test';
 import { prepare } from './harness.js';
 
-for (const { origin, locale, theme, framed, caption, status, needs, warning, transport } of [
+for (const { origin, locale, theme, framed, status, needs, warning, unit, transport } of [
     { origin: 'https://www.leitstellenspiel.de', locale: 'de-DE', theme: 'dark', framed: true,
-        caption: 'Patienten vor Ort', status: 'in Behandlung', needs: 'mit offenem Bedarf',
-        warning: 'Benötigte Fahrzeuge: RTW', transport: 'Transport: Ja' },
+        status: 'in Behandlung', needs: 'mit offenem Bedarf',
+        warning: 'Benötigte Fahrzeuge: RTW', unit: 'RTW', transport: 'Transport: Ja' },
     { origin: 'https://www.missionchief.co.uk', locale: 'en-GB', theme: 'light', framed: false,
-        caption: 'Patients on scene', status: 'in treatment', needs: 'with outstanding needs',
-        warning: 'Required vehicles: Ambulance', transport: 'Transport: Yes' },
+        status: 'in treatment', needs: 'with outstanding needs',
+        warning: 'Required vehicles: Ambulance', unit: 'Ambulance', transport: 'Transport: Yes' },
     { origin: 'https://www.meldkamerspel.com', locale: 'nl-NL', theme: 'dark', framed: false,
-        caption: 'Patiënten ter plaatse', status: 'in behandeling', needs: 'met openstaande behoeften',
-        warning: 'Benodigde voertuigen: Ambulance', transport: 'Vervoer: Ja' },
+        status: 'in behandeling', needs: 'met openstaande behoeften',
+        warning: 'Benodigde voertuigen: Ambulance', unit: 'Ambulance', transport: 'Vervoer: Ja' },
 ]) {
     test.describe(locale, () => {
         test.use({ locale, viewport: { width: 390, height: 800 } });
 
-        test('summarizes live patients while preserving native controls', async ({ context, page }) => {
+        test('adds live counts to the game patient bar and keeps its toggle', async ({ context, page }) => {
             const harness = await prepare(context, { gameOrigin: origin });
             await page.goto(`${origin}${framed ? '/frame' : '/missions/1'}?theme=${theme}&kind=alliance&sticky=fixed`);
             const view = framed ? page.frameLocator('iframe') : page;
             await expect(view.locator('body')).toHaveClass(/lssw-mission/);
-            await expect(view.locator('.lssw-patients')).toHaveCount(0);
+            await expect(view.locator('.lssw-patient-stats')).toHaveCount(0);
             await view.locator('#col_left').evaluate((column, { warning, transport }) => {
                 column.insertAdjacentHTML('beforeend', `
-                    <div class="mission_patient">
-                        Sample A <div class="progress-striped-inner-active"><div id="mission_patients_1"></div></div>
-                        <small><span class="label-left">${transport.split(' ')[0]}</span><span>${transport.split(' ')[1]}</span></small>
-                        <button type="button" data-native-action>Native patient control</button>
+                    <div id="patient_button_form" style="margin-bottom: 10px;">
+                        <span id="patient_button_text"><strong>2 Patients</strong></span>
+                        <input type="button" id="toggle_button" class="btn btn-default btn-xs" value="Hide patient info">
                     </div>
-                    <div class="mission_patient">
-                        Sample B <div class="alert alert-danger">${warning}</div>
-                        <small><span class="label-left">${transport.split(' ')[0]}</span><span>${transport.split(' ')[1]}</span></small>
+                    <div id="patient_missing_requirements" class="alert alert-danger" style="display: none"></div>
+                    <div id="patient_full_view">
+                        <div class="mission_patient">
+                            Sample A <div class="progress-striped-inner-active"><div id="mission_patients_1"></div></div>
+                            <small><span class="label-left">${transport.split(' ')[0]}</span><span>${transport.split(' ')[1]}</span></small>
+                        </div>
+                        <div class="mission_patient">
+                            Sample B <div class="alert alert-danger">${warning}</div>
+                        </div>
                     </div>
                 `);
-                window.__nativePatientControl = column.querySelector('.mission_patient button');
+                // Stand-in for the game's handler, which stores the choice and hides the cards.
+                window.__nativeToggle = column.querySelector('#toggle_button');
+                window.__nativeToggle.addEventListener('click', () => {
+                    window.__nativeActions = (window.__nativeActions ?? 0) + 1;
+                    const full = column.querySelector('#patient_full_view');
+                    full.style.display = full.style.display === 'none' ? '' : 'none';
+                });
             }, { warning, transport });
 
-            const details = view.locator('.lssw-patients');
-            const summary = details.locator('summary');
-            await expect(summary).toContainText(`${caption} · 2`);
-            await expect(summary).toContainText(`1 ${status}`);
-            await expect(summary).toContainText(`1 ${needs}`);
-            await expect(summary).not.toContainText('Sample');
-            const control = view.getByRole('button', { name: 'Native patient control' });
-            await expect(control).toBeHidden();
-            await summary.press('Enter');
-            await expect(details.getByText(`1 × ${warning}`, { exact: true })).toBeVisible();
-            await expect(details.getByText(`2 × ${transport}`, { exact: true })).toBeVisible();
-            await expect(control).toBeHidden();
-            const individual = details.locator('.lssw-patient-details');
-            await individual.press('Enter');
-            await expect(individual).toHaveAttribute('aria-expanded', 'true');
-            await control.click();
-            expect(await control.evaluate(button => button === window.__nativePatientControl && window.__nativeActions === 1)).toBe(true);
+            const bar = view.locator('#patient_button_form');
+            const stats = bar.locator('.lssw-patient-stats');
+            await expect(bar).toHaveClass(/lssw-patient-bar/);
+            await expect(stats).toContainText(`1 ${status}`);
+            await expect(stats).toContainText(`1 ${needs}`);
+            await expect(stats.locator('[data-open="true"]')).toHaveText(`1 ${needs}`);
+            await expect(stats.locator('.lssw-patient-open')).toHaveText(`${unit} 1`);
+            await expect(bar.locator('.lssw-patient-blocked')).toHaveCount(0);
+            await expect(view.locator('details.lssw-patients, .lssw-patient-details')).toHaveCount(0);
+            const toggle = bar.locator('#toggle_button');
+            await toggle.click();
+            expect(await toggle.evaluate(button => button === window.__nativeToggle && window.__nativeActions === 1)).toBe(true);
+            await expect(view.locator('#patient_full_view')).toBeHidden();
+            await expect(stats).toBeVisible();
+            await toggle.click();
+            await expect(view.locator('.mission_patient').first()).toBeVisible();
 
             await view.locator('.mission_patient').first().evaluate(patient => {
                 patient.querySelector('.progress-striped-inner-active').classList.remove('progress-striped-inner-active');
                 patient.nextElementSibling.querySelector('.alert').remove();
             });
-            await expect(summary).toContainText(`0 ${status}`);
-            await expect(summary).toContainText(`0 ${needs}`);
-            await expect(control).toBeVisible();
+            await expect(stats).toContainText(`0 ${status}`);
+            await expect(stats.locator('[data-open="false"]')).toHaveText(`0 ${needs}`);
 
             const original = view.locator('.mission_patient').first();
             await original.evaluate(patient => {
                 patient.insertAdjacentHTML('beforebegin',
                     '<div class="alert alert-danger col-xs-12 patients-collapsed"><div class="clearfix"></div><svg data-icon="circle-chevron-up"></svg></div>');
             });
-            await expect(details).toHaveCount(0);
-            await original.evaluate(patient => patient.previousElementSibling.classList.remove('patients-collapsed'));
-            await expect(details).toHaveCount(0);
+            await expect(stats).toHaveCount(0);
+            await expect(bar).not.toHaveClass(/lssw-patient-bar/);
             await original.evaluate(patient => patient.previousElementSibling.remove());
-            await expect(summary).toBeVisible();
-            await expect(control).toBeVisible();
+            await expect(stats).toBeVisible();
 
             await page.evaluate(() => window.GM_setValue(`${location.origin}:einsatzfensterOptik`, false));
-            await expect(details).toHaveCount(0);
-            await expect(control).toBeVisible();
+            await expect(stats).toHaveCount(0);
+            await expect(toggle).toBeVisible();
             await page.evaluate(() => window.GM_setValue(`${location.origin}:einsatzfensterOptik`, true));
-            await expect(summary).toBeVisible();
+            await expect(stats).toBeVisible();
             await original.evaluate(patient => {
                 patient.nextElementSibling.remove();
                 patient.remove();
             });
-            await expect(details).toHaveCount(0);
+            await expect(stats).toHaveCount(0);
             expect(harness.errors).toEqual([]);
             expect(harness.unexpected).toEqual([]);
         });
     });
 }
+
+test.describe('German medical commander', () => {
+    test.use({ locale: 'de-DE' });
+
+    test('warns about a missing LNA and adds it to the vehicle requirements', async ({ context, page }) => {
+        const origin = 'https://www.leitstellenspiel.de';
+        const harness = await prepare(context, { gameOrigin: origin });
+        await page.goto(`${origin}/missions/1?theme=light&kind=own&vehicleNeeds`);
+        await expect(page.locator('body')).toHaveClass(/lssw-mission/);
+        await page.locator('#col_left').evaluate(column => column.insertAdjacentHTML('beforeend', `
+            <div id="patient_button_form"><span id="patient_button_text"><strong>2 Patienten</strong></span>
+                <input type="button" id="toggle_button" class="btn btn-default btn-xs" value="Patienteninfos ausblenden"></div>
+            <div id="patient_missing_requirements" class="alert alert-danger">2x Wir benötigen: NEF, LNA</div>
+            <div id="patient_full_view">
+                <div class="mission_patient">Sample A <div class="alert alert-danger">Wir benötigen: NEF, LNA</div></div>
+                <div class="mission_patient">Sample B <div class="alert alert-danger">Wir benötigen: LNA</div></div>
+            </div>`));
+        const bar = page.locator('#patient_button_form');
+        await expect(bar.locator('.lssw-patient-blocked')).toHaveText('LNA fehlt – keine Behandlung möglich');
+        await expect(bar.locator('.lssw-patient-open')).toHaveText('NEF 1');
+        await expect(page.locator('#patient_missing_requirements')).toBeHidden();
+        await expect(page.locator('.lssw-active-needs tbody tr', { hasText: 'LNA' })).toHaveCount(1);
+
+        await page.locator('.mission_patient .alert').evaluateAll(alerts => alerts.forEach(alert => alert.remove()));
+        await expect(bar.locator('.lssw-patient-blocked')).toHaveCount(0);
+        await expect(page.locator('.lssw-active-needs tbody tr', { hasText: 'LNA' })).toHaveCount(0);
+        await expect(bar).not.toHaveClass(/lssw-patients-done/);
+
+        // Every patient in treatment and nothing missing: the bar turns green.
+        await page.locator('.mission_patient').evaluateAll(patients => patients.forEach(patient => patient.insertAdjacentHTML('beforeend',
+            '<div class="progress-striped-inner-active"></div>')));
+        await expect(bar).toHaveClass(/lssw-patients-done/);
+        expect(await bar.evaluate(node => getComputedStyle(node).borderLeftColor))
+            .not.toBe(await page.locator('body').evaluate(node => getComputedStyle(node).color));
+        await page.locator('.mission_patient').first().evaluate(patient => patient.insertAdjacentHTML('beforeend',
+            '<div class="alert alert-danger">Wir benötigen: RTW</div>'));
+        await expect(bar).not.toHaveClass(/lssw-patients-done/);
+        expect(harness.errors).toEqual([]);
+        expect(harness.unexpected).toEqual([]);
+    });
+});
 
 test('marks only new chat messages and important radio requests in background tabs', async ({ context, page }) => {
     const origin = 'https://www.meldkamerspel.com';

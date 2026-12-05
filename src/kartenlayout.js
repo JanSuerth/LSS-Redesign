@@ -2112,52 +2112,47 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 color: var(--lssw-window-text);
                 box-shadow: 0 1px 3px var(--lssw-window-shadow);
             }
-            .lssw-mission .lssw-patients {
-                clear: both;
-                margin-block: 0 8px;
+            /* The game's own patient bar and toggle stay in charge; we style them and add live counts. */
+            .lssw-mission #patient_button_form.lssw-patient-bar {
+                display: grid;
+                grid-template-columns: auto minmax(0, 1fr) auto;
+                align-items: center;
+                gap: 4px 12px;
+                margin-block: 0 8px !important;
+                padding: 6px 9px;
                 border: 1px solid var(--lssw-window-line);
                 border-radius: 8px;
                 background: var(--lssw-window-surface);
                 color: var(--lssw-window-text);
             }
-            .lssw-mission .lssw-patients > summary {
-                position: relative;
-                padding: 6px 9px;
-                padding-inline-end: 28px;
-                cursor: pointer;
-                list-style: none;
+            .lssw-patient-bar > #patient_button_text { display: inline-flex; align-items: center; gap: 6px; }
+            .lssw-patient-bar > #patient_button_text > img { width: 20px; height: 20px; margin: 0; }
+            .lssw-patient-bar > #toggle_button { grid-area: 1 / 3; margin: 0; }
+            .lssw-mission #patient_button_form.lssw-patient-bar.lssw-patients-done {
+                border-color: var(--lssw-green);
+                background: var(--lssw-success-surface);
             }
-            .lssw-patients > summary::-webkit-details-marker { display: none; }
-            .lssw-patients > summary::after {
-                position: absolute;
-                inset-inline-end: 12px;
-                inset-block-start: calc(50% - 4px);
-            }
-            .lssw-mission .lssw-patients > summary:focus-visible {
-                outline: 2px solid var(--lssw-window-focus);
-                outline-offset: -2px;
-                border-radius: inherit;
-            }
-            .lssw-mission .lssw-patients > summary span {
-                display: inline-block;
-                margin-inline-start: 9px;
+            .lssw-patient-stats {
+                display: inline-flex;
+                flex-wrap: wrap;
+                gap: 0 12px;
                 color: var(--lssw-window-muted);
+                font-variant-numeric: tabular-nums;
             }
-            .lssw-mission .lssw-patients > summary .lssw-patient-needs {
+            .lssw-patient-stats > [data-open="true"] { color: var(--lssw-red); font-weight: 600; }
+            .lssw-patient-stats > .lssw-patient-open { color: var(--lssw-window-text); }
+            .lssw-patient-stats > [hidden] { display: none; }
+            .lssw-patient-blocked {
+                grid-column: 1 / -1;
+                padding: 3px 8px;
+                border-inline-start: 3px solid var(--lssw-red);
+                border-radius: 4px;
+                background: color-mix(in srgb, var(--lssw-red) 12%, var(--lssw-window-surface));
                 color: var(--lssw-red);
             }
-            .lssw-mission .lssw-patients > ul {
-                display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-                gap: 2px 24px;
-                margin: 0;
-                padding: 4px 10px 6px 26px;
-                overflow-wrap: anywhere;
-            }
-            .lssw-mission .lssw-patients > ul[hidden] { display: none; }
-            .lssw-mission:has(.lssw-patients:not([open]), .lssw-patient-details[aria-expanded="false"]) .mission_patient {
-                display: none !important;
-            }
+            .lssw-patient-blocked::before { content: "⚠ "; }
+            /* Our bar shows the open needs, so the game's grouped list would repeat them. */
+            .lssw-mission .lssw-patient-bar ~ #patient_missing_requirements { display: none !important; }
             ${missionHeader} {
                 display: grid;
                 grid-template-columns: minmax(0, 1fr);
@@ -2270,7 +2265,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 list-style: none;
             }
             .lssw-needs-section > summary::-webkit-details-marker { display: none; }
-            :is(.lssw-needs-section, .lssw-patients) > summary::after {
+            .lssw-needs-section > summary::after {
                 content: "";
                 flex: 0 0 8px;
                 width: 8px;
@@ -2280,7 +2275,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 border-width: 0 2px 2px 0;
                 transform: rotate(-45deg);
             }
-            :is(.lssw-needs-section, .lssw-patients)[open] > summary::after {
+            .lssw-needs-section[open] > summary::after {
                 transform: translateY(-2px) rotate(45deg);
             }
             .lssw-needs-section > summary:has(.lssw-summary-badge)::after {
@@ -2301,7 +2296,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 --lssw-need-cell-inline: clamp(4px, 1.5vw, 8px);
             }
             .lssw-active-needs { container-type: inline-size; }
-            :is(.lssw-vehicle-breakdown, .lssw-patient-details) {
+            .lssw-vehicle-breakdown {
                 margin: 0 8px 4px;
                 min-block-size: 30px;
                 padding: 3px 8px;
@@ -2313,21 +2308,41 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 cursor: pointer;
             }
             .lssw-vehicle-breakdown { display: none; }
-            :is(.lssw-vehicle-breakdown, .lssw-patient-details):focus-visible {
+            .lssw-vehicle-breakdown:focus-visible {
                 outline: 2px solid var(--lssw-window-focus);
                 outline-offset: 2px;
             }
             .lssw-mission-needs {
+                --lssw-need-number: 72px;
+                --lssw-need-numbers: 4;
+                display: grid;
+                /* Capped columns keep the numbers close to the vehicle name in wide windows. */
+                grid-template-columns: repeat(var(--lssw-need-columns, 1), minmax(0, 500px));
+                column-gap: 20px;
                 width: 100%;
                 margin-block: 4px 8px;
-                table-layout: fixed;
-                border-collapse: separate;
-                border-spacing: 0;
                 background: var(--lssw-window-surface);
                 color: var(--lssw-window-text);
                 font-variant-numeric: tabular-nums;
             }
             .lssw-active-needs .lssw-mission-needs { margin-block: 0; }
+            .lssw-mission-needs > caption { display: block; grid-column: 1 / -1; }
+            .lssw-mission-needs > :is(thead, tbody) { display: contents; }
+            .lssw-mission-needs tr {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) repeat(var(--lssw-need-numbers), var(--lssw-need-number));
+                align-items: center;
+            }
+            .lssw-mission-needs thead tr { align-items: end; background: var(--lssw-window-raised); }
+            .lssw-mission-needs tr.lssw-need-head-copy { display: none; }
+            @container (min-width: 780px) {
+                .lssw-mission-needs:is([data-columns="2"], [data-columns="3"]) { --lssw-need-columns: 2; }
+                .lssw-mission-needs:is([data-columns="2"], [data-columns="3"]) tr.lssw-need-head-copy:nth-child(2) { display: grid; }
+            }
+            @container (min-width: 1180px) {
+                .lssw-mission-needs[data-columns="3"] { --lssw-need-columns: 3; }
+                .lssw-mission-needs[data-columns="3"] tr.lssw-need-head-copy { display: grid; }
+            }
             .lssw-mission-needs caption {
                 padding: 5px 8px;
                 background: var(--lssw-window-surface);
@@ -2343,17 +2358,16 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
             .lssw-mission-needs tr > :first-child { text-align: start; }
             .lssw-mission-needs thead th {
-                background: var(--lssw-window-raised);
                 font-size: 12px;
-                vertical-align: bottom;
+                overflow-wrap: normal;
+                white-space: nowrap;
             }
-            .lssw-mission-needs thead th:not(:first-child) { width: 15%; }
             .lssw-mission-needs tbody th { font-weight: 500; }
             @container (max-width: 560px) {
                 .lssw-vehicle-breakdown { display: block; }
                 .lssw-mission-needs:not([data-breakdown]) :is(th, td):nth-child(3),
                 .lssw-mission-needs:not([data-breakdown]) :is(th, td):nth-child(4) { display: none; }
-                .lssw-mission-needs:not([data-breakdown]) thead th:not(:first-child) { width: 23%; }
+                .lssw-mission-needs:not([data-breakdown]) { --lssw-need-numbers: 2; }
             }
             .lssw-mission-needs[hidden], .lssw-active-needs [hidden], .lssw-supplies [hidden] { display: none; }
             .lssw-mission-needs tbody td:last-child { font-weight: 700; }
@@ -2537,86 +2551,102 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
     function missionPatientLabels(code) {
         const captions = {
-            de: ['Patienten vor Ort', 'in Behandlung', 'mit offenem Bedarf', 'Einzelne Patienten'],
-            en: ['Patients on scene', 'in treatment', 'with outstanding needs', 'Individual patients'],
-            nl: ['Patiënten ter plaatse', 'in behandeling', 'met openstaande behoeften', 'Individuele patiënten'],
+            de: ['Patienten vor Ort', 'in Behandlung', 'mit offenem Bedarf'],
+            en: ['Patients on scene', 'in treatment', 'with outstanding needs'],
+            nl: ['Patiënten ter plaatse', 'in behandeling', 'met openstaande behoeften'],
         };
         return captions[code] ?? captions.en;
     }
 
+    // Patients cannot be treated until the edition's medical commander is on scene.
+    // Type IDs are listed only where verified in the live game (KdoW-LNA, December 2026).
+    function patientCommander() {
+        return {
+            'www.leitstellenspiel.de': { label: 'LNA', types: [55] },
+            'www.meldkamerspel.com': { label: 'OvD-G' },
+            'www.missionchief.com': { label: 'EMS Chief' },
+        }[location.hostname];
+    }
+
+    // "Wir benötigen: NEF, LNA" → ['NEF', 'LNA']
+    function patientNeedItems(alert) {
+        return alert.textContent.replace(/\s+/gu, ' ').split(/[:：]/u).pop().split(',').map(item => item.trim()).filter(Boolean);
+    }
+
+    function patientsNeed(container, label) {
+        const wanted = label.toLowerCase();
+        return [...container.querySelectorAll('.mission_patient .alert.alert-danger')]
+            .some(alert => patientNeedItems(alert).some(item => item.toLowerCase() === wanted));
+    }
+
     function mountMissionPatients(container) {
-        const [title, treating, needs, individual] = missionPatientLabels(language);
+        const [, treating, needs] = missionPatientLabels(language);
         const patientSelector = '.mission_patient';
         // The v4 collapse module owns the same rows, including when its disclosure is open.
         const lssmSelector = '.patients-collapsed, .alert.alert-danger.col-xs-12:has(> .clearfix + svg[data-icon*="chevron"])';
-        const details = document.createElement('details');
-        details.className = 'lssw-patients';
-        const summary = document.createElement('summary');
-        const total = document.createElement('strong');
+        // Counts join the game's patient bar; its own toggle keeps showing or hiding the patient cards.
+        const stats = document.createElement('span');
+        stats.className = 'lssw-patient-stats';
         const inTreatment = document.createElement('span');
         const outstanding = document.createElement('span');
-        outstanding.className = 'lssw-patient-needs';
-        summary.append(total, inTreatment, outstanding);
-        const breakdown = document.createElement('ul');
-        const patientDetails = document.createElement('button');
-        patientDetails.className = 'lssw-patient-details';
-        patientDetails.type = 'button';
-        patientDetails.textContent = individual;
-        patientDetails.setAttribute('aria-expanded', 'false');
-        patientDetails.addEventListener('click', () => {
-            const expanded = patientDetails.getAttribute('aria-expanded') === 'true';
-            patientDetails.setAttribute('aria-expanded', String(!expanded));
-        });
-        details.append(summary, breakdown, patientDetails);
+        const openNeeds = document.createElement('span');
+        openNeeds.className = 'lssw-patient-open';
+        stats.append(inTreatment, outstanding, openNeeds);
+        const blocked = document.createElement('strong');
+        blocked.className = 'lssw-patient-blocked';
+        const commander = patientCommander();
+        const blockedText = commander && {
+            de: `${commander.label} fehlt – keine Behandlung möglich`,
+            nl: `${commander.label} ontbreekt – geen behandeling mogelijk`,
+        }[language] || (commander && `${commander.label} missing – no treatment possible`);
+        const detach = () => {
+            stats.remove();
+            blocked.remove();
+            container.querySelector('#patient_button_form')?.classList.remove('lssw-patient-bar', 'lssw-patients-done');
+        };
 
-        const readText = node => node?.textContent.replace(/\s+/gu, ' ').trim() ?? '';
-        let previousBreakdown;
         let refreshFrame;
         const refresh = () => {
             refreshFrame = undefined;
             const patients = [...container.querySelectorAll(patientSelector)];
-            const first = patients[0];
-            if (!first || container.querySelector(lssmSelector)) {
-                details.remove();
+            const bar = container.querySelector('#patient_button_form');
+            const label = bar?.querySelector('#patient_button_text');
+            if (!patients.length || !label || container.querySelector(lssmSelector)) {
+                detach();
                 return;
             }
 
-            let activeTreatment = 0;
-            let outstandingNeeds = 0;
-            const counts = new Map();
+            // The game groups outstanding needs itself while its patient cards are hidden.
+            const activeTreatment = patients.filter(patient => patient.querySelector('.progress-striped-inner-active')).length;
+            const outstandingNeeds = patients.filter(patient => patient.querySelector('.alert.alert-danger')).length;
+            // Count patients per needed unit; the commander gets its own warning and a row in the vehicle table.
+            const perUnit = new Map();
             for (const patient of patients) {
-                if (patient.querySelector('.progress-striped-inner-active')) activeTreatment++;
-                const warnings = [...patient.querySelectorAll('.alert.alert-danger')].map(readText).filter(Boolean);
-                if (warnings.length) outstandingNeeds++;
-
-                const facts = new Set(warnings);
-                for (const label of patient.querySelectorAll('small .label-left')) {
-                    const caption = readText(label);
-                    const value = readText(label.nextElementSibling);
-                    if (caption && value) facts.add(`${caption} ${value}`);
-                }
-                for (const fact of facts) counts.set(fact, (counts.get(fact) ?? 0) + 1);
+                const items = new Set([...patient.querySelectorAll('.alert.alert-danger')].flatMap(patientNeedItems));
+                for (const item of items) perUnit.set(item, (perUnit.get(item) ?? 0) + 1);
             }
-
+            const commanderKey = commander && [...perUnit.keys()].find(item => item.toLowerCase() === commander.label.toLowerCase());
+            const commanderNeeded = Boolean(commanderKey && perUnit.delete(commanderKey));
+            const openText = [...perUnit].sort((a, b) => b[1] - a[1]).map(([item, count]) => `${item} ${count}`).join(' · ');
+            if (openNeeds.textContent !== openText) openNeeds.textContent = openText;
+            openNeeds.hidden = !openText;
             for (const [element, text] of [
-                [total, `${title} · ${patients.length}`],
                 [inTreatment, `${activeTreatment} ${treating}`],
                 [outstanding, `${outstandingNeeds} ${needs}`],
             ]) {
                 if (element.textContent !== text) element.textContent = text;
             }
-            const rows = [...counts].map(([fact, count]) => `${count} × ${fact}`);
-            const snapshot = JSON.stringify(rows);
-            if (snapshot !== previousBreakdown) {
-                breakdown.replaceChildren(...rows.map(text => {
-                    const item = document.createElement('li');
-                    item.textContent = text;
-                    return item;
-                }));
-                breakdown.hidden = !rows.length;
-                previousBreakdown = snapshot;
+            outstanding.dataset.open = String(outstandingNeeds > 0);
+            bar.classList.add('lssw-patient-bar');
+            // Green once every patient is being treated and nothing is outstanding.
+            bar.classList.toggle('lssw-patients-done', !outstandingNeeds && activeTreatment === patients.length);
+            if (label.nextElementSibling !== stats) label.after(stats);
+            if (commanderNeeded) {
+                if (blocked.textContent !== blockedText) blocked.textContent = blockedText;
+                if (stats.nextElementSibling !== blocked) stats.after(blocked);
+            } else {
+                blocked.remove();
             }
-            if (first.previousElementSibling !== details) first.before(details);
         };
         const relevant = `${patientSelector}, ${lssmSelector}`;
         const observer = new MutationObserver(records => {
@@ -2636,7 +2666,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         return () => {
             observer.disconnect();
             if (refreshFrame !== undefined) cancelAnimationFrame(refreshFrame);
-            details.remove();
+            detach();
         };
     }
 
@@ -3354,7 +3384,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const interactive = 'a, button, input, select, textarea, summary, [role="button"], [role="link"], [tabindex], [contenteditable], [onclick]';
         const isStatic = source => !source.matches(interactive) && !source.querySelector(interactive);
         const completeList = entries => entries.length && entries.every(requirement => requirement && !/[:：]/u.test(requirement.label));
-        const relevant = `#missing_text, #mission_vehicle_driving, #mission_vehicle_at_mission, #vehicle_amount, #mission-form, #occupied, ${supplies.supplySelector}`;
+        const relevant = `#missing_text, .mission_patient, #mission_vehicle_driving, #mission_vehicle_at_mission, #vehicle_amount, #mission-form, #occupied, ${supplies.supplySelector}`;
         const refresh = () => {
             // LSSM v4 replaces the native alert with its own UI, marked by data-raw-html.
             const nativeNotice = document.getElementById('missing_text');
@@ -3381,6 +3411,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
             if (plannedSupplies) plannedSupplies.update(order(plannedSupplyEntries));
             const source = notice?.querySelector('[data-requirement-type="vehicles"]');
             const entries = source ? parseActiveRequirements(source) : [];
+            // Patients wait for the medical commander; show it with the vehicles when its type is known.
+            const commander = patientCommander();
+            if (commander?.types && patientsNeed(document, commander.label) &&
+                !entries.some(entry => entry?.key === normalize(commander.label))) {
+                entries.push({ ...createRequirement(commander.label, 1), types: commander.types, countText: '1' });
+            }
             const activeEntries = entries.filter(requirement => requirement?.types);
             const partialActive = activeEntries.length < entries.length;
             const showAll = completeList(entries) && entries.every(entry => entry.types || !entry.label.includes(','));
@@ -3525,17 +3561,32 @@ function lssRedesignStart(installerVersion, updates, platform) {
             breakdown.setAttribute('aria-expanded', String(table.toggleAttribute('data-breakdown')));
         });
         const explanation = table.createCaption();
-        const header = table.createTHead().insertRow();
-        const captions = german ? ['Fahrzeugtyp', 'Bedarf', 'Auf Anfahrt', 'Ausgewählt', 'Offen']
+        // Rows become grid items so wide windows can show two or three requirements side by side.
+        // Explicit roles keep the table semantics that CSS display changes would otherwise drop.
+        table.setAttribute('role', 'table');
+        const head = table.createTHead();
+        head.setAttribute('role', 'rowgroup');
+        const header = head.insertRow();
+        header.setAttribute('role', 'row');
+        const captions = german ? ['Fahrzeugtyp', 'Bedarf', 'Anfahrt', 'Ausgewählt', 'Offen']
             : dutch ? ['Voertuigtype', 'Benodigd', 'Aanrijdend', 'Geselecteerd', 'Nog nodig']
                 : ['Vehicle type', 'Required', 'En route', 'Selected', 'Still needed'];
         for (const caption of captions) {
             const cell = document.createElement('th');
             cell.scope = 'col';
+            cell.setAttribute('role', 'columnheader');
             cell.textContent = caption;
             header.append(cell);
         }
+        // Visual repeats of the header above the second and third column of requirements.
+        for (let copy = 0; copy < 2; copy++) {
+            const repeat = header.cloneNode(true);
+            repeat.className = 'lssw-need-head-copy';
+            repeat.setAttribute('aria-hidden', 'true');
+            head.append(repeat);
+        }
         const body = table.createTBody();
+        body.setAttribute('role', 'rowgroup');
         let previous;
         return { table, breakdown, title, update(requirements, vehicles, partial, extraRolesByType, order) {
             const rows = requirements.map(requirement => ({ ...requirement, assigned: [] }));
@@ -3589,15 +3640,23 @@ function lssRedesignStart(installerVersion, updates, platform) {
             const more = german ? 'Weitere Anforderungen stehen im Spieltext.'
                 : dutch ? 'Andere vereisten staan in de speltekst.' : 'See the game notice for other requirements.';
             explanation.textContent = [preview, scheduled && arrived, partial && more].filter(Boolean).join(' ');
+            // Two rows per column at least, up to three columns.
+            table.dataset.columns = String(Math.min(3, Math.max(1, Math.ceil(values.length / 2))));
             body.replaceChildren(...values.map(({ label, open, amounts }) => {
                 const row = document.createElement('tr');
+                row.setAttribute('role', 'row');
                 row.toggleAttribute('data-open', open > 0);
                 row.toggleAttribute('data-unverified', open === null);
                 const name = document.createElement('th');
                 name.scope = 'row';
+                name.setAttribute('role', 'rowheader');
                 name.textContent = label;
                 row.append(name);
-                for (const amount of [...amounts, open ?? '–']) row.insertCell().textContent = amount;
+                for (const amount of [...amounts, open ?? '–']) {
+                    const cell = row.insertCell();
+                    cell.setAttribute('role', 'cell');
+                    cell.textContent = amount;
+                }
                 return row;
             }));
         } };
