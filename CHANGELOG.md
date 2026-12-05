@@ -2,6 +2,15 @@
 
 ## Layout
 
+### 1.8.11
+
+- Use the same vehicle, personnel and resource sections for active and scheduled missions across editions. Show the start time when the native countdown can be read, and preserve the game's replies.
+- Keep required and outstanding vehicle counts visible in narrow mission windows, with en-route and selected counts on demand. Show grouped patient facts before opening individual patient details.
+- Recognize scheduled Dutch durations written in words and the DB-AV vehicle label.
+- Preview eligible personnel from checked and en-route vehicles, using crew-size ranges when the game does not report a headcount.
+- Sort the requirements within each mission section by name or outstanding quantity, or keep the game's order.
+- Group open requirements on overview mission cards and show a compact live patient count.
+
 ### 1.8.10
 
 - Summarize on-scene patients, active treatment and outstanding patient needs in a compact mission disclosure. Expanding it reveals grouped game details and the original patient controls.
@@ -109,6 +118,11 @@
 - Improve buttons, vehicle list width, and dark mission card readability.
 
 ## Tampermonkey installer
+
+### 1.8.9
+
+- Let slow layout modules finish loading after the mission window appears. Retry verified layouts in Automatic on the next view without applying the cooldown for pinned versions.
+- Tampermonkey package 1.8.12 bundles layout 1.8.11.
 
 ### 1.8.8
 

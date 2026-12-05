@@ -47,6 +47,10 @@ for (const { origin, locale, theme, framed, caption, status, needs, warning, tra
             await summary.press('Enter');
             await expect(details.getByText(`1 × ${warning}`, { exact: true })).toBeVisible();
             await expect(details.getByText(`2 × ${transport}`, { exact: true })).toBeVisible();
+            await expect(control).toBeHidden();
+            const individual = details.locator('.lssw-patient-details');
+            await individual.press('Enter');
+            await expect(individual).toHaveAttribute('aria-expanded', 'true');
             await control.click();
             expect(await control.evaluate(button => button === window.__nativePatientControl && window.__nativeActions === 1)).toBe(true);
 

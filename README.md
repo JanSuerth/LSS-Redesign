@@ -48,11 +48,21 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Layout 1.8.11
+
+- Preview eligible personnel from checked and en-route vehicles, with crew-size ranges where needed.
+- Sort requirements by name or outstanding quantity and see grouped requirements and patient counts in the mission list.
+- Use consistent requirements sections in own, shared and scheduled mission windows.
+
 ### Layout 1.8.10
 
 - Summarize on-scene patients, active treatment, and outstanding patient needs in a compact mission bar.
 - Mark the Chat and Radio tabs when new messages or radio requests arrive.
 - Separate vehicle, personnel, and supply requirements. Preview remaining vehicle needs using units en route, checked vehicles, and documented edition-specific substitutions.
+
+### Tampermonkey package 1.8.12
+
+- Bundles layout 1.8.11 and gives slow signed layouts more time to load during mission navigation.
 
 ### Tampermonkey installer 1.8.8 (package 1.8.11)
 

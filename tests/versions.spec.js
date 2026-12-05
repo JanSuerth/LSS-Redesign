@@ -220,3 +220,16 @@ test('German changelog opens once for players who saw an older version', async (
     await expect(changelog).toBeHidden();
     await context.close();
 });
+test('a slow verified module still starts in Automatic after a previous load failure', async ({ context, page }) => {
+    const gameOrigin = 'https://www.leitstellenspiel.de';
+    const harness = await prepare(context, {
+        bridge: true, gameOrigin, moduleDelay: 1100, recentAutomaticFailure: true,
+    });
+    await page.goto(`${gameOrigin}/frame?kind=own`, { waitUntil: 'domcontentloaded' });
+    const mission = page.frameLocator('iframe');
+    await expect(mission.locator('html')).toHaveAttribute('data-lssw-runtime', 'pages');
+    await expect(mission.locator('#missionH1')).toBeVisible();
+    expect(harness.requests.some(({ path }) => path.startsWith('/layouts/'))).toBe(true);
+    expect(harness.errors).toEqual([]);
+    expect(harness.unexpected).toEqual([]);
+});

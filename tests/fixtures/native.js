@@ -83,7 +83,7 @@
         left.append(controls.querySelector('#mission-aao-group'));
 
         const form = document.getElementById('mission-form');
-        if (kind === 'alliance') {
+        if (kind === 'alliance' || query.has('shared')) {
             const replies = document.getElementById('fixture-alliance-replies').content.cloneNode(true);
             replies.querySelector('label').textContent = words.reply;
             replies.querySelector('button').textContent = words.send;
@@ -155,18 +155,26 @@
         }
         document.getElementById('lightbox_close_inside').textContent = words.close;
         alarmBar.prepend(selection, dispatch);
-    } else if (left) {
-        const words = language === 'de'
-            ? ['Beginn in', 'Dauer', 'Verdienst', 'Benötigte Fahrzeuge']
-            : ['Starts in', 'Duration', 'Reward', 'Required vehicles'];
+    }
+    if (left && (!kind || query.has('scheduled'))) {
+        const words = {
+            de: ['Beginn in', 'Dauer', 'Verdienst', 'Benötigte Fahrzeuge'],
+            nl: ['Begint', 'Duur', 'Verdiensten', 'Benodigde voertuigen'],
+            en: ['Starts in', 'Duration', 'Reward', 'Required vehicles'],
+        }[language] ?? ['Starts in', 'Duration', 'Reward', 'Required vehicles'];
         const countdown = document.createElement('span');
         countdown.id = 'mission_countdown_start_in_sample';
         countdown.textContent = '120';
         window.__nativeCountdown = countdown;
         left.append(`${words[0]}: `, countdown, document.createElement('br'));
-        const needs = query.has('vehicleNeeds') ? ['Benötigte Löschfahrzeuge: 2', 'Benötigte RTW: 1', 'Benötigte ELW 1: 1,000',
+        const needs = query.has('parity') ? [
+            { de: 'Löschfahrzeuge', nl: 'Tankautospuiten', en: location.hostname.endsWith('.co.uk') ? 'Fire engines' : 'Firetrucks' }[language] + ': 2',
+            { de: 'Personal: 4', nl: 'Personeel: 4', en: 'Personnel: 4' }[language],
+            { de: 'Wasser: 1.000 L.', nl: 'Water: 1.000 L.', en: 'Water: 1,000 L.' }[language],
+        ] : query.has('vehicleNeeds') ? ['Benötigte Löschfahrzeuge: 2', 'Benötigte RTW: 1', 'Benötigte ELW 1: 1,000',
             'Benötigte Sonderfahrzeuge: 2'] : [`${words[3]}: 2`];
-        for (const text of [`${words[1]}: 30 minutes`, `${words[2]}: 1,000 credits`, ...needs]) {
+        const duration = language === 'nl' ? 'een uur' : '30 minutes';
+        for (const text of [`${words[1]}: ${duration}`, `${words[2]}: 1,000 credits`, ...needs]) {
             left.append(text, document.createElement('br'));
         }
         const button = document.createElement('button');
@@ -185,10 +193,17 @@
     }
     if (left && query.has('vehicleNeeds')) {
         const fixture = document.getElementById('fixture-vehicle-needs').content.cloneNode(true);
-        if (!kind) fixture.querySelector('#missing_text').remove();
-        if (kind && language === 'en') {
+        if (!kind || query.has('scheduled')) fixture.querySelector('#missing_text').remove();
+        if (!query.has('scheduled') && kind && language === 'en') {
             fixture.querySelector('[data-requirement-type="vehicles"]').innerHTML = '<b>Required vehicles</b> 2 Fire Engines.';
             fixture.querySelector('[data-requirement-type="personnel"]').innerHTML = '<b>Required personnel</b> 4 firefighters.';
+        }
+        if (kind && !query.has('scheduled') && query.has('parity')) {
+            const notice = fixture.querySelector('#missing_text');
+            const vehicle = { de: 'Löschfahrzeuge', nl: 'Tankautospuiten', en: location.hostname.endsWith('.co.uk') ? 'Fire engines' : 'Firetrucks' }[language];
+            notice.querySelector('[data-requirement-type="vehicles"]').innerHTML = `<b>Vehicles:</b> 2 ${vehicle}`;
+            notice.querySelector('[data-requirement-type="personnel"]').innerHTML = '<b>Personnel:</b> 4 responders';
+            notice.insertAdjacentHTML('beforeend', '<div data-requirement-type="other"><b>Other resources:</b> 1000 L. Water</div>');
         }
         left.prepend(fixture);
         const table = document.querySelector('#mission-form table[id^="vehicle_show_table_"] tbody');

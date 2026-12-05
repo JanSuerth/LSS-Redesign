@@ -12,15 +12,16 @@ for (const language of ['en', 'de']) {
                 const view = framed ? page.frameLocator('iframe') : page;
                 const facts = view.locator('.lssw-scheduled-facts');
                 await expect(facts).toBeVisible();
-                await expect(facts.locator('dt')).toHaveText(language === 'de' ? ['Beginn in', 'Dauer', 'Verdienst'] : ['Starts in', 'Duration', 'Reward']);
+                await expect(facts.locator('dt')).toHaveText(language === 'de' ? ['Beginn in', 'Startzeit', 'Dauer', 'Verdienst']
+                    : ['Starts in', 'Start time', 'Duration', 'Reward']);
+                await expect(facts.locator('time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T/);
                 const countdown = facts.locator('span');
                 const before = Number(await countdown.textContent());
                 await expect.poll(async () => Number(await countdown.textContent())).toBeLessThan(before);
                 const frame = framed ? page.frames().find(frame => frame.url().includes('/missions/')) : page.mainFrame();
                 expect(await countdown.evaluate(node => node === window.__nativeCountdown)).toBe(true);
                 await expect.poll(() => frame.evaluate(() => window.__stickyResizes)).toBeGreaterThan(0);
-                await view.locator('.lssw-scheduled-mission summary').click();
-                await expect(view.locator('.lssw-scheduled-requirements dd')).toHaveText('2');
+                await expect(view.locator('.lssw-scheduled-mission tbody td').first()).toHaveText('2');
                 await view.getByRole('button', { name: 'Native dispatch control', exact: true }).click();
                 expect(await frame.evaluate(() => window.__nativeActions)).toBe(1);
                 await page.emulateMedia({ colorScheme: 'dark' });
@@ -340,3 +341,39 @@ for (const width of [390, 1280]) {
         });
     }
 }
+
+test('mission cards group native requirements and update patient counts in place', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.goto('https://game.test/');
+    const card = page.locator('.missionSideBarEntry').first();
+    await card.locator('.panel-body').evaluate(body => body.insertAdjacentHTML('beforeend', `
+        <div id="mission_missing_fixture">
+            <div data-requirement-type="vehicles"><b>Missing vehicles:</b> 2 Firetrucks, 1 Battalion chief unit</div>
+            <div data-requirement-type="personnel"><b>Missing personnel:</b> 3 HazMat</div>
+            <div data-requirement-type="other"><b>Other resources:</b> 1,000 gal. Water</div>
+        </div>
+        <div id="mission_patients_fixture">
+            <div id="patient_first"><div class="patient_progress" style="height:16px"><div class="progress-striped-inner-active"></div></div></div>
+            <div id="patient_second"><div class="patient_progress" style="height:16px"></div></div>
+        </div>`));
+    const need = card.locator('.lssw-card-needs');
+    await need.locator('summary').click();
+    await expect(need.locator('dd')).toHaveText(['2', '1', '3', '1,000 gal.']);
+    await expect(card.locator('[data-requirement-type="vehicles"]')).toBeHidden();
+    await expect(card.locator('#patient_first')).toBeHidden();
+    const patients = card.locator('.lssw-card-patients');
+    await expect(patients).toHaveText('Patients on scene · 2 · 1 in treatment');
+    await patients.click();
+    await expect(card.locator('#patient_first')).toBeVisible();
+    await card.locator('#patient_first').evaluate(patient => patient.remove());
+    await expect(patients).toHaveText('Patients on scene · 1 · 0 in treatment');
+    await card.locator('[data-requirement-type="personnel"]').evaluate(group => {
+        group.lastChild.textContent = ' 5 HazMat';
+    });
+    await expect(need.locator('dd')).toHaveText(['2', '1', '5', '1,000 gal.']);
+    await page.locator('.lssw-view > summary').click();
+    await page.getByRole('button', { name: 'Original view', exact: true }).click();
+    await expect(need).toHaveCount(0);
+    await expect(card.locator('[data-requirement-type="vehicles"]')).toBeVisible();
+    expect(harness.errors).toEqual([]);
+});

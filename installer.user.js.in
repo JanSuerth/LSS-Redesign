@@ -203,7 +203,8 @@ __VERSION_PICKER_SOURCE__
     let loadFailed = false;
     let picker;
     const interval = 5 * 60 * 1000;
-    const moduleTimeout = 650;
+    const revealDelay = 650;
+    const moduleTimeout = 4500;
     const versionPattern = /^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
     const domReady = document.readyState === 'loading'
         ? new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }))
@@ -214,7 +215,7 @@ __VERSION_PICKER_SOURCE__
         viewSetting('einsatzfensterOptik', true) !== false
         ? GM_addStyle('body:has(#missionH1):not(.lssw-mission) { visibility: hidden !important; }')
         : null;
-    const startupTimer = startupStyle && setTimeout(revealMission, moduleTimeout);
+    const startupTimer = startupStyle && setTimeout(revealMission, revealDelay);
 
     function revealMission() {
         clearTimeout(startupTimer);
@@ -432,7 +433,7 @@ __VERSION_PICKER_SOURCE__
             clearTimeout(timer);
             script.removeEventListener('lssw-pages-request', serve);
             script.remove();
-            GM_setValue(failedKey, { version: release.version, at: Date.now() });
+            if (pinnedRelease) GM_setValue(failedKey, { version: release.version, at: Date.now() });
             loadFailed = true;
             startFallback();
         }
@@ -503,7 +504,7 @@ __VERSION_PICKER_SOURCE__
         const release = selected ? pinnedRelease : await verify(GM_getValue(releaseKey, null));
         const failure = GM_getValue(failedKey, null);
         const elapsed = Date.now() - failure?.at;
-        const retryLater = failure?.version === release?.version && elapsed >= 0 && elapsed < 5 * 60 * 1000;
+        const retryLater = Boolean(pinnedRelease) && failure?.version === release.version && elapsed >= 0 && elapsed < interval;
         loadFailed = Boolean(selected && !pinnedRelease || retryLater);
         let source;
         let preload;

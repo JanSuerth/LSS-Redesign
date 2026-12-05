@@ -30,10 +30,11 @@ const installer = read('installer.user.js.in')
 export async function prepare(context, { bridge = false, holdFirstUpdate = false, badModule = false,
     catalogFailure = false, tamperCatalog = false, initialSelection, badPinnedModule = false, invalidSelection = false,
     packageAvailable = false, packageVersion = '1.8.7', pagesReleaseVersion = version, earlyMissionStart = false,
-    gameOrigin } = {}) {
+    gameOrigin, moduleDelay = 0, recentAutomaticFailure = false } = {}) {
     const saved = { 'lssw-pages-release-v1': manifest, 'lssw-pages-checked-v1': Date.now() };
     if (initialSelection) saved['https://game.test:lssw-layout-selection-v1'] = historical.find(release => release.version === initialSelection);
     if (invalidSelection) saved['https://game.test:lssw-layout-selection-v1'] = { ...manifest, version: '1.8.4' };
+    if (recentAutomaticFailure) saved[`lssw-pages-load-failure-v1:${gameOrigin ?? 'https://game.test'}`] = { version, at: Date.now() };
     const requests = [];
     const errors = [];
     const unexpected = [];
@@ -105,6 +106,7 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
                 return fulfill(JSON.stringify(tamperCatalog ? { schema: 1, releases: [{ ...manifest, version: '9.9.9' }] } : catalog), 'application/json');
             }
             if (url.pathname === `/layouts/${version}-${sha256}.js`) {
+                if (moduleDelay) await new Promise(resolve => setTimeout(resolve, moduleDelay));
                 return fulfill(badModule ? '/* corrupted */' : moduleSource);
             }
             const old = historical.find(release => url.pathname === `/layouts/${release.version}-${release.sha256}.js`);

@@ -3,6 +3,65 @@ import { prepare } from './harness.js';
 
 const germanGame = 'https://www.leitstellenspiel.de';
 
+for (const { origin, locale } of [
+    { origin: germanGame, locale: 'de' },
+    { origin: 'https://www.meldkamerspel.com', locale: 'nl' },
+    { origin: 'https://www.missionchief.com', locale: 'en' },
+    { origin: 'https://www.missionchief.co.uk', locale: 'en' },
+]) {
+    test(`one requirements layout for own, shared and scheduled missions on ${origin}`, async ({ context, page }) => {
+        const harness = await prepare(context, { gameOrigin: origin });
+        const variants = [
+            ['own', false, false], ['own', true, false], ['alliance', false, false],
+            ['own', false, true], ['own', true, true], ['alliance', false, true],
+        ];
+        let expectedColumns;
+        for (const [kind, shared, scheduled] of variants) {
+            const query = new URLSearchParams({ kind, lang: locale, vehicleNeeds: '', parity: '' });
+            if (shared) query.set('shared', '');
+            if (scheduled) query.set('scheduled', '');
+            await page.goto(`${origin}/missions/1?${query}`);
+            const table = page.locator('.lssw-active-needs:visible table');
+            await expect(table).toBeVisible();
+            await expect(table.locator('tbody td').first()).toHaveText('2');
+            const columns = await table.getByRole('columnheader', { includeHidden: true }).allTextContents();
+            expectedColumns ??= columns;
+            expect(columns).toEqual(expectedColumns);
+            await expect(page.locator('.lssw-personnel-needs:visible dd').first()).toHaveText('4');
+            await expect(page.locator('.lssw-supplies:visible dd'))
+                .toContainText(/(?:1[.,])?000 L\./u);
+            await expect(page.locator('.lssw-scheduled-facts time')).toHaveCount(scheduled ? 1 : 0);
+            if (scheduled && locale === 'nl') {
+                await expect(page.locator('.lssw-scheduled-facts')).toContainText('een uur');
+            }
+            const reply = page.locator('#new_mission_reply textarea');
+            const hasReply = kind === 'alliance' || shared;
+            await expect(reply).toHaveCount(hasReply ? 1 : 0);
+            if (hasReply) {
+                await reply.fill('Synthetic draft');
+                await table.locator('tbody th').first().waitFor();
+                await expect(reply).toHaveValue('Synthetic draft');
+            }
+        }
+        await page.locator('#col_left').evaluate(column => column.insertAdjacentHTML('beforeend', `
+            <div id="missing_text" class="alert alert-danger">
+                <div data-requirement-type="vehicles"><b>Vehicles:</b> 3 response vehicles</div>
+                <div data-requirement-type="personnel"><b>Personnel:</b> 2 responders</div>
+                <div data-requirement-type="other"><b>Other resources:</b> 500 L. Water</div>
+            </div>`));
+        const visibleTables = page.locator('.lssw-active-needs:visible table');
+        await expect(visibleTables).toHaveCount(1);
+        await expect(visibleTables.locator('tbody td').first()).toHaveText('3');
+        await expect(page.locator('.lssw-personnel-needs:visible dd')).toHaveText('2');
+        await expect(page.locator('.lssw-supplies:visible dd')).toHaveText('500 L.');
+        await page.locator('#missing_text').evaluate(notice => notice.remove());
+        await expect(visibleTables).toHaveCount(1);
+        await expect(visibleTables.locator('tbody td').first()).toHaveText('2');
+        expect(harness.errors).toEqual([]);
+        expect(harness.unexpected).toEqual([]);
+    });
+}
+
 test('active vehicle requirements follow native selection and responding units', async ({ context, page }) => {
     const harness = await prepare(context, { gameOrigin: germanGame });
     await page.goto(`${germanGame}/missions/1?kind=own&lang=de&theme=dark&vehicleNeeds`);
@@ -13,7 +72,7 @@ test('active vehicle requirements follow native selection and responding units',
     const row = label => table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: label, exact: true }) });
     await expect(notice).toHaveCSS('background-color', 'rgb(74, 41, 50)');
     await expect(source).toBeHidden();
-    await expect(table.getByRole('columnheader', { name: 'Noch benötigt' })).toBeVisible();
+    await expect(table.getByRole('columnheader', { name: 'Offen' })).toBeVisible();
     await expect(table.locator('caption')).toHaveText('Vorschau mit ausgewählten Fahrzeugen.');
     const personnel = notice.locator('.lssw-personnel-needs');
     await expect(personnel.locator('dt')).toHaveText('Einsatzkräfte');
@@ -46,11 +105,10 @@ test('active vehicle requirements follow native selection and responding units',
 
     // Unknown vehicle wording stays visible alongside the supported estimates.
     await source.evaluate(group => group.append(' 2 Sonderfahrzeuge.'));
-    await expect(source).toBeVisible();
-    await expect(table.locator('caption')).toContainText('Weitere Anforderungen stehen im Spieltext.');
+    await expect(source).toBeHidden();
     await expect(disclosure.getByRole('status')).toHaveText('Teilvorschau');
     await expect(row('ELW 1').getByRole('cell')).toHaveText(['2', '0', '1', '1']);
-    await expect(notice).toContainText('2 Sonderfahrzeuge.');
+    await expect(row('Sonderfahrzeuge').getByRole('cell')).toHaveText(['2', '–', '–', '–']);
     await page.evaluate(() => GM_setValue(`${location.origin}:einsatzFahrzeugbedarf`, false));
     await expect(table).toHaveCount(0);
     await expect(source).toBeVisible();
@@ -224,7 +282,7 @@ test('Dutch dual-purpose vehicles cover each documented role once', async ({ con
     const active = page.locator('.lssw-active-needs');
     await page.locator('#mission-form input.vehicle_checkbox').first().check();
     await page.locator('#mission-form input.vehicle_checkbox').nth(1).check();
-    await expect(active.locator('dd')).toHaveText(['0', '1', '1', '0']);
+    await expect(active.locator('tbody td:last-child')).toHaveText(['0', '1', '1', '0']);
     await expect(active.getByRole('status')).toHaveText('2 nog nodig');
     expect(harness.errors).toEqual([]);
     expect(harness.unexpected).toEqual([]);
@@ -244,11 +302,18 @@ test('a UK mission shows its own vehicle types in a narrow light and dark frame'
     const table = view.getByRole('table', { name: 'Vehicle requirements' });
     const row = table.getByRole('row').filter({ hasText: 'Fire Engines' });
     await expect(source).toBeHidden();
+    await expect(row.getByRole('cell')).toHaveText(['2', '2']);
+    const breakdown = view.getByRole('button', { name: 'En route and selected' });
+    await expect(breakdown).toHaveAttribute('aria-expanded', 'false');
+    await breakdown.press('Enter');
+    await expect(breakdown).toHaveAttribute('aria-expanded', 'true');
     await expect(row.getByRole('cell')).toHaveText(['2', '0', '0', '2']);
     const vehicle = view.locator('#mission-form input.vehicle_checkbox').first();
     await vehicle.evaluate(input => input.setAttribute('vehicle_type_id', '16'));
     await vehicle.check();
     await expect(row.getByRole('cell')).toHaveText(['2', '0', '1', '1']);
+    await breakdown.press('Enter');
+    await expect(row.getByRole('cell')).toHaveText(['2', '1']);
     await expect(notice).not.toHaveCSS('background-color', 'rgb(74, 41, 50)');
     await page.emulateMedia({ colorScheme: 'dark' });
     await expect(notice).toHaveCSS('background-color', 'rgb(74, 41, 50)');
@@ -268,14 +333,13 @@ test('unknown editions show live native vehicle names and quantities without est
         title.textContent = 'Véhicules nécessaires';
         group.replaceChildren(title, ' 2 Fourgons pompe-tonne, 1 Véhicule de secours.');
     });
-    const list = page.locator('.lssw-active-needs dl');
-    await expect(page.locator('.lssw-active-needs summary')).toContainText('Véhicules nécessaires');
-    await expect(list.locator('dt')).toHaveText(['Fourgons pompe-tonne', 'Véhicule de secours']);
-    await expect(list.locator('dd')).toHaveText(['2', '1']);
+    const list = page.locator('.lssw-active-needs table');
+    await expect(list.getByRole('rowheader')).toHaveText(['Fourgons pompe-tonne', 'Véhicule de secours']);
+    await expect(list.locator('tbody td:nth-child(2)')).toHaveText(['2', '1']);
     await expect(source).toBeHidden();
     await source.evaluate(group => { group.lastChild.textContent = ' 1 Fourgon pompe-tonne.'; });
-    await expect(list.locator('dt')).toHaveText(['Fourgon pompe-tonne']);
-    await expect(list.locator('dd')).toHaveText(['1']);
+    await expect(list.getByRole('rowheader')).toHaveText(['Fourgon pompe-tonne']);
+    await expect(list.locator('tbody td:nth-child(2)')).toHaveText(['1']);
     await source.evaluate(group => { group.lastChild.textContent = ' Fourgon, ambulance ou véhicule de secours.'; });
     await expect(list).toHaveCount(0);
     await expect(source).toBeVisible();
@@ -290,15 +354,16 @@ test('scheduled vehicle requirements fit a narrow dark mission frame', async ({ 
     const view = page.frameLocator('iframe');
     const disclosure = view.locator('.lssw-scheduled-mission summary');
     await expect(disclosure.getByRole('status')).toHaveText('Teilvorschau');
-    await disclosure.click();
-    const table = view.getByRole('table', { name: 'Fahrzeugbedarf des geplanten Einsatzes' });
-    await expect(table.locator('caption')).toContainText('Weitere Anforderungen stehen im Spieltext.');
+    const table = view.getByRole('table', { name: 'Fahrzeugbedarf', exact: true });
+    await expect(table.locator('caption')).toContainText('Fahrzeuge vor Ort sind eingerechnet.');
     const engines = table.getByRole('row').filter({ hasText: 'Löschfahrzeuge' });
-    await expect(engines.getByRole('cell')).toHaveText(['2', '1', '0', '0', '1']);
+    await expect(engines.getByRole('cell')).toHaveText(['2', '1']);
+    await view.getByRole('button', { name: 'Anfahrt und Auswahl' }).click();
+    await expect(engines.getByRole('cell')).toHaveText(['2', '0', '0', '1']);
     await expect(table.getByRole('row').filter({ hasText: 'ELW 1' }).getByRole('cell').first()).toHaveText('1000');
-    await expect(view.locator('.lssw-scheduled-requirements').getByText('Sonderfahrzeuge')).toBeVisible();
+    await expect(table.getByRole('rowheader', { name: 'Sonderfahrzeuge' })).toBeVisible();
     await view.getByRole('checkbox', { name: 'Testfahrzeug 6' }).check();
-    await expect(engines.getByRole('cell')).toHaveText(['2', '1', '0', '1', '0']);
+    await expect(engines.getByRole('cell')).toHaveText(['2', '0', '1', '0']);
     await expect(table).toHaveCSS('background-color', 'rgb(36, 44, 55)');
     expect(await table.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     const frame = page.frames().find(frame => frame.url().includes('/missions/'));
@@ -332,7 +397,7 @@ test('Dutch vehicle, trained personnel and supply sections keep their order and 
     const personnel = notice.locator('.lssw-personnel-needs');
     const other = notice.locator('[data-requirement-type="other"]');
     const readouts = notice.locator('.lssw-supply-readouts');
-    await expect(vehicle.locator('dt')).toHaveText([
+    await expect(vehicle.getByRole('rowheader')).toHaveText([
         'Tankautospuiten', 'Slangenwagen, watertankwagen of gelijkwaardige haakarmbak', 'Noodhulpeenheden',
     ]);
     await expect(personnel.locator('dt')).toHaveText(['Handcrew', 'Verzorger']);
@@ -343,9 +408,9 @@ test('Dutch vehicle, trained personnel and supply sections keep their order and 
     expect(vehicleBox.width).toBe(personnelBox.width);
     expect(personnelBox.y).toBeGreaterThanOrEqual(vehicleBox.y + vehicleBox.height);
     expect(resourcesBox.y).toBeGreaterThanOrEqual(personnelBox.y + personnelBox.height);
-    const firstVehicle = vehicle.locator('dt').first();
-    const secondVehicle = vehicle.locator('dt').nth(1);
-    expect((await secondVehicle.boundingBox()).x).toBeGreaterThan((await firstVehicle.boundingBox()).x);
+    const firstVehicle = vehicle.getByRole('rowheader').first();
+    const secondVehicle = vehicle.getByRole('rowheader').nth(1);
+    expect((await secondVehicle.boundingBox()).y).toBeGreaterThan((await firstVehicle.boundingBox()).y);
     await expect(other).toBeHidden();
     await expect(staffSource).toBeHidden();
     await expect(readouts.getByRole('progressbar')).toHaveCount(2);
@@ -412,7 +477,7 @@ test('Dutch remaining vehicle counts and the border follow checked and en-route 
     });
     const vehicle = notice.locator('.lssw-active-needs');
     const summary = vehicle.getByRole('status');
-    const remaining = vehicle.locator('dd');
+    const remaining = vehicle.locator('tbody td:last-child');
     const [available, sameAsDriving] = await page.locator('#mission-form input.vehicle_checkbox').all();
     const green = 'rgb(121, 203, 168)';
     const red = 'rgb(137, 81, 94)';
@@ -423,7 +488,7 @@ test('Dutch remaining vehicle counts and the border follow checked and en-route 
     await expect(summary).toHaveText('1 nog nodig');
     await available.check();
     await expect(summary).toHaveText('0 nog nodig');
-    await expect(remaining).toHaveAttribute('data-covered', '');
+    await expect(vehicle.locator('tbody tr')).not.toHaveAttribute('data-open');
     await expect(notice).toHaveCSS('border-top-color', green);
 
     await notice.evaluate(box => box.insertAdjacentHTML('beforeend',
@@ -434,7 +499,7 @@ test('Dutch remaining vehicle counts and the border follow checked and en-route 
     await expect(notice).toHaveCSS('border-top-color', green);
     await notice.locator('[data-requirement-type="vehicles"]').evaluate(group => group.append(' 1 Onbekend voertuig.'));
     await expect(summary).toHaveText('Deeloverzicht');
-    await expect(remaining).toHaveText(['0', '1']);
+    await expect(remaining).toHaveText(['0', '–']);
     await expect(notice).toHaveCSS('border-top-color', red);
     await notice.locator('[data-requirement-type="vehicles"]').evaluate(group => group.lastChild.remove());
     await expect(notice).toHaveCSS('border-top-color', green);
@@ -452,4 +517,82 @@ test('Dutch remaining vehicle counts and the border follow checked and en-route 
     await expect(notice).toHaveCSS('border-top-color', red);
     expect(harness.errors).toEqual([]);
     expect(harness.unexpected).toEqual([]);
+});
+
+for (const { gameOrigin, lang, label, type, range } of [
+    { gameOrigin: germanGame, lang: 'de', label: 'Feuerwehrleute', type: 1, range: '11–19' },
+    { gameOrigin: 'https://www.meldkamerspel.com', lang: 'nl', label: 'Handcrew', type: 86, range: '11–13' },
+    { gameOrigin: 'https://www.missionchief.com', lang: 'en', label: 'HazMat', type: 9, range: '14–19' },
+    { gameOrigin: 'https://www.missionchief.co.uk', lang: 'en', label: 'Armed Response Personnel (In Armed Vehicles)', type: 13, range: '16–19' },
+]) {
+    test(`checked and en-route vehicles project eligible personnel on ${gameOrigin}`, async ({ context, page }) => {
+        const harness = await prepare(context, { gameOrigin });
+        await page.goto(`${gameOrigin}/missions/1?kind=own&lang=${lang}&vehicleNeeds`);
+        await page.locator('#missing_text').evaluate((notice, { label, type }) => {
+            notice.querySelector('[data-requirement-type="personnel"]').innerHTML =
+                `<b>Required personnel:</b> 20x ${label}, 2x Unknown qualification`;
+            const checkbox = document.querySelector('#mission-form input.vehicle_checkbox');
+            checkbox.setAttribute('vehicle_type_id', type);
+            const driving = document.querySelector('#mission_vehicle_driving');
+            driving.querySelector('tbody').replaceChildren();
+        }, { label, type });
+        const personnel = page.locator('.lssw-personnel-needs');
+        const counts = personnel.locator('dd');
+        await expect(counts).toHaveText(['20', '2']);
+        const checkbox = page.locator('#mission-form input.vehicle_checkbox').first();
+        await checkbox.check();
+        await expect(counts).toHaveText([`20 → ${range}`, '2']);
+
+        await checkbox.evaluate((input, type) => {
+            const driving = document.querySelector('#mission_vehicle_driving');
+            driving.createTHead().insertRow().insertCell().textContent = 'Crew';
+            const row = driving.tBodies[0].insertRow();
+            row.setAttribute('vehicle_id', input.value);
+            row.setAttribute('vehicle_type_id', type);
+            row.insertCell().setAttribute('sortvalue', '2');
+        }, type);
+        await expect(counts).toHaveText(['20 → 18', '2']);
+        await checkbox.uncheck();
+        await expect(counts).toHaveText(['20 → 18', '2']);
+        await page.locator('#mission_vehicle_driving tbody tr').evaluate(row => row.remove());
+        await expect(counts).toHaveText(['20', '2']);
+        expect(harness.errors).toEqual([]);
+    });
+}
+
+test('the mission sort control reorders each requirements section and restores game order', async ({ context, page }) => {
+    const harness = await prepare(context, { gameOrigin: germanGame });
+    await page.goto(`${germanGame}/missions/1?kind=own&lang=de&vehicleNeeds`);
+    await page.locator('#missing_text').evaluate(notice => {
+        notice.querySelector('[data-requirement-type="vehicles"]').innerHTML =
+            '<b>Fahrzeuge:</b> 2 ELW 1, 3 Drehleitern, 5 Löschfahrzeuge';
+        notice.querySelector('[data-requirement-type="personnel"]').innerHTML =
+            '<b>Personal:</b> 2 Feuerwehrleute, 5 Polizisten';
+        notice.insertAdjacentHTML('beforeend', '<div data-requirement-type="other"><b>Ressourcen:</b> 800 L. Wasser, 100 L. Schaummittel</div>');
+    });
+    const sort = page.locator('.lssw-need-sort select');
+    const vehicles = page.locator('.lssw-active-needs tbody th');
+    const staff = page.locator('.lssw-personnel-needs dt');
+    const supplies = page.locator('.lssw-supplies dt');
+    await expect(vehicles).toHaveText(['ELW 1', 'Drehleitern', 'Löschfahrzeuge']);
+    await sort.selectOption('name');
+    await expect(vehicles).toHaveText(['Drehleitern', 'ELW 1', 'Löschfahrzeuge']);
+    await expect(staff).toHaveText(['Feuerwehrleute', 'Polizisten']);
+    await expect(supplies).toHaveText(['Schaummittel', 'Wasser']);
+    await sort.selectOption('amount');
+    await expect(vehicles).toHaveText(['Löschfahrzeuge', 'Drehleitern', 'ELW 1']);
+    await expect(staff).toHaveText(['Polizisten', 'Feuerwehrleute']);
+    await expect(supplies).toHaveText(['Wasser', 'Schaummittel']);
+    await sort.selectOption('game');
+    await expect(vehicles).toHaveText(['ELW 1', 'Drehleitern', 'Löschfahrzeuge']);
+    await page.locator('#missing_text').evaluate(notice => notice.insertAdjacentHTML('afterend',
+        '<div id="mission_water_holder_fixture"><div class="progress-bar-missing">Noch benötigt: 900 L.</div></div>'));
+    const mixed = page.locator('.lssw-supplies .lssw-supply-readouts :is(strong, dt)');
+    await sort.selectOption('amount');
+    await expect(mixed).toHaveText(['Wasser', 'Schaummittel']);
+    await page.locator('.lssw-supplies .progress-bar-missing').evaluate(bar => {
+        bar.textContent = 'Noch benötigt: 60 L.';
+    });
+    await expect(mixed).toHaveText(['Schaummittel', 'Wasser']);
+    expect(harness.errors).toEqual([]);
 });
