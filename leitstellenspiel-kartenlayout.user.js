@@ -2,7 +2,7 @@
 // Tampermonkey uses the base name and namespace to match direct installer updates.
 // @name         Leitstellenspiel – Kartenlayout
 // @namespace    lss-kartenlayout
-// @version      1.8.10
+// @version      1.8.11
 // Display name for the languages used by Tampermonkey, Chromium and Firefox.
 // @name:ach     LSS-Redesign
 // @name:af      LSS-Redesign
@@ -161,7 +161,7 @@
 // @connect      jansuerth.github.io
 // @updateURL    https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
 // @downloadURL  https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
-// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/a4c5730578ffdf4ba3494f9a1255236e98da68ef/src/kartenlayout.js#sha256=e31cff89741ad0d57e26bb0de0a189eb31030dbcd1b070f8c8273adea67f5880
+// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/88ef9fabf1aa53af2dba9ab4eb2dbc8b945c2daf/src/kartenlayout.js#sha256=dc1a18845727072fb79e002a07d606b5c9d65617f0ae3e3217f7c59d0dc1f998
 // ==/UserScript==
 
 // Kept in the installer so immutable older layouts cannot remove recovery access.
@@ -340,8 +340,8 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
     }
 
     const installerVersion = '1.8.8';
-    const packageVersion = '1.8.10';
-    const fallbackVersion = '1.8.7';
+    const packageVersion = '1.8.11';
+    const fallbackVersion = '1.8.8';
     const pages = 'https://jansuerth.github.io/LSS-Redesign';
     const publicKey = {"kty":"EC","crv":"P-256","x":"pTcfeP4HhRDqW0vxzfZ9_zpQPD7ooFKlmIGzcQ9lQ7E","y":"9arF5vwOzEj8FaCRz4uIU_sphXgCTbykSZqqOjSH0Sw"};
     const updateUrl = 'https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js';
