@@ -54,6 +54,19 @@ function lssRedesignStart(installerVersion, updates, platform) {
             --lssw-red: #b6383f;
             --lssw-yellow: #a56a16;
             --lssw-green: #287358;
+            /* Soft tinted toggles: text on each surface meets 4.5:1. */
+            --lssw-on-surface: #e3f3ea;
+            --lssw-on-text: #1b5e40;
+            --lssw-on-line: #b9dfc9;
+            --lssw-off-surface: #fbe9ec;
+            --lssw-off-text: #9b2c3d;
+            --lssw-off-line: #f0c3cb;
+            --lssw-pause-surface: #fdf0e1;
+            --lssw-pause-text: #8c4d15;
+            --lssw-pause-line: #efcfa6;
+            --lssw-toggle-icon: brightness(0) opacity(0.85);
+            /* The game's bright status colours get a dark rim on light surfaces. */
+            --lssw-status-icon: drop-shadow(0 0 0.6px #000d) drop-shadow(0 0 0.6px #000d) drop-shadow(0 0 0.3px #000);
         }
         body.lssw-tone${nativeDark}, body.lssw-mission${nativeDark}, body${nativeDark} :is(.lssw-settings-dock, .lssw-changelog) {
             --lssw-surface: #242c37;
@@ -72,6 +85,17 @@ function lssRedesignStart(installerVersion, updates, platform) {
             --lssw-red: #f88389;
             --lssw-yellow: #f4c469;
             --lssw-green: #79cba8;
+            --lssw-on-surface: #183427;
+            --lssw-on-text: #8fdcb4;
+            --lssw-on-line: #285a43;
+            --lssw-off-surface: #3a1d24;
+            --lssw-off-text: #f2a3b0;
+            --lssw-off-line: #6a3441;
+            --lssw-pause-surface: #3a2a17;
+            --lssw-pause-text: #f4c469;
+            --lssw-pause-line: #6e5126;
+            --lssw-toggle-icon: opacity(0.9);
+            --lssw-status-icon: none;
         }
         .lssw-summary-badge {
             margin-inline-start: auto;
@@ -516,6 +540,18 @@ function lssRedesignStart(installerVersion, updates, platform) {
     })).filter(({ node }) => documentBody.contains(node));
     if (panels[0]?.id !== 'missions' || panels.length < 2) return;
 
+    // Emoji symbols by the game's control ids; "new" and "started" keep the game's own symbols.
+    const missionEmoji = {
+        mission_select_emergency: '🚨',
+        mission_select_krankentransporte: '🚑',
+        mission_select_alliance: '🤝',
+        mission_select_alliance_event: '🎉',
+        mission_select_sicherheitswache: '🕓',
+        mission_select_unattended: '🔺',
+        mission_select_attended: '🟡',
+        mission_select_finishing: '🟢',
+    };
+
     addStyle(`
         ${buttonStyles}
         ${themeStyles}
@@ -575,22 +611,31 @@ function lssRedesignStart(installerVersion, updates, platform) {
             min-width: var(--lssw-head-size);
             min-height: var(--lssw-head-size);
             padding: 2px 7px;
-            border-radius: 4px;
-            background: #236b50;
-            color: #fff;
-            font: 650 12px/1.3 system-ui, sans-serif;
+            border: 1px solid var(--lssw-on-line);
+            border-radius: 6px;
+            background: var(--lssw-on-surface);
+            color: var(--lssw-on-text);
+            font: 600 12px/1.3 system-ui, sans-serif;
             font-variant-numeric: tabular-nums;
             white-space: nowrap;
             text-decoration: none;
         }
-        body.lssw-tone #missions-panel-main .label-speedbutton.label-warning { background: #8c4d15; }
-        body.lssw-tone #missions-panel-main .label-speedbutton.label-danger { background: #a33346; }
-        body.lssw-tone #missions-panel-main .label-speedbutton:is(:hover, :focus-visible, [aria-expanded="true"]) { filter: brightness(0.9); }
+        body.lssw-tone #missions-panel-main .label-speedbutton.label-warning {
+            border-color: var(--lssw-pause-line);
+            background: var(--lssw-pause-surface);
+            color: var(--lssw-pause-text);
+        }
+        body.lssw-tone #missions-panel-main .label-speedbutton.label-danger {
+            border-color: var(--lssw-off-line);
+            background: var(--lssw-off-surface);
+            color: var(--lssw-off-text);
+        }
+        body.lssw-tone #missions-panel-main .label-speedbutton:is(:hover, :focus-visible, [aria-expanded="true"]) { border-color: currentColor; }
         body.lssw-tone #missions-panel-main .label-speedbutton > .glyphicon { top: 0; font-size: 10px; }
         /* Square symbol: pause, slower than 1x (outlined), 1x, faster than 1x. The text stays for assistive technology. */
         body.lssw-tone #missions-panel-main .label-speedbutton[data-lssw-speed]:not([style*="none"]) {
-            width: var(--lssw-head-size);
-            height: var(--lssw-head-size);
+            width: var(--lssw-head-side, var(--lssw-head-size));
+            height: var(--lssw-head-side, var(--lssw-head-size));
             align-self: flex-start;
             gap: 0;
             margin: 0;
@@ -600,9 +645,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
         body.lssw-tone #missions-panel-main .label-speedbutton[data-lssw-speed] > .glyphicon { display: none; }
         body.lssw-tone #missions-panel-main .label-speedbutton[data-lssw-speed]::before {
             content: "";
-            width: 14px;
-            height: 14px;
-            background: center / contain no-repeat var(--lssw-speed-icon);
+            width: 16px;
+            height: 16px;
+            background: currentColor;
+            mask: center / contain no-repeat var(--lssw-speed-icon);
         }
         body.lssw-tone #missions-panel-main .label-speedbutton[data-lssw-speed="pause"] {
             --lssw-speed-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='%23fff'%3E%3Crect x='2' y='1.5' width='3' height='9'/%3E%3Crect x='7' y='1.5' width='3' height='9'/%3E%3C/svg%3E");
@@ -616,10 +662,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
         body.lssw-tone #missions-panel-main .label-speedbutton[data-lssw-speed="fast"] {
             --lssw-speed-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='%23fff'%3E%3Cpath d='M.5 2v8L6 6zM6 2v8l5.5-4z'/%3E%3C/svg%3E");
         }
-        body.lssw-tone #missions-panel-main:has(~ .lssw-filter-toggle) {
-            grid-template-columns: auto repeat(5, minmax(0, 1fr));
-        }
-        body.lssw-tone #missions-panel-main > .dropdown { gap: var(--lssw-head-gap); align-items: flex-start; align-self: start; }
+        /* With our filter row in place, types and filters form one 2 × 5 grid: speed on the left and the
+           alliance actions on the right are squares as tall as both rows. */
+        body.lssw-tone #missions-panel-main:has(~ .lssw-filter-toggle) { display: contents; }
+        body.lssw-tone #missions-panel-main:has(~ .lssw-filter-toggle) > .dropdown { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+        body.lssw-tone #missions-panel-main:has(~ .lssw-filter-toggle) > .mission_selection { grid-row: 1; }
         body.lssw-tone .lssw-mission-search {
             display: flex;
             align-items: center;
@@ -634,14 +681,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: var(--lssw-head-size);
-            min-height: var(--lssw-head-size);
+            width: var(--lssw-head-side, var(--lssw-head-size));
+            min-height: var(--lssw-head-side, var(--lssw-head-size));
             padding: 0;
             border: 1px solid var(--lssw-control-line);
-            border-radius: 4px;
+            border-radius: 6px;
             background: var(--lssw-surface);
             color: var(--lssw-text);
-            font: 500 17px/1 system-ui, sans-serif;
+            font: 400 20px/1 system-ui, sans-serif;
             cursor: pointer;
         }
         body.lssw-tone .lssw-mission-menu-toggle:hover,
@@ -651,7 +698,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         body.lssw-tone .lssw-mission-menu > .alliance_events_buttons:not([hidden]) {
             position: absolute;
             inset-block-start: calc(100% + 4px);
-            inset-inline-start: 0;
+            inset-inline-end: 0;
             z-index: 20;
             display: flex;
             flex-direction: column;
@@ -672,56 +719,20 @@ function lssRedesignStart(installerVersion, updates, platform) {
         }
         /* The filter buttons and their collapse toggle share the row below the mission types. */
         body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) {
+            /* Speed and alliance actions are squares centred beside both rows, a little smaller than the rows. */
+            --lssw-head-side: 48px;
             display: grid;
-            grid-template-columns: minmax(0, 1fr) auto;
+            grid-template-columns: var(--lssw-head-side) repeat(5, minmax(0, 1fr)) auto;
             column-gap: var(--lssw-head-gap);
             align-items: start;
         }
         body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) > * { grid-column: 1 / -1; }
-        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) > #mission-filters-block { grid-column: 1; grid-row: 2; }
-        /* Collapsed filters leave no row of their own: the toggle moves to the end of the mission types. */
-        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle[aria-expanded="false"]) > #missions-panel-main { grid-column: 1; grid-row: 1; }
-        body.lssw-tone #missions_outer #missions-panel-head > .lssw-filter-toggle[aria-expanded="false"] { grid-row: 1; margin-top: 0; }
-        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle[aria-expanded="false"]) .mission-filters-top { margin-top: 0; }
-        body.lssw-tone #missions_outer #missions-panel-head .lssw-filter-toggle {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            grid-column: 2;
-            grid-row: 2;
-            box-sizing: border-box;
-            width: var(--lssw-head-size);
-            height: var(--lssw-head-size);
-            min-height: var(--lssw-head-size);
-            top: 0;
-            margin: var(--lssw-head-gap) 0 0;
-            padding: 0;
-            border: 1px solid var(--lssw-control-line);
-            border-radius: 4px;
-            background: var(--lssw-surface);
-            color: var(--lssw-text);
-            cursor: pointer;
-        }
-        body.lssw-tone #missions_outer #missions-panel-head .lssw-filter-toggle:hover { background: var(--lssw-soft); }
-        /* Name and active count stay for assistive technology only. */
-        .lssw-filter-toggle > :is(span:not([class]), .lssw-summary-badge) {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            overflow: hidden;
-            clip-path: inset(50%);
-            white-space: nowrap;
-        }
-        .lssw-filter-toggle::before { display: none; }
-        .lssw-filter-toggle::after {
-            content: "";
-            width: 6px;
-            height: 6px;
-            border: solid currentColor;
-            border-width: 0 1.5px 1.5px 0;
-            transform: translateY(-2px) rotate(45deg);
-        }
-        .lssw-filter-toggle[aria-expanded="true"]::after { transform: translateY(1px) rotate(225deg); }
+        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) > #mission-filters-block { grid-column: 2 / 7; grid-row: 2; }
+        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) > .lssw-mission-menu { grid-column: 7; grid-row: 1 / span 2; align-self: center; }
+        /* The filters stay visible in this grid; the game's collapse toggle and its stored choice are left alone. */
+        body.lssw-tone #missions_outer #missions-panel-head > .lssw-filter-toggle { display: none; }
+        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) .mission-filters { display: flex !important; }
+        .lssw-filter-toggle > :is(span:not([class]), .lssw-summary-badge) { display: none; }
         body.lssw-tone #missions-panel-head > .alliance_events_buttons:not([hidden]) {
             display: flex;
             flex-wrap: wrap;
@@ -770,34 +781,77 @@ function lssRedesignStart(installerVersion, updates, platform) {
             margin: 0;
             padding: 2px 3px;
             font-size: 12px;
-            border-radius: 4px;
+            border-radius: 6px;
             font-variant-numeric: tabular-nums;
             line-height: 1.3;
             white-space: normal;
             overflow-wrap: anywhere;
         }
-        body.lssw-tone #missions-panel-main > .mission_selection { position: relative; overflow: hidden; }
+        body.lssw-tone #missions-panel-head .mission_selection { position: relative; overflow: hidden; }
+        body.lssw-tone #missions-panel-main .lssw-count-unattended { display: none; }
         @media (prefers-reduced-motion: no-preference) {
-            body.lssw-tone #missions-panel-main > .mission_selection.lssw-count-changed::after {
-                content: "";
+            body.lssw-tone #missions_outer #missions-panel-main > .mission_selection.lssw-count-changed {
+                animation: lssw-count-flash 900ms ease-out;
+            }
+            body.lssw-tone #missions-panel-main > .mission_selection.lssw-count-changed[data-lssw-delta]::after {
+                content: attr(data-lssw-delta);
                 position: absolute;
-                inset: 0;
-                background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 28%) 50%, transparent 70%) 150% 0 / 250% 100% no-repeat;
+                inset-inline-end: 5px;
+                top: 50%;
+                font-size: 10px;
+                font-weight: 700;
+                opacity: 0;
                 pointer-events: none;
-                animation: lssw-count-shimmer 1100ms ease-in-out;
+                animation: lssw-count-delta 1200ms ease-out;
             }
         }
-        @keyframes lssw-count-shimmer { to { background-position: -50% 0; } }
+        @keyframes lssw-count-flash { from { background-color: color-mix(in srgb, currentColor 28%, var(--lssw-surface)); } }
+        @keyframes lssw-count-delta {
+            from { opacity: 0; transform: translateY(-50%); }
+            20% { opacity: 1; }
+            to { opacity: 0; transform: translateY(-150%); }
+        }
         body.lssw-tone #missions-panel-head .mission_selection > :is(.icon, .glyphicon) {
             flex: 0 0 auto;
         }
-        body.lssw-tone #missions-panel-head .mission_selection[role="button"].btn-danger:not(.btn-success) {
-            border-bottom-style: dashed;
-            border-bottom-color: currentColor;
+        /* Soft tinted toggles. Excluded ones are struck through, so the state does not rely on color. */
+        body.lssw-tone #missions_outer #missions-panel-head .mission_selection.btn-success {
+            border: 1px solid var(--lssw-on-line);
+            background: var(--lssw-on-surface);
+            color: var(--lssw-on-text);
+            text-decoration: none;
         }
+        body.lssw-tone #missions_outer #missions-panel-head .mission_selection.btn-danger:not(.btn-success) {
+            border: 1px solid var(--lssw-off-line);
+            background: var(--lssw-off-surface);
+            color: var(--lssw-off-text);
+            text-decoration: none;
+        }
+        /* Excluded toggles are struck through corner to corner, so the state does not rely on color. */
+        body.lssw-tone #missions_outer #missions-panel-head .mission_selection.btn-danger:not(.btn-success) {
+            background-image: linear-gradient(to top right, transparent calc(50% - 0.75px),
+                color-mix(in srgb, currentColor 70%, transparent) calc(50% - 0.75px),
+                color-mix(in srgb, currentColor 70%, transparent) calc(50% + 0.75px), transparent calc(50% + 0.75px));
+        }
+        /* Emoji symbols for the mission types and the first three state filters; "new" and "started" keep the
+           game's symbols. The game's icon stays in the markup, and the emoji has no text alternative of its own. */
+        body.lssw-tone #missions-panel-head :is(${Object.keys(missionEmoji).map(id => `#${id}`).join(', ')}) > :is(img.icon, .icon) { display: none; }
+        body.lssw-tone #missions-panel-head :is(${Object.keys(missionEmoji).map(id => `#${id}`).join(', ')})::before {
+            font: 13px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+            text-decoration: none;
+        }
+        ${Object.entries(missionEmoji).map(([id, emoji]) => `body.lssw-tone #missions-panel-head #${id}::before { content: "${emoji}" / ""; }`).join('\n        ')}
+        body.lssw-tone #missions_outer #missions-panel-head .mission_selection:is(.btn-success, .btn-danger):is(:hover, :focus-visible) {
+            border-color: currentColor;
+        }
+        body.lssw-tone #missions-panel-head .mission_selection > img.icon { width: 13px; height: 13px; filter: var(--lssw-toggle-icon); }
+        /* Same type as the tabs: semibold numbers, compact icons, a little air between them. */
+        body.lssw-tone #missions_outer #missions-panel-head .mission_selection { gap: 5px; font-weight: 600; line-height: 1; }
+        body.lssw-tone #missions-panel-head .mission_selection > .icon:not(img) { margin: 0; }
+        body.lssw-tone #missions-panel-head .mission_selection > .icon > svg { filter: var(--lssw-status-icon); }
         body.lssw-tone #missions-panel-head .counter {
             min-width: 0;
-            font-weight: 650;
+            font-weight: 600;
         }
         body.lssw-tone :is(#missions-panel-head, .lssw-mission-search) .mission-sorting { flex: 1 1 120px; width: auto; min-width: 0; }
         body.lssw-tone :is(#missions-panel-head, .lssw-mission-search) :is(#missions-sortable-select, #search_input_field_missions) {
@@ -808,7 +862,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             padding-block: 2px;
             font-size: 12px;
             border: 1px solid var(--lssw-control-line);
-            border-radius: 4px;
+            border-radius: 6px;
             background-color: var(--lssw-soft);
             color: var(--lssw-text);
         }
@@ -1970,9 +2024,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
     const overviewLabelSelectors = ['.map-filters-btn', '#search_input_field_missions', '#missions-sortable-select'];
     const overviewLabels = {
-        de: ['Kartenfilter', 'Einsätze suchen', 'Einsätze sortieren', 'Filter', '{enabled} von {total} aktiv', 'Verbandsaktionen'],
-        en: ['Map filters', 'Search missions', 'Sort missions', 'Filters', '{enabled} of {total} active', 'Alliance actions'],
-        nl: ['Kaartfilters', 'Inzetten zoeken', 'Inzetten sorteren', 'Filters', '{enabled} van {total} actief', 'Teamacties'],
+        de: ['Kartenfilter', 'Einsätze suchen', 'Einsätze sortieren', 'Filter', '{enabled} von {total} aktiv', 'Verbandsaktionen', 'Unbearbeitet'],
+        en: ['Map filters', 'Search missions', 'Sort missions', 'Filters', '{enabled} of {total} active', 'Alliance actions', 'Unattended'],
+        nl: ['Kaartfilters', 'Inzetten zoeken', 'Inzetten sorteren', 'Filters', '{enabled} van {total} actief', 'Teamacties', 'Onbehandeld'],
     };
     const missionsOuter = panels[0].node;
     const filterSelector = '#missions-panel-head .mission_selection[role="button"]';
@@ -2090,8 +2144,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     if (control) move(control, node => searchRow.append(node));
                 }
             }
-            // Speed and alliance actions form the top row of the framed head, apart from the mission types.
-            (main?.querySelector(':scope > .dropdown') ?? searchRow).append(actionsMenu.menu);
+            // The alliance actions take the right side of the framed head; without it they join the search row.
+            if (main) main.after(actionsMenu.menu);
+            else searchRow.append(actionsMenu.menu);
             move(toggle, node => block.before(node));
             toggle.classList.add('lssw-filter-toggle');
             const label = document.createElement('span');
@@ -2166,20 +2221,63 @@ function lssRedesignStart(installerVersion, updates, platform) {
         }
     }
 
-    // A soft shimmer runs once over a mission type when its count changes.
+    // Mission types show only their total. The game writes "unattended/total"; the unattended part is
+    // wrapped and hidden, so the text content stays the same for other scripts, and it moves to the tooltip.
+    // When a total changes, the type lights up briefly and shows the change (+1, −2, …).
     const missionCounts = new WeakMap();
-    function syncMissionCounts(styled) {
-        if (!styled) return;
-        for (const control of missionsOuter.querySelectorAll('#missions-panel-main > .mission_selection')) {
-            const count = control.textContent.replace(/\s+/gu, '');
+    const missionCountTimers = new WeakMap();
+    const missionTitles = new Map();
+    function syncMissionCounts(styled, labels) {
+        const controls = [...missionsOuter.querySelectorAll('#missions-panel-main > .mission_selection')];
+        for (const control of controls) {
+            const wrapped = control.querySelector(':scope > .lssw-count-unattended');
+            if (!styled) {
+                if (wrapped) {
+                    wrapped.replaceWith(wrapped.textContent);
+                    control.normalize();
+                }
+                continue;
+            }
+            if (!wrapped) {
+                const text = [...control.childNodes].find(node => node.nodeType === Node.TEXT_NODE && /\d+\s*\/\s*\d+/u.test(node.data));
+                const slash = text?.data.indexOf('/');
+                if (text && slash > 0) {
+                    const total = text.splitText(slash + 1);
+                    const part = document.createElement('span');
+                    part.className = 'lssw-count-unattended';
+                    text.replaceWith(part);
+                    part.append(text);
+                    total.before(part);
+                }
+            }
+            const [unattended, total] = control.textContent.replace(/\s+/gu, '').match(/(\d+)\/(\d+)/u)?.slice(1) ?? [];
+            if (total === undefined) continue;
+            if (!missionTitles.has(control)) missionTitles.set(control, control.getAttribute('title'));
+            const name = missionTitles.get(control) || control.getAttribute('aria-label') || '';
+            const unattendedName = missionsOuter.querySelector('#mission_select_unattended')?.getAttribute('title') || labels[6];
+            const title = `${name ? `${name}: ` : ''}${total} · ${unattendedName}: ${unattended}`;
+            if (control.title !== title) control.title = title;
+
             const previous = missionCounts.get(control);
-            missionCounts.set(control, count);
+            missionCounts.set(control, total);
             // The first value and the game's initial fill are not changes.
-            if (!previous || previous === count || !/\d/u.test(previous)) continue;
+            if (previous === undefined || previous === total) continue;
+            const delta = Number(total) - Number(previous);
             control.classList.remove('lssw-count-changed');
             void control.offsetWidth;
+            control.dataset.lsswDelta = `${delta > 0 ? '+' : '−'}${Math.abs(delta)}`;
             control.classList.add('lssw-count-changed');
-            control.addEventListener('animationend', () => control.classList.remove('lssw-count-changed'), { once: true });
+            clearTimeout(missionCountTimers.get(control));
+            missionCountTimers.set(control, setTimeout(() => {
+                control.classList.remove('lssw-count-changed');
+                delete control.dataset.lsswDelta;
+            }, 1300));
+        }
+        if (styled) return;
+        for (const [control, title] of missionTitles) {
+            if (title === null) control.removeAttribute('title');
+            else control.setAttribute('title', title);
+            missionTitles.delete(control);
         }
     }
 
@@ -2191,7 +2289,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         syncMissionActions(styled);
         missionFilters?.actionsMenu.name(labels);
         syncMissionSpeed(styled);
-        syncMissionCounts(styled);
+        syncMissionCounts(styled, labels);
         for (const { target, attributeName } of records) {
             // External writes take ownership, even if they repeat the current value.
             if (ownedOverviewAttributes.get(target) === attributeName) ownedOverviewAttributes.delete(target);
