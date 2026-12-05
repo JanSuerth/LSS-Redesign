@@ -2,7 +2,7 @@
 
 ## Layout
 
-### Unreleased
+### 1.8.13
 
 - Show how many advanced mission filters are active out of the available options, including while the filter panel is closed.
 
