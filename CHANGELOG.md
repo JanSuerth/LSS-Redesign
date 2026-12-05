@@ -122,7 +122,7 @@
 ### 1.8.9
 
 - Let slow layout modules finish loading after the mission window appears. Retry verified layouts in Automatic on the next view without applying the cooldown for pinned versions.
-- Tampermonkey package 1.8.12 bundles layout 1.8.11.
+- Tampermonkey package 1.8.13 bundles layout 1.8.11 and reports installer version 1.8.9.
 
 ### 1.8.8
 

@@ -60,7 +60,7 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 - Mark the Chat and Radio tabs when new messages or radio requests arrive.
 - Separate vehicle, personnel, and supply requirements. Preview remaining vehicle needs using units en route, checked vehicles, and documented edition-specific substitutions.
 
-### Tampermonkey package 1.8.12
+### Tampermonkey installer 1.8.9 (package 1.8.13)
 
 - Bundles layout 1.8.11 and gives slow signed layouts more time to load during mission navigation.
 

@@ -2,7 +2,7 @@
 // Tampermonkey uses the base name and namespace to match direct installer updates.
 // @name         Leitstellenspiel – Kartenlayout
 // @namespace    lss-kartenlayout
-// @version      1.8.12
+// @version      1.8.13
 // Display name for the languages used by Tampermonkey, Chromium and Firefox.
 // @name:ach     LSS-Redesign
 // @name:af      LSS-Redesign
@@ -339,8 +339,8 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
         return;
     }
 
-    const installerVersion = '1.8.8';
-    const packageVersion = '1.8.12';
+    const installerVersion = '1.8.9';
+    const packageVersion = '1.8.13';
     const fallbackVersion = '1.8.11';
     const pages = 'https://jansuerth.github.io/LSS-Redesign';
     const publicKey = {"kty":"EC","crv":"P-256","x":"pTcfeP4HhRDqW0vxzfZ9_zpQPD7ooFKlmIGzcQ9lQ7E","y":"9arF5vwOzEj8FaCRz4uIU_sphXgCTbykSZqqOjSH0Sw"};
