@@ -2365,6 +2365,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
     }
 
     let stopOverviewNeeds;
+    let stopMissionCardNames;
     function syncFeatures() {
         const styled = documentBody.classList.contains('lssw-tone');
         const missionStyled = featureEnabled(missionStyleKey);
@@ -2384,6 +2385,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
             stopOverviewNeeds = undefined;
         }
         documentBody.classList.toggle('lssw-game-buttons', styled && featureEnabled(gameButtonsKey));
+        if (styled) stopMissionCardNames ??= mountMissionCardNames(missionsOuter);
+        else if (stopMissionCardNames) {
+            stopMissionCardNames();
+            stopMissionCardNames = undefined;
+        }
     }
 
     function applyMode() {
@@ -3218,9 +3224,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
     // The head's progress bar has neither name nor value, and the mission's state picture has no text. The bar shows
     // the work still left; it is exposed as the progress made. Attributes the game sets itself are kept.
+    function missionProgressName(code) {
+        return { de: 'Einsatzfortschritt', nl: 'Inzetvoortgang' }[code] ?? 'Mission progress';
+    }
+
     function mountMissionHeadNames(header) {
         const { code } = missionResourceLabels();
-        const name = { de: 'Einsatzfortschritt', nl: 'Inzetvoortgang' }[code] ?? 'Mission progress';
+        const name = missionProgressName(code);
         const range = ['aria-valuemin', 'aria-valuemax', 'aria-valuenow'];
         const owned = new Map();
         const release = records => {
@@ -3393,6 +3403,89 @@ function lssRedesignStart(installerVersion, updates, platform) {
         if (Number.isFinite(entry.remaining ?? entry.amount)) return entry.remaining ?? entry.amount;
         const quantity = /^\d+(?:[.,\s]\d{3})*/u.exec(entry.countText ?? '')?.[0];
         return quantity ? Number(quantity.replace(/[.,\s]/gu, '')) : 0;
+    }
+
+    // Every mission card has a progress bar without name or value and a state picture without text, hundreds of each
+    // in a busy alliance. Cards come and go and their bars move all the time, so changes are gathered per frame.
+    function mountMissionCardNames(root) {
+        const barSelector = '.progress-bar[id^="mission_bar_"][role="progressbar"]';
+        const iconSelector = 'img.mission_vehicle_state';
+        const both = `${barSelector}, ${iconSelector}`;
+        const written = ['alt', 'aria-label', 'aria-valuenow'];
+        const owned = new Map();
+        const pending = new Set(root.querySelectorAll(both));
+        let frame;
+        const set = (element, attribute, value) => {
+            const mine = owned.get(element);
+            if (value === undefined) {
+                if (mine?.delete(attribute)) element.removeAttribute(attribute);
+                return;
+            }
+            if (!mine?.has(attribute) && element.hasAttribute(attribute)) return;
+            if (element.getAttribute(attribute) !== value) element.setAttribute(attribute, value);
+            if (mine) mine.add(attribute);
+            else owned.set(element, new Set([attribute]));
+        };
+        const describe = (element, code) => {
+            if (element.matches(barSelector)) {
+                set(element, 'aria-label', missionProgressName(code));
+                // The game declares a 0 to 100 range itself; a value of its own wins.
+                const native = element.hasAttribute('aria-valuenow') && !owned.get(element)?.has('aria-valuenow');
+                const scale = (element.getAttribute('aria-valuemin') ?? '0') === '0' && (element.getAttribute('aria-valuemax') ?? '100') === '100';
+                const done = !native && scale ? missionProgressDone(element) : undefined;
+                set(element, 'aria-valuenow', done === undefined ? undefined : String(done));
+                set(element, 'alt', undefined);
+            } else if (element.matches(iconSelector)) {
+                set(element, 'alt', missionStateName(element.getAttribute('src'), code));
+                set(element, 'aria-label', undefined);
+                set(element, 'aria-valuenow', undefined);
+            } else {
+                for (const attribute of written) set(element, attribute, undefined);
+            }
+        };
+        const handle = records => {
+            for (const { type, target, attributeName, addedNodes } of records) {
+                if (type === 'childList') {
+                    for (const node of addedNodes) {
+                        if (node.nodeType !== Node.ELEMENT_NODE) continue;
+                        if (node.matches(both)) pending.add(node);
+                        for (const element of node.querySelectorAll(both)) pending.add(element);
+                    }
+                } else {
+                    // Someone else wrote one of the layout's attributes: from now on it is theirs.
+                    if (written.includes(attributeName)) owned.get(target)?.delete(attributeName);
+                    if (target.matches(both) || owned.has(target)) pending.add(target);
+                }
+            }
+        };
+        const observe = () => observer.observe(root, {
+            subtree: true, childList: true, attributes: true,
+            attributeFilter: ['class', 'style', 'src', 'role', 'aria-valuemin', 'aria-valuemax', ...written],
+        });
+        const flush = () => {
+            frame = undefined;
+            handle(observer.takeRecords());
+            observer.disconnect();
+            const gameLanguage = document.documentElement.lang.toLowerCase().split(/[-_]/u)[0];
+            const code = ['de', 'en', 'nl'].includes(gameLanguage) ? gameLanguage : language;
+            for (const element of pending) if (element.isConnected) describe(element, code);
+            pending.clear();
+            for (const element of owned.keys()) if (!element.isConnected) owned.delete(element);
+            observe();
+        };
+        const observer = new MutationObserver(records => {
+            handle(records);
+            if (pending.size) frame ??= requestAnimationFrame(flush);
+        });
+        flush();
+        return () => {
+            handle(observer.takeRecords());
+            observer.disconnect();
+            if (frame !== undefined) cancelAnimationFrame(frame);
+            frame = undefined;
+            for (const [element, attributes] of owned) for (const attribute of attributes) element.removeAttribute(attribute);
+            owned.clear();
+        };
     }
 
     function mountOverviewNeeds(root) {
