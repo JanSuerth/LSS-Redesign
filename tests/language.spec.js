@@ -57,6 +57,13 @@ test.describe('English browser', () => {
         await expect(page.locator('.lssw-tabs')).toHaveAttribute('lang', 'en');
         await expect(page.locator('#lssw-changelog-title')).toHaveText('LSS-Redesign · Changelog');
         await expect(page.locator('#lssw-changelog')).toHaveAttribute('lang', 'en');
+        // In the map layout the menu sits outside the dock, so it carries the language itself.
+        await expect(page.locator('.lssw-view')).toHaveAttribute('lang', 'en');
+        await expect(page.locator('.lssw-view')).toBeVisible();
+        // The Tampermonkey commands are renamed in place.
+        expect(await page.evaluate(() => [...window.__menuCommands.keys()].sort())).toEqual([
+            'View · Map layout', 'View · Original view', 'View · Restyle only',
+        ]);
         // Names that belong to the game's own controls stay in the game's language.
         await expect(page.locator('#missions-sortable-select')).toHaveAccessibleName('Inzetten sorteren');
 

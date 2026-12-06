@@ -134,13 +134,14 @@ function lssRedesignVersionPicker({ language, getState, loadCatalog, apply }) {
         }
     }
     dialog.addEventListener('close', () => { attach(); previousFocus?.focus?.({ preventScroll: true }); });
-    GM_registerMenuCommand(`LSS-Redesign · ${text.title}`, () => {
+    function openDialog() {
         previousFocus = document.activeElement;
         dialog.prepend(section);
         if (!dialog.open) dialog.showModal();
         select.focus();
         loadListOnFirstOpen();
-    });
+    }
+    let commandId;
     if (!document.getElementById('missionH1')) {
         placement = new MutationObserver(attach);
         placement.observe(document.body, { childList: true, subtree: true });
@@ -155,6 +156,9 @@ function lssRedesignVersionPicker({ language, getState, loadCatalog, apply }) {
         reloadList.textContent = text.refresh;
         dialog.setAttribute('aria-label', text.title);
         close.textContent = text.close;
+        // With an id, Tampermonkey updates the existing entry in place.
+        const name = `LSS-Redesign · ${text.title}`;
+        commandId = commandId === undefined ? GM_registerMenuCommand(name, openDialog) : GM_registerMenuCommand(name, openDialog, { id: commandId });
         refresh();
     }
     attach();

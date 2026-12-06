@@ -7,7 +7,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
         setValue = (...args) => GM_setValue(...args),
         addValueChangeListener = (...args) => GM_addValueChangeListener(...args),
         addStyle = css => GM_addStyle(css),
-        registerMenuCommand = (label, action) => GM_registerMenuCommand(label, action),
+        // With an id, Tampermonkey updates the existing entry in place.
+        registerMenuCommand = (label, action, mode, id) => (id === undefined
+            ? GM_registerMenuCommand(label, action) : GM_registerMenuCommand(label, action, { id })),
         getMap = () => unsafeWindow.map,
         featureSettings = true,
         languageSetting = true,
@@ -1453,10 +1455,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
         applyMode();
     }
 
-    // Das Menü bleibt auch bei abgeschalteter Optik verfügbar.
-    for (const option of modes) {
-        registerMenuCommand(`${strings.view} · ${strings[option]}`, () => setMode(option), option);
-    }
+    // Das Menü bleibt auch bei abgeschalteter Optik verfügbar und folgt einem Sprachwechsel.
+    const menuIds = new Map();
+    localize(() => {
+        for (const option of modes) {
+            const id = registerMenuCommand(`${strings.view} · ${strings[option]}`, () => setMode(option), option, menuIds.get(option));
+            menuIds.set(option, id);
+        }
+    });
 
     function updateDimensions() {
         scheduled = 0;
@@ -1564,7 +1570,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
     function setPressed(buttons, selected) {
         for (const [option, button] of buttons) {
-            button.setAttribute('aria-pressed', String(option === selected));
+            const pressed = String(option === selected);
+            if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
         }
     }
 
@@ -1575,7 +1582,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
         view.className = 'lssw-view';
         const label = document.createElement('summary');
         localize(() => {
-            dock.lang = language;
+            // The menu moves out of the dock in the map layout, so it carries its own language too.
+            dock.lang = view.lang = language;
             label.textContent = strings.view;
         });
         const choices = document.createElement('div');

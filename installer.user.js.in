@@ -225,7 +225,8 @@ __VERSION_PICKER_SOURCE__
         const languageCode = tag => tag.toLowerCase().split(/[-_]/)[0];
         const game = languageCode(document.documentElement.lang);
         if (languages.includes(game)) return game;
-        return navigator.languages.map(languageCode).find(code => languages.includes(code)) ?? 'en';
+        const browser = navigator.languages.length ? navigator.languages : [navigator.language];
+        return browser.map(languageCode).find(code => languages.includes(code)) ?? 'en';
     }
 
     function revealMission() {
@@ -425,7 +426,8 @@ __VERSION_PICKER_SOURCE__
         for (const [key, validate] of writable) readable.set(key, validate);
         const watchable = [...['ansichtsmodus', 'seitenleistenbreite', 'einsatzfensterOptik', ...featureKeys].map(scoped), languageKey];
         const watches = new Set();
-        const menu = new Set();
+        // Mode command ids, so a language change updates the existing entries in place.
+        const menu = new Map();
         let watchingRelease = false;
         const labels = {
             de: ['Ansicht', 'Kartenlayout', 'Nur Optik', 'Originalansicht'],
@@ -439,6 +441,13 @@ __VERSION_PICKER_SOURCE__
         const timer = setTimeout(fallback, moduleTimeout);
         const reply = value => { script.dataset.lsswReply = JSON.stringify(value); };
         const signal = (name, detail) => script.dispatchEvent(new CustomEvent(`lssw-pages-${name}`, { detail }));
+        function registerMode(key) {
+            const text = labels[uiLanguage()];
+            const label = `${text[0]} · ${text[modes.indexOf(key) + 1]}`;
+            const run = () => signal('menu', key);
+            const id = menu.get(key);
+            menu.set(key, id === undefined ? GM_registerMenuCommand(label, run) : GM_registerMenuCommand(label, run, { id }));
+        }
 
         function fallback() {
             if (finished) return;
@@ -482,9 +491,12 @@ __VERSION_PICKER_SOURCE__
                 watches.add(key);
                 GM_addValueChangeListener(key, () => signal('change', key));
             } else if (action === 'menu' && !missionPage && modes.includes(key) && !menu.has(key)) {
-                menu.add(key);
-                const text = labels[uiLanguage()];
-                GM_registerMenuCommand(`${text[0]} · ${text[modes.indexOf(key) + 1]}`, () => signal('menu', key));
+                if (menu.size === 0) {
+                    GM_addValueChangeListener(layoutStorageKey(languageKey), () => {
+                        for (const mode of menu.keys()) registerMode(mode);
+                    });
+                }
+                registerMode(key);
             } else if (action === 'watch-layout-release' && !missionPage && !watchingRelease) {
                 watchingRelease = true;
                 onLayoutRelease(version => signal('layout-release', version));

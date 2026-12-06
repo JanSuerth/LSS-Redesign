@@ -270,6 +270,10 @@ test('choosing a language in the view menu switches the layout and the picker wi
     await expect(page.getByRole('combobox', { name: 'Layout-Version', exact: true })).toBeVisible();
     await expect(page.locator('#lssw-version-picker')).toHaveAttribute('lang', 'de');
     await expect(page.getByRole('button', { name: 'Übernehmen und neu laden', exact: true })).toBeVisible();
+    // The Tampermonkey commands are renamed in place: same count, no Dutch leftovers.
+    await expect.poll(() => page.evaluate(() => [...window.__menuCommands.keys()].sort())).toEqual([
+        'Ansicht · Kartenlayout', 'Ansicht · Nur Optik', 'Ansicht · Originalansicht', 'LSS-Redesign · Layout-Version',
+    ]);
     expect(harness.unexpected).toEqual([]);
 });
 
