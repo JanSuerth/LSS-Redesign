@@ -87,7 +87,7 @@ async function runSteps(page, steps) {
     const unsafe = /alarm|dispatch|patient|transport|coins?|kaufen|buy|purchase|delete|destroy|logout|sign_out|abmelden|share|freigeb|teilen/iu;
     const results = [];
     const origin = new URL(page.url()).origin;
-    const scope = step => step.frame ? page.frameLocator('iframe[src*="/missions/"], iframe.lightbox_iframe').first() : page;
+    const scope = step => step.frame ? page.frameLocator('iframe.lightbox_iframe, iframe[src*="/missions/"], iframe[src*="/buildings/"], iframe[src*="/vehicles/"]').first() : page;
     for (const step of steps) {
         if (step.goto) {
             const url = new URL(step.goto, origin);
@@ -128,7 +128,7 @@ async function runSteps(page, steps) {
         } else if (step.wait) {
             await page.waitForTimeout(Math.min(step.wait, 10000));
         } else if (step.read) {
-            const frame = step.frame ? page.frames().find(other => /\/missions\/\d+/u.test(other.url())) : page.mainFrame();
+            const frame = step.frame ? page.frames().find(other => /\/(?:missions|buildings|vehicles)\/\d+/u.test(other.url())) : page.mainFrame();
             results.push({ read: await (frame ?? page.mainFrame()).evaluate(step.read).catch(error => `error: ${error.message}`) });
         }
     }
