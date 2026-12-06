@@ -108,6 +108,15 @@ for (const width of [1100, 1199, 1200, 1208, 1294, 1368, 1464, 1848]) {
     });
 }
 
+test('a larger default font in the browser does not change the vehicle list', async ({ context, page }) => {
+    // The game sets its text in px, so only rem/em-based media queries would notice this setting.
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Page.setFontSizes', { fontSizes: { standard: 20, fixed: 16 } });
+    const harness = await open(context, page, { width: 1208 });
+    expectCompactRows(await page.locator('#vehicle_show_table_all').evaluate(measureTable));
+    expect(harness.errors).toEqual([]);
+});
+
 test('in a mission frame the rows stay compact while the window is resized', async ({ context, page }) => {
     const harness = await prepare(context);
     await page.setViewportSize({ width: 1240, height: 1000 });

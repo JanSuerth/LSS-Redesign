@@ -2586,10 +2586,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
             /* Station names stay on one line, cut with an ellipsis at 30ch like the game's own .short-name.
                From 1200px the game puts the vehicle list in the right half of the mission window, which is 72px
                narrower than the browser, so on a 1280px laptop the list is only about 580px wide. There station
-               names give way first and shrink with the window to about 16ch, so vehicle names keep about 160px.
-               Only for the game's five columns at the default text size (48em and 75em are 768px and 1200px
-               then); with a column from another script or larger text, names wrap so the table still fits. */
-            @media (min-width: 48em) {
+               names give way first and shrink with the window to about 16ch, so vehicle names keep about 160px;
+               with enlarged text they can shrink to 100px. Only for the game's five columns: with a column
+               from another script, station names wrap so the table still fits. */
+            @media (min-width: 768px) {
                 ${nativeVehicleTable} > tbody > tr > td > a.mission_building_label {
                     max-width: 30ch;
                     overflow: hidden;
@@ -2597,9 +2597,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     text-overflow: ellipsis;
                 }
             }
-            @media (min-width: 1200px) and (min-width: 75em) {
+            @media (min-width: 1200px) {
                 ${nativeVehicleTable} > tbody > tr > td > a.mission_building_label {
-                    max-width: clamp(14ch, 50vw - 34em, 30ch);
+                    max-width: clamp(min(14ch, 100px), 50vw - 34em, 30ch);
                 }
             }
             /* Arrival times stay on one line so each vehicle keeps a single row. */
