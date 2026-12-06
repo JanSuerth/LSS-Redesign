@@ -260,6 +260,38 @@
         }
     };
     window.__bindBuildingFilters();
+    // The alliance chat, like the game: a heading with history and sound menu, then the message field and the log.
+    // Each name has two mouse-only icons: one adds "@name " to the field, the other starts a whisper "/w name ".
+    const chatBody = document.getElementById('chat_panel_body');
+    if (chatBody && query.has('chat')) {
+        document.getElementById('chat_panel_heading').insertAdjacentHTML('afterbegin', `
+            <div class="btn-group pull-right">
+                <a class="lightbox-open btn-xs btn-default btn" href="#chat-history"><span class="glyphicon glyphicon-book"></span> History</a>
+                <button type="button" class="btn btn-default dropdown-toggle btn-xs" aria-haspopup="true" aria-expanded="false">
+                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15'/%3E" style="width:15px;height:15px;">
+                </button>
+            </div>`);
+        const message = (id, time, name, text) => `
+            <li id="chat_message_${id}"><span class="mission_chat_message_username" title="5 December ${time}">[${time}] <img username="${name}" class="alliance_chat_copy_username" src="${icon('#4788c7')}"><a username="${name}" class="alliance_chat_private_username"> <img class="alliance_chat_private_username" src="${icon('#4788c7')}"></a> <a href="#profile-${id}" class="lightbox-open chat-username ">${name}:</a></span> <span class="chat-message-text">${text}</span></li>`;
+        const icon = color => `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect x='2' y='2' width='12' height='12' fill='none' stroke='${encodeURIComponent(color)}' stroke-width='2'/%3E%3C/svg%3E`;
+        chatBody.innerHTML = `
+            <div id="alliance_chat">
+                <div id="alliance_chat_header_info" class="alert alert-info">Welcome to the alliance chat.</div>
+                <form id="new_alliance_chat" action="#chat" data-native-action>
+                    <div class="input-group"><label class="input-group-addon" for="alliance_chat_message">Message</label><input class="form-control" type="text" id="alliance_chat_message"></div>
+                </form>
+                <ul id="mission_chat_messages">${message(2, '10:05', 'Dispatcher Two', 'Station 4 needs a second ambulance.')}${message(1, '09:58', 'Dispatcher One', 'Good morning everyone, the weekend event starts at noon.')}</ul>
+            </div>`;
+        const field = document.getElementById('alliance_chat_message');
+        chatBody.addEventListener('click', event => {
+            const mention = event.target.closest('.alliance_chat_copy_username');
+            const whisper = event.target.closest('a.alliance_chat_private_username');
+            if (mention) field.value += `@${mention.getAttribute('username')} `;
+            else if (whisper) field.value = `/w ${whisper.getAttribute('username')} `;
+            else return;
+            field.focus();
+        });
+    }
     if (window.__fixtureStartsInstaller) return;
     const source = document.createElement('script');
     source.src = '/layout.js';
