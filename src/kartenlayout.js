@@ -558,6 +558,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
     })).filter(({ node }) => documentBody.contains(node));
     if (panels[0]?.id !== 'missions' || panels.length < 2) return;
 
+    // Section names in the radio list: requests to speak first, then other messages. Like the mission head labels,
+    // they follow the game's language and fall back to the player's language.
+    const radioLabelSets = { de: ['Sprechwünsche', 'Meldungen'], en: ['Requests to speak', 'Messages'], nl: ['Spraakaanvragen', 'Meldingen'] };
+    const radioLabels = radioLabelSets[document.documentElement.lang.toLowerCase().split(/[-_]/)[0]] ?? radioLabelSets[language];
+
     // Emoji symbols by the game's control ids; "new" and "started" keep the game's own symbols.
     const missionEmoji = {
         mission_select_emergency: '🚨',
@@ -753,13 +758,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
             /* Speed and alliance actions are squares centred beside both rows, a little smaller than the rows. */
             --lssw-head-side: 48px;
             display: grid;
-            grid-template-columns: var(--lssw-head-side) repeat(5, minmax(0, 1fr)) auto;
+            grid-template-columns: var(--lssw-head-side) repeat(var(--lssw-head-types, 5), minmax(0, 1fr)) auto;
             column-gap: var(--lssw-head-gap);
             align-items: start;
         }
         body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) > * { grid-column: 1 / -1; }
-        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) > #mission-filters-block { grid-column: 2 / 7; grid-row: 2; }
-        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) > .lssw-mission-menu { grid-column: 7; grid-row: 1 / span 2; align-self: center; }
+        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) > #mission-filters-block { grid-column: 2 / -2; grid-row: 2; }
+        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) > .lssw-mission-menu { grid-column: -2; grid-row: 1 / span 2; align-self: center; }
         /* The filters stay visible in this grid; the game's collapse toggle and its stored choice are left alone. */
         body.lssw-tone #missions_outer #missions-panel-head > .lssw-filter-toggle { display: none; }
         body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) .mission-filters { display: flex !important; }
@@ -908,6 +913,102 @@ function lssRedesignStart(installerVersion, updates, platform) {
         body.lssw-tone :is(#missions-panel-head, .lssw-mission-search) :focus-visible {
             outline: 2px solid var(--lssw-focus);
             outline-offset: -2px;
+        }
+
+        /* Radio messages: shared columns (status, locate, vehicle, status text, mission) so every row reads the same.
+           Rows use the list's columns (subgrid), so a longer mission label in another language widens all rows alike.
+           The game's markup stays; the status text is its own text node and fills the first free cell, so every
+           element sits in row 1 and an empty ::before holds the locate column when a message has no locate icon.
+           Section names are drawn here and hidden from assistive technology; the lists carry them as aria-label. */
+        body.lssw-tone #radio_panel_body :is(#radio_messages, #radio_messages_important) {
+            display: grid;
+            grid-template-columns: 22px 16px minmax(0, 1fr) minmax(0, 150px) minmax(100px, auto);
+            column-gap: 8px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+        body.lssw-tone #radio_panel_body #radio_messages_important:not(:has(> li:not([style*="none"]))) { display: none; }
+        body.lssw-tone #radio_panel_body :is(#radio_messages, #radio_messages_important):has(> li:not([style*="none"]))::before {
+            grid-column: 1 / -1;
+            padding: 6px 4px 2px;
+            color: var(--lssw-muted);
+            font: 700 11px/1.2 system-ui, sans-serif;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+        body.lssw-tone #radio_messages_important::before { content: "${radioLabels[0]}" / ""; color: var(--lssw-off-text) !important; }
+        body.lssw-tone #radio_messages_important:has(> li:not([style*="none"])) ~ #radio_messages::before { content: "${radioLabels[1]}" / ""; }
+        body.lssw-tone #radio_panel_body li.radio_message:not([style*="none"]) {
+            display: grid;
+            grid-column: 1 / -1;
+            grid-template-columns: subgrid;
+            align-items: center;
+            padding: 5px 4px;
+            border-bottom: 1px solid var(--lssw-line);
+            border-radius: 6px;
+            color: var(--lssw-muted);
+            font: 12px/1.3 system-ui, sans-serif;
+        }
+        body.lssw-tone #radio_panel_body li.radio_message:not([style*="none"])::before { content: ""; grid-area: 1 / 2; }
+        body.lssw-tone #radio_panel_body li.radio_message > :is(.building_list_fms, img.vehicle_search, a) { grid-row: 1; }
+        body.lssw-tone #radio_messages_important > li {
+            border-bottom-color: transparent;
+            background: var(--lssw-off-surface);
+        }
+        body.lssw-tone #radio_panel_body li.radio_message > .building_list_fms {
+            grid-column: 1;
+            display: grid;
+            place-items: center;
+            width: 22px;
+            height: 22px;
+            margin: 0;
+            padding: 0;
+            border-radius: 5px;
+            font: 700 12px/1 system-ui, sans-serif;
+        }
+        body.lssw-tone #radio_panel_body li.radio_message > img.vehicle_search { grid-column: 2; width: 16px; height: 16px; margin: 0; }
+        body.lssw-tone #radio_panel_body li.radio_message > a:first-of-type {
+            grid-column: 3;
+            justify-self: start;
+            max-width: 100%;
+            margin: 0 !important;
+            padding: 0;
+            border: 0;
+            background: none;
+            color: var(--lssw-text);
+            font: 600 13px/1.3 system-ui, sans-serif;
+            text-align: start;
+            text-decoration: none;
+            /* Long names wrap instead of hiding their distinguishing end. */
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+        body.lssw-tone #radio_panel_body li.radio_message > a:first-of-type:is(:hover, :focus-visible) { text-decoration: underline; }
+        body.lssw-tone #radio_panel_body li.radio_message > a ~ a {
+            grid-column: 5;
+            justify-self: end;
+            margin: 0 !important;
+            padding: 5px 9px;
+            border-radius: 6px;
+            font: 600 12px/1 system-ui, sans-serif;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        body.lssw-tone #radio_panel_heading .btn_alliance_radio {
+            margin-inline-start: 8px;
+            padding: 5px 9px;
+            text-decoration: none;
+            border: 1px solid var(--lssw-on-line);
+            border-radius: 6px;
+            background: var(--lssw-on-surface);
+            color: var(--lssw-on-text);
+            font: 600 12px/1 system-ui, sans-serif;
+        }
+        body.lssw-tone #radio_panel_heading .btn_alliance_radio.btn-danger {
+            border-color: var(--lssw-off-line);
+            background: var(--lssw-off-surface);
+            color: var(--lssw-off-text);
         }
 
         body.lssw-tone.lssw-mission-cards #missions_outer .mission_panel_red { border-left: 4px solid var(--lssw-red) !important; }
@@ -2118,9 +2219,16 @@ function lssRedesignStart(installerVersion, updates, platform) {
             setOpen(false);
             button.focus();
         });
-        // Close after choosing an action; the game's own delegate still receives the click.
+        // Close after choosing an action; the game's own delegate still receives the click. If the chosen
+        // action had focus and the game moves it nowhere else, focus returns to the toggle instead of the page.
         menu.addEventListener('click', event => {
-            if (event.target.closest('.alliance_events_buttons a')) setOpen(false);
+            const action = event.target.closest('.alliance_events_buttons a');
+            if (!action) return;
+            const focused = action.contains(document.activeElement);
+            setOpen(false);
+            if (focused) setTimeout(() => {
+                if (button.isConnected && (document.activeElement === document.body || action.contains(document.activeElement))) button.focus();
+            });
         });
         menu.addEventListener('focusout', event => {
             if (!menu.contains(event.relatedTarget) && event.relatedTarget) setOpen(false);
@@ -2225,7 +2333,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
     }
 
     // The square speed control shows a symbol per speed group; the exact value stays in the game's text and a tooltip.
+    // The game's own label can keep an old value ("…, 0x"), so while the text is hidden the label follows it too.
     const speedMarks = new Map();
+    const speedLabels = new Map();
     function syncMissionSpeed(styled) {
         const controls = styled ? [...missionsOuter.querySelectorAll('#missions-panel-main .label-speedbutton')] : [];
         for (const [control, ownTitle] of speedMarks) {
@@ -2234,6 +2344,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
             if (ownTitle !== null && control.title === ownTitle) control.removeAttribute('title');
             speedMarks.delete(control);
         }
+        for (const [control, { original, own }] of speedLabels) {
+            if (controls.includes(control)) continue;
+            if (control.getAttribute('aria-label') === own) {
+                if (original === null) control.removeAttribute('aria-label');
+                else control.setAttribute('aria-label', original);
+            }
+            speedLabels.delete(control);
+        }
         for (const control of controls) {
             const text = control.textContent.replace(/\s+/gu, ' ').trim();
             const value = Number.parseFloat(text.replace(',', '.'));
@@ -2241,8 +2359,16 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 : Number.isNaN(value) || value === 1 ? 'normal' : value < 1 ? 'slow' : 'fast';
             if (control.dataset.lsswSpeed !== speed) control.dataset.lsswSpeed = speed;
             // The game's label starts with its localized name for the control ("Einsatz-Geschwindigkeit, …").
-            const name = control.getAttribute('aria-label')?.split(',')[0].trim();
+            const mark = speedLabels.get(control);
+            const current = control.getAttribute('aria-label');
+            const original = mark && current === mark.own ? mark.original : current;
+            const name = original?.split(',')[0].trim();
             const title = name && text ? `${name}: ${text}` : text;
+            if (name && text) {
+                const label = `${name}, ${text}`;
+                if (current !== label) control.setAttribute('aria-label', label);
+                speedLabels.set(control, { original, own: label });
+            }
             const previous = speedMarks.get(control);
             if (control.hasAttribute('title') && control.title !== previous) {
                 speedMarks.set(control, null);
@@ -2257,10 +2383,20 @@ function lssRedesignStart(installerVersion, updates, platform) {
     // wrapped and hidden, so the text content stays the same for other scripts, and it moves to the tooltip.
     // When a total changes, the type lights up briefly and shows the change (+1, −2, …).
     const missionCounts = new WeakMap();
-    const missionCountTimers = new WeakMap();
+    const missionCountTimers = new Map();
     const missionTitles = new Map();
+    const clearMissionCountChange = control => {
+        clearTimeout(missionCountTimers.get(control));
+        missionCountTimers.delete(control);
+        control.classList.remove('lssw-count-changed');
+        delete control.dataset.lsswDelta;
+    };
     function syncMissionCounts(styled, labels) {
         const controls = [...missionsOuter.querySelectorAll('#missions-panel-main > .mission_selection')];
+        // Editions offer different mission types, so the head grid gets one column per type.
+        const head = missionsOuter.querySelector('#missions-panel-head');
+        if (styled && controls.length) head?.style.setProperty('--lssw-head-types', String(controls.length));
+        else head?.style.removeProperty('--lssw-head-types');
         for (const control of controls) {
             const wrapped = control.querySelector(':scope > .lssw-count-unattended');
             if (!styled) {
@@ -2268,6 +2404,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     wrapped.replaceWith(wrapped.textContent);
                     control.normalize();
                 }
+                clearMissionCountChange(control);
+                missionCounts.delete(control);
                 continue;
             }
             if (!wrapped) {
@@ -2284,32 +2422,51 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
             const [unattended, total] = control.textContent.replace(/\s+/gu, '').match(/(\d+)\/(\d+)/u)?.slice(1) ?? [];
             if (total === undefined) continue;
-            if (!missionTitles.has(control)) missionTitles.set(control, control.getAttribute('title'));
-            const name = missionTitles.get(control) || control.getAttribute('aria-label') || '';
+            // A title the game wrote since our last write becomes the new original.
+            const mark = missionTitles.get(control);
+            const original = mark && control.getAttribute('title') === mark.own ? mark.original : control.getAttribute('title');
+            const name = original || control.getAttribute('aria-label') || '';
             const unattendedName = missionsOuter.querySelector('#mission_select_unattended')?.getAttribute('title') || labels[6];
             const title = `${name ? `${name}: ` : ''}${total} · ${unattendedName}: ${unattended}`;
             if (control.title !== title) control.title = title;
+            missionTitles.set(control, { original, own: title });
 
             const previous = missionCounts.get(control);
             missionCounts.set(control, total);
             // The first value and the game's initial fill are not changes.
             if (previous === undefined || previous === total) continue;
             const delta = Number(total) - Number(previous);
-            control.classList.remove('lssw-count-changed');
+            clearMissionCountChange(control);
             void control.offsetWidth;
             control.dataset.lsswDelta = `${delta > 0 ? '+' : '−'}${Math.abs(delta)}`;
             control.classList.add('lssw-count-changed');
-            clearTimeout(missionCountTimers.get(control));
-            missionCountTimers.set(control, setTimeout(() => {
-                control.classList.remove('lssw-count-changed');
-                delete control.dataset.lsswDelta;
-            }, 1300));
+            missionCountTimers.set(control, setTimeout(() => clearMissionCountChange(control), 1300));
         }
         if (styled) return;
-        for (const [control, title] of missionTitles) {
-            if (title === null) control.removeAttribute('title');
-            else control.setAttribute('title', title);
+        for (const control of missionCountTimers.keys()) clearMissionCountChange(control);
+        for (const [control, { original, own }] of missionTitles) {
+            if (control.getAttribute('title') === own) {
+                if (original === null) control.removeAttribute('title');
+                else control.setAttribute('title', original);
+            }
             missionTitles.delete(control);
+        }
+    }
+
+    // The radio lists carry their section names for assistive technology; the visible names come from CSS.
+    const radioListLabels = new Map();
+    function syncRadioLabels(styled) {
+        const lists = [['radio_messages_important', radioLabels[0]], ['radio_messages', radioLabels[1]]];
+        for (const [id, label] of lists) {
+            const list = document.getElementById(id);
+            const owned = radioListLabels.get(id);
+            if (owned && (owned.list !== list || !styled)) {
+                if (owned.list.getAttribute('aria-label') === owned.label) owned.list.removeAttribute('aria-label');
+                radioListLabels.delete(id);
+            }
+            if (!styled || !list || radioListLabels.has(id) || list.hasAttribute('aria-label')) continue;
+            list.setAttribute('aria-label', label);
+            radioListLabels.set(id, { list, label });
         }
     }
 
@@ -2392,6 +2549,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const styled = mode !== 'off' && !legacyActive;
         documentBody.classList.toggle('lssw-tone', styled);
         syncOverviewAccessibility(styled);
+        syncRadioLabels(styled);
         setPressed(settings.modeButtons, mode);
         syncFeatures();
         const hint = mode !== 'layout' ? '' : legacyActive ? strings.legacyLayout
@@ -2410,9 +2568,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const { view } = settings;
         if (view.open && !view.contains(event.target)) view.open = false;
         // Normale Klicks auf die vorhandenen Verbandsfunktionen dürfen das passende Panel zeigen.
-        if (event.target.closest('#btn-alliance-new-mission, #btn-alliance-new-event')) {
-            selectPanel('buildings');
-        }
+        // Hatte die Aktion den Fokus, wandert er auf den Gebäude-Tab, statt mit dem Menü zu verschwinden.
+        const allianceAction = event.target.closest('#btn-alliance-new-mission, #btn-alliance-new-event');
+        if (allianceAction) selectPanel('buildings', allianceAction.contains(document.activeElement));
     });
     desktop.addEventListener('change', applyMode);
     window.addEventListener('resize', () => { if (workspace) scheduleDimensions(); }, { passive: true });
