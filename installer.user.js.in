@@ -195,6 +195,8 @@ __VERSION_PICKER_SOURCE__
     const bundledCatalog = __LAYOUT_CATALOG__;
     const minimumSelectableVersion = '1.8.4';
     const updateNoticeKey = 'lssw-update-notice-v1';
+    const languageKey = `${location.origin}:oberflaechenSprache`;
+    const languages = ['de', 'en', 'nl'];
     // Older signed layouts use this key without an origin. Share the package check, but scope dismissal.
     const layoutStorageKey = key => key === updateNoticeKey ? `${location.origin}:${key}` : key;
     let pinnedRelease = null;
@@ -216,6 +218,16 @@ __VERSION_PICKER_SOURCE__
         ? GM_addStyle('body:has(#missionH1):not(.lssw-mission) { visibility: hidden !important; }')
         : null;
     const startupTimer = startupStyle && setTimeout(revealMission, revealDelay);
+
+    function uiLanguage() {
+        const saved = GM_getValue(layoutStorageKey(languageKey), 'auto');
+        if (languages.includes(saved)) return saved;
+        const languageCode = tag => tag.toLowerCase().split(/[-_]/)[0];
+        const game = languageCode(document.documentElement.lang);
+        if (languages.includes(game)) return game;
+        const browser = navigator.languages.length ? navigator.languages : [navigator.language];
+        return browser.map(languageCode).find(code => languages.includes(code)) ?? 'en';
+    }
 
     function revealMission() {
         clearTimeout(startupTimer);
@@ -370,6 +382,7 @@ __VERSION_PICKER_SOURCE__
                 request: details => checkUpdates(details.checkLayout === true, details.onload),
                 onLayoutRelease,
             }, {
+                languageSetting: true,
                 getValue: (key, fallback) => GM_getValue(layoutStorageKey(key), fallback),
                 setValue: (key, value) => GM_setValue(layoutStorageKey(key), value),
             });
@@ -385,7 +398,9 @@ __VERSION_PICKER_SOURCE__
         script.crossOrigin = 'anonymous';
         script.referrerPolicy = 'no-referrer';
         script.integrity = source.integrity;
-        script.dataset.lsswConfig = JSON.stringify({ installerVersion, packageVersion, updateUrl, featureSettings: true });
+        script.dataset.lsswConfig = JSON.stringify({
+            installerVersion, packageVersion, updateUrl, featureSettings: true, languageSetting: true,
+        });
         script.src = source.url;
 
         const modes = ['layout', 'appearance', 'off'];
@@ -402,23 +417,23 @@ __VERSION_PICKER_SOURCE__
         const writable = new Map(Object.entries(rules).map(([key, check]) => [scoped(key), check]));
         const featureKeys = ['einsatzEckdaten', 'einsatzFahrzeugbedarf', 'einsatzSpalten', 'einsatzkartenOptik', 'spielbuttonsOptik'];
         for (const key of featureKeys) writable.set(scoped(key), value => typeof value === 'boolean');
+        writable.set(languageKey, value => value === 'auto' || languages.includes(value));
         writable.set(updateNoticeKey, validVersion);
         writable.set('lssw-update-check-v1', value => value !== null && typeof value === 'object' &&
             Number.isFinite(value.checkedAt) && value.checkedAt >= 0 && value.checkedAt <= Date.now() + 60000 &&
             (value.version === undefined || validVersion(value.version)) &&
             Object.keys(value).every(key => key === 'checkedAt' || key === 'version'));
         for (const [key, validate] of writable) readable.set(key, validate);
-        const watchable = ['ansichtsmodus', 'seitenleistenbreite', 'einsatzfensterOptik', ...featureKeys].map(scoped);
+        const watchable = [...['ansichtsmodus', 'seitenleistenbreite', 'einsatzfensterOptik', ...featureKeys].map(scoped), languageKey];
         const watches = new Set();
-        const menu = new Set();
+        // Mode command ids, so a language change updates the existing entries in place.
+        const menu = new Map();
         let watchingRelease = false;
         const labels = {
             de: ['Ansicht', 'Kartenlayout', 'Nur Optik', 'Originalansicht'],
             en: ['View', 'Map layout', 'Restyle only', 'Original view'],
             nl: ['Weergave', 'Kaartindeling', 'Alleen stijl', 'Oorspronkelijke weergave'],
         };
-        const lang = (navigator.languages.length ? navigator.languages : [navigator.language])
-            .map(tag => tag.split('-')[0].toLowerCase()).find(code => Object.hasOwn(labels, code)) ?? 'en';
         let active = false;
         let finished = false;
         let lastRequest = 0;
@@ -426,6 +441,13 @@ __VERSION_PICKER_SOURCE__
         const timer = setTimeout(fallback, moduleTimeout);
         const reply = value => { script.dataset.lsswReply = JSON.stringify(value); };
         const signal = (name, detail) => script.dispatchEvent(new CustomEvent(`lssw-pages-${name}`, { detail }));
+        function registerMode(key) {
+            const text = labels[uiLanguage()];
+            const label = `${text[0]} · ${text[modes.indexOf(key) + 1]}`;
+            const run = () => signal('menu', key);
+            const id = menu.get(key);
+            menu.set(key, id === undefined ? GM_registerMenuCommand(label, run) : GM_registerMenuCommand(label, run, { id }));
+        }
 
         function fallback() {
             if (finished) return;
@@ -469,8 +491,12 @@ __VERSION_PICKER_SOURCE__
                 watches.add(key);
                 GM_addValueChangeListener(key, () => signal('change', key));
             } else if (action === 'menu' && !missionPage && modes.includes(key) && !menu.has(key)) {
-                menu.add(key);
-                GM_registerMenuCommand(`${labels[lang][0]} · ${labels[lang][modes.indexOf(key) + 1]}`, () => signal('menu', key));
+                if (menu.size === 0) {
+                    GM_addValueChangeListener(layoutStorageKey(languageKey), () => {
+                        for (const mode of menu.keys()) registerMode(mode);
+                    });
+                }
+                registerMode(key);
             } else if (action === 'watch-layout-release' && !missionPage && !watchingRelease) {
                 watchingRelease = true;
                 onLayoutRelease(version => signal('layout-release', version));
@@ -532,6 +558,7 @@ __VERSION_PICKER_SOURCE__
             return;
         }
         picker = lssRedesignVersionPicker({
+            language: uiLanguage(),
             getState() {
                 const selection = GM_getValue(selectionKey, null);
                 const selected = versionPattern.test(selection?.version ?? '') ? selection.version : selection ? 'invalid' : 'auto';
@@ -547,6 +574,7 @@ __VERSION_PICKER_SOURCE__
             },
         });
         GM_addValueChangeListener(selectionKey, () => picker.refresh());
+        GM_addValueChangeListener(layoutStorageKey(languageKey), () => picker.setLanguage(uiLanguage()));
         if (source) startModule(release, source);
         else startFallback();
         preload?.remove();
