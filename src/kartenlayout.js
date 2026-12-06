@@ -2647,20 +2647,23 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 want(control, 'aria-labelledby', labelId);
             }
             // Task bars have neither name nor value: the task names the bar, and the count beside it is its value.
+            // A range the game sets itself is kept whole, and the count stays readable unless the bar carries it.
+            const range = ['aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext'];
             for (const bar of container.querySelectorAll('.task_panel .progress > .progress-bar[role="progressbar"]')) {
                 const count = [...bar.parentElement.children].find(node => !node.matches('.progress-bar'));
                 const text = count?.textContent.trim().replace(/\s+/g, ' ') ?? '';
                 const title = bar.closest('.task_panel').querySelector('.panel-heading > div > div:first-child')
                     ?.textContent.trim().replace(/\s+/g, ' ');
                 if (title) want(bar, 'aria-label', title);
-                if (!text) continue;
-                want(bar, 'aria-valuetext', text);
-                want(count, 'aria-hidden', 'true');
-                const [now, max] = /^([\d.,\s]+)\/([\d.,\s]+)$/.exec(text)?.slice(1).map(part => Number(part.replace(/\D/g, ''))) ?? [];
+                if (range.some(name => bar.hasAttribute(name) && !owned.get(bar)?.has(name))) continue;
+                const [now, max] = /^(\d[\d.,\s]*)\/\s*(\d[\d.,\s]*)$/.exec(text)?.slice(1)
+                    .map(part => Number(part.replace(/\D/g, ''))) ?? [];
                 if (!(max > 0)) continue;
                 want(bar, 'aria-valuemin', '0');
                 want(bar, 'aria-valuemax', String(max));
                 want(bar, 'aria-valuenow', String(Math.min(now, max)));
+                want(bar, 'aria-valuetext', text);
+                want(count, 'aria-hidden', 'true');
             }
             // The credit icon beside each reward repeats the word after it.
             for (const icon of container.querySelectorAll('.task_panel img.navbar-icon')) want(icon, 'alt', '');
@@ -2699,7 +2702,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             const element = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
             if (element?.closest('[id^="task_countdown_"]')) return false;
             if (type === 'childList') return true;
-            if (type === 'characterData') return Boolean(target.parentElement?.closest('.btn'));
+            if (type === 'characterData') return Boolean(target.parentElement?.closest('.btn, .task_panel :is(.progress, .panel-heading)'));
             // The game's own write to one of these attributes can make another one of ours obsolete.
             if (managed.includes(attributeName) || attributeName === 'for') return true;
             if (attributeName === 'title') return target.matches('.glyphicon');

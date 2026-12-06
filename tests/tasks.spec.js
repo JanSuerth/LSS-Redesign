@@ -77,10 +77,53 @@ test('tasks window: every bar is named by its task and carries its count', async
     await expect(page.locator('.task_panel img.navbar-icon').first()).toHaveAttribute('alt', '');
     // The selected tab is exposed like in the other windows.
     await expect(page.getByRole('tab', { name: 'All tasks' })).toHaveAttribute('aria-selected', 'true');
-    // A count the game updates is followed.
-    await page.locator('.task_panel').nth(1).locator('.progress > :not(.progress-bar)').evaluate(node => { node.textContent = '700/1,500'; });
+    // A count the game updates is followed, whether it replaces the text or edits it in place.
+    const count = page.locator('.task_panel').nth(1).locator('.progress > :not(.progress-bar)');
+    await count.evaluate(node => { node.textContent = '700/1,500'; });
     await expect(bars.nth(1)).toHaveAttribute('aria-valuenow', '700');
     await expect(bars.nth(1)).toHaveAttribute('aria-valuetext', '700/1,500');
+    await count.evaluate(node => { node.firstChild.data = '800/1,500'; });
+    await expect(bars.nth(1)).toHaveAttribute('aria-valuenow', '800');
+    await expect(bars.nth(1)).toHaveAttribute('aria-valuetext', '800/1,500');
+    // A renamed task renames its bar.
+    await page.locator('.task_panel').nth(1).locator('.panel-heading > div > div:first-child').evaluate(node => {
+        node.lastChild.data = ' Treat 2,000 patients';
+    });
+    await expect(bars.nth(1)).toHaveAccessibleName('[Training] Treat 2,000 patients');
+    expect(harness.errors).toEqual([]);
+});
+
+test('tasks window: a count without a usable value stays readable as text', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.goto('https://game.test/tasks/index?lang=en&theme=light');
+    const bar = page.getByRole('progressbar').nth(2);
+    const count = page.locator('.task_panel').nth(2).locator('.progress > :not(.progress-bar)');
+    await expect(count).toHaveAttribute('aria-hidden', 'true');
+    for (const text of ['0/0', 'Done']) {
+        await count.evaluate((node, value) => { node.textContent = value; }, text);
+        await expect(count).not.toHaveAttribute('aria-hidden');
+        for (const name of ['aria-valuetext', 'aria-valuenow', 'aria-valuemin', 'aria-valuemax']) await expect(bar).not.toHaveAttribute(name);
+        await expect(bar).toHaveAccessibleName('[Training] Build 1 station');
+    }
+    expect(harness.errors).toEqual([]);
+});
+
+test('tasks window: a range the game sets itself is kept whole', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.goto('https://game.test/tasks/index?lang=en&theme=light');
+    const bar = page.getByRole('progressbar').nth(1);
+    const count = page.locator('.task_panel').nth(1).locator('.progress > :not(.progress-bar)');
+    await expect(bar).toHaveAttribute('aria-valuemax', '1500');
+    // The game exposes a percentage: none of the layout's count values may mix with it.
+    await bar.evaluate(node => node.setAttribute('aria-valuemax', '100'));
+    for (const name of ['aria-valuetext', 'aria-valuenow', 'aria-valuemin']) await expect(bar).not.toHaveAttribute(name);
+    await expect(bar).toHaveAttribute('aria-valuemax', '100');
+    await expect(count).not.toHaveAttribute('aria-hidden');
+    // Once the game removes it again, the count values return.
+    await bar.evaluate(node => node.removeAttribute('aria-valuemax'));
+    await expect(bar).toHaveAttribute('aria-valuemax', '1500');
+    await expect(bar).toHaveAttribute('aria-valuenow', '600');
+    await expect(count).toHaveAttribute('aria-hidden', 'true');
     expect(harness.errors).toEqual([]);
 });
 
@@ -108,6 +151,22 @@ test('tasks window: the signed installer starts the layout there', async ({ cont
     await expect(page.locator('html')).toHaveAttribute('data-lssw-runtime', 'pages');
     await expect(page.locator('body')).toHaveClass(/lssw-window/);
     expect(await page.evaluate(() => [...window.__menuCommands.keys()])).toEqual([]);
+    expect(harness.unexpected).toEqual([]);
+    expect(harness.errors).toEqual([]);
+});
+
+test('tasks window: the lightbox frame is restyled read-only, without picker or menu', async ({ context, page }) => {
+    const harness = await prepare(context, { bridge: true });
+    await page.goto('https://game.test/window-frame?framePath=/tasks/index&lang=en&theme=light');
+    const frame = page.frameLocator('iframe');
+    await expect(frame.locator('html')).toHaveAttribute('data-lssw-runtime', 'pages');
+    await expect(frame.locator('body')).toHaveClass(/lssw-window/);
+    await expect(frame.getByRole('progressbar').first()).toHaveAttribute('aria-valuetext', '40/40');
+    await expect(frame.locator('#lssw-version-dialog')).toHaveCount(0);
+    await expect(frame.locator('.lssw-workspace')).toHaveCount(0);
+    const child = page.frames().find(candidate => candidate.url().includes('/tasks/index'));
+    expect(await child.evaluate(() => [...window.__menuCommands.keys()])).toEqual([]);
+    expect(harness.requests.map(({ path }) => path).filter(path => !path.startsWith('/layouts/'))).toEqual([]);
     expect(harness.unexpected).toEqual([]);
     expect(harness.errors).toEqual([]);
 });
