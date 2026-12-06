@@ -2481,8 +2481,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     color: #fff;
                 }
             `).join('')}
-            /* Bootstrap's extra small buttons are 22 px tall; two more pixels reach the WCAG 2.5.8 target size. */
-            ${scope} .btn-xs {
+            /* Bootstrap's extra small buttons, alone or in a group like the vehicle's distance filter, are 22 px tall;
+               two more pixels reach the WCAG 2.5.8 target size. */
+            ${scope} :is(.btn-xs, .btn-group-xs > .btn) {
                 padding-block: 2px;
             }
             /* Buttons keep the shared ring inside, which no clipping container can hide; other controls get it outside. */
@@ -2490,11 +2491,139 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 outline: 2px solid var(--lssw-focus);
                 outline-offset: 2px;
             }
+            /* Bootstrap also rings its buttons and tabs after a mouse click; keyboard focus keeps the ring above. */
+            ${scope} :is(.btn, .nav > li > a):focus:not(:focus-visible) {
+                outline: none;
+            }
+            /* Forced colours drop the game's fills, the only visible sign of the selected tab and distance. */
+            @media (forced-colors: active) {
+                body.lssw-window #iframe-inside-container :is([role="tab"][aria-selected="true"], .btn[aria-current="true"]) {
+                    border-color: Highlight;
+                    background: Highlight;
+                    color: HighlightText;
+                    text-decoration: underline;
+                }
+            }
+            /* The vehicle's status switch sits between two detail rows and is longer in some languages. */
+            ${scope} #vehicle_details #change_fms {
+                max-inline-size: 100%;
+                margin-block: 3px 6px;
+                white-space: normal;
+                text-align: start;
+            }
         `);
+        // The game marks the selected tab and distance only by colour, and its icon buttons have no usable name.
+        const { code } = missionResourceLabels();
+        const arrowNames = {
+            de: { vehicles: ['Vorheriges Fahrzeug', 'Nächstes Fahrzeug'], buildings: ['Vorheriges Gebäude', 'Nächstes Gebäude'] },
+            en: { vehicles: ['Previous vehicle', 'Next vehicle'], buildings: ['Previous building', 'Next building'] },
+            nl: { vehicles: ['Vorig voertuig', 'Volgend voertuig'], buildings: ['Vorig gebouw', 'Volgend gebouw'] },
+        };
+        const [previousName, nextName] = (arrowNames[code] ?? arrowNames.en)[location.pathname.split('/')[1]];
+        // Every attribute the layout wrote is tracked until it is removed again. A write by the game, even of the
+        // same value, makes the attribute the game's; the layout only fills it again once the game removes it.
+        const managed = ['aria-selected', 'aria-current', 'aria-label'];
+        const owned = new Map();
+        let enabled = false;
+        let observer;
+        let frame;
+        let focusedFilter;
+        const release = records => {
+            for (const { type, target, attributeName } of records) {
+                if (type === 'attributes' && managed.includes(attributeName)) owned.get(target)?.delete(attributeName);
+            }
+        };
+        const wanted = () => {
+            const values = new Map();
+            const want = (element, name, value) => {
+                if (!values.has(element)) values.set(element, new Map());
+                values.get(element).set(name, value);
+            };
+            for (const tab of container.querySelectorAll('[role="tablist"] > li > [role="tab"]')) {
+                want(tab, 'aria-selected', String(tab.parentElement.classList.contains('active')));
+            }
+            for (const filter of container.querySelectorAll('.btn-distance-filter.btn-success')) want(filter, 'aria-current', 'true');
+            // Icon-only buttons: the icon font's private-use character is no name; the game's tooltip or ours is.
+            for (const button of container.querySelectorAll(':is(a, button).btn:has(> .glyphicon:only-child)')) {
+                if (button.textContent.trim()) continue;
+                const icon = button.firstElementChild;
+                const name = icon.title.trim() || (icon.classList.contains('glyphicon-arrow-left') ? previousName
+                    : icon.classList.contains('glyphicon-arrow-right') ? nextName : '');
+                if (name) want(button, 'aria-label', name);
+            }
+            return values;
+        };
+        const describe = () => {
+            if (observer) release(observer.takeRecords());
+            const values = enabled ? wanted() : new Map();
+            for (const [element, mine] of owned) {
+                for (const name of mine.keys()) {
+                    if (values.get(element)?.has(name)) continue;
+                    element.removeAttribute(name);
+                    mine.delete(name);
+                }
+                if (!mine.size) owned.delete(element);
+            }
+            for (const [element, entries] of values) {
+                for (const [name, value] of entries) {
+                    const mine = owned.get(element) ?? new Map();
+                    if (!mine.has(name) && element.hasAttribute(name)) continue;
+                    if (element.getAttribute(name) !== value) element.setAttribute(name, value);
+                    owned.set(element, mine.set(name, value));
+                }
+            }
+            // The layout's own writes are not the game's.
+            observer?.takeRecords();
+            // The game rebuilds the distance filter on every choice, which drops keyboard focus to the page.
+            if (focusedFilter && !focusedFilter.element.isConnected && document.activeElement === documentBody) {
+                const pane = container.querySelector(`[id="${CSS.escape(focusedFilter.pane)}"]`);
+                pane?.querySelector(`.btn-distance-filter[distance="${CSS.escape(focusedFilter.distance)}"]`)
+                    ?.focus({ preventScroll: true });
+            }
+        };
+        const relevant = ({ type, target, attributeName }) => {
+            if (type === 'childList') return true;
+            if (type === 'characterData') return Boolean(target.parentElement?.closest('.btn'));
+            if (managed.includes(attributeName)) return false;
+            if (attributeName === 'title') return target.matches('.glyphicon');
+            return target.matches('li, a, button, input, .glyphicon');
+        };
+        const schedule = records => {
+            release(records);
+            if (!records.some(relevant)) return;
+            frame ??= requestAnimationFrame(() => {
+                frame = undefined;
+                describe();
+            });
+        };
+        container.addEventListener('focusin', event => {
+            const filter = event.target.closest('.btn-distance-filter');
+            focusedFilter = filter && {
+                element: filter,
+                pane: filter.closest('.tab-pane')?.id ?? '',
+                distance: filter.getAttribute('distance') ?? '',
+            };
+        });
+        const observe = () => {
+            if (enabled && !observer) {
+                observer = new MutationObserver(schedule);
+                observer.observe(container, {
+                    subtree: true, childList: true, characterData: true,
+                    attributes: true, attributeFilter: ['class', 'title', ...managed],
+                });
+            } else if (!enabled && observer) {
+                observer.disconnect();
+                observer = undefined;
+                if (frame !== undefined) cancelAnimationFrame(frame);
+                frame = undefined;
+            }
+        };
         const sync = () => {
-            const enabled = getSetting(modeKey, 'layout') !== 'off';
+            enabled = getSetting(modeKey, 'layout') !== 'off';
             documentBody.classList.toggle('lssw-window', enabled);
             documentBody.classList.toggle('lssw-game-buttons', enabled && featureEnabled(gameButtonsKey));
+            describe();
+            observe();
         };
         addValueChangeListener(settingKey(modeKey), sync);
         if (featureSettings) addValueChangeListener(settingKey(gameButtonsKey), sync);
