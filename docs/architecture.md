@@ -13,7 +13,7 @@ LSS-Redesign arranges the game's existing interface. The player still uses the g
 | [docs/layout-catalog.json](layout-catalog.json) | Generated catalog of individually signed retained releases |
 | [scripts/](../scripts/) | Local development build, checks, and release builders |
 
-The overview runs on the game home page when the native map exists. Mission styling runs on the mission detail path and in same-origin mission frames. Building and vehicle windows (`/buildings/:id`, `/vehicles/:id`, standalone or in same-origin frames) stay native. With game button styling on, their buttons, status labels and the game's badges use the shared palette, small buttons reach 24 px and controls show the shared focus ring. These windows have no version picker, menu commands or update checks. Their settings bridge is read-only, a module failure there does not start the retry delay for other pages, and a selected layout older than the bundled one leaves them native. Preferences use the game origin as their storage prefix. The installer only exposes explicitly allowed settings and operations to the Pages module.
+The overview runs on the game home page when the native map exists. Mission styling runs on the mission detail path and in same-origin mission frames. Building, vehicle and task windows (`/buildings/:id`, `/vehicles/:id`, `/tasks/index`, standalone or in same-origin frames) stay native. With game button styling on, their buttons, status labels and the game's badges use the shared palette, small buttons reach 24 px and controls show the shared focus ring. Task progress shows its count beside a slim bar. These windows have no version picker, menu commands or update checks. Their settings bridge is read-only, a module failure there does not start the retry delay for other pages, and a selected layout older than the bundled one leaves them native. Preferences use the game origin as their storage prefix. The installer only exposes explicitly allowed settings and operations to the Pages module.
 
 Our own interface uses German, English, or Dutch: the sidebar tabs, the view menu, the changelog, the version picker, and the Tampermonkey menu. It uses the player's choice for the game origin (`oberflaechenSprache`). Under Automatic, it uses the game's page language, then the browser language, then English. Text added inside the game's lists and windows always follows the game's language. That way it matches the surrounding text and the names of the game's controls. Layouts started by an installer without `languageSetting` hide the choice and use Automatic.
 
@@ -33,7 +33,7 @@ Run `npm test` after installing the browser test dependencies described in [Test
 |---|---|
 | Game overview | Map resizing, sidebar tabs, native controls, and switching between appearance modes |
 | Mission window | Standalone and framed views, native countdown, expanded requirements, and narrow widths |
-| Building and vehicle windows | Standalone and in the lightbox, buttons, labels and badges in both themes, game button styling off, and the original view |
+| Building, vehicle and task windows | Standalone and in the lightbox, buttons, labels, badges and task progress in both themes, game button styling off, and the original view |
 | Native theme | Light, Dark, and Automatic with the OS scheme switched |
 | Preferences | Reopen the view, reload it, and verify isolation on a second game hostname |
 | LSSM v4 compatibility | Check the affected feature with LSSM v4 active, including the fixed mission header if relevant |

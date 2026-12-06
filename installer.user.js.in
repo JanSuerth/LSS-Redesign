@@ -170,8 +170,8 @@ __VERSION_PICKER_SOURCE__
     'use strict';
 
     const missionPage = /^\/missions\/\d+\/?$/.test(location.pathname);
-    // Building and vehicle windows: the layout restyles their controls. They open as same-origin frames.
-    const windowPage = /^\/(buildings|vehicles)\/\d+\/?$/.test(location.pathname);
+    // Building, vehicle and task windows: the layout restyles their controls. They open as same-origin frames.
+    const windowPage = /^\/(?:(?:buildings|vehicles)\/\d+|tasks\/index)\/?$/.test(location.pathname);
     const homePage = !missionPage && !windowPage;
     if (!homePage) {
         try {
@@ -563,7 +563,7 @@ __VERSION_PICKER_SOURCE__
             revealMission();
             return;
         }
-        // Building and vehicle windows only restyle; version choice stays in the overview and mission windows.
+        // Building, vehicle and task windows only restyle; version choice stays in the overview and mission windows.
         if (windowPage) {
             if (source) startModule(release, source);
             else startFallback();

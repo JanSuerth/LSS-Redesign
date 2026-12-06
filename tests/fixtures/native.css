@@ -143,6 +143,21 @@ iframe { width: 100%; height: 850px; border: 0; }
 .fixture-window .btn-group { display: inline-block; vertical-align: middle; }
 .fixture-window .form-control { display: block; width: 100%; height: 34px; }
 .fixture-window .alert-info { padding: 15px; background: #d9edf7; color: #31708f; }
+/* The tasks window: Bootstrap tabs, panels and progress bars; the game overlays each count in white on its grey track. */
+.fixture-window .nav-tabs > li > a { display: block; padding: 10px 15px; border: 1px solid #ddd; }
+.fixture-window .nav-tabs > li.active > a:not(.btn) { border-color: #c9302c; background: #c9302c; color: #fff; }
+.fixture-window .finished-tasks-tab { background-color: #77dc81; }
+.fixture-window .task_panel { margin-bottom: 20px; }
+.fixture-window .mission_panel_green { border-left: 5px solid #32cd32; }
+.fixture-window .panel-default > .panel-heading { background: #f5f5f5; color: #333; }
+.fixture-window .panel-success > .panel-heading { background: #dff0d8; }
+.fixture-window.dark:not(.bright) .panel-default > .panel-heading { background: #2a3340; color: #ddd; }
+.fixture-window .progress { height: 20px; overflow: hidden; border-radius: 4px; background-color: #f5f5f5; }
+.fixture-window .progress-bar { float: left; width: 0; height: 100%; font-size: 12px; line-height: 20px; color: #fff; text-align: center; background-color: #337ab7; }
+.fixture-window .progress-bar-success { background-color: #5cb85c; }
+.fixture-window .btn-block { display: block; width: 100%; }
+.fixture-window .btn[disabled] { opacity: .65; cursor: not-allowed; }
+@media (max-width: 767px) { .fixture-window .hidden-xs { display: none !important; } }
 /* The mission head's progress bar and personnel counts, and the dispatch button's count: Bootstrap 3 colours. */
 #mission_progress_info .progress { height: 20px; overflow: hidden; border-radius: 4px; background: #f5f5f5; }
 #mission_progress_info .progress-bar { float: left; height: 100%; }

@@ -191,7 +191,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         styleMissionWindow();
         return;
     }
-    if (/^\/(buildings|vehicles)\/\d+\/?$/.test(location.pathname)) {
+    if (/^\/(?:(?:buildings|vehicles)\/\d+|tasks\/index)\/?$/.test(location.pathname)) {
         if (inFrame) {
             try {
                 if (window.top.location.origin !== location.origin) return;
@@ -3079,6 +3079,63 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 white-space: normal;
                 text-align: start;
             }
+            /* Tasks: the game writes each count in white across its light green bar and grey track, below 3:1 on the
+               bar. The count moves beside a slim bar in the card's own text colour; the bar keeps its share. */
+            ${scope} .task_panel .progress {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                align-items: center;
+                column-gap: 8px;
+                block-size: auto;
+                overflow: visible;
+                border-radius: 0;
+                background: none !important;
+                box-shadow: none;
+            }
+            ${scope} .task_panel .progress::before,
+            ${scope} .task_panel .progress > .progress-bar {
+                grid-area: 1 / 1;
+                block-size: 8px;
+                border-radius: 4px;
+            }
+            ${scope} .task_panel .progress::before {
+                content: '';
+                background: var(--lssw-line);
+            }
+            ${scope} .task_panel .progress > .progress-bar {
+                background: var(--lssw-green);
+                box-shadow: none;
+            }
+            ${scope} .task_panel .progress > :not(.progress-bar) {
+                position: static !important;
+                grid-area: 1 / 2;
+                inline-size: auto !important;
+                min-inline-size: 9ch;
+                color: inherit !important;
+                text-align: end !important;
+                font-variant-numeric: tabular-nums;
+            }
+            ${scope} .task_panel {
+                margin-block-end: 8px;
+            }
+            ${scope} .finished-tasks-tab {
+                background-color: ${buttonColors.success[0]};
+                color: #fff;
+            }
+            /* The game's dark task heading fades down from bright green, under 3:1 for its grey text at the top. */
+            body.lssw-window.lssw-game-buttons${nativeDark} #iframe-inside-container .task-tab-content .panel-success > .panel-heading {
+                background: var(--lssw-success-surface);
+                color: var(--lssw-text);
+            }
+            @media (forced-colors: active) {
+                ${scope} .task_panel .progress::before {
+                    outline: 1px solid CanvasText;
+                }
+                ${scope} .task_panel .progress > .progress-bar {
+                    forced-color-adjust: none;
+                    background: Highlight;
+                }
+            }
         `);
         // The game marks the selected tab and distance only by colour, and its icon buttons have no usable name.
         const { code } = missionResourceLabels();
@@ -3087,10 +3144,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
             en: { vehicles: ['Previous vehicle', 'Next vehicle'], buildings: ['Previous building', 'Next building'] },
             nl: { vehicles: ['Vorig voertuig', 'Volgend voertuig'], buildings: ['Vorig gebouw', 'Volgend gebouw'] },
         };
-        const [previousName, nextName] = (arrowNames[code] ?? arrowNames.en)[location.pathname.split('/')[1]];
+        const [previousName, nextName] = (arrowNames[code] ?? arrowNames.en)[location.pathname.split('/')[1]] ?? [];
         // Every attribute the layout wrote is tracked until it is removed again. A write by the game, even of the
         // same value, makes the attribute the game's; the layout only fills it again once the game removes it.
-        const managed = ['aria-selected', 'aria-current', 'aria-label', 'aria-labelledby', 'id'];
+        const managed = ['aria-selected', 'aria-current', 'aria-label', 'aria-labelledby', 'id',
+            'aria-valuenow', 'aria-valuemin', 'aria-valuemax', 'aria-valuetext', 'aria-hidden', 'alt'];
         const owned = new Map();
         let enabled = false;
         let observer;
@@ -3141,6 +3199,27 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 if (!label.id || owned.get(label)?.has('id')) want(label, 'id', labelId);
                 want(control, 'aria-labelledby', labelId);
             }
+            // Task bars have neither name nor value: the task names the bar, and the count beside it is its value.
+            // A range the game sets itself is kept whole, and the count stays readable unless the bar carries it.
+            const range = ['aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext'];
+            for (const bar of container.querySelectorAll('.task_panel .progress > .progress-bar[role="progressbar"]')) {
+                const count = [...bar.parentElement.children].find(node => !node.matches('.progress-bar'));
+                const text = count?.textContent.trim().replace(/\s+/g, ' ') ?? '';
+                const title = bar.closest('.task_panel').querySelector('.panel-heading > div > div:first-child')
+                    ?.textContent.trim().replace(/\s+/g, ' ');
+                if (title) want(bar, 'aria-label', title);
+                if (range.some(name => bar.hasAttribute(name) && !owned.get(bar)?.has(name))) continue;
+                const [now, max] = /^(\d[\d.,\s]*)\/\s*(\d[\d.,\s]*)$/.exec(text)?.slice(1)
+                    .map(part => Number(part.replace(/\D/g, ''))) ?? [];
+                if (!(max > 0)) continue;
+                want(bar, 'aria-valuemin', '0');
+                want(bar, 'aria-valuemax', String(max));
+                want(bar, 'aria-valuenow', String(Math.min(now, max)));
+                want(bar, 'aria-valuetext', text);
+                want(count, 'aria-hidden', 'true');
+            }
+            // The credit icon beside each reward repeats the word after it.
+            for (const icon of container.querySelectorAll('.task_panel img.navbar-icon')) want(icon, 'alt', '');
             return values;
         };
         const describe = () => {
@@ -3172,8 +3251,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
         };
         const relevant = ({ type, target, attributeName }) => {
+            // Task countdowns tick every second and hold nothing the layout names.
+            const element = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
+            if (element?.closest('[id^="task_countdown_"]')) return false;
             if (type === 'childList') return true;
-            if (type === 'characterData') return Boolean(target.parentElement?.closest('.btn'));
+            if (type === 'characterData') return Boolean(target.parentElement?.closest('.btn, .task_panel :is(.progress, .panel-heading)'));
             // The game's own write to one of these attributes can make another one of ours obsolete.
             if (managed.includes(attributeName) || attributeName === 'for') return true;
             if (attributeName === 'title') return target.matches('.glyphicon');
