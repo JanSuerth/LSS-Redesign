@@ -98,15 +98,19 @@
                 color: var(--lssw-text);
                 box-shadow: var(--lssw-shadow);
             }
-            /* The building's vehicles: compact rows with the picture scaled to the row. */
+            /* The building's vehicles: compact rows. Players choose their own vehicle graphics, so large or wide ones
+               scale into the space of the game's standard 77 × 38 picture, keeping their proportions; smaller ones
+               stay as they are. */
             ${scope} #vehicle_table > tbody > tr > td {
                 padding-block: 4px;
                 vertical-align: middle;
             }
             ${scope} #vehicle_table > tbody > tr > td > img.vehicle_image_reload {
                 block-size: auto;
-                max-block-size: 32px;
+                max-block-size: 40px;
                 inline-size: auto;
+                max-inline-size: 120px;
+                vertical-align: middle;
             }
             /* Plain selects and text fields, such as the school's room and sharing choices, are 20 px tall. */
             ${scope} :is(select:not([multiple]), input:is(:not([type]), [type="text"], [type="search"], [type="number"])) {

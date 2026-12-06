@@ -379,12 +379,27 @@ test('building window: a quiet header, segmented tabs and compact vehicle rows',
     await expect(other).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(active).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     expect(await active.evaluate(node => getComputedStyle(node).boxShadow)).not.toBe('none');
-    // A large vehicle picture is scaled to the row.
-    await page.locator('#vehicle_table tbody td').first().evaluate(cell => cell.insertAdjacentHTML('afterbegin',
-        '<img class="vehicle_image_reload" alt="" width="160" height="80" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22160%22 height=%2280%22/%3E">'));
-    const picture = await page.locator('#vehicle_table img.vehicle_image_reload').boundingBox();
-    expect(picture.height).toBeLessThanOrEqual(32);
-    expect(picture.width).toBeLessThanOrEqual(64);
+    // Players choose their own vehicle graphics: large, wide and tall ones scale into 120 × 40 and keep their
+    // proportions; the standard 77 × 38 picture and smaller ones keep their size.
+    const sizes = [[77, 38], [160, 80], [400, 80], [60, 120], [30, 15], [600, 300]];
+    await page.locator('#vehicle_table tbody').evaluate((body, list) => {
+        const row = body.firstElementChild;
+        for (const [width, height] of list) {
+            const copy = /** @type {HTMLTableRowElement} */ (row.cloneNode(true));
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#c33"/></svg>`;
+            copy.cells[0].insertAdjacentHTML('afterbegin',
+                `<img class="vehicle_image_reload" alt="" src="data:image/svg+xml,${encodeURIComponent(svg)}">`);
+            body.append(copy);
+        }
+    }, sizes);
+    const pictures = await page.locator('#vehicle_table img.vehicle_image_reload').evaluateAll(images =>
+        images.map(image => image.getBoundingClientRect().toJSON()));
+    pictures.forEach(({ width, height }, index) => {
+        const [naturalWidth, naturalHeight] = sizes[index];
+        const scale = Math.min(1, 120 / naturalWidth, 40 / naturalHeight);
+        expect(width).toBeCloseTo(naturalWidth * scale, 0);
+        expect(height).toBeCloseTo(naturalHeight * scale, 0);
+    });
     // The original view keeps the game's header.
     await page.evaluate(() => window.GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
     await expect(page.locator('.breadcrumb')).toBeVisible();
