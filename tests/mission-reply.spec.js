@@ -99,8 +99,21 @@ for (const theme of ['light', 'dark']) {
         await page.locator('#mission_reply_alliance_chat').focus();
         for (const target of ['#mission_reply_alliance_chat', '#mission_reply_content', '#new_mission_reply .input-group-addon > .btn']) {
             await expect(page.locator(target)).toBeFocused();
-            const outline = await page.locator(target).evaluate(node => getComputedStyle(node).outlineStyle);
-            expect(outline).toBe('solid');
+            // The ring sits outside the control, so it is measured against what is behind the control.
+            const ring = await page.locator(target).evaluate(node => {
+                const style = getComputedStyle(node);
+                let behind = node.parentElement;
+                while (behind && ['rgba(0, 0, 0, 0)', 'transparent'].includes(getComputedStyle(behind).backgroundColor)) {
+                    behind = behind.parentElement;
+                }
+                return {
+                    style: style.outlineStyle, offset: parseFloat(style.outlineOffset), color: style.outlineColor,
+                    behind: behind ? getComputedStyle(behind).backgroundColor : 'rgb(255, 255, 255)',
+                };
+            });
+            expect(ring.style).toBe('solid');
+            expect(ring.offset).toBeGreaterThan(0);
+            expect(contrast(ring.color, ring.behind)).toBeGreaterThanOrEqual(3);
             await page.keyboard.press('Tab');
         }
         // Sending stays with the player: focus and hover alone sent nothing.
@@ -117,5 +130,66 @@ test('reply form: the game colours stay when game button styling is off', async 
     await expect(page.locator('body')).not.toHaveClass(/lssw-game-buttons/);
     const addon = await page.locator('#new_mission_reply .input-group-addon').evaluate(node => getComputedStyle(node).backgroundImage);
     expect(addon).toContain('linear-gradient');
+    expect(harness.errors).toEqual([]);
+});
+
+test('reply form: the name follows a re-rendered form and never dangles or overrides another name', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.goto(mission());
+    const field = page.locator('#mission_reply_content');
+    await expect(field).toHaveAccessibleName('Write a reply');
+
+    // The game renders the form again from its own markup, without the added name.
+    await page.locator('#new_mission_reply').evaluate(form => {
+        const copy = form.cloneNode(true);
+        copy.querySelector('#mission_reply_content').removeAttribute('aria-labelledby');
+        form.replaceWith(copy);
+    });
+    await expect(field).toHaveAttribute('aria-labelledby', 'h2_write_feedback');
+    await expect(field).toHaveAccessibleName('Write a reply');
+
+    // Without its heading, the field loses the reference instead of pointing at nothing.
+    await page.locator('#h2_write_feedback').evaluate(heading => heading.remove());
+    await expect(field).not.toHaveAttribute('aria-labelledby');
+
+    // A name another script sets later survives switching the style off.
+    await field.evaluate(node => {
+        node.insertAdjacentHTML('beforebegin', '<span id="other-name" hidden>Other name</span>');
+        node.setAttribute('aria-labelledby', 'other-name');
+    });
+    await page.evaluate(() => window.GM_setValue(`${location.origin}:einsatzfensterOptik`, false));
+    await expect(page.locator('body')).not.toHaveClass(/lssw-mission/);
+    await expect(field).toHaveAttribute('aria-labelledby', 'other-name');
+    expect(harness.errors).toEqual([]);
+});
+
+test('reply form: German texts and long words wrap without widening the page at 390px and large text', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto('https://game.test/missions/1?kind=alliance&lang=de&theme=light');
+    await expect(page.locator('body')).toHaveClass(/lssw-mission/);
+    const layout = async () => page.evaluate(() => {
+        const box = selector => document.querySelector(selector).getBoundingClientRect();
+        return {
+            heading: box('#h2_write_feedback'), label: box('#new_mission_reply .checkbox label'),
+            field: box('#new_mission_reply .input-group'), form: box('#new_mission_reply'),
+            overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        };
+    });
+    let result = await layout();
+    expect(result.overflow).toBe(0);
+    // Beside or below the heading, but always above the field.
+    expect(result.label.top >= result.heading.bottom - 1 || result.label.left >= result.heading.right).toBe(true);
+    expect(result.field.top).toBeGreaterThanOrEqual(result.label.bottom);
+
+    await page.locator('#new_mission_reply').evaluate(form => {
+        form.style.fontSize = '28px';
+        form.querySelector('#h2_write_feedback').style.fontSize = '36px';
+        const label = form.querySelector('.checkbox label');
+        label.lastChild.data = 'Mitgliedschaftsbenachrichtigungen im Verbandschat posten';
+    });
+    result = await layout();
+    expect(result.overflow).toBe(0);
+    expect(result.label.right).toBeLessThanOrEqual(result.form.right + 1);
     expect(harness.errors).toEqual([]);
 });
