@@ -147,6 +147,7 @@
 
 - Load the layout in building, vehicle and task windows without letting a failure there change the layout version used elsewhere.
 - Name Tampermonkey menu commands in the chosen interface language and rename them in place when it changes.
+- Tampermonkey package 1.8.14 bundles layout 1.8.15 and reports installer version 1.8.10.
 
 ### 1.8.9
 
