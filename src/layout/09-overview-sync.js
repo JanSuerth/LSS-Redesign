@@ -24,10 +24,11 @@
     const overviewAccessibility = new MutationObserver(records => {
         const replacedMissionList = missionActions && !missionsOuter.contains(missionActions.marker);
         if (replacedMissionList || records.some(({ target, addedNodes }) => {
-            const element = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
+            const element = /** @type {Element | null} */ (target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement);
             return !element?.closest('#missions-panel-body, .leaflet-pane, #building_list') ||
                 (!missionActions && [...addedNodes].some(node => node.nodeType === Node.ELEMENT_NODE &&
-                    (node.matches(missionActionsSelector) || node.querySelector(missionActionsSelector))));
+                    (/** @type {Element} */ (node).matches(missionActionsSelector) ||
+                        /** @type {Element} */ (node).querySelector(missionActionsSelector))));
         })) syncOverviewAccessibility(true, records);
     });
 
@@ -56,7 +57,8 @@
 
     // Filter links exposed as buttons also answer the Space key, which links ignore.
     buildingsOuter?.addEventListener('keydown', event => {
-        const control = event.key === ' ' && !event.defaultPrevented && event.target.closest?.(buildingFilterSelector);
+        const control = event.key === ' ' && !event.defaultPrevented &&
+            /** @type {HTMLElement | null} */ (/** @type {Element} */ (event.target).closest?.(buildingFilterSelector));
         if (!control?.matches('a[role="button"]') || !documentBody.classList.contains('lssw-tone')) return;
         event.preventDefault();
         if (!event.repeat) control.click();
@@ -107,7 +109,7 @@
         // Close after choosing an action; the game's own delegate still receives the click. If the chosen
         // action had focus and the game moves it nowhere else, focus returns to the toggle instead of the page.
         menu.addEventListener('click', event => {
-            const action = event.target.closest('.alliance_events_buttons a');
+            const action = /** @type {Element} */ (event.target).closest('.alliance_events_buttons a');
             if (!action) return;
             const focused = action.contains(document.activeElement);
             setOpen(false);
@@ -116,7 +118,7 @@
             });
         });
         menu.addEventListener('focusout', event => {
-            if (!menu.contains(event.relatedTarget) && event.relatedTarget) setOpen(false);
+            if (!menu.contains(/** @type {Node | null} */ (event.relatedTarget)) && event.relatedTarget) setOpen(false);
         });
         const outside = event => {
             if (!menu.isConnected) document.removeEventListener('pointerdown', outside, true);
@@ -140,8 +142,8 @@
 
     function syncMissionFilters(styled, labels) {
         const head = styled ? missionsOuter.querySelector('#missions-panel-head') : null;
-        const toggle = head?.querySelector('.filters-display-control');
-        const panel = head?.querySelector('#mission-filters-block .mission-filters');
+        const toggle = /** @type {HTMLElement | null | undefined} */ (head?.querySelector('.filters-display-control'));
+        const panel = /** @type {HTMLElement | null | undefined} */ (head?.querySelector('#mission-filters-block .mission-filters'));
         if (missionFilters && (missionFilters.toggle !== toggle || missionFilters.panel !== panel || !missionFilters.menu.isConnected)) {
             missionFilters.restore();
             missionFilters = undefined;
@@ -222,7 +224,7 @@
     const speedMarks = new Map();
     const speedLabels = new Map();
     function syncMissionSpeed(styled) {
-        const controls = styled ? [...missionsOuter.querySelectorAll('#missions-panel-main .label-speedbutton')] : [];
+        const controls = /** @type {HTMLElement[]} */ (styled ? [...missionsOuter.querySelectorAll('#missions-panel-main .label-speedbutton')] : []);
         for (const [control, ownTitle] of speedMarks) {
             if (controls.includes(control)) continue;
             delete control.dataset.lsswSpeed;
@@ -277,9 +279,9 @@
         delete control.dataset.lsswDelta;
     };
     function syncMissionCounts(styled, labels) {
-        const controls = [...missionsOuter.querySelectorAll('#missions-panel-main > .mission_selection')];
+        const controls = /** @type {HTMLElement[]} */ ([...missionsOuter.querySelectorAll('#missions-panel-main > .mission_selection')]);
         // Editions offer different mission types, so the head grid gets one column per type.
-        const head = missionsOuter.querySelector('#missions-panel-head');
+        const head = /** @type {HTMLElement | null} */ (missionsOuter.querySelector('#missions-panel-head'));
         if (styled && controls.length) head?.style.setProperty('--lssw-head-types', String(controls.length));
         else head?.style.removeProperty('--lssw-head-types');
         for (const control of controls) {
@@ -294,7 +296,8 @@
                 continue;
             }
             if (!wrapped) {
-                const text = [...control.childNodes].find(node => node.nodeType === Node.TEXT_NODE && /\d+\s*\/\s*\d+/u.test(node.data));
+                const text = /** @type {Text | undefined} */ ([...control.childNodes].find(node => node.nodeType === Node.TEXT_NODE &&
+                /\d+\s*\/\s*\d+/u.test(/** @type {Text} */ (node).data)));
                 const slash = text?.data.indexOf('/');
                 if (text && slash > 0) {
                     const total = text.splitText(slash + 1);
@@ -376,7 +379,7 @@
         if (styled) {
             overviewLabelSelectors.forEach((selector, index) => {
                 const root = index === 0 ? mapOuter : missionsOuter;
-                for (const control of root.querySelectorAll(selector)) {
+                for (const control of /** @type {NodeListOf<HTMLInputElement>} */ (root.querySelectorAll(selector))) {
                     if (control.matches('[aria-labelledby], [title]') || control.labels?.length ||
                         (index === 0 && (control.innerText?.trim() || control.querySelector('img[alt]:not([alt=""]), svg title')))) continue;
                     want(control, 'aria-label', labels[index]);
@@ -581,6 +584,7 @@
     // The game's top bar shows its pictures without text: the logo, the credit and coin icons whose links show only a
     // number, and icons beside a label. The daily reward button has its label only at phone width.
     function mountNavbarNames(bar) {
+        /** @type {Array<[RegExp, string]>} */
         const currencies = [[/\/credits$/u, 'Credits'], [/\/coins$/u, 'Coins']];
         // A link whose label is shown only at phone width, and that has no named picture, is named with that label.
         const hiddenLabel = link => {

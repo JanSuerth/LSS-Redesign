@@ -9,10 +9,13 @@
     "test:report": "playwright show-report",
     "test:extension": "playwright test -c playwright.extension.config.js",
     "extension:setup": "node scripts/fetch-userscript-manager.mjs",
-    "extension:open": "node scripts/extension-browser.mjs"
+    "extension:open": "node scripts/extension-browser.mjs",
+    "typecheck": "node scripts/typecheck.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@playwright/test": "1.65.2"
+    "@playwright/test": "1.65.2",
+    "@types/tampermonkey": "5.0.4",
+    "typescript": "5.9.3"
   }
 }

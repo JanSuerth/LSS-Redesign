@@ -128,7 +128,7 @@ function lssRedesignVersionPicker({ language, getState, loadCatalog, apply }) {
         if (!dialog.open && target) {
             if (section.parentElement !== target) target.append(section);
             placement?.disconnect();
-            const view = target.closest('details.lssw-view');
+            const view = /** @type {HTMLDetailsElement | null} */ (target.closest('details.lssw-view'));
             view?.addEventListener('toggle', onViewToggle);
             if (view?.open) loadListOnFirstOpen();
         }

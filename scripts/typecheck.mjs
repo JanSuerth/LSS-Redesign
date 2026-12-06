@@ -1,0 +1,31 @@
+// Type-checks the layout with TypeScript's JavaScript checking. The parts in src/layout/ are not complete scripts,
+// so they are joined first and each error is reported at its part and line.
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { buildLayout } from './build-layout.mjs';
+
+const root = new URL('../', import.meta.url);
+const { source, map } = buildLayout();
+mkdirSync(new URL('.local/typecheck/', root), { recursive: true });
+writeFileSync(new URL('.local/typecheck/kartenlayout.js', root), source, 'utf8');
+
+const tsc = fileURLToPath(new URL('node_modules/typescript/bin/tsc', root));
+let output = '';
+let failed = false;
+try {
+    execFileSync(process.execPath, [tsc, '-p', fileURLToPath(new URL('tsconfig.json', root)), '--pretty', 'false'],
+        { cwd: fileURLToPath(root), encoding: 'utf8' });
+} catch (error) {
+    failed = true;
+    output = `${error.stdout ?? ''}${error.stderr ?? ''}`;
+}
+const located = output.replace(/^\.local\/typecheck\/kartenlayout\.js\((\d+),(\d+)\)/gmu, (whole, line, column) => {
+    const part = map.findLast(entry => entry.line <= Number(line));
+    return part ? `src/layout/${part.name}(${Number(line) - part.line + 1},${column})` : whole;
+});
+if (failed) {
+    process.stdout.write(located);
+    process.exit(1);
+}
+console.log('Type check passed.');

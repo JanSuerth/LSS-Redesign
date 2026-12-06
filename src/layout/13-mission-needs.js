@@ -349,11 +349,11 @@
         };
         const observer = new MutationObserver(records => {
             if (records.some(({ target, addedNodes, removedNodes }) => {
-                const element = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
+                const element = /** @type {Element | null} */ (target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement);
                 return (element?.closest(relevant) && (!element.closest('.lssw-needs-section') ||
                     element.closest(supplies.supplySelector))) ||
                     [...addedNodes, ...removedNodes].some(node => node.nodeType === Node.ELEMENT_NODE &&
-                        (node.matches(relevant) || node.querySelector(relevant)));
+                        (/** @type {Element} */ (node).matches(relevant) || /** @type {Element} */ (node).querySelector(relevant)));
             })) queueRefresh();
         });
         observer.observe(documentBody, { childList: true, subtree: true, characterData: true, attributes: true,
@@ -529,7 +529,7 @@
         }
         // Visual repeats of the header above the second and third column of requirements.
         for (let copy = 0; copy < 2; copy++) {
-            const repeat = header.cloneNode(true);
+            const repeat = /** @type {HTMLTableRowElement} */ (header.cloneNode(true));
             repeat.className = 'lssw-need-head-copy';
             repeat.setAttribute('aria-hidden', 'true');
             head.append(repeat);
@@ -628,6 +628,7 @@
             /^([^:\uFF1A\r\n]+)[:\uFF1A]$/u.exec(startLabel.textContent.trim());
         if (!start || startEnd?.nodeName !== 'BR') return;
 
+        /** @type {Array<{ label: string, value: string | Element, nodes: Node[] }>} */
         const facts = [{ label: start[1].trim(), value: countdown, nodes: [startLabel, countdown, startEnd] }];
         const groups = { vehicles: [], personnel: [], supplies: [] };
         const { code: lang, labels: [vehiclesTitle, personnelTitle, suppliesTitle, startTitle] } = missionResourceLabels();

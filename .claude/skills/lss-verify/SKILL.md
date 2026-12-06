@@ -8,7 +8,7 @@ description: Verify an LSS-Redesign change before handing it back - source check
 Run from the repository root. Record each command with its real outcome. Never report a step as passed that did not run.
 
 1. **Toolchain.** `node -v` must print v24 (CI uses Node 24). If Node is missing, stop and report it. Run `npm ci` when `node_modules/` is missing or `package-lock.json` changed.
-2. **Source checks.** `node scripts/build-layout.mjs` after editing `src/layout/`, then `node scripts/check.mjs` (fails when `src/kartenlayout.js` does not match its parts).
+2. **Source checks.** `node scripts/build-layout.mjs` after editing `src/layout/`, then `node scripts/check.mjs` (fails when `src/kartenlayout.js` does not match its parts) and `npm run typecheck` (TypeScript checks the JavaScript; errors name the part and line).
 3. **Development build.** `node scripts/build-dev.mjs` (writes `.local/lss-redesign.dev.user.js`).
 4. **Fixture suite.** `npm test` runs Chromium and Firefox, including the axe scans in `tests/accessibility.spec.js`. For a quick loop use `npm test -- --project=chromium`, but run both browsers before handing back.
    - Known local limitation (macOS 27, Dec 2026): Playwright Firefox can fail to start with `Could not find profile folder`. Report it as `NOT RUN (local Firefox launch failure)` and rely on CI for Firefox. Do not count it as passed.

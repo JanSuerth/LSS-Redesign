@@ -7,6 +7,7 @@
     const storedWidth = getSetting(widthKey, 'standard');
     let sidebarWidth = widths.includes(storedWidth) ? storedWidth : 'standard';
     let active = panels[0].id;
+    /** @type {any} */
     let workspace;
     let scheduled = 0;
     let lastMapSize;
@@ -287,6 +288,7 @@
         const versions = document.createElement('dl');
         versions.className = 'lssw-versions';
         // Installer 1.7.0 hat den ersten Updatekanal eingeführt und übergibt noch keine Versionsnummer.
+        /** @type {Array<[string, () => string]>} */
         const versionRows = [
             ['layoutVersion', () => releaseVersion],
             ['installerVersion', () => installerVersion ?? '1.7.0'],
@@ -591,7 +593,7 @@
     }
 
     function mount() {
-        const focused = document.activeElement;
+        const focused = /** @type {HTMLElement | null} */ (document.activeElement);
         const focusedPanel = panels.find(({ node }) => node.contains(focused));
         const shell = document.createElement('div');
         shell.className = 'lssw-workspace';
@@ -713,7 +715,7 @@
 
     function unmount() {
         if (!workspace) return;
-        const focused = document.activeElement;
+        const focused = /** @type {HTMLElement | null} */ (document.activeElement);
         const restoreFocus = mapOuter.contains(focused) || panels.some(({ node }) => node.contains(focused));
         dimensions.disconnect();
         popout.disconnect();

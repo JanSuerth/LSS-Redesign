@@ -27,16 +27,16 @@
     const listeners = new Map();
     const menu = new Map();
     target.addEventListener('lssw-pages-change', event => {
-        for (const listener of listeners.get(event.detail) ?? []) listener();
+        for (const listener of listeners.get(/** @type {CustomEvent} */ (event).detail) ?? []) listener();
     });
-    target.addEventListener('lssw-pages-menu', event => menu.get(event.detail)?.());
+    target.addEventListener('lssw-pages-menu', event => menu.get(/** @type {CustomEvent} */ (event).detail)?.());
 
     let updateRequestId = 0;
     lssRedesignStart(config.installerVersion, {
         packageVersion: config.packageVersion,
         url: config.updateUrl,
         onLayoutRelease(listener) {
-            target.addEventListener('lssw-pages-layout-release', event => listener(event.detail));
+            target.addEventListener('lssw-pages-layout-release', event => listener(/** @type {CustomEvent} */ (event).detail));
             call('watch-layout-release');
         },
         request(details) {

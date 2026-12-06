@@ -22,7 +22,7 @@ The layout source is split into parts in `src/layout/`. They are consecutive sec
 
 Open `.local/lss-redesign.dev.user.js` in Tampermonkey or paste it into a new userscript. Enable it in a test profile or temporarily pause the production script in that profile to avoid applying both layouts. The development build has a separate Tampermonkey namespace and uses the working copy directly. Rebuild and reinstall the dev script after editing. [Architecture and test scenarios](docs/architecture.md)
 
-For layout or installer changes, also run the [browser behavior suite](docs/testing.md): `npm ci`, `npx playwright install chromium firefox`, then `npm test`. It uses synthetic pages and blocks external requests.
+For layout or installer changes, also run `npm ci`, `npm run typecheck` and the [browser behavior suite](docs/testing.md): `npx playwright install chromium firefox`, then `npm test`. The type check uses JSDoc types in plain JavaScript; nothing is compiled, and the published file stays the source. It uses synthetic pages and blocks external requests.
 
 For a UI change, check the normal entry point, light and dark modes, and at least one narrow window. For mission-window changes, add a standalone and a same-origin frame check. Mention the game hostname and whether you tested with LSSM v4. Use synthetic data for screenshots and fixtures, or redact player names, mission IDs, locations, and account data.
 

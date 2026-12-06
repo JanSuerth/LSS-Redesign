@@ -161,7 +161,7 @@
             // Icon-only buttons: the icon font's private-use character is no name; the game's tooltip or ours is.
             for (const button of container.querySelectorAll(':is(a, button).btn:has(> .glyphicon:only-child)')) {
                 if (button.textContent.trim()) continue;
-                const icon = button.firstElementChild;
+                const icon = /** @type {HTMLElement | null} */ (button.firstElementChild);
                 const name = icon.title.trim() || (icon.classList.contains('glyphicon-arrow-left') ? previousName
                     : icon.classList.contains('glyphicon-arrow-right') ? nextName : '');
                 if (name) want(button, 'aria-label', name);
@@ -169,7 +169,7 @@
             // The school's course select has only a heading above it, and its sharing label points at the wrong select:
             // "Earnings per day and trainees" stands before the price but names the duration under "Share with the alliance".
             const heading = node => (node?.matches('h1, h2, h3, h4, h5, h6') ? node : undefined);
-            const select = id => container.querySelector(`select#${id}:not([aria-label])`);
+            const select = id => /** @type {HTMLSelectElement | null} */ (container.querySelector(`select#${id}:not([aria-label])`));
             const course = select('education_select');
             const price = select('alliance_cost');
             const duration = select('alliance_duration');
@@ -235,7 +235,7 @@
             // The game rebuilds the distance filter on every choice, which drops keyboard focus to the page.
             if (focusedFilter && !focusedFilter.element.isConnected && document.activeElement === documentBody) {
                 const pane = container.querySelector(`[id="${CSS.escape(focusedFilter.pane)}"]`);
-                pane?.querySelector(`.btn-distance-filter[distance="${CSS.escape(focusedFilter.distance)}"]`)
+                /** @type {HTMLElement | null | undefined} */ (pane?.querySelector(`.btn-distance-filter[distance="${CSS.escape(focusedFilter.distance)}"]`))
                     ?.focus({ preventScroll: true });
             }
         };
@@ -259,7 +259,7 @@
             });
         };
         container.addEventListener('focusin', event => {
-            const filter = event.target.closest('.btn-distance-filter');
+            const filter = /** @type {Element} */ (event.target).closest('.btn-distance-filter');
             focusedFilter = filter && {
                 element: filter,
                 pane: filter.closest('.tab-pane')?.id ?? '',

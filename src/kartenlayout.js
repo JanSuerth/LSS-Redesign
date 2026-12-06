@@ -3,9 +3,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
     const releaseVersion = '1.8.15';
     const {
-        getValue = (...args) => GM_getValue(...args),
-        setValue = (...args) => GM_setValue(...args),
-        addValueChangeListener = (...args) => GM_addValueChangeListener(...args),
+        getValue = (key, fallback) => GM_getValue(key, fallback),
+        setValue = (key, value) => GM_setValue(key, value),
+        addValueChangeListener = (key, listener) => GM_addValueChangeListener(key, listener),
         addStyle = css => GM_addStyle(css),
         // With an id, Tampermonkey updates the existing entry in place.
         registerMenuCommand = (label, action, mode, id) => (id === undefined
@@ -1635,6 +1635,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const storedWidth = getSetting(widthKey, 'standard');
     let sidebarWidth = widths.includes(storedWidth) ? storedWidth : 'standard';
     let active = panels[0].id;
+    /** @type {any} */
     let workspace;
     let scheduled = 0;
     let lastMapSize;
@@ -1915,6 +1916,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const versions = document.createElement('dl');
         versions.className = 'lssw-versions';
         // Installer 1.7.0 hat den ersten Updatekanal eingeführt und übergibt noch keine Versionsnummer.
+        /** @type {Array<[string, () => string]>} */
         const versionRows = [
             ['layoutVersion', () => releaseVersion],
             ['installerVersion', () => installerVersion ?? '1.7.0'],
@@ -2219,7 +2221,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
     }
 
     function mount() {
-        const focused = document.activeElement;
+        const focused = /** @type {HTMLElement | null} */ (document.activeElement);
         const focusedPanel = panels.find(({ node }) => node.contains(focused));
         const shell = document.createElement('div');
         shell.className = 'lssw-workspace';
@@ -2341,7 +2343,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
     function unmount() {
         if (!workspace) return;
-        const focused = document.activeElement;
+        const focused = /** @type {HTMLElement | null} */ (document.activeElement);
         const restoreFocus = mapOuter.contains(focused) || panels.some(({ node }) => node.contains(focused));
         dimensions.disconnect();
         popout.disconnect();
@@ -2383,10 +2385,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const overviewAccessibility = new MutationObserver(records => {
         const replacedMissionList = missionActions && !missionsOuter.contains(missionActions.marker);
         if (replacedMissionList || records.some(({ target, addedNodes }) => {
-            const element = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
+            const element = /** @type {Element | null} */ (target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement);
             return !element?.closest('#missions-panel-body, .leaflet-pane, #building_list') ||
                 (!missionActions && [...addedNodes].some(node => node.nodeType === Node.ELEMENT_NODE &&
-                    (node.matches(missionActionsSelector) || node.querySelector(missionActionsSelector))));
+                    (/** @type {Element} */ (node).matches(missionActionsSelector) ||
+                        /** @type {Element} */ (node).querySelector(missionActionsSelector))));
         })) syncOverviewAccessibility(true, records);
     });
 
@@ -2415,7 +2418,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
     // Filter links exposed as buttons also answer the Space key, which links ignore.
     buildingsOuter?.addEventListener('keydown', event => {
-        const control = event.key === ' ' && !event.defaultPrevented && event.target.closest?.(buildingFilterSelector);
+        const control = event.key === ' ' && !event.defaultPrevented &&
+            /** @type {HTMLElement | null} */ (/** @type {Element} */ (event.target).closest?.(buildingFilterSelector));
         if (!control?.matches('a[role="button"]') || !documentBody.classList.contains('lssw-tone')) return;
         event.preventDefault();
         if (!event.repeat) control.click();
@@ -2466,7 +2470,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         // Close after choosing an action; the game's own delegate still receives the click. If the chosen
         // action had focus and the game moves it nowhere else, focus returns to the toggle instead of the page.
         menu.addEventListener('click', event => {
-            const action = event.target.closest('.alliance_events_buttons a');
+            const action = /** @type {Element} */ (event.target).closest('.alliance_events_buttons a');
             if (!action) return;
             const focused = action.contains(document.activeElement);
             setOpen(false);
@@ -2475,7 +2479,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             });
         });
         menu.addEventListener('focusout', event => {
-            if (!menu.contains(event.relatedTarget) && event.relatedTarget) setOpen(false);
+            if (!menu.contains(/** @type {Node | null} */ (event.relatedTarget)) && event.relatedTarget) setOpen(false);
         });
         const outside = event => {
             if (!menu.isConnected) document.removeEventListener('pointerdown', outside, true);
@@ -2499,8 +2503,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
     function syncMissionFilters(styled, labels) {
         const head = styled ? missionsOuter.querySelector('#missions-panel-head') : null;
-        const toggle = head?.querySelector('.filters-display-control');
-        const panel = head?.querySelector('#mission-filters-block .mission-filters');
+        const toggle = /** @type {HTMLElement | null | undefined} */ (head?.querySelector('.filters-display-control'));
+        const panel = /** @type {HTMLElement | null | undefined} */ (head?.querySelector('#mission-filters-block .mission-filters'));
         if (missionFilters && (missionFilters.toggle !== toggle || missionFilters.panel !== panel || !missionFilters.menu.isConnected)) {
             missionFilters.restore();
             missionFilters = undefined;
@@ -2581,7 +2585,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const speedMarks = new Map();
     const speedLabels = new Map();
     function syncMissionSpeed(styled) {
-        const controls = styled ? [...missionsOuter.querySelectorAll('#missions-panel-main .label-speedbutton')] : [];
+        const controls = /** @type {HTMLElement[]} */ (styled ? [...missionsOuter.querySelectorAll('#missions-panel-main .label-speedbutton')] : []);
         for (const [control, ownTitle] of speedMarks) {
             if (controls.includes(control)) continue;
             delete control.dataset.lsswSpeed;
@@ -2636,9 +2640,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
         delete control.dataset.lsswDelta;
     };
     function syncMissionCounts(styled, labels) {
-        const controls = [...missionsOuter.querySelectorAll('#missions-panel-main > .mission_selection')];
+        const controls = /** @type {HTMLElement[]} */ ([...missionsOuter.querySelectorAll('#missions-panel-main > .mission_selection')]);
         // Editions offer different mission types, so the head grid gets one column per type.
-        const head = missionsOuter.querySelector('#missions-panel-head');
+        const head = /** @type {HTMLElement | null} */ (missionsOuter.querySelector('#missions-panel-head'));
         if (styled && controls.length) head?.style.setProperty('--lssw-head-types', String(controls.length));
         else head?.style.removeProperty('--lssw-head-types');
         for (const control of controls) {
@@ -2653,7 +2657,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 continue;
             }
             if (!wrapped) {
-                const text = [...control.childNodes].find(node => node.nodeType === Node.TEXT_NODE && /\d+\s*\/\s*\d+/u.test(node.data));
+                const text = /** @type {Text | undefined} */ ([...control.childNodes].find(node => node.nodeType === Node.TEXT_NODE &&
+                /\d+\s*\/\s*\d+/u.test(/** @type {Text} */ (node).data)));
                 const slash = text?.data.indexOf('/');
                 if (text && slash > 0) {
                     const total = text.splitText(slash + 1);
@@ -2735,7 +2740,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         if (styled) {
             overviewLabelSelectors.forEach((selector, index) => {
                 const root = index === 0 ? mapOuter : missionsOuter;
-                for (const control of root.querySelectorAll(selector)) {
+                for (const control of /** @type {NodeListOf<HTMLInputElement>} */ (root.querySelectorAll(selector))) {
                     if (control.matches('[aria-labelledby], [title]') || control.labels?.length ||
                         (index === 0 && (control.innerText?.trim() || control.querySelector('img[alt]:not([alt=""]), svg title')))) continue;
                     want(control, 'aria-label', labels[index]);
@@ -2940,6 +2945,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
     // The game's top bar shows its pictures without text: the logo, the credit and coin icons whose links show only a
     // number, and icons beside a label. The daily reward button has its label only at phone width.
     function mountNavbarNames(bar) {
+        /** @type {Array<[RegExp, string]>} */
         const currencies = [[/\/credits$/u, 'Credits'], [/\/coins$/u, 'Coins']];
         // A link whose label is shown only at phone width, and that has no named picture, is named with that label.
         const hiddenLabel = link => {
@@ -3193,7 +3199,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             // Icon-only buttons: the icon font's private-use character is no name; the game's tooltip or ours is.
             for (const button of container.querySelectorAll(':is(a, button).btn:has(> .glyphicon:only-child)')) {
                 if (button.textContent.trim()) continue;
-                const icon = button.firstElementChild;
+                const icon = /** @type {HTMLElement | null} */ (button.firstElementChild);
                 const name = icon.title.trim() || (icon.classList.contains('glyphicon-arrow-left') ? previousName
                     : icon.classList.contains('glyphicon-arrow-right') ? nextName : '');
                 if (name) want(button, 'aria-label', name);
@@ -3201,7 +3207,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             // The school's course select has only a heading above it, and its sharing label points at the wrong select:
             // "Earnings per day and trainees" stands before the price but names the duration under "Share with the alliance".
             const heading = node => (node?.matches('h1, h2, h3, h4, h5, h6') ? node : undefined);
-            const select = id => container.querySelector(`select#${id}:not([aria-label])`);
+            const select = id => /** @type {HTMLSelectElement | null} */ (container.querySelector(`select#${id}:not([aria-label])`));
             const course = select('education_select');
             const price = select('alliance_cost');
             const duration = select('alliance_duration');
@@ -3267,7 +3273,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             // The game rebuilds the distance filter on every choice, which drops keyboard focus to the page.
             if (focusedFilter && !focusedFilter.element.isConnected && document.activeElement === documentBody) {
                 const pane = container.querySelector(`[id="${CSS.escape(focusedFilter.pane)}"]`);
-                pane?.querySelector(`.btn-distance-filter[distance="${CSS.escape(focusedFilter.distance)}"]`)
+                /** @type {HTMLElement | null | undefined} */ (pane?.querySelector(`.btn-distance-filter[distance="${CSS.escape(focusedFilter.distance)}"]`))
                     ?.focus({ preventScroll: true });
             }
         };
@@ -3291,7 +3297,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             });
         };
         container.addEventListener('focusin', event => {
-            const filter = event.target.closest('.btn-distance-filter');
+            const filter = /** @type {Element} */ (event.target).closest('.btn-distance-filter');
             focusedFilter = filter && {
                 element: filter,
                 pane: filter.closest('.tab-pane')?.id ?? '',
@@ -4170,7 +4176,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         };
         const sync = () => {
             frame = undefined;
-            const field = document.getElementById('mission_reply_content');
+            const field = /** @type {HTMLInputElement | null} */ (document.getElementById('mission_reply_content'));
             const usable = Boolean(document.getElementById(headingId)?.textContent.trim());
             if (named && (named !== field || !usable || named.getAttribute('aria-labelledby') !== headingId)) unname();
             if (!field || named === field || !usable || field.labels?.length
@@ -4252,10 +4258,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
             const openText = [...perUnit].sort((a, b) => b[1] - a[1]).map(([item, count]) => `${item} ${count}`).join(' · ');
             if (openNeeds.textContent !== openText) openNeeds.textContent = openText;
             openNeeds.hidden = !openText;
-            for (const [element, text] of [
+            for (const [element, text] of /** @type {Array<[HTMLElement, string]>} */ ([
                 [inTreatment, `${activeTreatment} ${treating}`],
                 [outstanding, `${outstandingNeeds} ${needs}`],
-            ]) {
+            ])) {
                 if (element.textContent !== text) element.textContent = text;
             }
             outstanding.dataset.open = String(outstandingNeeds > 0);
@@ -5371,11 +5377,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
         };
         const observer = new MutationObserver(records => {
             if (records.some(({ target, addedNodes, removedNodes }) => {
-                const element = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
+                const element = /** @type {Element | null} */ (target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement);
                 return (element?.closest(relevant) && (!element.closest('.lssw-needs-section') ||
                     element.closest(supplies.supplySelector))) ||
                     [...addedNodes, ...removedNodes].some(node => node.nodeType === Node.ELEMENT_NODE &&
-                        (node.matches(relevant) || node.querySelector(relevant)));
+                        (/** @type {Element} */ (node).matches(relevant) || /** @type {Element} */ (node).querySelector(relevant)));
             })) queueRefresh();
         });
         observer.observe(documentBody, { childList: true, subtree: true, characterData: true, attributes: true,
@@ -5551,7 +5557,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         }
         // Visual repeats of the header above the second and third column of requirements.
         for (let copy = 0; copy < 2; copy++) {
-            const repeat = header.cloneNode(true);
+            const repeat = /** @type {HTMLTableRowElement} */ (header.cloneNode(true));
             repeat.className = 'lssw-need-head-copy';
             repeat.setAttribute('aria-hidden', 'true');
             head.append(repeat);
@@ -5650,6 +5656,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             /^([^:\uFF1A\r\n]+)[:\uFF1A]$/u.exec(startLabel.textContent.trim());
         if (!start || startEnd?.nodeName !== 'BR') return;
 
+        /** @type {Array<{ label: string, value: string | Element, nodes: Node[] }>} */
         const facts = [{ label: start[1].trim(), value: countdown, nodes: [startLabel, countdown, startEnd] }];
         const groups = { vehicles: [], personnel: [], supplies: [] };
         const { code: lang, labels: [vehiclesTitle, personnelTitle, suppliesTitle, startTitle] } = missionResourceLabels();
