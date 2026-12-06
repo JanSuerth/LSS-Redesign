@@ -83,3 +83,32 @@ test('map filter button: its picture is marked as decoration beside the button n
     await expect(image).not.toHaveAttribute('alt');
     expect(harness.errors).toEqual([]);
 });
+
+test('top bar: follows text and width changes, keeps a named child and ignores SVG links', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('https://game.test/?lang=en&theme=light');
+    await expect(page.locator('.lssw-workspace')).toBeVisible();
+    await addGameBar(page);
+    const daily = page.locator('#menu_daily_rewards');
+    await expect(daily).toHaveAttribute('aria-label', 'Daily rewards');
+    // The game rewrites only the text node.
+    await daily.evaluate(node => { node.querySelector('.visible-xs').firstChild.data = 'Daily reward ready'; });
+    await expect(daily).toHaveAttribute('aria-label', 'Daily reward ready');
+    // A breakpoint shows the label: the layout's name is no longer needed, and comes back when it is hidden again.
+    await page.evaluate(() => document.head.insertAdjacentHTML('beforeend',
+        '<style>@media (max-width: 1100px) { #menu_daily_rewards .visible-xs { display: inline !important; } }</style>'));
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await expect(daily).not.toHaveAttribute('aria-label');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(daily).toHaveAttribute('aria-label', 'Daily reward ready');
+    // A child that names the link, and an SVG link, are left alone.
+    await page.locator('#col_navbar_holder .navbar-nav').evaluate(list => list.insertAdjacentHTML('beforeend', `
+        <li><a id="help_top" href="/help"><svg role="img" aria-label="Game help" width="20" height="20"></svg><span class="visible-xs">More</span></a></li>
+        <li><svg width="40" height="20"><a href="/svg"><text x="0" y="15">Map</text></a></svg></li>`));
+    await page.locator('#coins_top .coins-value').evaluate(node => { node.textContent = '57'; });
+    await expect(page.locator('#coins_top')).toHaveAccessibleName('Coins 57');
+    await expect(page.locator('#help_top')).not.toHaveAttribute('aria-label');
+    await expect(page.locator('#help_top')).toHaveAccessibleName('Game help');
+    expect(harness.errors).toEqual([]);
+});
