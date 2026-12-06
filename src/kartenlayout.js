@@ -2920,7 +2920,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         let removeVehicleNeeds;
         let removeJumps;
         let removePatients;
-        let removeHeadNames;
+        let removeNames;
         let showFacts;
         let showNeeds;
         const syncStyle = () => {
@@ -2931,12 +2931,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
             documentBody.classList.toggle('lssw-game-buttons', enabled && featureEnabled(gameButtonsKey));
             if (enabled) {
                 removePatients ??= mountMissionPatients(document.getElementById('iframe-inside-container') ?? documentBody);
-                removeHeadNames ??= header ? mountMissionHeadNames(header) : undefined;
+                removeNames ??= mountMissionNames(document.getElementById('iframe-inside-container') ?? documentBody, header);
             } else {
                 removePatients?.();
                 removePatients = undefined;
-                removeHeadNames?.();
-                removeHeadNames = undefined;
+                removeNames?.();
+                removeNames = undefined;
             }
             const nextFacts = enabled && featureEnabled(missionFactsKey);
             const nextNeeds = enabled && featureEnabled(missionNeedsKey);
@@ -3228,9 +3228,15 @@ function lssRedesignStart(installerVersion, updates, platform) {
         return { de: 'Einsatzfortschritt', nl: 'Inzetvoortgang' }[code] ?? 'Mission progress';
     }
 
-    function mountMissionHeadNames(header) {
+    // Other pictures and icon links of the mission window that have no text: the equipment icon before a vehicle's
+    // equipment load and the table's search toggle. The icon on the special rights button only repeats its label.
+    function mountMissionNames(root, header) {
         const { code } = missionResourceLabels();
         const name = missionProgressName(code);
+        const [equipment, search] = {
+            de: ['Ausrüstung', 'Fahrzeuge suchen'],
+            nl: ['Uitrusting', 'Voertuigen zoeken'],
+        }[code] ?? ['Equipment', 'Search vehicles'];
         const range = ['aria-valuemin', 'aria-valuemax', 'aria-valuenow'];
         const owned = new Map();
         const release = records => {
@@ -3241,7 +3247,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             release(records);
             const wanted = new Map();
             const want = (element, attribute, value) => wanted.set(element, (wanted.get(element) ?? new Map()).set(attribute, value));
-            const bar = header.querySelector('#mission_progress_info .progress > .progress-bar[role="progressbar"]');
+            const bar = header?.querySelector('#mission_progress_info .progress > .progress-bar[role="progressbar"]');
             if (bar) {
                 want(bar, 'aria-label', name);
                 const done = missionProgressDone(bar);
@@ -3252,14 +3258,26 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 }
             }
             // The picture tells whether the required units are there, which the progress alone does not.
-            const state = header.querySelector('#mission_general_info > div > img:only-child');
+            const state = header?.querySelector('#mission_general_info > div > img:only-child');
             if (state) want(state, 'alt', missionStateName(state.getAttribute('src'), code));
+            for (const icon of root.querySelectorAll('#sonderrechte_switch > img')) {
+                if (icon.parentElement.textContent.trim()) want(icon, 'alt', '');
+            }
+            for (const icon of root.querySelectorAll('.capacity-info > img:first-child')) {
+                if (/(?:^|\/)equipment(?:_dark)?\.(?:png|svg)(?:\?.*)?$/u.test(icon.getAttribute('src') ?? '')) want(icon, 'alt', equipment);
+            }
+            for (const link of root.querySelectorAll('a.show_hide_search')) {
+                if (!link.textContent.trim() && !link.querySelector('img')) want(link, 'aria-label', search);
+            }
             apply(wanted);
-            observer.observe(header, {
-                subtree: true, childList: true,
-                attributes: true, attributeFilter: ['class', 'style', 'src', 'role', 'alt', 'aria-label', ...range],
-            });
+            for (const target of targets) {
+                observer.observe(target, {
+                    subtree: true, childList: true,
+                    attributes: true, attributeFilter: ['id', 'class', 'style', 'src', 'role', 'alt', 'aria-label', ...range],
+                });
+            }
         };
+        const targets = header && !root.contains(header) ? [root, header] : [root];
         const apply = wanted => {
             for (const [element, attributes] of owned) {
                 for (const attribute of attributes) {
