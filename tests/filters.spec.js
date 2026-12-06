@@ -103,9 +103,12 @@ test('alliance creation actions sit in a menu next to search and keep native del
     const play = page.locator('#mission_speed_play');
     await expect(play).toHaveAttribute('data-lssw-speed', 'fast');
     await expect(play).toHaveAttribute('title', 'Einsatz-Geschwindigkeit: 2x');
+    // The text is hidden behind the symbol, so the name follows it instead of the game's stale "0x".
+    await expect(play).toHaveAccessibleName('Einsatz-Geschwindigkeit, 2x');
     await expect(page.locator('#mission_speed_pause')).toHaveAttribute('data-lssw-speed', 'pause');
     await play.evaluate(node => { node.lastChild.textContent = ' 0.5x'; });
     await expect(play).toHaveAttribute('data-lssw-speed', 'slow');
+    await expect(play).toHaveAccessibleName('Einsatz-Geschwindigkeit, 0.5x');
     const [playSize, menuSize] = await Promise.all([play, menu].map(item => item.evaluate(node => [node.offsetWidth, node.offsetHeight])));
     expect(playSize).toEqual(menuSize);
     expect(playSize[0]).toBe(playSize[1]);
@@ -163,8 +166,17 @@ test('alliance creation actions sit in a menu next to search and keep native del
     await expect(page.locator('#lssw-tab-buildings')).toHaveAttribute('aria-selected', 'true');
     expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
     await expect(event).toBeHidden();
+    // The chosen action closes with the menu and shows the buildings tab, which takes the keyboard focus.
+    await expect(page.locator('#lssw-tab-buildings')).toBeFocused();
 
     await page.setViewportSize({ width: 390, height: 900 });
+    await menu.click();
+    await expect(group).toBeVisible();
+    // Without tabs the head stays in view, so focus returns from the chosen action to the toggle.
+    await mission.focus();
+    await page.keyboard.press('Enter');
+    await expect(mission).toBeHidden();
+    await expect(menu).toBeFocused();
     await menu.click();
     await expect(group).toBeVisible();
     await expect(page.locator('.lssw-workspace')).toHaveCount(0);
@@ -178,8 +190,19 @@ test('alliance creation actions sit in a menu next to search and keep native del
     expect(await group.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
     expect(await counter.evaluate(node => node === window.__allianceFixtureCounter)).toBe(true);
 
+    // A title the game writes while the layout runs becomes the new original.
+    await firstType.evaluate(node => { node.title = 'Neue Einsätze'; });
+    await expect(firstType).toHaveAttribute('title', 'Neue Einsätze: 2 · Unbearbeitet: 1');
+    await firstType.evaluate(node => { node.innerHTML = '<span class="icon">◆</span> 1/3'; });
+    await expect(firstType).toHaveClass(/lssw-count-changed/);
+
     await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
     await expect(group).toHaveCount(0);
+    // Switching off ends a running change mark at once and hands back the game's title and label.
+    await expect(firstType).not.toHaveClass(/lssw-count-changed/, { timeout: 500 });
+    await expect(firstType).not.toHaveAttribute('data-lssw-delta', { timeout: 500 });
+    await expect(firstType).toHaveAttribute('title', 'Neue Einsätze');
+    await expect(play).toHaveAttribute('aria-label', 'Einsatz-Geschwindigkeit, 0x');
     const restored = original.locator('.alliance_events_buttons');
     expect(await restored.evaluate(node => node === window.__allianceActionsGroup)).toBe(true);
     await expect(restored.locator('a')).toHaveText(['Verbands-Großeinsatz erstellen', 'Verbands-Event starten']);

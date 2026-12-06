@@ -26,9 +26,18 @@ test('radio messages line up in fixed columns with requests to speak first', asy
     expect(new Set(columns.map(column => column.text)).size).toBe(1);
     expect(new Set(columns.filter(column => column.mission).map(column => column.mission)).size).toBe(1);
     expect(columns.every(column => column.height === 22)).toBe(true);
-    // A long vehicle name is cut with an ellipsis instead of pushing the other columns.
+    // A long vehicle name wraps inside its column: nothing is cut off and the other columns stay put.
     const long = rows.nth(2).locator('a').first();
-    expect(await long.evaluate(node => node.scrollWidth > node.clientWidth && getComputedStyle(node).textOverflow)).toBe('ellipsis');
+    expect(await long.evaluate(node => node.scrollWidth <= node.clientWidth && node.getBoundingClientRect().height > 20)).toBe(true);
+
+    // Without a locate icon, the status text still lands in its own column, not in the locate column.
+    await rows.nth(3).locator('img.vehicle_search').evaluate(node => node.remove());
+    const textLeft = item => item.evaluate(node => {
+        const text = [...node.childNodes].find(child => child.nodeType === 3 && child.textContent.trim());
+        const range = document.createRange(); range.selectNodeContents(text);
+        return Math.round(range.getBoundingClientRect().left);
+    });
+    expect(await textLeft(rows.nth(3))).toBe(await textLeft(rows.nth(1)));
 
     // A longer mission label (other game languages) widens the column for every row instead of overflowing.
     await rows.locator('a ~ a').evaluateAll(links => links.forEach(link => { link.textContent = 'Naar de inzetlocatie'; }));
@@ -41,16 +50,24 @@ test('radio messages line up in fixed columns with requests to speak first', asy
     expect(widened.every(row => row.fits)).toBe(true);
     expect(new Set(widened.map(row => row.text)).size).toBe(1);
 
-    // Requests to speak come first with their own heading; an empty list takes no room.
+    // Requests to speak come first with their own heading; an empty list takes no room. The drawn names are
+    // hidden from assistive technology, which gets them as the lists' names instead.
     const important = page.locator('#radio_messages_important');
-    expect(await important.evaluate(node => getComputedStyle(node, '::before').content)).toBe('"Requests to speak"');
-    expect(await page.locator('#radio_messages').evaluate(node => getComputedStyle(node, '::before').content)).toBe('"Messages"');
+    expect(await important.evaluate(node => getComputedStyle(node, '::before').content)).toBe('"Requests to speak" / ""');
+    expect(await page.locator('#radio_messages').evaluate(node => getComputedStyle(node, '::before').content)).toBe('"Messages" / ""');
+    await expect(page.getByRole('list', { name: 'Requests to speak' })).toHaveCount(1);
+    await expect(page.getByRole('list', { name: 'Messages' })).toHaveCount(1);
     await important.locator('li:visible').evaluate(node => node.remove());
     await expect(important).toBeHidden();
     expect(await page.locator('#radio_messages').evaluate(node => getComputedStyle(node, '::before').content)).toBe('none');
 
     // The alliance radio switch uses the soft off style.
     await expect(page.locator('#alliance_radio_off')).toHaveCSS('background-color', 'rgb(251, 233, 236)');
+
+    // Original view hands the lists back without our names.
+    await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
+    await expect(page.locator('#radio_messages')).not.toHaveAttribute('aria-label');
+    await expect(important).not.toHaveAttribute('aria-label');
     expect(harness.errors).toEqual([]);
     expect(harness.unexpected).toEqual([]);
 });
@@ -61,5 +78,6 @@ test('radio section names follow the game language', async ({ context, page }) =
     const changelogClose = page.locator('.lssw-changelog-header button');
     if (await changelogClose.isVisible()) await changelogClose.click();
     await page.locator('#lssw-tab-radio').click();
-    expect(await page.locator('#radio_messages_important').evaluate(node => getComputedStyle(node, '::before').content)).toBe('"Spraakaanvragen"');
+    expect(await page.locator('#radio_messages_important').evaluate(node => getComputedStyle(node, '::before').content)).toBe('"Spraakaanvragen" / ""');
+    await expect(page.locator('#radio_messages_important')).toHaveAttribute('aria-label', 'Spraakaanvragen');
 });
