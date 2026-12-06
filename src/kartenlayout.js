@@ -2465,10 +2465,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
         addStyle(`
             ${buttonStyles}
             ${themeStyles}
-            body.lssw-window { color-scheme: light; }
-            body.lssw-window${nativeDark} { color-scheme: dark; }
             ${Object.entries({ ...buttonColors, default: labelDefault }).map(([variant, colors]) => `
-                ${scope} .label-${variant}:not(.building_list_vehicle_element .label) {
+                ${scope} .label-${variant}:not(.building_list_vehicle_element .label, .btn .label) {
                     background-color: ${Array.isArray(colors) ? colors[0] : colors};
                     color: #fff;
                 }
@@ -2487,7 +2485,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
             ${scope} .btn-xs {
                 padding-block: 2px;
             }
-            ${scope} :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+            /* Buttons keep the shared ring inside, which no clipping container can hide; other controls get it outside. */
+            ${scope} :is(a, button, input, select, textarea, summary, [tabindex]):not(.btn):focus-visible {
                 outline: 2px solid var(--lssw-focus);
                 outline-offset: 2px;
             }

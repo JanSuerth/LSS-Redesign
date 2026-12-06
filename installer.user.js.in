@@ -436,7 +436,8 @@ __VERSION_PICKER_SOURCE__
             clearTimeout(timer);
             script.removeEventListener('lssw-pages-request', serve);
             script.remove();
-            if (pinnedRelease) GM_setValue(failedKey, { version: release.version, at: Date.now() });
+            // A failure in a building or vehicle window must not change which layout opens elsewhere.
+            if (pinnedRelease && !windowPage) GM_setValue(failedKey, { version: release.version, at: Date.now() });
             loadFailed = true;
             startFallback();
         }
@@ -466,7 +467,7 @@ __VERSION_PICKER_SOURCE__
             if (action === 'get' && readable.has(key)) {
                 const saved = GM_getValue(layoutStorageKey(key), null);
                 reply(readable.get(key)(saved) ? saved : null);
-            } else if (action === 'set' && writable.get(key)?.(value)) {
+            } else if (action === 'set' && !windowPage && writable.get(key)?.(value)) {
                 GM_setValue(layoutStorageKey(key), value);
             } else if (action === 'watch' && watchable.includes(key) && !watches.has(key)) {
                 watches.add(key);
@@ -505,6 +506,8 @@ __VERSION_PICKER_SOURCE__
         const selected = GM_getValue(selectionKey, null);
         if (selected) pinnedRelease = await verify(selected, minimumSelectableVersion);
         const release = selected ? pinnedRelease : await verify(GM_getValue(releaseKey, null));
+        // Layouts older than the bundled one know nothing about these windows. The selection applies, so they stay native.
+        if (windowPage && pinnedRelease && compare(pinnedRelease.version, fallbackVersion) < 0) return;
         const failure = GM_getValue(failedKey, null);
         const elapsed = Date.now() - failure?.at;
         const retryLater = Boolean(pinnedRelease) && failure?.version === release.version && elapsed >= 0 && elapsed < interval;

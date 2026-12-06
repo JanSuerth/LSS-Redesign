@@ -73,3 +73,5 @@ iframe { width: 100%; height: 850px; border: 0; }
 .fixture-window .badge-rettungsdienst { background-color: #d9534f; }
 .fixture-window .badge-feuerwehr { background-color: #c9302c; }
 .fixture-window .badge-thw { background-color: #337ab7; }
+/* The game colours links itself in its dark theme. */
+.fixture-window.dark:not(.bright) a:not(.btn) { color: #9ecbff; }

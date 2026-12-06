@@ -43,20 +43,30 @@ for (const path of ['/buildings/1', '/vehicles/1']) for (const theme of ['light'
     });
 }
 
-test('game window: keyboard focus shows the shared ring outside each control', async ({ context, page }) => {
+test('game window: buttons keep the shared inner ring, other controls get one outside', async ({ context, page }) => {
     const harness = await prepare(context);
     await page.goto('https://game.test/buildings/1?lang=en&theme=light');
     await expect(page.locator('body')).toHaveClass(/lssw-window/);
-    await page.locator('#building-navigation-container a').first().focus();
-    await page.keyboard.press('Shift+Tab');
-    await page.keyboard.press('Tab');
-    const ring = await page.evaluate(() => {
-        const style = getComputedStyle(document.activeElement);
-        return { style: style.outlineStyle, offset: parseFloat(style.outlineOffset), color: style.outlineColor };
-    });
-    expect(ring.style).toBe('solid');
-    expect(ring.offset).toBeGreaterThan(0);
-    expect(contrast(ring.color, 'rgb(255, 255, 255)')).toBeGreaterThanOrEqual(3);
+    const ring = async selector => {
+        await page.locator(selector).first().focus();
+        await page.keyboard.press('Shift+Tab');
+        await page.keyboard.press('Tab');
+        await expect(page.locator(selector).first()).toBeFocused();
+        return page.evaluate(() => {
+            const style = getComputedStyle(document.activeElement);
+            return { style: style.outlineStyle, offset: parseFloat(style.outlineOffset), color: style.outlineColor, bg: style.backgroundColor };
+        });
+    };
+    // Inside the button: no clipping container can hide it, and it contrasts with the fill.
+    const button = await ring('#building-navigation-container a');
+    expect(button.style).toBe('solid');
+    expect(button.offset).toBeLessThan(0);
+    expect(contrast(button.color, button.bg)).toBeGreaterThanOrEqual(3);
+    // Outside a text link, against the page.
+    const link = await ring('#vehicle_table tbody a:not(.btn)');
+    expect(link.style).toBe('solid');
+    expect(link.offset).toBeGreaterThan(0);
+    expect(contrast(link.color, 'rgb(255, 255, 255)')).toBeGreaterThanOrEqual(3);
     expect(harness.errors).toEqual([]);
 });
 
@@ -90,14 +100,64 @@ test('game window: a same-origin lightbox frame is restyled', async ({ context, 
     expect(harness.errors).toEqual([]);
 });
 
-test('game window: the signed installer starts the layout without version picker or menu commands', async ({ context, page }) => {
+test('game window: the signed installer starts the layout read-only, without picker, menu or update checks', async ({ context, page }) => {
     const harness = await prepare(context, { bridge: true });
     await page.goto('https://game.test/buildings/1?lang=en&theme=light');
     await expect(page.locator('html')).toHaveAttribute('data-lssw-runtime', 'pages');
     await expect(page.locator('body')).toHaveClass(/lssw-game-buttons/);
     await expect(page.locator('#lssw-version-dialog')).toHaveCount(0);
     expect(await page.evaluate(() => [...window.__menuCommands.keys()])).toEqual([]);
+    // The page may read and watch preferences, but a write through the bridge is refused.
+    await page.evaluate(() => document.getElementById('lss-redesign-pages-runtime')?.dispatchEvent(new CustomEvent(
+        'lssw-pages-request', { detail: JSON.stringify(['set', 'lssw-update-check-v1', { checkedAt: 1 }]) })));
+    await page.waitForTimeout(300);
+    expect(harness.saved['lssw-update-check-v1']).toBeUndefined();
+    // Only the module itself was fetched: no release, catalog or package check.
+    expect(harness.requests.map(({ path }) => path).filter(path => !path.startsWith('/layouts/'))).toEqual([]);
     expect(harness.unexpected).toEqual([]);
+    expect(harness.errors).toEqual([]);
+});
+
+test('game window: a selected older layout keeps the window native and starts nothing', async ({ context, page }) => {
+    const harness = await prepare(context, { bridge: true, initialSelection: '1.8.4' });
+    await page.goto('https://game.test/buildings/1?lang=en&theme=light');
+    await page.waitForTimeout(500);
+    await expect(page.locator('html')).not.toHaveAttribute('data-lssw-runtime', /./);
+    await expect(page.locator('body')).not.toHaveClass(/lssw-window/);
+    expect(harness.requests).toEqual([]);
+    expect(harness.errors).toEqual([]);
+});
+
+test('game window: a failed selected module there does not hold back the layout elsewhere', async ({ context, page }) => {
+    const harness = await prepare(context, { bridge: true, badModule: true });
+    harness.saved['https://game.test:lssw-layout-selection-v1'] = harness.saved['lssw-pages-release-v1'];
+    await page.goto('https://game.test/buildings/1?lang=en&theme=light');
+    await expect(page.locator('html')).toHaveAttribute('data-lssw-runtime', 'bundled');
+    await expect(page.locator('body')).toHaveClass(/lssw-window/);
+    expect(harness.saved['lssw-pages-load-failure-v1:https://game.test']).toBeUndefined();
+    expect(harness.errors).toEqual([]);
+});
+
+test('game window: a frame from another origin is left alone', async ({ context, page }) => {
+    const harness = await prepare(context, { bridge: true });
+    await page.goto('https://other-game.test/window-frame?frameOrigin=https://game.test&lang=en&theme=light');
+    const frame = page.frameLocator('iframe');
+    await expect(frame.locator('#iframe-inside-container')).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(frame.locator('body')).not.toHaveClass(/lssw-window/);
+    await expect(frame.locator('html')).not.toHaveAttribute('data-lssw-runtime', /./);
+    expect(harness.errors).toEqual([]);
+});
+
+test('game window: labels inside buttons keep their colours', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.goto('https://game.test/buildings/1?lang=en&theme=light');
+    await expect(page.locator('body')).toHaveClass(/lssw-window/);
+    await page.locator('.form-actions .btn-default').evaluate(button => {
+        button.insertAdjacentHTML('beforeend', ' <span class="label label-default">3</span>');
+    });
+    // Another script's counter inside a button keeps the game's grey instead of the window palette.
+    await expect(page.locator('.form-actions .btn-default .label')).toHaveCSS('background-color', 'rgb(119, 119, 119)');
     expect(harness.errors).toEqual([]);
 });
 
