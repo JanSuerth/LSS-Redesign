@@ -108,7 +108,8 @@ for (const width of [1100, 1199, 1200, 1208, 1294, 1368, 1464, 1848]) {
     });
 }
 
-test('a larger default font in the browser does not change the vehicle list', async ({ context, page }) => {
+test('a larger default font in the browser does not change the vehicle list', async ({ browserName, context, page }) => {
+    test.skip(browserName !== 'chromium', 'Page.setFontSizes needs a Chromium CDP session.');
     // The game sets its text in px, so only rem/em-based media queries would notice this setting.
     const cdp = await context.newCDPSession(page);
     await cdp.send('Page.setFontSizes', { fontSizes: { standard: 20, fixed: 16 } });
