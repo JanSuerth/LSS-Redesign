@@ -17,7 +17,8 @@ for (const { origin, locale, theme, framed, status, needs, warning, unit, transp
 
         test('adds live counts to the game patient bar and keeps its toggle', async ({ context, page }) => {
             const harness = await prepare(context, { gameOrigin: origin });
-            await page.goto(`${origin}${framed ? '/frame' : '/missions/1'}?theme=${theme}&kind=alliance&sticky=fixed`);
+            // The game sets its page language per edition; our additions follow it.
+            await page.goto(`${origin}${framed ? '/frame' : '/missions/1'}?theme=${theme}&kind=alliance&sticky=fixed&lang=${locale.slice(0, 2)}`);
             const view = framed ? page.frameLocator('iframe') : page;
             await expect(view.locator('body')).toHaveClass(/lssw-mission/);
             await expect(view.locator('.lssw-patient-stats')).toHaveCount(0);
@@ -112,7 +113,7 @@ test.describe('German medical commander', () => {
     test('warns about a missing LNA and adds it to the vehicle requirements', async ({ context, page }) => {
         const origin = 'https://www.leitstellenspiel.de';
         const harness = await prepare(context, { gameOrigin: origin });
-        await page.goto(`${origin}/missions/1?theme=light&kind=own&vehicleNeeds`);
+        await page.goto(`${origin}/missions/1?theme=light&kind=own&vehicleNeeds&lang=de`);
         await expect(page.locator('body')).toHaveClass(/lssw-mission/);
         await page.locator('#col_left').evaluate(column => column.insertAdjacentHTML('beforeend', `
             <div id="patient_button_form"><span id="patient_button_text"><strong>2 Patienten</strong></span>

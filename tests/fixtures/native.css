@@ -27,7 +27,21 @@ iframe { width: 100%; height: 850px; border: 0; }
     background: var(--fixture-surface);
 }
 .fixture-active-mission #aao-tabs { margin: 0 0 8px; padding: 0; list-style: none; }
-.fixture-active-mission #new_mission_reply textarea { display: block; width: 100%; margin-bottom: 8px; }
+/* Bootstrap 3 rules the reply form depends on. */
+.fixture-active-mission h4 { margin: 10px 0; font-size: 18px; line-height: 1.1; }
+.pull-right { float: right !important; }
+.clearfix::before, .clearfix::after { display: table; content: ''; }
+.clearfix::after { clear: both; }
+.checkbox { position: relative; display: block; margin: 0; }
+.checkbox label { min-height: 20px; padding-left: 20px; margin-bottom: 0; font-weight: 400; cursor: pointer; }
+.checkbox input[type="checkbox"] { position: absolute; margin: 4px 0 0 -20px; }
+.form-group { margin-bottom: 15px; }
+.input-group { position: relative; display: table; border-collapse: separate; margin-bottom: 10px; }
+.input-group .form-control { position: relative; z-index: 2; float: left; display: table-cell; width: 100%; margin-bottom: 0; }
+.form-control { height: 34px; padding: 6px 12px; border: 1px solid #ccc; border-radius: 4px 0 0 4px; font: inherit; }
+.input-group-addon { display: table-cell; width: 1%; padding: 6px 12px; white-space: nowrap; vertical-align: middle; border: 1px solid #ccc; border-left: 0; border-radius: 0 4px 4px 0; }
+#mission_replies { margin: 0 0 20px; padding-left: 10px; }
+#mission_replies > li { list-style: none; }
 .fixture-active-mission #mission-form table { border-collapse: collapse; }
 .fixture-active-mission #mission-form :is(th, td) {
     padding: 8px;
@@ -58,3 +72,101 @@ iframe { width: 100%; height: 850px; border: 0; }
 #chat_outer .btn-xs { padding: 1px 5px; font-size: 12px; line-height: 1.5; }
 #mission_chat_messages { margin: 10px 0 0; padding: 0; list-style: none; line-height: 20px; }
 #mission_chat_messages img { width: 16px; height: 16px; vertical-align: middle; cursor: pointer; }
+/* Bootstrap 3 colours of the building and vehicle windows, below 4.5:1 for white text in several cases. */
+.fixture-window .btn-xs { padding: 1px 5px; font-size: 12px; line-height: 1.5; }
+.fixture-window .btn-success { background: #5cb85c; border-color: #4cae4c; color: #fff; }
+.fixture-window .btn-primary { background: #337ab7; border-color: #2e6da4; color: #fff; }
+.fixture-window .btn-info { background: #5bc0de; border-color: #46b8da; color: #fff; }
+.fixture-window .btn-warning { background: #f0ad4e; border-color: #eea236; color: #fff; }
+.fixture-window .btn-danger { background: #d9534f; border-color: #d43f3a; color: #fff; }
+.fixture-window .label { display: inline; padding: .2em .6em .3em; font-size: 75%; font-weight: 700; line-height: 1; color: #fff; border-radius: .25em; }
+.fixture-window .label-default { background: #777; }
+.fixture-window .label-primary { background: #337ab7; }
+.fixture-window .label-success { background: #5cb85c; }
+.fixture-window .label-info { background: #5bc0de; }
+.fixture-window .label-warning { background: #f0ad4e; }
+.fixture-window .label-danger { background: #d9534f; }
+.fixture-window .building_list_fms_2 { padding: 2px 6px; background: #f8a35b; color: #000; }
+.fixture-window .nav-tabs { display: flex; gap: 4px; padding: 0; list-style: none; }
+.fixture-window .pull-right { float: right; }
+.fixture-window .badge { display: inline-block; padding: 3px 7px; font-size: 12px; font-weight: 700; line-height: 1; color: #fff; border-radius: 10px; }
+.fixture-window .badge-blue { background-color: #3498db; }
+.fixture-window .badge-grey { background-color: #b0b0b0; }
+.fixture-window .badge-polizei { background-color: #5cb85c; }
+.fixture-window .badge-rettungsdienst { background-color: #d9534f; }
+.fixture-window .badge-feuerwehr { background-color: #c9302c; }
+.fixture-window .badge-thw { background-color: #337ab7; }
+/* The game colours links itself in its dark theme. */
+.fixture-window.dark:not(.bright) a:not(.btn) { color: #9ecbff; }
+/* Bootstrap draws its focus ring on every focus, mouse clicks included. */
+.fixture-window :is(a, .btn):focus { outline: 5px auto -webkit-focus-ring-color; outline-offset: -2px; }
+/* The vehicle window: a narrow detail card beside the mission tabs, extra small distance buttons, glyph icons. */
+.fixture-window .col-md-3 { width: 25%; float: left; padding: 0 15px; }
+.fixture-window .col-md-9 { width: 75%; float: left; padding: 0 15px; }
+@media (max-width: 991px) { .fixture-window :is(.col-md-3, .col-md-9) { width: 100%; } }
+.fixture-window .col-xs-6 { width: 50%; float: left; }
+.fixture-window .well { padding: 19px; border: 1px solid #e3e3e3; background: #f5f5f5; }
+.fixture-window.dark:not(.bright) .well { border-color: #445; background: #222a36; }
+.fixture-window .btn { white-space: nowrap; }
+/* Bootstrap draws no underline on buttons and navigation links. */
+.fixture-window :is(a.btn, .nav a) { text-decoration: none; }
+.fixture-window .btn-group-xs > .btn { padding: 1px 5px; font-size: 12px; line-height: 1.5; }
+.fixture-window .nav-pills { display: flex; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.fixture-window .nav-pills > li > a { display: block; padding: 10px 15px; }
+.fixture-window .nav-pills > li.active > a:not(.btn) { background: #c9302c; color: #fff; }
+.fixture-window .tab-pane { display: none; padding: 10px; }
+.fixture-window .tab-pane.active { display: block; }
+.fixture-window .glyphicon { display: inline-block; font-family: system-ui; font-style: normal; line-height: 1; }
+/* The icon font maps these to private use characters; the arrows below stand in for them. */
+.fixture-window .glyphicon-arrow-left::before { content: '\2190'; }
+.fixture-window .glyphicon-arrow-right::before { content: '\2192'; }
+.fixture-window .glyphicon-pencil::before { content: '\270E'; }
+.fixture-window .glyphicon-trash::before { content: '\2716'; }
+/* Bootstrap's horizontal description list from 768 px: floated labels beside indented values, 20 px lines. */
+@media (min-width: 768px) {
+    .fixture-window .dl-horizontal dt { float: left; clear: left; width: 160px; overflow: hidden; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+    .fixture-window .dl-horizontal dd { margin-left: 180px; }
+}
+.fixture-window .dl-horizontal { line-height: 20px; }
+.fixture-window .btn-group { display: inline-block; vertical-align: middle; }
+/* The mission head's progress bar and personnel counts, and the dispatch button's count: Bootstrap 3 colours. */
+#mission_progress_info .progress { height: 20px; overflow: hidden; border-radius: 4px; background: #f5f5f5; }
+#mission_progress_info .progress-bar { float: left; height: 100%; }
+#mission_progress_info .progress-bar-danger { background-color: #d9534f; }
+#amount_of_people .label { padding: .2em .6em .3em; font-size: 75%; font-weight: 700; line-height: 1; color: #fff; border-radius: .25em; }
+#amount_of_people .label-danger { background: #d9534f; }
+#amount_of_people .label-warning { background: #f0ad4e; }
+#amount_of_people .label-success { background: #5cb85c; }
+:where(#mission_alarm_btn) { background: #5cb85c; color: #fff; }
+:where(#mission_alarm_btn) .badge { display: inline-block; padding: 3px 7px; font-size: 12px; font-weight: 700; line-height: 1; border-radius: 10px; background: #fff; color: #5cb85c; }
+/* Mission cards in the overview: a state picture beside a thin progress bar that shows the work left. */
+.mission_progress { height: 6px; overflow: hidden; background: #e5e5e5; }
+.mission_progress .progress-bar { height: 100%; background: #d9534f; }
+.mission_vehicle_state { width: 20px; height: 20px; }
+/* Bootstrap 3 rules the game ships for tabs, tables and the extra-small breakpoint. */
+.nav { margin-bottom: 0; padding-left: 0; list-style: none; }
+.nav::before, .nav::after { display: table; content: " "; }
+.nav::after { clear: both; }
+.nav > li { position: relative; display: block; }
+.nav > li > a { position: relative; display: block; padding: 10px 15px; }
+.nav > li > a:hover, .nav > li > a:focus { background-color: #eee; text-decoration: none; }
+.nav-tabs { border-bottom: 1px solid #ddd; }
+.nav-tabs > li { float: left; margin-bottom: -1px; }
+.nav-tabs > li > a { margin-right: 2px; border: 1px solid transparent; border-radius: 4px 4px 0 0; line-height: 1.42857143; }
+.nav-tabs > li.active > a, .nav-tabs > li.active > a:hover, .nav-tabs > li.active > a:focus {
+    border: 1px solid #ddd; border-bottom-color: transparent; background-color: #fff; color: #555; cursor: default;
+}
+/* The game's dark theme darkens the selected tab with the page. */
+body.dark:not(.bright) .nav-tabs > li.active > a { border-color: #445; border-bottom-color: transparent; background-color: #18202b; color: #eee; }
+#vehicle_show_table_all > :is(thead, tbody) > tr > :is(th, td) { padding: 8px; border-top: 1px solid #ddd; text-align: start; vertical-align: top; }
+@media (max-width: 767px) { .hidden-xs { display: none !important; } }
+.tab-content > .tab-pane { display: none; }
+.tab-content > .active { display: block; }
+.visible-xs { display: none !important; }
+@media (max-width: 767px) { .visible-xs { display: block !important; } }
+/* The game's Bootstrap font, so column widths match the game; and its station link shortening. */
+#vehicle_show_table_all { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.mission_building_label { display: block; width: fit-content; margin-bottom: 0; word-break: break-word; }
+.short-name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 10ch; }
+.sn-30 { max-width: 30ch; }
+@media (max-width: 767px) { .short-name { min-width: 6ch; } .sn-30 { max-width: 18ch; } }
