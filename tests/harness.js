@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
+import { buildLayout } from '../scripts/build-layout.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
-const layout = read('src/kartenlayout.js');
+// Built from src/layout/ so tests always run the parts being edited.
+const { source: layout } = buildLayout();
 const moduleSource = `${layout}\n${read('src/pages-runtime.js')}`;
 export const version = /const releaseVersion = '([^']+)'/.exec(layout)[1];
 // Test-only, ephemeral key. Production signing material is never used.

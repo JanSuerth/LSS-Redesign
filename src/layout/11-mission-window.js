@@ -1,0 +1,803 @@
+    function styleMissionWindow() {
+        const title = document.getElementById('missionH1');
+        if (!title) return;
+
+        const missionHeader = '.lssw-mission .mission_header_info:has(> #mission_general_info):has(> #mission_progress_info)';
+        const alignedHeader = `${missionHeader}:has(> .lssw-scheduled-facts)`;
+        const columnRow = '.row:has(> #col_left.col-lg-6):has(> #col_right.col-lg-6)';
+        const missionColumns = `.lssw-mission-columns ${columnRow}`;
+        const vehicleTable = '.lssw-mission #mission-form table[id^="vehicle_show_table_"]';
+        // The game's arrival time in the fourth column, and the game's five columns with nothing added.
+        const timedVehicleTable = `${vehicleTable}:has(> tbody > tr:first-child > td:nth-child(4)[class*="alarm_distance"])`;
+        const nativeVehicleTable = `${timedVehicleTable}:not(:has(> tbody > tr:first-child > :nth-child(6)))`;
+        const vehicleLists = ':is(#mission_vehicle_at_mission, #mission_vehicle_driving, #mission-form table[id^="vehicle_show_table_"])';
+        const header = title.closest('.mission_header_info');
+        const columns = document.querySelector(columnRow);
+        addStyle(`
+            ${buttonStyles}
+            ${themeStyles}
+            body.lssw-mission {
+                color-scheme: light;
+                --lssw-window-surface: var(--lssw-surface);
+                --lssw-window-raised: var(--lssw-raised);
+                --lssw-window-text: var(--lssw-text);
+                --lssw-window-muted: var(--lssw-muted);
+                --lssw-window-line: var(--lssw-line);
+                --lssw-window-focus: var(--lssw-focus);
+                --lssw-window-shadow: var(--lssw-shadow-color);
+            }
+            body.lssw-mission${nativeDark} { color-scheme: dark; }
+            .lssw-mission .mission_header_info {
+                margin: 0 0 10px;
+                padding: 8px 0;
+                border: 1px solid var(--lssw-window-line);
+                border-radius: 10px;
+                background: var(--lssw-window-surface);
+                color: var(--lssw-window-text);
+                box-shadow: 0 1px 3px var(--lssw-window-shadow);
+            }
+            /* The game's own patient bar and toggle stay in charge; we style them and add live counts. */
+            .lssw-mission #patient_button_form.lssw-patient-bar {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 4px 12px;
+                margin-block: 0 8px !important;
+                padding: 6px 9px;
+                border: 1px solid var(--lssw-window-line);
+                border-radius: 8px;
+                background: var(--lssw-window-surface);
+                color: var(--lssw-window-text);
+            }
+            .lssw-patient-bar > #patient_button_text { display: inline-flex; align-items: center; gap: 6px; }
+            .lssw-patient-bar > #patient_button_text > img { width: 20px; height: 20px; margin: 0; }
+            .lssw-patient-bar > #toggle_button { max-inline-size: 100%; margin: 0; margin-inline-start: auto; }
+            .lssw-mission #patient_button_form.lssw-patient-bar.lssw-patients-done {
+                border-color: var(--lssw-green);
+                background: var(--lssw-success-surface);
+            }
+            .lssw-patient-stats {
+                display: flex;
+                flex: 1 1 12rem;
+                min-inline-size: 0;
+                flex-wrap: wrap;
+                gap: 0 12px;
+                color: var(--lssw-window-muted);
+                font-variant-numeric: tabular-nums;
+            }
+            .lssw-patient-stats > [data-open="true"] { color: var(--lssw-red); font-weight: 600; }
+            .lssw-patient-stats > .lssw-patient-open { color: var(--lssw-window-text); }
+            .lssw-patient-stats > [hidden] { display: none; }
+            .lssw-patient-blocked {
+                flex-basis: 100%;
+                box-sizing: border-box;
+                order: 1;
+                padding: 3px 8px;
+                border-inline-start: 3px solid var(--lssw-red);
+                border-radius: 4px;
+                background: color-mix(in srgb, var(--lssw-red) 12%, var(--lssw-window-surface));
+                color: var(--lssw-red);
+            }
+            .lssw-patient-blocked::before { content: "⚠ "; }
+            /* Shown patient cards continue the bar's frame, so bar and cards read as one box. */
+            .lssw-mission #patient_button_form.lssw-patient-bar:has(~ #patient_full_view:not([style*="none"])) {
+                margin-block-end: 0 !important;
+                border-end-start-radius: 0;
+                border-end-end-radius: 0;
+            }
+            .lssw-mission .lssw-patient-bar ~ #patient_full_view:not([style*="none"]) {
+                display: flow-root;
+                margin-block-end: 8px;
+                padding: 6px 0 0;
+                border: 1px solid var(--lssw-window-line);
+                border-block-start: 0;
+                border-radius: 0 0 8px 8px;
+                background: var(--lssw-window-surface);
+            }
+            .lssw-mission .lssw-patients-done ~ #patient_full_view { border-color: var(--lssw-green); }
+            /* Our bar shows the open needs, so the game's grouped list would repeat them. */
+            .lssw-mission .lssw-patient-bar ~ #patient_missing_requirements { display: none !important; }
+            ${missionHeader} {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr);
+                gap: 12px;
+                margin-inline: 0;
+                padding: 12px;
+                align-items: start;
+            }
+            ${alignedHeader} {
+                grid-template-areas: "title" "facts" "progress";
+            }
+            ${alignedHeader} > #mission_general_info { grid-area: title; }
+            ${alignedHeader} > .lssw-scheduled-facts { grid-area: facts; }
+            ${alignedHeader} > #mission_progress_info { grid-area: progress; }
+            ${missionHeader}::before,
+            ${missionHeader}::after { display: none; }
+            ${missionHeader} > :is(#mission_general_info, #mission_progress_info) {
+                width: auto;
+                min-width: 0;
+                padding: 0;
+            }
+            ${missionHeader} > #mission_progress_info {
+                padding: 9px 11px;
+                border-radius: 7px;
+                background: var(--lssw-window-raised);
+            }
+            @media (min-width: 768px) {
+                ${missionHeader} {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                }
+                ${alignedHeader} { grid-template-areas: "title title" "facts progress"; }
+            }
+            .lssw-mission :is(#mission_vehicle_at_mission, #mission_vehicle_driving) :is(th, td),
+            ${vehicleTable} > :is(thead, tbody, tfoot) > tr > :is(th, td),
+            ${vehicleTable} :is(.mission_vehicle_label, a:not(.btn), .text-nowrap) {
+                white-space: normal;
+                overflow-wrap: anywhere;
+            }
+            ${vehicleTable} > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+                padding: 4px 6px;
+            }
+            /* The arrival time column is only as wide as its longest time (its heading may wrap), so spare width
+               goes to the vehicle names. Only when the fourth column is the game's arrival time. */
+            ${timedVehicleTable} > thead > tr:first-child > th:nth-child(4) { width: 1%; }
+            /* Station names stay on one line, cut with an ellipsis at 30ch like the game's own .short-name.
+               From 1200px the game puts the vehicle list in the right half of the mission window, which is 72px
+               narrower than the browser, so on a 1280px laptop the list is only about 580px wide. There station
+               names give way first and shrink with the window to about 16ch, so vehicle names keep about 160px;
+               with enlarged text they can shrink to 100px. Only for the game's five columns: with a column
+               from another script, station names wrap so the table still fits. */
+            @media (min-width: 768px) {
+                ${nativeVehicleTable} > tbody > tr > td > a.mission_building_label {
+                    max-width: 30ch;
+                    overflow: hidden;
+                    white-space: nowrap;
+                    text-overflow: ellipsis;
+                }
+            }
+            @media (min-width: 1200px) {
+                ${nativeVehicleTable} > tbody > tr > td > a.mission_building_label {
+                    max-width: clamp(min(14ch, 100px), 50vw - 34em, 30ch);
+                }
+            }
+            /* A shortened station name shows in full while it has keyboard focus; the pointer gets a tooltip. */
+            ${nativeVehicleTable} > tbody > tr > td > a.mission_building_label:focus-visible {
+                overflow: visible;
+                white-space: normal;
+                overflow-wrap: anywhere;
+            }
+            /* Small native controls get at least 24px targets; vehicle checkboxes are drawn larger. */
+            .lssw-mission :is(#col_left, #col_right) .btn-xs { min-block-size: 24px; }
+            .lssw-mission #mission-form input.vehicle_checkbox {
+                inline-size: 18px;
+                block-size: 18px;
+                margin: 0;
+                vertical-align: middle;
+            }
+            /* Arrival times stay on one line so each vehicle keeps a single row. */
+            ${vehicleTable} > tbody > tr > td:is([class^="alarm_distance"], [class*=" alarm_distance"]) {
+                white-space: nowrap;
+                overflow-wrap: normal;
+            }
+            /* Keep long dispatch-rule labels inside their native column instead of covering the next one. */
+            .lssw-mission #mission-aao-group .row:has(> [class*="col-"] > .aao_btn) { margin-inline: -2px; }
+            .lssw-mission #mission-aao-group .row > [class*="col-"]:has(> .aao_btn) { padding-inline: 2px; }
+            /* Each column keeps the player's own grouping; its entries share the column width and line up. */
+            .lssw-mission #mission-aao-group .row > [class*="col-"]:has(> .aao_btn) > br { display: none; }
+            .lssw-mission #mission-aao-group .row > [class*="col-"] > .aao_btn {
+                display: flex;
+                align-items: center;
+                gap: 4px;
+                width: 100%;
+                min-height: 24px;
+                margin-block-end: 3px;
+                max-width: 100%;
+                padding-inline: 4px;
+                white-space: normal;
+                overflow-wrap: break-word;
+                hyphens: auto;
+                text-align: start;
+            }
+            /* A narrower availability mark gives the name about 7 px more room, so fewer names break mid-word. */
+            .lssw-mission #mission-aao-group .aao_btn > .label {
+                padding-inline: 3px;
+            }
+            /* White marks on the game's light green and red stay below 3:1; the same hues in darker shades pass. */
+            .lssw-mission.lssw-game-buttons #mission-aao-group .aao_btn > .label-success {
+                background-color: ${buttonColors.success[0]};
+            }
+            .lssw-mission.lssw-game-buttons #mission-aao-group .aao_btn > .label-danger {
+                background-color: ${buttonColors.danger[0]};
+            }
+            .lssw-mission-jumps {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                margin: 0 0 10px;
+            }
+            .lssw-mission-jumps > button {
+                min-height: 30px;
+                padding: 3px 9px;
+                border: 1px solid var(--lssw-control-line);
+                border-radius: 6px;
+                background: var(--lssw-window-surface);
+                color: var(--lssw-link);
+                font-weight: 600;
+                cursor: pointer;
+            }
+            .lssw-mission-jumps > button:hover { background: var(--lssw-window-raised); }
+            .lssw-mission-jumps > button:focus-visible {
+                outline: 2px solid var(--lssw-window-focus);
+                outline-offset: -2px;
+            }
+            ${missionColumns} :is(#mission-aao-group, #mission-form) {
+                scroll-margin-block-start: var(--lssw-mission-jump-offset, 8px);
+            }
+            /* The game's link blue reaches only 4.3:1 on striped rows. Highlighted rows keep the game's colours in the
+               dark theme, where their background is not known. */
+            body.lssw-mission:not(${nativeDark}) ${vehicleLists} > tbody > tr > td a:not(.btn),
+            body.lssw-mission${nativeDark} ${vehicleLists} > tbody > tr:not(.active, .success, .info, .warning, .danger) > td a:not(.btn) {
+                color: var(--lssw-link);
+            }
+            /* A link followed by more text in its cell is underlined, so it does not rely on colour alone. */
+            .lssw-mission ${vehicleLists} > tbody > tr > td :is(a:not(.btn):has(+ small), small > a:not(.btn)) {
+                text-decoration-line: underline;
+                text-decoration-thickness: 1px;
+                text-underline-offset: 2px;
+            }
+            .lssw-mission #vehicle_list_step > .missing_vehicles_load.btn-xs { min-block-size: 24px; padding-block: 2px; }
+            .lssw-mission #missionH1 {
+                margin-block: 0 5px;
+                font: 650 clamp(17px, 2.2vw, 22px)/1.3 system-ui, sans-serif;
+                overflow-wrap: anywhere;
+            }
+            .lssw-mission dl.lssw-scheduled-facts {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(min(100%, 90px), 1fr));
+                gap: 6px;
+                margin: 0;
+            }
+            .lssw-scheduled-facts > div {
+                min-width: 0;
+                padding: 6px 9px;
+                border-radius: 7px;
+                background: var(--lssw-window-raised);
+                overflow-wrap: anywhere;
+            }
+            .lssw-scheduled-facts > div:first-child {
+                border-inline-start: 3px solid var(--lssw-window-focus);
+            }
+            .lssw-scheduled-facts dt {
+                color: var(--lssw-window-muted);
+                font-size: 12px;
+                font-weight: 500;
+            }
+            .lssw-mission .lssw-scheduled-facts dd {
+                font-weight: 650;
+                font-variant-numeric: tabular-nums;
+            }
+            .lssw-needs-section {
+                margin-block: 4px 8px;
+                border: 1px solid var(--lssw-window-line);
+                border-radius: 8px;
+                background: var(--lssw-window-surface);
+                color: var(--lssw-window-text);
+            }
+            .lssw-needs-section > summary {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 6px 8px;
+                font-weight: 600;
+                cursor: pointer;
+                list-style: none;
+            }
+            .lssw-needs-section > summary::-webkit-details-marker { display: none; }
+            .lssw-needs-section > summary::after {
+                content: "";
+                flex: 0 0 8px;
+                width: 8px;
+                height: 8px;
+                margin-inline-start: auto;
+                border: solid currentColor;
+                border-width: 0 2px 2px 0;
+                transform: rotate(-45deg);
+            }
+            .lssw-needs-section[open] > summary::after {
+                transform: translateY(-2px) rotate(45deg);
+            }
+            .lssw-needs-section > summary:has(.lssw-summary-badge)::after {
+                margin-inline-start: 2px;
+            }
+            .lssw-mission .lssw-summary-badge[data-open="false"] {
+                background: var(--lssw-success-surface);
+            }
+            .lssw-needs-section > summary:focus-visible {
+                outline: 2px solid var(--lssw-window-focus);
+                outline-offset: -2px;
+                border-radius: 5px;
+            }
+            .lssw-needs-section[hidden],
+            .lssw-mission #missing_text .lssw-mission-needs-source { display: none; }
+            .lssw-mission .lssw-needs-section {
+                --lssw-need-cell-block: 4px;
+                --lssw-need-cell-inline: clamp(4px, 1.5vw, 8px);
+            }
+            .lssw-active-needs { container-type: inline-size; }
+            .lssw-vehicle-breakdown {
+                margin: 0 8px 4px;
+                min-block-size: 30px;
+                padding: 3px 8px;
+                border: 1px solid var(--lssw-window-line);
+                border-radius: 5px;
+                background: var(--lssw-window-surface);
+                color: var(--lssw-link);
+                font: inherit;
+                cursor: pointer;
+            }
+            .lssw-vehicle-breakdown { display: none; }
+            .lssw-vehicle-breakdown:focus-visible {
+                outline: 2px solid var(--lssw-window-focus);
+                outline-offset: 2px;
+            }
+            .lssw-mission-needs {
+                --lssw-need-number: 72px;
+                --lssw-need-numbers: 4;
+                display: grid;
+                /* Columns share the full width, like the personnel and other-resource lists below. */
+                grid-template-columns: repeat(var(--lssw-need-columns, 1), minmax(0, 1fr));
+                column-gap: 20px;
+                width: 100%;
+                margin-block: 4px 8px;
+                background: var(--lssw-window-surface);
+                color: var(--lssw-window-text);
+                font-variant-numeric: tabular-nums;
+            }
+            .lssw-active-needs .lssw-mission-needs { margin-block: 0; }
+            .lssw-mission-needs > caption { display: block; grid-column: 1 / -1; }
+            .lssw-mission-needs > :is(thead, tbody) { display: contents; }
+            /* Rows side by side share a height, so the line sits on the row and the cells stretch to it. */
+            .lssw-mission-needs tr {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) repeat(var(--lssw-need-numbers), var(--lssw-need-number));
+                border-bottom: 1px solid var(--lssw-window-line);
+            }
+            .lssw-mission-needs thead tr { background: var(--lssw-window-raised); }
+            .lssw-mission-needs thead :is(th, td) { align-content: end; }
+            .lssw-mission-needs tr.lssw-need-head-copy { display: none; }
+            @container (min-width: 960px) {
+                .lssw-mission-needs:is([data-columns="2"], [data-columns="3"]) { --lssw-need-columns: 2; }
+                .lssw-mission-needs:is([data-columns="2"], [data-columns="3"]) tr.lssw-need-head-copy:nth-child(2) { display: grid; }
+            }
+            @container (min-width: 1440px) {
+                .lssw-mission-needs[data-columns="3"] { --lssw-need-columns: 3; }
+                .lssw-mission-needs[data-columns="3"] tr.lssw-need-head-copy { display: grid; }
+            }
+            .lssw-mission-needs caption {
+                padding: 5px 8px;
+                background: var(--lssw-window-surface);
+                color: var(--lssw-window-muted);
+                text-align: start;
+                font-size: 12px;
+            }
+            .lssw-mission-needs :is(th, td) {
+                display: grid;
+                align-content: center;
+                padding: var(--lssw-need-cell-block) var(--lssw-need-cell-inline);
+                overflow-wrap: anywhere;
+                text-align: center;
+            }
+            .lssw-mission-needs tr > :first-child { text-align: start; }
+            .lssw-mission-needs thead th {
+                font-size: 12px;
+                hyphens: auto;
+                text-wrap: balance;
+            }
+            .lssw-mission-needs tbody th { font-weight: 500; }
+            @container (max-width: 560px) {
+                .lssw-vehicle-breakdown { display: block; }
+                .lssw-mission-needs:not([data-breakdown]) :is(th, td):nth-child(3),
+                .lssw-mission-needs:not([data-breakdown]) :is(th, td):nth-child(4) { display: none; }
+                .lssw-mission-needs:not([data-breakdown]) { --lssw-need-numbers: 2; }
+            }
+            .lssw-mission-needs[hidden], .lssw-active-needs [hidden], .lssw-supplies [hidden] { display: none; }
+            .lssw-mission-needs tbody td:last-child { font-weight: 700; }
+            .lssw-mission-needs tr[data-open] td:last-child { background: var(--lssw-window-raised); }
+            .lssw-mission-needs tr:not([data-open], [data-unverified]) td:last-child {
+                background: var(--lssw-success-surface);
+            }
+            .lssw-mission #missing_text {
+                border-radius: 8px;
+                overflow-wrap: anywhere;
+            }
+            .lssw-native-needs, .lssw-supply-readouts {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(min(100%, 325px), 1fr));
+                gap: 2px 12px;
+            }
+            .lssw-mission .lssw-native-needs {
+                margin: 0;
+                padding: 0 0 var(--lssw-need-cell-block);
+                font-variant-numeric: tabular-nums;
+                line-height: 1.25;
+            }
+            .lssw-native-needs > div {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                align-items: start;
+                min-width: 0;
+                gap: 0;
+                border-block-end: 1px solid var(--lssw-window-line);
+            }
+            .lssw-native-needs :is(dt, dd) {
+                padding: var(--lssw-need-cell-block) var(--lssw-need-cell-inline);
+            }
+            .lssw-native-needs dt { font-weight: 500; }
+            .lssw-native-needs dd {
+                min-inline-size: 3.5ch;
+                margin: 0;
+                background: var(--lssw-window-raised);
+                font-weight: 700;
+                text-align: center;
+            }
+            .lssw-native-needs dd[data-covered] { background: var(--lssw-success-surface); }
+            .lssw-need-sort {
+                display: flex;
+                justify-content: flex-end;
+                align-items: center;
+                gap: 8px;
+                margin: 0 0 5px;
+                font-weight: 500;
+            }
+            .lssw-need-sort select {
+                padding: 4px 8px;
+                color: var(--lssw-text);
+                background: var(--lssw-surface);
+                border: 1px solid var(--lssw-control-line);
+                border-radius: 5px;
+            }
+            .lssw-crew-note {
+                margin: 3px 0 0;
+                padding-inline: 8px;
+                color: var(--lssw-muted);
+                font-size: .92em;
+            }
+            .lssw-supply-readouts { margin: 0 8px 6px; }
+            .lssw-supply-readouts .progress { margin: 3px 0 0; }
+            .lssw-mission #missing_text [data-requirement-type="vehicles"] > :is(b, strong):first-child {
+                font-weight: 650;
+            }
+            body.lssw-mission${nativeDark} #missing_text.alert-danger {
+                background: #4a2932;
+                border-color: #89515e;
+                color: #ffe2e7;
+            }
+            .lssw-mission .lssw-active-needs:has(> summary > .lssw-summary-badge[data-open="true"]:not([hidden])) {
+                border-color: var(--lssw-red);
+            }
+            .lssw-mission .lssw-active-needs:has(> summary > .lssw-summary-badge[data-open="false"]:not([hidden])) {
+                border-color: var(--lssw-green);
+            }
+            /* With our sections inside, the game's red notice becomes a plain container with a status bar at its
+               start: red while anything is open, green once only vehicles were needed and all are covered. The
+               full red box around sections that carry their own borders only repeated that status. */
+            body.lssw-mission #missing_text.alert-danger:has(> .lssw-needs-section),
+            body.lssw-mission${nativeDark} #missing_text.alert-danger:has(> .lssw-needs-section) {
+                padding: 0 0 0 8px;
+                background: transparent;
+                border: 0 solid transparent;
+                border-inline-start: 4px solid var(--lssw-red);
+                border-radius: 0;
+                box-shadow: none;
+            }
+            body.lssw-mission #missing_text.alert-danger.lssw-vehicle-only:has(> .lssw-active-needs > summary > .lssw-summary-badge[data-open="false"]:not([hidden])) {
+                border-inline-start-color: var(--lssw-green);
+            }
+            body.lssw-mission #missing_text:has(> .lssw-needs-section) > [data-requirement-type]:not(.lssw-mission-needs-source) {
+                padding: 4px 8px;
+            }
+            /* The game's care notice (responders to look after, care staff on scene) as a card like the needs above. */
+            body.lssw-mission .alert-danger:has(> .col-md-1 > #tooltip-affected_people) {
+                position: relative;
+                margin-block: 0 10px;
+                padding: 6px 36px 6px 8px;
+                background: var(--lssw-window-surface);
+                border: 1px solid var(--lssw-window-line);
+                border-inline-start: 4px solid var(--lssw-red);
+                border-radius: 8px;
+                color: var(--lssw-window-text);
+            }
+            body.lssw-mission .alert-danger:has(> .col-md-1 > #tooltip-affected_people) > .col-md-11 {
+                float: none;
+                width: auto;
+                padding: 0;
+            }
+            body.lssw-mission .alert-danger:has(> .col-md-1 > #tooltip-affected_people) > .col-md-11 > div:first-child {
+                font-weight: 600;
+            }
+            body.lssw-mission .alert-danger:has(> .col-md-1 > #tooltip-affected_people) > .col-md-1 {
+                position: absolute;
+                inset: 6px 8px auto auto;
+                width: auto;
+                padding: 0;
+            }
+            body.lssw-mission .alert-danger:has(> .col-md-1 > #tooltip-affected_people) #tooltip-affected_people {
+                position: static;
+            }
+            html.lssw-page-scroll body.lssw-mission #iframe-inside-container:has(.lssw-open-anchor) { overflow: visible; }
+            .lssw-open-anchor {
+                position: sticky;
+                top: var(--lssw-mission-jump-offset, 0px);
+                z-index: 4;
+                height: 0;
+            }
+            .lssw-open-strip {
+                position: absolute;
+                inset: 0 0 auto;
+                display: flex;
+                flex-wrap: wrap;
+                align-items: start;
+                gap: 2px 10px;
+                max-block-size: calc(4 * 1.45em + 12px);
+                overflow: auto;
+                /* The game's fixed close button sits at the same top corner. */
+                padding: 5px 36px 5px 8px;
+                font-size: .92em;
+                line-height: 1.45;
+                background: var(--lssw-window-surface);
+                border: 1px solid var(--lssw-red);
+                border-radius: 0 0 8px 8px;
+                box-shadow: 0 4px 10px var(--lssw-window-shadow);
+                color: var(--lssw-window-text);
+                font-variant-numeric: tabular-nums;
+            }
+            .lssw-open-strip[hidden] { display: none; }
+            .lssw-open-strip[data-done] { border-color: var(--lssw-green); background: var(--lssw-success-surface); }
+            .lssw-open-strip > ul {
+                display: flex;
+                flex: 1 1 0;
+                flex-wrap: wrap;
+                gap: 0 12px;
+                min-inline-size: 0;
+                margin: 0;
+                padding: 0;
+                list-style: none;
+            }
+            .lssw-open-strip > button {
+                min-block-size: 24px;
+                padding: 2px 8px;
+                border: 1px solid var(--lssw-control-line);
+                border-radius: 5px;
+                background: var(--lssw-window-surface);
+                color: var(--lssw-link);
+                font-weight: 600;
+            }
+            .lssw-open-strip > button:focus-visible {
+                outline: 2px solid var(--lssw-window-focus);
+                outline-offset: 2px;
+            }
+            /* Keyboard focus in the vehicle column scrolls clear of the strip. */
+            .lssw-mission #col_right :is(a, button, input, select, textarea, summary) {
+                scroll-margin-block-start: calc(var(--lssw-open-strip-height, 0px) + var(--lssw-mission-jump-offset, 0px) + 8px);
+            }
+            body.lssw-mission${nativeDark} :is(#col_left, #col_right) .alert-info {
+                background: #183746;
+                border-color: #437285;
+                color: #e1f4ff;
+            }
+            body.lssw-mission${nativeDark} :is(#col_left, #col_right) .alert-info a:not(.btn) {
+                color: inherit;
+                text-decoration: underline;
+            }
+            body.lssw-mission${nativeDark} #col_right table[id^="vehicle_show_table_"]
+                > tbody > tr:not(.active, .success, .info, .warning, .danger) .text-muted {
+                color: #c0cddd;
+            }
+            /* Vehicle and dispatch-rule categories are wrapping chips like the mission list filters. Players can
+               have any number of categories with names of their own, so no count or length is assumed and a long
+               name wraps inside its chip. The game's tab roles, links and handlers stay as they are. */
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 4px;
+                margin-block-end: 8px;
+                border-bottom: 0;
+            }
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs::before,
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs::after { display: none; }
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li {
+                float: none;
+                min-width: 0;
+                max-width: 100%;
+                margin: 0;
+            }
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li > a {
+                margin: 0;
+                padding: 5px 9px;
+                border: 1px solid var(--lssw-window-line);
+                border-radius: 6px;
+                background: var(--lssw-window-surface);
+                color: var(--lssw-window-text);
+                font: 600 12px/16px system-ui, sans-serif;
+                text-decoration: none;
+                white-space: normal;
+                overflow-wrap: anywhere;
+            }
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li:not(.active, .disabled) > a:hover {
+                border-color: currentColor;
+                background: var(--lssw-window-raised);
+            }
+            /* The underline marks the active category without color, also in forced colors. */
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li.active > a {
+                border-color: var(--lssw-on-line);
+                background: var(--lssw-on-surface);
+                color: var(--lssw-on-text);
+                text-decoration: underline 2px;
+                text-underline-offset: 3px;
+            }
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li.disabled > a { color: var(--lssw-window-muted); }
+            .lssw-mission table[id^="vehicle_show_table_"] > thead > tr > th {
+                background-color: var(--lssw-window-raised);
+                color: var(--lssw-window-text);
+                border-bottom-color: var(--lssw-window-line);
+            }
+            .lssw-mission #container_navbar_alarm {
+                background-color: var(--lssw-window-surface);
+                background-image: none;
+                border-top-color: var(--lssw-window-line);
+                box-shadow: 0 -3px 12px var(--lssw-window-shadow);
+            }
+            .lssw-mission.lssw-game-buttons #lightbox_close_inside { border-radius: 7px; }
+            /* The head's personnel counts and the dispatch button's vehicle count: white on the game's orange and
+               green, or green on white, is below 3:1. The shared button colours keep each hue. */
+            ${['danger', 'warning', 'success', 'info', 'primary'].map(variant => `
+                .lssw-mission.lssw-game-buttons #amount_of_people .label-${variant} {
+                    background-color: ${buttonColors[variant][0]};
+                    color: #fff;
+                }
+            `).join('')}
+            .lssw-mission.lssw-game-buttons :is(#mission_alarm_btn, #mission_alarm_btn_mobile) .badge.vehicle_amount_selected {
+                background-color: #fff;
+                color: ${buttonColors.success[0]};
+            }
+            /* Reply form: the heading and the alliance chat switch share one row above the field. */
+            .lssw-mission #new_mission_reply {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 4px 12px;
+                margin-block-end: 6px;
+            }
+            .lssw-mission #new_mission_reply > #h2_write_feedback {
+                flex: 1 1 auto;
+                margin: 0;
+            }
+            .lssw-mission #new_mission_reply > .form-group { margin: 0; }
+            /* Long localized words wrap instead of widening the column. */
+            .lssw-mission #new_mission_reply > :is(#h2_write_feedback, .form-group) {
+                min-width: 0;
+                max-width: 100%;
+                overflow-wrap: anywhere;
+            }
+            .lssw-mission #new_mission_reply > .clearfix { display: none; }
+            .lssw-mission #new_mission_reply > .input-group {
+                flex: 1 0 100%;
+                margin: 0;
+            }
+            /* The whole label is a 24 px target for the switch. */
+            .lssw-mission #new_mission_reply .checkbox label {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                min-height: 24px;
+                margin: 0;
+                padding-inline-start: 0;
+            }
+            .lssw-mission #new_mission_reply .checkbox input[type="checkbox"] {
+                position: static;
+                flex: none;
+                margin: 0;
+            }
+            /* The game paints the send button through inline styles on its addon, below text contrast. */
+            .lssw-mission.lssw-game-buttons #new_mission_reply .input-group-addon:has(> .btn) {
+                padding: 0;
+                border: 0;
+                background: none !important;
+            }
+            .lssw-mission.lssw-game-buttons #new_mission_reply .input-group-addon > .btn {
+                min-height: 34px;
+                border: 1px solid var(--lssw-btn-line) !important;
+                border-radius: 0;
+                border-start-end-radius: 4px;
+                border-end-end-radius: 4px;
+                background: var(--lssw-btn-bg) !important;
+                color: var(--lssw-btn-fg);
+            }
+            .lssw-mission.lssw-game-buttons #new_mission_reply .input-group-addon > .btn:not(:disabled):is(:hover, :focus-visible, :active) {
+                background: var(--lssw-btn-hover) !important;
+            }
+            /* Outside each control, the focus ring contrasts with the page instead of the field, box or filled button. */
+            .lssw-mission #new_mission_reply :is(input, .btn):focus-visible {
+                position: relative;
+                z-index: 3;
+                outline: 2px solid var(--lssw-window-focus);
+                outline-offset: 2px;
+            }
+            .lssw-mission :is(#mission-form, #aao-tabs, #container_navbar_alarm, #new_mission_reply) :focus-visible,
+            .lssw-mission #lightbox_close_inside:focus-visible {
+                outline: 2px solid var(--lssw-window-focus);
+                outline-offset: -2px;
+            }
+        `);
+
+        // LSSM v4 uses a sibling spacer for its fixed header.
+        const refreshStickyHeader = () => {
+            if (header?.nextElementSibling?.id.endsWith('ecw-sticky_header-heightdiv')) {
+                header.dispatchEvent(new Event('resize'));
+            }
+        };
+        const headerSize = header ? new ResizeObserver(refreshStickyHeader) : undefined;
+        let scheduledSummary;
+        let removeVehicleNeeds;
+        let removeJumps;
+        let removePatients;
+        let removeNames;
+        let removeReplyName;
+        let removeStationTitles;
+        let showFacts;
+        let showNeeds;
+        const syncStyle = () => {
+            const enabled = getSetting(modeKey, 'layout') !== 'off' && featureEnabled(missionStyleKey);
+            const showColumns = enabled && featureEnabled(missionColumnsKey);
+            documentBody.classList.toggle('lssw-mission', enabled);
+            documentBody.classList.toggle('lssw-mission-columns', showColumns);
+            documentBody.classList.toggle('lssw-game-buttons', enabled && featureEnabled(gameButtonsKey));
+            if (enabled) {
+                removePatients ??= mountMissionPatients(document.getElementById('iframe-inside-container') ?? documentBody);
+                removeNames ??= mountMissionNames(document.getElementById('iframe-inside-container') ?? documentBody, header);
+            } else {
+                removePatients?.();
+                removePatients = undefined;
+                removeNames?.();
+                removeNames = undefined;
+            }
+            if (enabled) {
+                removeReplyName ??= mountReplyName();
+                removeStationTitles ??= mountStationTitles();
+            } else {
+                removeReplyName?.();
+                removeReplyName = undefined;
+                removeStationTitles?.();
+                removeStationTitles = undefined;
+            }
+            const nextFacts = enabled && featureEnabled(missionFactsKey);
+            const nextNeeds = enabled && featureEnabled(missionNeedsKey);
+            if (showFacts !== nextFacts || showNeeds !== nextNeeds) {
+                const wasOpen = scheduledSummary?.details?.open;
+                removeVehicleNeeds?.();
+                scheduledSummary?.restore();
+                scheduledSummary = nextFacts || nextNeeds ? mountScheduledMissionSummary(nextFacts, nextNeeds, columns) : undefined;
+                if (wasOpen !== undefined && scheduledSummary?.details) scheduledSummary.details.open = wasOpen;
+                removeVehicleNeeds = nextNeeds
+                    ? mountMissionVehicleNeeds(scheduledSummary) : undefined;
+                showFacts = nextFacts;
+                showNeeds = nextNeeds;
+            }
+            if (showColumns && columns) {
+                removeJumps ??= mountMissionJumps(columns, header, scheduledSummary?.details ?? columns);
+            } else {
+                removeJumps?.();
+                removeJumps = undefined;
+            }
+            if (enabled) headerSize?.observe(header);
+            else headerSize?.disconnect();
+            refreshStickyHeader();
+        };
+        const watchKeys = [modeKey, missionStyleKey];
+        if (featureSettings) watchKeys.push(missionFactsKey, missionNeedsKey, missionColumnsKey, gameButtonsKey);
+        for (const key of watchKeys) {
+            addValueChangeListener(settingKey(key), syncStyle);
+        }
+        syncStyle();
+    }
+

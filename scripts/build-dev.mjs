@@ -1,4 +1,5 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { buildLayout } from './build-layout.mjs';
 
 const root = new URL('../', import.meta.url);
 const template = readFileSync(new URL('installer.user.js.in', root), 'utf8');
@@ -21,7 +22,7 @@ const metadata = [
     '// ==/UserScript==',
 ].join('\n');
 
-const source = readFileSync(new URL('src/kartenlayout.js', root), 'utf8');
+const { source } = buildLayout();
 const outputDirectory = new URL('.local/', root);
 mkdirSync(outputDirectory, { recursive: true });
 writeFileSync(new URL('lss-redesign.dev.user.js', outputDirectory),

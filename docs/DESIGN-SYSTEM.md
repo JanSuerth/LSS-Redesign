@@ -1,6 +1,6 @@
 # Design system
 
-These rules govern project-owned styles and scoped adjustments to the game's interface. The live definitions are in [the layout source](../src/kartenlayout.js) and, for installer-owned UI, [the version picker](../src/version-picker.js).
+These rules govern project-owned styles and scoped adjustments to the game's interface. The live definitions are in [the layout source](../src/layout/02-theme-styles.js) and, for installer-owned UI, [the version picker](../src/version-picker.js).
 
 ## Token ownership and use
 

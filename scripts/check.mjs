@@ -22,6 +22,8 @@ for (const path of [
     execFileSync(process.execPath, ['--check', fileURLToPath(new URL(path, root))]);
 }
 execFileSync(process.execPath, ['--check'], { input: read('installer.user.js.in') });
+// src/kartenlayout.js is the published file and must match its parts in src/layout/.
+execFileSync(process.execPath, [fileURLToPath(new URL('scripts/build-layout.mjs', root)), '--check'], { stdio: 'inherit' });
 
 const pages = readJSON('docs/layout-release.json');
 assert.equal(pages.schema, 1, 'Pages manifest schema');
