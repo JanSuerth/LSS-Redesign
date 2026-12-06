@@ -33,6 +33,52 @@ test('chat: mention and whisper icons are named buttons that answer the keyboard
     expect(harness.errors).toEqual([]);
 });
 
+test('chat: a held Enter adds the name once and never sends the draft', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await openChat(page);
+    await page.evaluate(() => {
+        window.__chatSubmits = 0;
+        document.getElementById('new_alliance_chat').addEventListener('submit', event => {
+            event.preventDefault();
+            window.__chatSubmits++;
+        });
+    });
+    const field = page.locator('#alliance_chat_message');
+    await page.getByRole('button', { name: 'Mention Dispatcher One' }).focus();
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await expect(field).toHaveValue('@Dispatcher One ');
+    await expect(field).toBeFocused();
+    expect(await page.evaluate(() => window.__chatSubmits)).toBe(0);
+    // A key pressed elsewhere and released on a chat button does nothing.
+    await page.getByRole('button', { name: 'Whisper to Dispatcher One' }).focus();
+    await page.keyboard.up('Enter');
+    await expect(field).toHaveValue('@Dispatcher One ');
+    expect(harness.errors).toEqual([]);
+});
+
+test('chat: names are taken literally and follow the game\'s markup', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await openChat(page);
+    const row = page.locator('#chat_message_1');
+    await row.locator('[username]').evaluateAll(nodes => nodes.forEach(node => node.setAttribute('username', 'Dispatch$&')));
+    await expect(row.locator('img.alliance_chat_copy_username')).toHaveAttribute('aria-label', 'Mention Dispatch$&');
+    // The game turns the whisper icon into a link: its picture is no longer hidden, and the button names go.
+    const whisper = row.locator('a.alliance_chat_private_username');
+    await whisper.evaluate(node => node.setAttribute('href', '#whisper'));
+    await expect(whisper).not.toHaveAttribute('aria-label');
+    await expect(whisper).not.toHaveAttribute('role');
+    await expect(whisper.locator('img')).not.toHaveAttribute('alt');
+    // An icon that loses the game's class is no longer a button.
+    const mention = row.locator('img[username]');
+    await mention.evaluate(node => node.classList.remove('alliance_chat_copy_username'));
+    await expect(mention).not.toHaveAttribute('role');
+    await expect(mention).not.toHaveAttribute('tabindex');
+    expect(harness.errors).toEqual([]);
+});
+
 test('chat: icons reach 24px with the shared focus ring, and the heading buttons too', async ({ context, page }) => {
     const harness = await prepare(context);
     await openChat(page);

@@ -2147,6 +2147,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
     let missionActions;
     let missionFilters;
     const ownedOverviewAttributes = new Map();
+    const ownedChatAttributes = new Map();
+    const chatAccessibility = new MutationObserver(records => syncChatAccessibility(true, records));
     const overviewAccessibility = new MutationObserver(records => {
         const replacedMissionList = missionActions && !missionsOuter.contains(missionActions.marker);
         if (replacedMissionList || records.some(({ target, addedNodes }) => {
@@ -2157,13 +2159,28 @@ function lssRedesignStart(installerVersion, updates, platform) {
         })) syncOverviewAccessibility(true, records);
     });
 
-    // The chat icons exposed as buttons answer Enter and Space like buttons.
-    chatOuter?.addEventListener('keydown', event => {
+    // The chat icons exposed as buttons answer Enter and Space. They act on release: the game then moves focus to
+    // the message field, where a still held or repeating Enter would otherwise send the message.
+    let pressedChatAction;
+    const chatActionKey = event => {
         const control = ['Enter', ' '].includes(event.key) && !event.defaultPrevented && event.target.closest?.(chatActionSelector);
-        if (!control?.matches('[role="button"]') || !documentBody.classList.contains('lssw-tone')) return;
+        return control?.matches('[role="button"]') && documentBody.classList.contains('lssw-tone') ? control : undefined;
+    };
+    chatOuter?.addEventListener('keydown', event => {
+        const control = chatActionKey(event);
+        if (!control) return;
         event.preventDefault();
-        if (!event.repeat) control.click();
+        if (!event.repeat) pressedChatAction = { control, key: event.key };
     });
+    chatOuter?.addEventListener('keyup', event => {
+        const control = chatActionKey(event);
+        const pressed = pressedChatAction;
+        pressedChatAction = undefined;
+        if (!control || pressed?.control !== control || pressed.key !== event.key) return;
+        event.preventDefault();
+        control.click();
+    });
+    chatOuter?.addEventListener('focusout', () => { pressedChatAction = undefined; });
 
     // Filter links exposed as buttons also answer the Space key, which links ignore.
     buildingsOuter?.addEventListener('keydown', event => {
@@ -2452,42 +2469,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 want(control, 'role', 'button');
                 want(control, 'aria-pressed', String(included));
             }
-            for (const [selector, label] of chatActions) {
-                for (const control of chatOuter?.querySelectorAll(`#mission_chat_messages ${selector}`) ?? []) {
-                    const name = control.getAttribute('username')?.trim();
-                    const role = control.getAttribute('role');
-                    if (!name || role !== null && !ownedOverviewAttributes.get(control)?.has('role') && role !== 'button') continue;
-                    want(control, 'role', 'button');
-                    want(control, 'tabindex', '0');
-                    want(control, 'aria-label', labels[label].replace('{name}', name));
-                }
-            }
-            // The whisper icon's picture repeats its button; the sound menu's picture is that button's only content.
-            for (const icon of chatOuter?.querySelectorAll('#mission_chat_messages a.alliance_chat_private_username > img') ?? []) {
-                want(icon, 'alt', '');
-            }
-            const sound = chatOuter?.querySelector('#chat_panel_heading .dropdown-toggle');
-            const soundIcon = sound && !sound.textContent.trim() && sound.querySelector(':scope > img:only-child');
-            if (soundIcon) want(soundIcon, 'alt', labels[9]);
         }
 
-        for (const [control, attributes] of ownedOverviewAttributes) {
-            for (const attribute of attributes) {
-                if (wanted.get(control)?.has(attribute)) continue;
-                control.removeAttribute(attribute);
-                attributes.delete(attribute);
-            }
-            if (!attributes.size) ownedOverviewAttributes.delete(control);
-        }
-        for (const [control, attributes] of wanted) {
-            for (const [attribute, value] of attributes) {
-                const owned = ownedOverviewAttributes.get(control);
-                if (!owned?.has(attribute) && control.hasAttribute(attribute)) continue;
-                if (control.getAttribute(attribute) !== value) control.setAttribute(attribute, value);
-                if (owned) owned.add(attribute);
-                else ownedOverviewAttributes.set(control, new Set([attribute]));
-            }
-        }
+        applyOwnedAttributes(ownedOverviewAttributes, wanted);
         if (!styled) return;
         for (const root of [mapOuter, missionsOuter].filter(Boolean)) {
             overviewAccessibility.observe(root, {
@@ -2505,13 +2489,68 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 });
             }
         }
-        if (chatOuter) {
-            overviewAccessibility.observe(chatOuter, {
-                subtree: true, childList: true,
-                attributes: true, attributeFilter: ['role', 'tabindex', 'aria-label', 'alt', 'username', 'href'],
-            });
-        }
         overviewAccessibility.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    }
+
+    // Writes the wanted attributes and removes the layout's own ones that are no longer wanted. An attribute someone
+    // else set is left alone until it is gone again.
+    function applyOwnedAttributes(owned, wanted) {
+        for (const [control, attributes] of owned) {
+            for (const attribute of attributes) {
+                if (wanted.get(control)?.has(attribute)) continue;
+                control.removeAttribute(attribute);
+                attributes.delete(attribute);
+            }
+            if (!attributes.size) owned.delete(control);
+        }
+        for (const [control, attributes] of wanted) {
+            for (const [attribute, value] of attributes) {
+                const mine = owned.get(control);
+                if (!mine?.has(attribute) && control.hasAttribute(attribute)) continue;
+                if (control.getAttribute(attribute) !== value) control.setAttribute(attribute, value);
+                if (mine) mine.add(attribute);
+                else owned.set(control, new Set([attribute]));
+            }
+        }
+    }
+
+    // The chat keeps its own observer: new messages arrive often and concern nothing else in the overview.
+    function syncChatAccessibility(styled, records = chatAccessibility.takeRecords()) {
+        chatAccessibility.disconnect();
+        if (!chatOuter) return;
+        for (const { target, attributeName } of records) ownedChatAttributes.get(target)?.delete(attributeName);
+        const gameLanguage = document.documentElement.lang.toLowerCase().split(/[-_]/)[0];
+        const labels = Object.hasOwn(overviewLabels, gameLanguage) ? overviewLabels[gameLanguage] : overviewLabels[language];
+        const wanted = new Map();
+        const want = (control, attribute, value) => {
+            if (!wanted.has(control)) wanted.set(control, new Map());
+            wanted.get(control).set(attribute, value);
+        };
+        if (styled) {
+            for (const [selector, label] of chatActions) {
+                for (const control of chatOuter.querySelectorAll(`#mission_chat_messages ${selector}`)) {
+                    const name = control.getAttribute('username')?.trim();
+                    const role = control.getAttribute('role');
+                    if (!name || role !== null && !ownedChatAttributes.get(control)?.has('role') && role !== 'button') continue;
+                    want(control, 'role', 'button');
+                    want(control, 'tabindex', '0');
+                    want(control, 'aria-label', labels[label].replace('{name}', () => name));
+                    // The whisper icon's picture repeats the button it sits in.
+                    for (const icon of control.matches('a') ? control.querySelectorAll(':scope > img') : []) want(icon, 'alt', '');
+                }
+            }
+            // The sound menu's picture is that button's only content.
+            const sound = chatOuter.querySelector('#chat_panel_heading .dropdown-toggle');
+            const soundIcon = sound && !sound.textContent.trim() && sound.querySelector(':scope > img:only-child');
+            if (soundIcon) want(soundIcon, 'alt', labels[9]);
+        }
+        applyOwnedAttributes(ownedChatAttributes, wanted);
+        if (!styled) return;
+        chatAccessibility.observe(chatOuter, {
+            subtree: true, childList: true,
+            attributes: true, attributeFilter: ['class', 'role', 'tabindex', 'aria-label', 'alt', 'username', 'href'],
+        });
+        chatAccessibility.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     }
 
     let stopOverviewNeeds;
@@ -2542,6 +2581,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const styled = mode !== 'off' && !legacyActive;
         documentBody.classList.toggle('lssw-tone', styled);
         syncOverviewAccessibility(styled);
+        syncChatAccessibility(styled);
         setPressed(settings.modeButtons, mode);
         syncFeatures();
         const hint = mode !== 'layout' ? '' : legacyActive ? strings.legacyLayout
