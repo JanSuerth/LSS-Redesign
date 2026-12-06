@@ -161,7 +161,7 @@ test('game window: labels inside buttons keep their colours', async ({ context, 
     expect(harness.errors).toEqual([]);
 });
 
-for (const path of ['/buildings/1', '/vehicles/2']) for (const theme of ['light', 'dark']) for (const width of [390, 1280]) {
+for (const path of ['/buildings/1', '/vehicles/2', '/buildings/3']) for (const theme of ['light', 'dark']) for (const width of [390, 1280]) {
     test(`axe: game window ${path}, ${theme}, ${width}px`, async ({ context, page }) => {
         const harness = await prepare(context);
         await page.setViewportSize({ width, height: 900 });
@@ -355,5 +355,46 @@ test('building window: facts rows and their actions get room', async ({ context,
     // The original view keeps the game's spacing.
     await page.evaluate(() => window.GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
     await expect(page.locator('.dl-horizontal dd').first()).toHaveCSS('margin-bottom', '0px');
+    expect(harness.errors).toEqual([]);
+});
+
+test('school window: selects reach 24px and every one has the name it shows', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.goto('https://game.test/buildings/3?lang=en&theme=light');
+    await expect(page.locator('body')).toHaveClass(/lssw-window/);
+    for (const name of ['How many rooms should be used for this training?', 'Select Course', 'Share with the alliance', 'Earnings per day and trainees']) {
+        await expect(page.getByRole('combobox', { name, exact: true })).toBeVisible();
+    }
+    const heights = await page.locator('#iframe-inside-container select').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().height));
+    for (const height of heights) expect(height).toBeGreaterThanOrEqual(24);
+    // The game's label keeps its target; only the accessible names change.
+    await expect(page.locator('label[for="alliance_duration"]')).toHaveCount(1);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+
+    // The original view restores the game's markup.
+    await page.evaluate(() => window.GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
+    await expect(page.locator('body')).not.toHaveClass(/lssw-window/);
+    await expect(page.locator('#iframe-inside-container :is([aria-labelledby], [id^="lssw-"])')).toHaveCount(0);
+    await expect(page.getByRole('combobox', { name: 'Earnings per day and trainees', exact: true })).toHaveId('alliance_duration');
+    expect(harness.errors).toEqual([]);
+});
+
+test('school window: labels the game adds itself are kept', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.goto('https://game.test/buildings/3?lang=en&theme=light');
+    await expect(page.getByRole('combobox', { name: 'Select Course', exact: true })).toBeVisible();
+    // The game labels the price itself and gives the course heading an id of its own.
+    await page.evaluate(() => {
+        const label = document.querySelector('label[for="alliance_duration"]');
+        label.htmlFor = 'alliance_cost';
+        document.querySelector('#alliance_cost').setAttribute('aria-label', 'Price per place');
+        document.querySelector('#education_select').previousElementSibling.id = 'course-heading';
+    });
+    await expect(page.getByRole('combobox', { name: 'Price per place', exact: true })).toBeVisible();
+    await expect(page.locator('#education_select')).toHaveAttribute('aria-labelledby', 'course-heading');
+    await page.evaluate(() => window.GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
+    await expect(page.locator('body')).not.toHaveClass(/lssw-window/);
+    await expect(page.locator('#course-heading')).toHaveCount(1);
+    await expect(page.locator('#alliance_cost')).toHaveAttribute('aria-label', 'Price per place');
     expect(harness.errors).toEqual([]);
 });
