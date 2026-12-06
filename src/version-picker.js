@@ -1,5 +1,5 @@
 // Kept in the installer so immutable older layouts cannot remove recovery access.
-function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
+function lssRedesignVersionPicker({ language, getState, loadCatalog, apply }) {
     const translations = {
         de: {
             title: 'Layout-Version', auto: 'Automatisch – neueste Version', apply: 'Übernehmen und neu laden',
@@ -29,8 +29,6 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
             error: 'De keuze kon niet worden toegepast.', invalid: 'Ongeldige keuze',
         },
     };
-    const language = (navigator.languages?.length ? navigator.languages : [navigator.language])
-        .map(tag => tag.split('-')[0].toLowerCase()).find(code => Object.hasOwn(translations, code)) ?? 'en';
     const text = translations[language];
     GM_addStyle(`
         #lssw-version-picker { margin: 6px 4px; padding: 8px; border: 1px solid currentColor; border-radius: 6px; font: 12px/1.5 system-ui; }
@@ -45,6 +43,7 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
     `);
     const section = document.createElement('section');
     section.id = 'lssw-version-picker';
+    section.lang = language;
     const label = document.createElement('label');
     label.htmlFor = 'lssw-version-select';
     label.textContent = text.title;
@@ -64,6 +63,7 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
     section.append(label, select, status, warning, hint, save, reloadList);
     const dialog = document.createElement('dialog');
     dialog.id = 'lssw-version-dialog';
+    dialog.lang = language;
     dialog.setAttribute('aria-label', text.title);
     const close = document.createElement('button');
     close.type = 'button';
