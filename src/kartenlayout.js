@@ -2506,6 +2506,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 margin-inline-start: 4px;
                 vertical-align: middle;
             }
+            /* Plain selects and text fields, such as the school's room and sharing choices, are 20 px tall. */
+            ${scope} :is(select:not([multiple]), input:is(:not([type]), [type="text"], [type="search"], [type="number"])) {
+                min-block-size: 24px;
+            }
             /* Forced colours drop the game's fills, the only visible sign of the selected tab and distance. */
             @media (forced-colors: active) {
                 body.lssw-window #iframe-inside-container :is([role="tab"][aria-selected="true"], .btn[aria-current="true"]) {
@@ -2533,7 +2537,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const [previousName, nextName] = (arrowNames[code] ?? arrowNames.en)[location.pathname.split('/')[1]];
         // Every attribute the layout wrote is tracked until it is removed again. A write by the game, even of the
         // same value, makes the attribute the game's; the layout only fills it again once the game removes it.
-        const managed = ['aria-selected', 'aria-current', 'aria-label'];
+        const managed = ['aria-selected', 'aria-current', 'aria-label', 'aria-labelledby', 'id'];
         const owned = new Map();
         let enabled = false;
         let observer;
@@ -2561,6 +2565,28 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 const name = icon.title.trim() || (icon.classList.contains('glyphicon-arrow-left') ? previousName
                     : icon.classList.contains('glyphicon-arrow-right') ? nextName : '');
                 if (name) want(button, 'aria-label', name);
+            }
+            // The school's course select has only a heading above it, and its sharing label points at the wrong select:
+            // "Earnings per day and trainees" stands before the price but names the duration under "Share with the alliance".
+            const heading = node => (node?.matches('h1, h2, h3, h4, h5, h6') ? node : undefined);
+            const select = id => container.querySelector(`select#${id}:not([aria-label])`);
+            const course = select('education_select');
+            const price = select('alliance_cost');
+            const duration = select('alliance_duration');
+            const misplaced = price?.previousElementSibling?.matches('label[for="alliance_duration"]')
+                ? price.previousElementSibling : undefined;
+            const names = [
+                [course, !course?.labels.length && heading(course?.previousElementSibling)],
+                [price, !price?.labels.length && misplaced],
+                [duration, misplaced && [...duration?.labels ?? []].every(label => label === misplaced)
+                    && duration?.previousElementSibling?.matches('.alert')
+                    && heading(duration.previousElementSibling.previousElementSibling)],
+            ];
+            for (const [control, label] of names) {
+                if (!control || !label) continue;
+                const labelId = owned.get(label)?.get('id') ?? (label.id || `lssw-label-${control.id}`);
+                if (!label.id || owned.get(label)?.has('id')) want(label, 'id', labelId);
+                want(control, 'aria-labelledby', labelId);
             }
             return values;
         };
@@ -2595,7 +2621,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const relevant = ({ type, target, attributeName }) => {
             if (type === 'childList') return true;
             if (type === 'characterData') return Boolean(target.parentElement?.closest('.btn'));
-            if (managed.includes(attributeName)) return false;
+            // The game's own write to one of these attributes can make another one of ours obsolete.
+            if (managed.includes(attributeName) || attributeName === 'for') return true;
             if (attributeName === 'title') return target.matches('.glyphicon');
             return target.matches('li, a, button, input, .glyphicon');
         };
@@ -2620,7 +2647,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 observer = new MutationObserver(schedule);
                 observer.observe(container, {
                     subtree: true, childList: true, characterData: true,
-                    attributes: true, attributeFilter: ['class', 'title', ...managed],
+                    attributes: true, attributeFilter: ['class', 'title', 'for', ...managed],
                 });
             } else if (!enabled && observer) {
                 observer.disconnect();
