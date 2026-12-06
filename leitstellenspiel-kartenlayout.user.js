@@ -2,7 +2,7 @@
 // Tampermonkey uses the base name and namespace to match direct installer updates.
 // @name         Leitstellenspiel – Kartenlayout
 // @namespace    lss-kartenlayout
-// @version      1.8.13
+// @version      1.8.14
 // Display name for the languages used by Tampermonkey, Chromium and Firefox.
 // @name:ach     LSS-Redesign
 // @name:af      LSS-Redesign
@@ -161,11 +161,11 @@
 // @connect      jansuerth.github.io
 // @updateURL    https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
 // @downloadURL  https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
-// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/2aaa937fd18065652a652b221cd352d3cb33ab3e/src/kartenlayout.js#sha256=13d3dfad6c51cfd45e5d4ad8cade1cf2a6057ae87323ca37b901f1c2971152a1
+// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/7c3342a415e60664e82a17b89fc5894a2666d2a1/src/kartenlayout.js#sha256=b465a31a5e0e3aabbd9be527a06b3458d7dd1260db1428fd3783ba4fd9194979
 // ==/UserScript==
 
 // Kept in the installer so immutable older layouts cannot remove recovery access.
-function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
+function lssRedesignVersionPicker({ language, getState, loadCatalog, apply }) {
     const translations = {
         de: {
             title: 'Layout-Version', auto: 'Automatisch – neueste Version', apply: 'Übernehmen und neu laden',
@@ -195,9 +195,7 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
             error: 'De keuze kon niet worden toegepast.', invalid: 'Ongeldige keuze',
         },
     };
-    const language = (navigator.languages?.length ? navigator.languages : [navigator.language])
-        .map(tag => tag.split('-')[0].toLowerCase()).find(code => Object.hasOwn(translations, code)) ?? 'en';
-    const text = translations[language];
+    let text = translations[language];
     GM_addStyle(`
         #lssw-version-picker { margin: 6px 4px; padding: 8px; border: 1px solid currentColor; border-radius: 6px; font: 12px/1.5 system-ui; }
         #lssw-version-picker label { display: block; font-weight: 600; }
@@ -213,27 +211,21 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
     section.id = 'lssw-version-picker';
     const label = document.createElement('label');
     label.htmlFor = 'lssw-version-select';
-    label.textContent = text.title;
     const select = document.createElement('select');
     select.id = label.htmlFor;
     const status = document.createElement('p');
     status.setAttribute('role', 'status');
     const warning = document.createElement('p');
     const hint = document.createElement('p');
-    hint.textContent = text.hint;
     const save = document.createElement('button');
     save.type = 'button';
-    save.textContent = text.apply;
     const reloadList = document.createElement('button');
     reloadList.type = 'button';
-    reloadList.textContent = text.refresh;
     section.append(label, select, status, warning, hint, save, reloadList);
     const dialog = document.createElement('dialog');
     dialog.id = 'lssw-version-dialog';
-    dialog.setAttribute('aria-label', text.title);
     const close = document.createElement('button');
     close.type = 'button';
-    close.textContent = text.close;
     close.addEventListener('click', () => dialog.close());
     dialog.append(section, close);
     document.body.append(dialog);
@@ -242,6 +234,7 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
     let catalogRequested = false;
     let applying = false;
     let dirty = false;
+    // A key of the translations, so the message follows a language change.
     let listMessage = '';
     let previousFocus;
     let placement;
@@ -262,7 +255,7 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
         const source = state.activeSource === 'pages' ? 'GitHub Pages' : text.bundled;
         status.textContent = `${text.selected}: ${selection}. ${text.active}: ${state.activeVersion ?? '…'} (${source}).`;
         if (state.selected !== initialSelection) status.textContent += ` ${text.pending}`;
-        warning.textContent = state.loadFailed ? text.failed : listMessage;
+        warning.textContent = state.loadFailed ? text.failed : listMessage && text[listMessage];
         save.disabled = applying || select.value !== 'auto' && !releases.some(release => release.version === select.value);
         reloadList.disabled = fetching || applying;
     }
@@ -270,13 +263,13 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
         if (fetching) return;
         fetching = true;
         catalogRequested = true;
-        listMessage = text.loading;
+        listMessage = 'loading';
         refresh();
         try {
             const result = await loadCatalog();
             releases = result.releases;
-            listMessage = result.offline ? text.offline : '';
-        } catch { listMessage = text.offline; }
+            listMessage = result.offline ? 'offline' : '';
+        } catch { listMessage = 'offline'; }
         finally { fetching = false; refresh(); }
     }
     select.addEventListener('change', () => { dirty = true; refresh(); });
@@ -287,7 +280,7 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
         applying = true;
         refresh();
         try { await apply(release); }
-        catch { applying = false; listMessage = text.error; refresh(); }
+        catch { applying = false; listMessage = 'error'; refresh(); }
     });
     reloadList.addEventListener('click', updateList);
     function loadListOnFirstOpen() {
@@ -307,20 +300,36 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
         }
     }
     dialog.addEventListener('close', () => { attach(); previousFocus?.focus?.({ preventScroll: true }); });
-    GM_registerMenuCommand(`LSS-Redesign · ${text.title}`, () => {
+    function openDialog() {
         previousFocus = document.activeElement;
         dialog.prepend(section);
         if (!dialog.open) dialog.showModal();
         select.focus();
         loadListOnFirstOpen();
-    });
+    }
+    let commandId;
     if (!document.getElementById('missionH1')) {
         placement = new MutationObserver(attach);
         placement.observe(document.body, { childList: true, subtree: true });
     }
+    // The picker sits in the layout's view menu, so it follows a language change there without a reload.
+    function setLanguage(code) {
+        text = translations[Object.hasOwn(translations, code) ? code : 'en'];
+        section.lang = dialog.lang = Object.hasOwn(translations, code) ? code : 'en';
+        label.textContent = text.title;
+        hint.textContent = text.hint;
+        save.textContent = text.apply;
+        reloadList.textContent = text.refresh;
+        dialog.setAttribute('aria-label', text.title);
+        close.textContent = text.close;
+        // With an id, Tampermonkey updates the existing entry in place.
+        const name = `LSS-Redesign · ${text.title}`;
+        commandId = commandId === undefined ? GM_registerMenuCommand(name, openDialog) : GM_registerMenuCommand(name, openDialog, { id: commandId });
+        refresh();
+    }
     attach();
-    refresh();
-    return { refresh };
+    setLanguage(language);
+    return { refresh, setLanguage };
 }
 
 
@@ -328,7 +337,10 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
     'use strict';
 
     const missionPage = /^\/missions\/\d+\/?$/.test(location.pathname);
-    if (missionPage) {
+    // Building, vehicle and task windows: the layout restyles their controls. They open as same-origin frames.
+    const windowPage = /^\/(?:(?:buildings|vehicles)\/\d+|tasks\/index)\/?$/.test(location.pathname);
+    const homePage = !missionPage && !windowPage;
+    if (!homePage) {
         try {
             if (window.top.location.origin !== location.origin) return;
         } catch {
@@ -339,9 +351,9 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
         return;
     }
 
-    const installerVersion = '1.8.9';
-    const packageVersion = '1.8.13';
-    const fallbackVersion = '1.8.11';
+    const installerVersion = '1.8.10';
+    const packageVersion = '1.8.14';
+    const fallbackVersion = '1.8.15';
     const pages = 'https://jansuerth.github.io/LSS-Redesign';
     const publicKey = {"kty":"EC","crv":"P-256","x":"pTcfeP4HhRDqW0vxzfZ9_zpQPD7ooFKlmIGzcQ9lQ7E","y":"9arF5vwOzEj8FaCRz4uIU_sphXgCTbykSZqqOjSH0Sw"};
     const updateUrl = 'https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js';
@@ -350,9 +362,11 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
     const failedKey = `lssw-pages-load-failure-v1:${location.origin}`;
     const selectionKey = `${location.origin}:lssw-layout-selection-v1`;
     const catalogKey = 'lssw-layout-catalog-v1';
-    const bundledCatalog = {"schema":1,"releases":[{"schema":1,"version":"1.8.10","sha256":"fecfc2137c0de2cad251ce6a37f5123280a67b75cbdf74ba553518f163bbe54c","signature":"1ofs5vpujyVkYdkd71qcYXCVxrLidy15bs5fXlXUgSiGRzkOyjmtKgvAKhdKaLF/hRwtl3H8tacF0BDESbxbTQ=="},{"schema":1,"version":"1.8.9","sha256":"9256c8ebe926500519196b519f572803c25dee084f61d7048b2588fefd5a17b5","signature":"S2sCh8rFECu3mLBHd2XmE4ggfU0occrtOiFY9zwMRLqVzVvFbEpska5pGDCY+7hamVNCD2HDcpY11+7uL0hVQw=="},{"schema":1,"version":"1.8.8","sha256":"8936ce623a142711dd444f4f54e781ac8ed11328d27fe060c7919c62c4a59465","signature":"OTsXB5aMCobAtjLfu3ux5QQpqlHSnl3xPiyzlqY/DvhMc/iRMTCIvk3CRk0pGhcSg3n6kpCmonDMe60qAg2xDA=="},{"schema":1,"version":"1.8.5","sha256":"c732084f8f3d98c96a7fd1d95b329ff4b8c9427162c2002edb341cf848fa5a8e","signature":"3qee89b12l9a5ZAXPNO4kU9/HSIOHyTvVMNUfuFoBDglM3/hTEo9/QKSH7Qrt49t6CDyPqqpy8KHeKD4bNF0wg=="},{"schema":1,"version":"1.8.4","sha256":"b61d27587422fdc9cd896d1615645afe4e4a25aeae05105e8d0cc4e58e316954","signature":"5SLskSicD/OXjQ0m704AYTMvgaC8Rl4+jSEfds6xNeAxIqeYDsBlvC4TCjB+Y5nKTUIruSAOU7rfAKl6F+DvUg=="}]};
+    const bundledCatalog = {"schema":1,"releases":[{"schema":1,"version":"1.8.15","sha256":"c3082ec1eaa57b83c51a34b7366f5463224090d296009446edbc5b5edd4c4c85","signature":"FABL4JiZ1uZL8cEHAjqGej4bxtSqW9uUqlKurPuRJvjeQTK0YBd8PTIuWhcezPrwfYHrwgljUyUgQNa7BGVTbQ=="},{"schema":1,"version":"1.8.14","sha256":"9d4cb97f2bdf0d4a5de74dc4537a0902bc89df17098eb204339f27f7f952c359","signature":"AUo2AUArrEiLpe1S0UBFPT+lhbg+SrFx5neGSXJR56IFCJ+Ykx+fICdKSDSYN5DgBZ7ZiKuUvRt7j2QC5xBCmQ=="},{"schema":1,"version":"1.8.13","sha256":"405304eda7a783a92ae5696218b6922e26c0d41b4a674076af8303762c2ddbfb","signature":"n0NIQGz1afsyQhtWllSJl+xGcQDlLwr+zBU85L0HUd5HV6C8D9ElzEX+SUwVIPCuhkXnOPVctIn37QfR1U6HTQ=="},{"schema":1,"version":"1.8.12","sha256":"9c45b386cf432adb01ad919b29115f04cf515f8507787b40d12b48df33de5898","signature":"STlnKhAoyzqAO/xl3Eo0R5DkPC9xKj7Kfxxrm+PYD6dYZ65KGcXYc6eX1TRiAJfAEu3KRyncKwI+RTkSHzSacA=="},{"schema":1,"version":"1.8.11","sha256":"9270afd0d2e19b339d06aeec57fbfc1803b06446580592927ad933577c302229","signature":"iGUKqN6QxfON/uT60GQ4Uqa8kO9ByJON45enpcJJXN6Lc+dcsXsehB2bH6wJxtSvY9+EOSzV6IbddvfiFsn2pQ=="},{"schema":1,"version":"1.8.10","sha256":"fecfc2137c0de2cad251ce6a37f5123280a67b75cbdf74ba553518f163bbe54c","signature":"1ofs5vpujyVkYdkd71qcYXCVxrLidy15bs5fXlXUgSiGRzkOyjmtKgvAKhdKaLF/hRwtl3H8tacF0BDESbxbTQ=="},{"schema":1,"version":"1.8.9","sha256":"9256c8ebe926500519196b519f572803c25dee084f61d7048b2588fefd5a17b5","signature":"S2sCh8rFECu3mLBHd2XmE4ggfU0occrtOiFY9zwMRLqVzVvFbEpska5pGDCY+7hamVNCD2HDcpY11+7uL0hVQw=="},{"schema":1,"version":"1.8.8","sha256":"8936ce623a142711dd444f4f54e781ac8ed11328d27fe060c7919c62c4a59465","signature":"OTsXB5aMCobAtjLfu3ux5QQpqlHSnl3xPiyzlqY/DvhMc/iRMTCIvk3CRk0pGhcSg3n6kpCmonDMe60qAg2xDA=="},{"schema":1,"version":"1.8.5","sha256":"c732084f8f3d98c96a7fd1d95b329ff4b8c9427162c2002edb341cf848fa5a8e","signature":"3qee89b12l9a5ZAXPNO4kU9/HSIOHyTvVMNUfuFoBDglM3/hTEo9/QKSH7Qrt49t6CDyPqqpy8KHeKD4bNF0wg=="},{"schema":1,"version":"1.8.4","sha256":"b61d27587422fdc9cd896d1615645afe4e4a25aeae05105e8d0cc4e58e316954","signature":"5SLskSicD/OXjQ0m704AYTMvgaC8Rl4+jSEfds6xNeAxIqeYDsBlvC4TCjB+Y5nKTUIruSAOU7rfAKl6F+DvUg=="}]};
     const minimumSelectableVersion = '1.8.4';
     const updateNoticeKey = 'lssw-update-notice-v1';
+    const languageKey = `${location.origin}:oberflaechenSprache`;
+    const languages = ['de', 'en', 'nl'];
     // Older signed layouts use this key without an origin. Share the package check, but scope dismissal.
     const layoutStorageKey = key => key === updateNoticeKey ? `${location.origin}:${key}` : key;
     let pinnedRelease = null;
@@ -374,6 +388,16 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
         ? GM_addStyle('body:has(#missionH1):not(.lssw-mission) { visibility: hidden !important; }')
         : null;
     const startupTimer = startupStyle && setTimeout(revealMission, revealDelay);
+
+    function uiLanguage() {
+        const saved = GM_getValue(layoutStorageKey(languageKey), 'auto');
+        if (languages.includes(saved)) return saved;
+        const languageCode = tag => tag.toLowerCase().split(/[-_]/)[0];
+        const game = languageCode(document.documentElement.lang);
+        if (languages.includes(game)) return game;
+        const browser = navigator.languages.length ? navigator.languages : [navigator.language];
+        return browser.map(languageCode).find(code => languages.includes(code)) ?? 'en';
+    }
 
     function revealMission() {
         clearTimeout(startupTimer);
@@ -528,6 +552,7 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
                 request: details => checkUpdates(details.checkLayout === true, details.onload),
                 onLayoutRelease,
             }, {
+                languageSetting: true,
                 getValue: (key, fallback) => GM_getValue(layoutStorageKey(key), fallback),
                 setValue: (key, value) => GM_setValue(layoutStorageKey(key), value),
             });
@@ -543,7 +568,9 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
         script.crossOrigin = 'anonymous';
         script.referrerPolicy = 'no-referrer';
         script.integrity = source.integrity;
-        script.dataset.lsswConfig = JSON.stringify({ installerVersion, packageVersion, updateUrl, featureSettings: true });
+        script.dataset.lsswConfig = JSON.stringify({
+            installerVersion, packageVersion, updateUrl, featureSettings: true, languageSetting: true,
+        });
         script.src = source.url;
 
         const modes = ['layout', 'appearance', 'off'];
@@ -560,23 +587,23 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
         const writable = new Map(Object.entries(rules).map(([key, check]) => [scoped(key), check]));
         const featureKeys = ['einsatzEckdaten', 'einsatzFahrzeugbedarf', 'einsatzSpalten', 'einsatzkartenOptik', 'spielbuttonsOptik'];
         for (const key of featureKeys) writable.set(scoped(key), value => typeof value === 'boolean');
+        writable.set(languageKey, value => value === 'auto' || languages.includes(value));
         writable.set(updateNoticeKey, validVersion);
         writable.set('lssw-update-check-v1', value => value !== null && typeof value === 'object' &&
             Number.isFinite(value.checkedAt) && value.checkedAt >= 0 && value.checkedAt <= Date.now() + 60000 &&
             (value.version === undefined || validVersion(value.version)) &&
             Object.keys(value).every(key => key === 'checkedAt' || key === 'version'));
         for (const [key, validate] of writable) readable.set(key, validate);
-        const watchable = ['ansichtsmodus', 'seitenleistenbreite', 'einsatzfensterOptik', ...featureKeys].map(scoped);
+        const watchable = [...['ansichtsmodus', 'seitenleistenbreite', 'einsatzfensterOptik', ...featureKeys].map(scoped), languageKey];
         const watches = new Set();
-        const menu = new Set();
+        // Mode command ids, so a language change updates the existing entries in place.
+        const menu = new Map();
         let watchingRelease = false;
         const labels = {
             de: ['Ansicht', 'Kartenlayout', 'Nur Optik', 'Originalansicht'],
             en: ['View', 'Map layout', 'Restyle only', 'Original view'],
             nl: ['Weergave', 'Kaartindeling', 'Alleen stijl', 'Oorspronkelijke weergave'],
         };
-        const lang = (navigator.languages.length ? navigator.languages : [navigator.language])
-            .map(tag => tag.split('-')[0].toLowerCase()).find(code => Object.hasOwn(labels, code)) ?? 'en';
         let active = false;
         let finished = false;
         let lastRequest = 0;
@@ -584,6 +611,13 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
         const timer = setTimeout(fallback, moduleTimeout);
         const reply = value => { script.dataset.lsswReply = JSON.stringify(value); };
         const signal = (name, detail) => script.dispatchEvent(new CustomEvent(`lssw-pages-${name}`, { detail }));
+        function registerMode(key) {
+            const text = labels[uiLanguage()];
+            const label = `${text[0]} · ${text[modes.indexOf(key) + 1]}`;
+            const run = () => signal('menu', key);
+            const id = menu.get(key);
+            menu.set(key, id === undefined ? GM_registerMenuCommand(label, run) : GM_registerMenuCommand(label, run, { id }));
+        }
 
         function fallback() {
             if (finished) return;
@@ -591,7 +625,8 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
             clearTimeout(timer);
             script.removeEventListener('lssw-pages-request', serve);
             script.remove();
-            if (pinnedRelease) GM_setValue(failedKey, { version: release.version, at: Date.now() });
+            // A failure in a building or vehicle window must not change which layout opens elsewhere.
+            if (pinnedRelease && !windowPage) GM_setValue(failedKey, { version: release.version, at: Date.now() });
             loadFailed = true;
             startFallback();
         }
@@ -621,18 +656,22 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
             if (action === 'get' && readable.has(key)) {
                 const saved = GM_getValue(layoutStorageKey(key), null);
                 reply(readable.get(key)(saved) ? saved : null);
-            } else if (action === 'set' && writable.get(key)?.(value)) {
+            } else if (action === 'set' && !windowPage && writable.get(key)?.(value)) {
                 GM_setValue(layoutStorageKey(key), value);
             } else if (action === 'watch' && watchable.includes(key) && !watches.has(key)) {
                 watches.add(key);
                 GM_addValueChangeListener(key, () => signal('change', key));
-            } else if (action === 'menu' && !missionPage && modes.includes(key) && !menu.has(key)) {
-                menu.add(key);
-                GM_registerMenuCommand(`${labels[lang][0]} · ${labels[lang][modes.indexOf(key) + 1]}`, () => signal('menu', key));
-            } else if (action === 'watch-layout-release' && !missionPage && !watchingRelease) {
+            } else if (action === 'menu' && homePage && modes.includes(key) && !menu.has(key)) {
+                if (menu.size === 0) {
+                    GM_addValueChangeListener(layoutStorageKey(languageKey), () => {
+                        for (const mode of menu.keys()) registerMode(mode);
+                    });
+                }
+                registerMode(key);
+            } else if (action === 'watch-layout-release' && homePage && !watchingRelease) {
                 watchingRelease = true;
                 onLayoutRelease(version => signal('layout-release', version));
-            } else if (action === 'check-update' && !missionPage && Number.isSafeInteger(key) && key > 0 && !updatePending) {
+            } else if (action === 'check-update' && homePage && Number.isSafeInteger(key) && key > 0 && !updatePending) {
                 // Keep one request at most, but queue a manual follow-up inside the rate limit.
                 updatePending = true;
                 reply(true);
@@ -653,13 +692,15 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
     }
 
     (async () => {
-        if (!missionPage) {
+        if (homePage) {
             await domReady;
             if (!document.querySelector('#map_outer #map')) return;
         }
         const selected = GM_getValue(selectionKey, null);
         if (selected) pinnedRelease = await verify(selected, minimumSelectableVersion);
         const release = selected ? pinnedRelease : await verify(GM_getValue(releaseKey, null));
+        // Layouts older than the bundled one know nothing about these windows. The selection applies, so they stay native.
+        if (windowPage && pinnedRelease && compare(pinnedRelease.version, fallbackVersion) < 0) return;
         const failure = GM_getValue(failedKey, null);
         const elapsed = Date.now() - failure?.at;
         const retryLater = Boolean(pinnedRelease) && failure?.version === release.version && elapsed >= 0 && elapsed < interval;
@@ -689,7 +730,14 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
             revealMission();
             return;
         }
+        // Building, vehicle and task windows only restyle; version choice stays in the overview and mission windows.
+        if (windowPage) {
+            if (source) startModule(release, source);
+            else startFallback();
+            return;
+        }
         picker = lssRedesignVersionPicker({
+            language: uiLanguage(),
             getState() {
                 const selection = GM_getValue(selectionKey, null);
                 const selected = versionPattern.test(selection?.version ?? '') ? selection.version : selection ? 'invalid' : 'auto';
@@ -705,6 +753,7 @@ function lssRedesignVersionPicker({ getState, loadCatalog, apply }) {
             },
         });
         GM_addValueChangeListener(selectionKey, () => picker.refresh());
+        GM_addValueChangeListener(layoutStorageKey(languageKey), () => picker.setLanguage(uiLanguage()));
         if (source) startModule(release, source);
         else startFallback();
         preload?.remove();
