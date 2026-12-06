@@ -30,6 +30,17 @@ test('radio messages line up in fixed columns with requests to speak first', asy
     const long = rows.nth(2).locator('a').first();
     expect(await long.evaluate(node => node.scrollWidth > node.clientWidth && getComputedStyle(node).textOverflow)).toBe('ellipsis');
 
+    // A longer mission label (other game languages) widens the column for every row instead of overflowing.
+    await rows.locator('a ~ a').evaluateAll(links => links.forEach(link => { link.textContent = 'Naar de inzetlocatie'; }));
+    const widened = await rows.evaluateAll(items => items.map(item => {
+        const text = [...item.childNodes].find(node => node.nodeType === 3 && node.textContent.trim());
+        const range = document.createRange(); range.selectNodeContents(text);
+        const mission = item.querySelector('a ~ a');
+        return { text: Math.round(range.getBoundingClientRect().left), fits: !mission || mission.scrollWidth <= mission.clientWidth };
+    }));
+    expect(widened.every(row => row.fits)).toBe(true);
+    expect(new Set(widened.map(row => row.text)).size).toBe(1);
+
     // Requests to speak come first with their own heading; an empty list takes no room.
     const important = page.locator('#radio_messages_important');
     expect(await important.evaluate(node => getComputedStyle(node, '::before').content)).toBe('"Requests to speak"');

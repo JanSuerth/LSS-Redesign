@@ -882,12 +882,20 @@ function lssRedesignStart(installerVersion, updates, platform) {
             outline-offset: -2px;
         }
 
-        /* Radio messages: fixed columns (status, locate, vehicle, status text, mission) so every row reads the same.
+        /* Radio messages: shared columns (status, locate, vehicle, status text, mission) so every row reads the same.
+           Rows use the list's columns (subgrid), so a longer mission label in another language widens all rows alike.
            The game's markup stays; the status text is its own text node and fills the free column. */
-        body.lssw-tone #radio_panel_body :is(#radio_messages, #radio_messages_important) { margin: 0; padding: 0; list-style: none; }
-        body.lssw-tone #radio_messages_important:not(:has(> li:not([style*="none"]))) { display: none; }
+        body.lssw-tone #radio_panel_body :is(#radio_messages, #radio_messages_important) {
+            display: grid;
+            grid-template-columns: 22px 16px minmax(0, 1fr) minmax(0, 150px) minmax(100px, auto);
+            column-gap: 8px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+        body.lssw-tone #radio_panel_body #radio_messages_important:not(:has(> li:not([style*="none"]))) { display: none; }
         body.lssw-tone #radio_panel_body :is(#radio_messages, #radio_messages_important):has(> li:not([style*="none"]))::before {
-            display: block;
+            grid-column: 1 / -1;
             padding: 6px 4px 2px;
             color: var(--lssw-muted);
             font: 700 11px/1.2 system-ui, sans-serif;
@@ -898,10 +906,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
         body.lssw-tone #radio_messages_important:has(> li:not([style*="none"])) ~ #radio_messages::before { content: "${radioLabels[1]}"; }
         body.lssw-tone #radio_panel_body li.radio_message:not([style*="none"]) {
             display: grid;
-            grid-template-columns: 22px 16px minmax(0, 1fr) minmax(0, 150px) 100px;
+            grid-column: 1 / -1;
+            grid-template-columns: subgrid;
             grid-auto-flow: dense;
             align-items: center;
-            gap: 8px;
             padding: 5px 4px;
             border-bottom: 1px solid var(--lssw-line);
             border-radius: 6px;
