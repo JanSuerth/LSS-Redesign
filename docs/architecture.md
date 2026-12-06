@@ -7,7 +7,7 @@ LSS-Redesign arranges the game's existing interface. The player still uses the g
 | File | Role |
 |---|---|
 | [src/layout/](../src/layout/) | Overview, mission-window styles, preference controls, translations, and in-game release notes, in parts of one function joined in file-name order |
-| [src/kartenlayout.js](../src/kartenlayout.js) | The joined layout, built with `node scripts/build-layout.mjs` and committed. The installer fallback, the Pages signature and the pinned-layout check read this file from Git, so it keeps its path |
+| [src/kartenlayout.js](../src/kartenlayout.js) | The joined layout. The publish workflow builds and commits it on `main` after parts change; locally `node scripts/build-layout.mjs`. The installer fallback, the Pages signature and the pinned-layout check read this file from Git, so it keeps its path |
 | [installer.user.js.in](../installer.user.js.in) | Tampermonkey metadata, scoped settings bridge, update discovery, and bundled fallback |
 | [src/pages-runtime.js](../src/pages-runtime.js) | The browser-side bridge for the signed Pages layout |
 | [src/version-picker.js](../src/version-picker.js) | Installer-owned dropdown and independent recovery dialog |

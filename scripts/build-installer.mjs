@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { assertLayoutAt } from './build-layout.mjs';
 
 const args = process.argv.slice(2);
 const releaseOnly = args[0] === '--release';
@@ -21,6 +22,7 @@ if (!commitPattern.test(commit ?? '') || (releaseOnly ? args.length !== 2 :
 const root = new URL('../', import.meta.url);
 const sourcePath = 'src/kartenlayout.js';
 const installerName = 'leitstellenspiel-kartenlayout.user.js';
+assertLayoutAt(commit);
 const blob = execFileSync('git', ['show', `${commit}:${sourcePath}`], { cwd: fileURLToPath(root) });
 const sha256 = createHash('sha256').update(blob).digest('hex');
 const layoutVersion = blob.toString('utf8').match(/^    const releaseVersion = '([^']+)';$/m)?.[1];
