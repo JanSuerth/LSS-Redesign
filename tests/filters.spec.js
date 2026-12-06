@@ -296,3 +296,34 @@ test('filter state follows native changes and releases its attributes in Origina
     await expect(page.locator('#fixture-category-1')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.map-filters-btn')).toHaveAccessibleName('Map filters');
 });
+
+for (const count of [4, 6]) {
+    test(`mission head grid follows an edition with ${count} mission types`, async ({ context, page }) => {
+        const harness = await prepare(context, { gameOrigin: 'https://www.leitstellenspiel.de' });
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto('https://www.leitstellenspiel.de/?lang=de&theme=light&allianceActions');
+        const changelogClose = page.locator('.lssw-changelog-header button');
+        if (await changelogClose.isVisible()) await changelogClose.click();
+        const types = page.locator('#missions-panel-main > .mission_selection');
+        await expect(types).toHaveCount(5);
+        await page.evaluate(wanted => {
+            const all = [...document.querySelectorAll('#missions-panel-main > .mission_selection')];
+            if (wanted < all.length) all.at(-1).remove();
+            else all.at(-1).after(Object.assign(all.at(-1).cloneNode(true), { id: 'fixture-category-5' }));
+        }, count);
+        await expect(types).toHaveCount(count);
+        await expect(page.locator('#missions-panel-head')).toHaveAttribute('style', new RegExp(`--lssw-head-types: ${count}`));
+
+        // One row of types between the speed square and the menu, the filters below spanning the same width.
+        const boxes = await types.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
+        const menu = await page.locator('#missions-panel-head > .lssw-mission-menu').boundingBox();
+        const speed = await page.locator('#missions-panel-main > .dropdown').boundingBox();
+        const filters = await page.locator('#mission-filters-block').boundingBox();
+        expect(new Set(boxes.map(box => Math.round(box.top))).size).toBe(1);
+        expect(boxes[0].left).toBeGreaterThan(speed.x + speed.width);
+        expect(boxes.at(-1).right).toBeLessThan(menu.x);
+        expect(Math.abs(filters.x - boxes[0].left)).toBeLessThan(1);
+        expect(Math.abs(filters.x + filters.width - boxes.at(-1).right)).toBeLessThan(1);
+        expect(harness.errors).toEqual([]);
+    });
+}

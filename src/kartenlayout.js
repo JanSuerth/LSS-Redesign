@@ -540,9 +540,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
     })).filter(({ node }) => documentBody.contains(node));
     if (panels[0]?.id !== 'missions' || panels.length < 2) return;
 
-    // Section names in the radio list: requests to speak first, then other messages.
-    const radioLabels = { de: ['Sprechwünsche', 'Meldungen'], en: ['Requests to speak', 'Messages'], nl: ['Spraakaanvragen', 'Meldingen'] }[language]
-        ?? ['Requests to speak', 'Messages'];
+    // Section names in the radio list: requests to speak first, then other messages. Like the mission head labels,
+    // they follow the game's language and fall back to the player's language.
+    const radioLabelSets = { de: ['Sprechwünsche', 'Meldungen'], en: ['Requests to speak', 'Messages'], nl: ['Spraakaanvragen', 'Meldingen'] };
+    const radioLabels = radioLabelSets[document.documentElement.lang.toLowerCase().split(/[-_]/)[0]] ?? radioLabelSets[language];
 
     // Emoji symbols by the game's control ids; "new" and "started" keep the game's own symbols.
     const missionEmoji = {
@@ -726,13 +727,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
             /* Speed and alliance actions are squares centred beside both rows, a little smaller than the rows. */
             --lssw-head-side: 48px;
             display: grid;
-            grid-template-columns: var(--lssw-head-side) repeat(5, minmax(0, 1fr)) auto;
+            grid-template-columns: var(--lssw-head-side) repeat(var(--lssw-head-types, 5), minmax(0, 1fr)) auto;
             column-gap: var(--lssw-head-gap);
             align-items: start;
         }
         body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) > * { grid-column: 1 / -1; }
-        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) > #mission-filters-block { grid-column: 2 / 7; grid-row: 2; }
-        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) > .lssw-mission-menu { grid-column: 7; grid-row: 1 / span 2; align-self: center; }
+        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) > #mission-filters-block { grid-column: 2 / -2; grid-row: 2; }
+        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) > .lssw-mission-menu { grid-column: -2; grid-row: 1 / span 2; align-self: center; }
         /* The filters stay visible in this grid; the game's collapse toggle and its stored choice are left alone. */
         body.lssw-tone #missions_outer #missions-panel-head > .lssw-filter-toggle { display: none; }
         body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) .mission-filters { display: flex !important; }
@@ -2326,6 +2327,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const missionTitles = new Map();
     function syncMissionCounts(styled, labels) {
         const controls = [...missionsOuter.querySelectorAll('#missions-panel-main > .mission_selection')];
+        // Editions offer different mission types, so the head grid gets one column per type.
+        const head = missionsOuter.querySelector('#missions-panel-head');
+        if (styled && controls.length) head?.style.setProperty('--lssw-head-types', String(controls.length));
+        else head?.style.removeProperty('--lssw-head-types');
         for (const control of controls) {
             const wrapped = control.querySelector(':scope > .lssw-count-unattended');
             if (!styled) {

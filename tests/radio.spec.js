@@ -54,3 +54,12 @@ test('radio messages line up in fixed columns with requests to speak first', asy
     expect(harness.errors).toEqual([]);
     expect(harness.unexpected).toEqual([]);
 });
+
+test('radio section names follow the game language', async ({ context, page }) => {
+    await prepare(context);
+    await page.goto('https://game.test/?lang=nl&radioMessages');
+    const changelogClose = page.locator('.lssw-changelog-header button');
+    if (await changelogClose.isVisible()) await changelogClose.click();
+    await page.locator('#lssw-tab-radio').click();
+    expect(await page.locator('#radio_messages_important').evaluate(node => getComputedStyle(node, '::before').content)).toBe('"Spraakaanvragen"');
+});
