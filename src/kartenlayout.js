@@ -7,9 +7,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
         setValue = (...args) => GM_setValue(...args),
         addValueChangeListener = (...args) => GM_addValueChangeListener(...args),
         addStyle = css => GM_addStyle(css),
-        registerMenuCommand = (label, action) => GM_registerMenuCommand(label, action),
+        // With an id, Tampermonkey updates the existing entry in place.
+        registerMenuCommand = (label, action, mode, id) => (id === undefined
+            ? GM_registerMenuCommand(label, action) : GM_registerMenuCommand(label, action, { id })),
         getMap = () => unsafeWindow.map,
         featureSettings = true,
+        languageSetting = true,
     } = platform ?? {};
     // Layout-Referenzen: LSSM v3 Layout 01 und Redesign 01 (LSS-Manager/lss-manager-v3).
     // Richtlinie: https://forum.leitstellenspiel.de/index.php?thread/30427-skript-vs-bot-was-ist-erlaubt-was-nicht/
@@ -28,9 +31,24 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const setSetting = (name, value) => setValue(settingKey(name), value);
     const featureEnabled = key => key === missionStyleKey ? getSetting(key, true) !== false
         : !featureSettings || getValue(settingKey(key), true) !== false;
+    // Our own interface (sidebar tabs, view menu, changelog) follows the player's choice for this game address,
+    // otherwise the game's language. Additions inside the game's lists and windows always follow the game, so
+    // they match the text around them and the names of its controls. Other editions fall back to the browser.
+    const uiLanguages = ['de', 'en', 'nl'];
     const preferredLanguages = (navigator.languages.length ? navigator.languages : [navigator.language])
         .map(tag => tag.split('-')[0].toLowerCase());
-    const language = preferredLanguages.find(code => ['de', 'en', 'nl'].includes(code)) ?? 'en';
+    const browserLanguage = preferredLanguages.find(code => uiLanguages.includes(code)) ?? 'en';
+    const gameTextLanguage = () => {
+        const code = document.documentElement.lang.toLowerCase().split(/[-_]/u)[0];
+        return uiLanguages.includes(code) ? code : browserLanguage;
+    };
+    const languageKey = 'oberflaechenSprache';
+    const languageChoice = () => {
+        const saved = languageSetting ? getValue(settingKey(languageKey), 'auto') : 'auto';
+        return uiLanguages.includes(saved) ? saved : 'auto';
+    };
+    const chosenLanguage = () => (languageChoice() === 'auto' ? gameTextLanguage() : languageChoice());
+    let language = chosenLanguage();
 
     // Das Spiel wertet „Automatisch“ selbst aus. bigMapDark färbt nur die Fenster-Kopfzeilen.
     const nativeDark = '.dark:not(.bright)';
@@ -203,6 +221,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             missionFacts: 'Eckdaten in den Einsatzkopf', missionNeeds: 'Fahrzeugbedarf einklappbar',
             missionColumns: 'Schnellzugriff auf AAO und Fahrzeugliste',
             featureSettingsUpdate: 'Für einzelne Schalter ist ein Installer-Update nötig.',
+            language: 'Sprache', languageAuto: 'Automatisch',
             changelog: 'Changelog', close: 'Schließen', olderReleases: 'Frühere Versionen',
             layoutVersion: 'Layout-Version', installerVersion: 'Installer-Version',
             layoutSource: 'Layout-Quelle', bundled: 'Mitgelieferte Fassung',
@@ -232,6 +251,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             missionFacts: 'Show key details in the header', missionNeeds: 'Collapsible vehicle requirements',
             missionColumns: 'Quick links to dispatch rules and vehicle list',
             featureSettingsUpdate: 'Update the installer to use individual switches.',
+            language: 'Language', languageAuto: 'Automatic',
             changelog: 'Changelog', close: 'Close', olderReleases: 'Previous versions',
             layoutVersion: 'Layout version', installerVersion: 'Installer version',
             layoutSource: 'Layout source', bundled: 'Bundled version',
@@ -261,6 +281,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             missionFacts: 'Kerngegevens in de inzetkop', missionNeeds: 'Inklapbare voertuigvereisten',
             missionColumns: 'Snel naar uitrukvoorstellen en voertuiglijst',
             featureSettingsUpdate: 'Werk de installer bij voor afzonderlijke schakelaars.',
+            language: 'Taal', languageAuto: 'Automatisch',
             changelog: 'Wijzigingen', close: 'Sluiten', olderReleases: 'Eerdere versies',
             layoutVersion: 'Lay-outversie', installerVersion: 'Installatieversie',
             layoutSource: 'Lay-outbron', bundled: 'Meegeleverde versie',
@@ -279,7 +300,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             legacyLayout: 'Schakel Layout 1 en Redesign 1 in LSSM v3 uit om de kaartindeling te gebruiken.',
         },
     };
-    const strings = translations[language];
+    let strings = translations[language];
     // Neueste Version zuerst. Die Versionsnummer bestimmt, ob der Hinweis erneut erscheint.
     const releases = [
         {
@@ -573,6 +594,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
     })).filter(({ node }) => documentBody.contains(node));
     if (panels[0]?.id !== 'missions' || panels.length < 2) return;
 
+    // Section names in the radio list: requests to speak first, then other messages. Like the mission head labels,
+    // they follow the game's language and fall back to the player's language.
+    const radioLabelSets = { de: ['Sprechwünsche', 'Meldungen'], en: ['Requests to speak', 'Messages'], nl: ['Spraakaanvragen', 'Meldingen'] };
+    const radioLabels = radioLabelSets[document.documentElement.lang.toLowerCase().split(/[-_]/)[0]] ?? radioLabelSets[language];
+
     // Emoji symbols by the game's control ids; "new" and "started" keep the game's own symbols.
     const missionEmoji = {
         mission_select_emergency: '🚨',
@@ -768,13 +794,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
             /* Speed and alliance actions are squares centred beside both rows, a little smaller than the rows. */
             --lssw-head-side: 48px;
             display: grid;
-            grid-template-columns: var(--lssw-head-side) repeat(5, minmax(0, 1fr)) auto;
+            grid-template-columns: var(--lssw-head-side) repeat(var(--lssw-head-types, 5), minmax(0, 1fr)) auto;
             column-gap: var(--lssw-head-gap);
             align-items: start;
         }
         body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) > * { grid-column: 1 / -1; }
-        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) > #mission-filters-block { grid-column: 2 / 7; grid-row: 2; }
-        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) > .lssw-mission-menu { grid-column: 7; grid-row: 1 / span 2; align-self: center; }
+        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) > #mission-filters-block { grid-column: 2 / -2; grid-row: 2; }
+        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) > .lssw-mission-menu { grid-column: -2; grid-row: 1 / span 2; align-self: center; }
         /* The filters stay visible in this grid; the game's collapse toggle and its stored choice are left alone. */
         body.lssw-tone #missions_outer #missions-panel-head > .lssw-filter-toggle { display: none; }
         body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) .mission-filters { display: flex !important; }
@@ -923,6 +949,102 @@ function lssRedesignStart(installerVersion, updates, platform) {
         body.lssw-tone :is(#missions-panel-head, .lssw-mission-search) :focus-visible {
             outline: 2px solid var(--lssw-focus);
             outline-offset: -2px;
+        }
+
+        /* Radio messages: shared columns (status, locate, vehicle, status text, mission) so every row reads the same.
+           Rows use the list's columns (subgrid), so a longer mission label in another language widens all rows alike.
+           The game's markup stays; the status text is its own text node and fills the first free cell, so every
+           element sits in row 1 and an empty ::before holds the locate column when a message has no locate icon.
+           Section names are drawn here and hidden from assistive technology; the lists carry them as aria-label. */
+        body.lssw-tone #radio_panel_body :is(#radio_messages, #radio_messages_important) {
+            display: grid;
+            grid-template-columns: 22px 16px minmax(0, 1fr) minmax(0, 150px) minmax(100px, auto);
+            column-gap: 8px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+        body.lssw-tone #radio_panel_body #radio_messages_important:not(:has(> li:not([style*="none"]))) { display: none; }
+        body.lssw-tone #radio_panel_body :is(#radio_messages, #radio_messages_important):has(> li:not([style*="none"]))::before {
+            grid-column: 1 / -1;
+            padding: 6px 4px 2px;
+            color: var(--lssw-muted);
+            font: 700 11px/1.2 system-ui, sans-serif;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+        body.lssw-tone #radio_messages_important::before { content: "${radioLabels[0]}" / ""; color: var(--lssw-off-text) !important; }
+        body.lssw-tone #radio_messages_important:has(> li:not([style*="none"])) ~ #radio_messages::before { content: "${radioLabels[1]}" / ""; }
+        body.lssw-tone #radio_panel_body li.radio_message:not([style*="none"]) {
+            display: grid;
+            grid-column: 1 / -1;
+            grid-template-columns: subgrid;
+            align-items: center;
+            padding: 5px 4px;
+            border-bottom: 1px solid var(--lssw-line);
+            border-radius: 6px;
+            color: var(--lssw-muted);
+            font: 12px/1.3 system-ui, sans-serif;
+        }
+        body.lssw-tone #radio_panel_body li.radio_message:not([style*="none"])::before { content: ""; grid-area: 1 / 2; }
+        body.lssw-tone #radio_panel_body li.radio_message > :is(.building_list_fms, img.vehicle_search, a) { grid-row: 1; }
+        body.lssw-tone #radio_messages_important > li {
+            border-bottom-color: transparent;
+            background: var(--lssw-off-surface);
+        }
+        body.lssw-tone #radio_panel_body li.radio_message > .building_list_fms {
+            grid-column: 1;
+            display: grid;
+            place-items: center;
+            width: 22px;
+            height: 22px;
+            margin: 0;
+            padding: 0;
+            border-radius: 5px;
+            font: 700 12px/1 system-ui, sans-serif;
+        }
+        body.lssw-tone #radio_panel_body li.radio_message > img.vehicle_search { grid-column: 2; width: 16px; height: 16px; margin: 0; }
+        body.lssw-tone #radio_panel_body li.radio_message > a:first-of-type {
+            grid-column: 3;
+            justify-self: start;
+            max-width: 100%;
+            margin: 0 !important;
+            padding: 0;
+            border: 0;
+            background: none;
+            color: var(--lssw-text);
+            font: 600 13px/1.3 system-ui, sans-serif;
+            text-align: start;
+            text-decoration: none;
+            /* Long names wrap instead of hiding their distinguishing end. */
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+        body.lssw-tone #radio_panel_body li.radio_message > a:first-of-type:is(:hover, :focus-visible) { text-decoration: underline; }
+        body.lssw-tone #radio_panel_body li.radio_message > a ~ a {
+            grid-column: 5;
+            justify-self: end;
+            margin: 0 !important;
+            padding: 5px 9px;
+            border-radius: 6px;
+            font: 600 12px/1 system-ui, sans-serif;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        body.lssw-tone #radio_panel_heading .btn_alliance_radio {
+            margin-inline-start: 8px;
+            padding: 5px 9px;
+            text-decoration: none;
+            border: 1px solid var(--lssw-on-line);
+            border-radius: 6px;
+            background: var(--lssw-on-surface);
+            color: var(--lssw-on-text);
+            font: 600 12px/1 system-ui, sans-serif;
+        }
+        body.lssw-tone #radio_panel_heading .btn_alliance_radio.btn-danger {
+            border-color: var(--lssw-off-line);
+            background: var(--lssw-off-surface);
+            color: var(--lssw-off-text);
         }
 
         body.lssw-tone.lssw-mission-cards #missions_outer .mission_panel_red { border-left: 4px solid var(--lssw-red) !important; }
@@ -1209,6 +1331,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             background: var(--lssw-soft);
         }
         .lssw-width-options button { padding: 6px 2px; text-align: center; overflow-wrap: anywhere; }
+        .lssw-width-options.lssw-language-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .lssw-view button[aria-pressed="true"] {
             background: var(--lssw-selected);
             border-color: var(--lssw-line);
@@ -1422,7 +1545,25 @@ function lssRedesignStart(installerVersion, updates, platform) {
     let nativeWindows;
     let legacyActive;
     const navbar = document.getElementById('col_navbar_holder');
+    // Text setters of our own interface, run again when the player changes its language.
+    const localized = [];
+    function localize(update) {
+        update();
+        localized.push(update);
+    }
     const settings = createSettings();
+
+    function applyLanguage() {
+        const choice = languageChoice();
+        setPressed(settings.languageButtons, choice);
+        const next = chosenLanguage();
+        if (next === language) return;
+        language = next;
+        strings = translations[language];
+        for (const update of localized) update();
+        if (workspace) localizeTabs(workspace);
+        applyMode();
+    }
 
     function setMode(next) {
         mode = next;
@@ -1430,10 +1571,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
         applyMode();
     }
 
-    // Das Menü bleibt auch bei abgeschalteter Optik verfügbar.
-    for (const option of modes) {
-        registerMenuCommand(`${strings.view} · ${strings[option]}`, () => setMode(option), option);
-    }
+    // Das Menü bleibt auch bei abgeschalteter Optik verfügbar und folgt einem Sprachwechsel.
+    const menuIds = new Map();
+    localize(() => {
+        for (const option of modes) {
+            const id = registerMenuCommand(`${strings.view} · ${strings[option]}`, () => setMode(option), option, menuIds.get(option));
+            menuIds.set(option, id);
+        }
+    });
 
     function updateDimensions() {
         scheduled = 0;
@@ -1486,12 +1631,15 @@ function lssRedesignStart(installerVersion, updates, platform) {
             if (selected) activity?.read();
             if (selected && focus) button.focus();
         }
+        // The game loads the vehicle lists of visible buildings when its own window opens or the list scrolls.
+        // The tab bypasses that window, so a scroll event lets the game's loader fetch the rows now in view.
+        if (id === 'buildings') document.getElementById('building_panel_body')?.dispatchEvent(new Event('scroll'));
     }
 
     function watchTabActivity(id, panel, button) {
         const chat = id === 'chat';
         const selector = chat ? '#mission_chat_messages > li' : '#radio_messages_important > li';
-        const label = chat ? strings.unreadChat : strings.unreadRadio;
+
         // Chat rows can be reinserted by history tools. An important radio row can be
         // replaced by a new request from the same vehicle, so track that row itself.
         const entries = () => new Set(Array.from(panel.querySelectorAll(selector), row =>
@@ -1500,7 +1648,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const unread = new Set();
         const render = () => {
             button.toggleAttribute('data-unread', unread.size > 0);
-            if (unread.size) button.setAttribute('aria-description', label);
+            if (unread.size) button.setAttribute('aria-description', chat ? strings.unreadChat : strings.unreadRadio);
             else button.removeAttribute('aria-description');
         };
         const observer = new MutationObserver(() => {
@@ -1525,13 +1673,24 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 unread.clear();
                 render();
             },
+            refresh: render,
             disconnect: () => observer.disconnect(),
         };
     }
 
+    function localizeTabs({ tablist, tabs }) {
+        tablist.lang = language;
+        tablist.setAttribute('aria-label', strings.tabs);
+        for (const [id, { name, activity }] of tabs) {
+            name.data = strings[id];
+            activity?.refresh();
+        }
+    }
+
     function setPressed(buttons, selected) {
         for (const [option, button] of buttons) {
-            button.setAttribute('aria-pressed', String(option === selected));
+            const pressed = String(option === selected);
+            if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
         }
     }
 
@@ -1541,22 +1700,26 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const view = document.createElement('details');
         view.className = 'lssw-view';
         const label = document.createElement('summary');
-        label.textContent = strings.view;
+        localize(() => {
+            // The menu moves out of the dock in the map layout, so it carries its own language too.
+            dock.lang = view.lang = language;
+            label.textContent = strings.view;
+        });
         const choices = document.createElement('div');
         choices.className = 'lssw-choices';
 
-        function addGroup(title, options, onSelect, inline = false) {
+        function addGroup(title, options, onSelect, layout = '', name = option => strings[option]) {
             const group = document.createElement('fieldset');
             group.className = 'lssw-setting-group';
             const legend = document.createElement('legend');
-            legend.textContent = title;
+            localize(() => { legend.textContent = strings[title]; });
             const controls = document.createElement('div');
-            if (inline) controls.className = 'lssw-width-options';
+            if (layout) controls.className = layout;
             const buttons = new Map();
             for (const option of options) {
                 const button = document.createElement('button');
                 button.type = 'button';
-                button.textContent = strings[option];
+                localize(() => { button.textContent = name(option); });
                 button.addEventListener('click', () => onSelect(option));
                 controls.append(button);
                 buttons.set(option, button);
@@ -1566,7 +1729,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             return buttons;
         }
 
-        const modeButtons = addGroup(strings.display, modes, option => {
+        const modeButtons = addGroup('display', modes, option => {
             view.open = false;
             setMode(option);
             label.focus({ preventScroll: true });
@@ -1576,22 +1739,24 @@ function lssRedesignStart(installerVersion, updates, platform) {
         hint.hidden = true;
         choices.append(hint);
 
-        const widthButtons = addGroup(strings.width, widths, width => {
+        const widthButtons = addGroup('width', widths, width => {
             sidebarWidth = width;
             setSetting(widthKey, width);
             if (workspace) workspace.shell.dataset.width = width;
             setPressed(widthButtons, width);
-        }, true);
+        }, 'lssw-width-options');
         setPressed(widthButtons, sidebarWidth);
 
         function addToggles(title, options, className = '') {
             const group = document.createElement('fieldset');
             group.className = `lssw-setting-group ${className}`.trim();
             const legend = document.createElement('legend');
-            legend.textContent = title;
+            localize(() => { legend.textContent = strings[title]; });
             group.append(legend);
             const toggles = new Map();
             for (const [key, text] of options) {
+                const name = document.createTextNode('');
+                localize(() => { name.data = strings[text]; });
                 const control = document.createElement('label');
                 control.className = 'lssw-feature-toggle';
                 const toggle = document.createElement('input');
@@ -1600,7 +1765,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     setSetting(key, toggle.checked);
                     syncFeatures();
                 });
-                control.append(toggle, text);
+                control.append(toggle, name);
                 group.append(control);
                 toggles.set(key, toggle);
             }
@@ -1608,35 +1773,43 @@ function lssRedesignStart(installerVersion, updates, platform) {
             return toggles;
         }
 
-        const appearanceToggles = featureSettings ? addToggles(strings.appearanceOptions, [
-            [missionCardsKey, strings.missionCards],
-            [gameButtonsKey, strings.gameButtons],
+        const appearanceToggles = featureSettings ? addToggles('appearanceOptions', [
+            [missionCardsKey, 'missionCards'],
+            [gameButtonsKey, 'gameButtons'],
         ]) : new Map();
-        const missionOptions = [[missionStyleKey, strings.missionStyle]];
+        const missionOptions = [[missionStyleKey, 'missionStyle']];
         if (featureSettings) missionOptions.push(
-            [missionFactsKey, strings.missionFacts],
-            [missionNeedsKey, strings.missionNeeds],
-            [missionColumnsKey, strings.missionColumns],
+            [missionFactsKey, 'missionFacts'],
+            [missionNeedsKey, 'missionNeeds'],
+            [missionColumnsKey, 'missionColumns'],
         );
-        const missionToggles = addToggles(strings.missionOptions, missionOptions, 'lssw-mission-options');
+        const missionToggles = addToggles('missionOptions', missionOptions, 'lssw-mission-options');
         if (!featureSettings) {
             const updateHint = document.createElement('p');
             updateHint.className = 'lssw-view-hint';
-            updateHint.textContent = strings.featureSettingsUpdate;
+            localize(() => { updateHint.textContent = strings.featureSettingsUpdate; });
             choices.append(updateHint);
         }
+        // Language names stay in their own language, so a player can always find theirs.
+        const languageNames = { de: 'Deutsch', en: 'English', nl: 'Nederlands' };
+        const languageButtons = languageSetting ? addGroup('language', ['auto', ...uiLanguages], choice => {
+            setValue(settingKey(languageKey), choice);
+            applyLanguage();
+        }, 'lssw-width-options lssw-language-options', choice => languageNames[choice] ?? strings.languageAuto) : new Map();
+        for (const [choice, button] of languageButtons) if (choice !== 'auto') button.lang = choice;
+        setPressed(languageButtons, languageChoice());
 
         const gameLinks = document.createElement('details');
         gameLinks.className = 'lssw-game-links';
         gameLinks.hidden = true;
         const linksLabel = document.createElement('summary');
-        linksLabel.textContent = strings.gameLinks;
+        localize(() => { linksLabel.textContent = strings.gameLinks; });
         gameLinks.append(linksLabel);
         choices.append(gameLinks);
 
         const changelogButton = document.createElement('button');
         changelogButton.type = 'button';
-        changelogButton.textContent = strings.changelog;
+        localize(() => { changelogButton.textContent = strings.changelog; });
         choices.append(changelogButton);
         const updateButton = updates && document.createElement('button');
         if (updateButton) {
@@ -1647,18 +1820,20 @@ function lssRedesignStart(installerVersion, updates, platform) {
         versions.className = 'lssw-versions';
         // Installer 1.7.0 hat den ersten Updatekanal eingeführt und übergibt noch keine Versionsnummer.
         const versionRows = [
-            [strings.layoutVersion, releaseVersion],
-            [strings.installerVersion, installerVersion ?? '1.7.0'],
+            ['layoutVersion', () => releaseVersion],
+            ['installerVersion', () => installerVersion ?? '1.7.0'],
         ];
         const runtime = document.documentElement.dataset.lsswRuntime;
         if (runtime === 'pages' || runtime === 'bundled') {
-            versionRows.push([strings.layoutSource, runtime === 'pages' ? 'GitHub Pages' : strings.bundled]);
+            versionRows.push(['layoutSource', () => (runtime === 'pages' ? 'GitHub Pages' : strings.bundled)]);
         }
         for (const [name, number] of versionRows) {
             const term = document.createElement('dt');
-            term.textContent = name;
             const value = document.createElement('dd');
-            value.textContent = number;
+            localize(() => {
+                term.textContent = strings[name];
+                value.textContent = number();
+            });
             versions.append(term, value);
         }
         choices.append(versions);
@@ -1674,7 +1849,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         dock.append(view);
         documentBody.append(dock);
         setupChangelog(changelogButton, view, label, updateButton);
-        return { dock, view, label, modeButtons, widthButtons, hint, gameLinks, appearanceToggles, missionToggles };
+        return { dock, view, label, modeButtons, widthButtons, languageButtons, hint, gameLinks, appearanceToggles, missionToggles };
     }
 
     function setupChangelog(trigger, view, viewLabel, updateButton) {
@@ -1686,34 +1861,41 @@ function lssRedesignStart(installerVersion, updates, platform) {
         header.className = 'lssw-changelog-header';
         const title = document.createElement('h2');
         title.id = 'lssw-changelog-title';
-        title.textContent = `LSS-Redesign · ${strings.changelog}`;
         panel.setAttribute('aria-labelledby', title.id);
         const close = document.createElement('button');
         close.type = 'button';
-        close.textContent = strings.close;
         header.append(title, close);
 
         const notes = document.createElement('div');
         notes.className = 'lssw-changelog-notes';
         const older = document.createElement('details');
         const summary = document.createElement('summary');
-        summary.textContent = strings.olderReleases;
         older.append(summary);
         const latest = releases[0];
+        const lists = new Map();
         for (const release of releases) {
             const section = document.createElement('section');
             const heading = document.createElement('h3');
             heading.textContent = release.version;
             const list = document.createElement('ul');
-            for (const change of release[language]) {
-                const item = document.createElement('li');
-                item.textContent = change;
-                list.append(item);
-            }
+            lists.set(release, list);
             section.append(heading, list);
             (release === latest ? notes : older).append(section);
         }
         if (releases.length > 1) notes.append(older);
+        localize(() => {
+            panel.lang = language;
+            title.textContent = `LSS-Redesign · ${strings.changelog}`;
+            close.textContent = strings.close;
+            summary.textContent = strings.olderReleases;
+            for (const [release, list] of lists) {
+                list.replaceChildren(...release[language].map(change => {
+                    const item = document.createElement('li');
+                    item.textContent = change;
+                    return item;
+                }));
+            }
+        });
         panel.append(header, notes);
         documentBody.append(panel);
         trigger.setAttribute('aria-controls', panel.id);
@@ -1763,7 +1945,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
     }
 
     function setupUpdateNotice(button, notes, openNotice) {
-        const text = strings.update;
         const section = document.createElement('section');
         section.className = 'lssw-update-notice';
         section.hidden = true;
@@ -1774,17 +1955,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
         link.href = updates.url;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
-        link.textContent = text.install;
         const instructions = document.createElement('p');
-        instructions.textContent = text.instructions;
         action.append(link, instructions);
         const reload = document.createElement('button');
         reload.type = 'button';
-        reload.textContent = text.reload;
         reload.addEventListener('click', () => location.reload());
         section.append(message, action, reload);
         notes.prepend(section);
-        button.textContent = text.check;
 
         // Der veröffentlichte Paketstand gilt für alle Spieladressen.
         const cacheKey = 'lssw-update-check-v1';
@@ -1797,6 +1974,18 @@ function lssRedesignStart(installerVersion, updates, platform) {
         let availableLayout;
         let checking = false;
         let manualCheck = false;
+        let shown;
+        let offered = false;
+
+        function render() {
+            const text = strings.update;
+            link.textContent = text.install;
+            instructions.textContent = text.instructions;
+            reload.textContent = text.reload;
+            button.textContent = offered ? text.available : text.check;
+            if (shown) message.textContent = shown === 'layoutReady' ? text.layoutReady.replace('{version}', availableLayout) : text[shown];
+        }
+        localize(render);
 
         function isNewer(version, installed = localVersion) {
             if (typeof version !== 'string' || !versionPattern.test(version)) return false;
@@ -1806,7 +1995,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
         }
 
         function show(state) {
-            message.textContent = state === 'layoutReady' ? text.layoutReady.replace('{version}', availableLayout) : text[state];
+            shown = state;
+            render();
             action.hidden = state !== 'available';
             reload.hidden = state !== 'layoutReady';
             section.hidden = false;
@@ -1814,7 +2004,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
         function report(version, manual, layoutFailed = false) {
             const available = isNewer(version);
-            button.textContent = available || availableLayout ? text.available : text.check;
+            offered = Boolean(available || availableLayout);
+            render();
             if (available) {
                 show('available');
                 if (manual || (getValue(seenKey, '') !== version && openNotice(false))) {
@@ -1946,7 +2137,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const tablist = document.createElement('div');
         tablist.className = 'lssw-tabs';
         tablist.setAttribute('role', 'tablist');
-        tablist.setAttribute('aria-label', strings.tabs);
 
         const footerDivider = document.getElementById('footer_hr');
         const nextToDivider = footerDivider?.nextElementSibling;
@@ -2000,7 +2190,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
             const symbol = document.createElement('span');
             symbol.className = `glyphicon glyphicon-${icon}`;
             symbol.setAttribute('aria-hidden', 'true');
-            button.append(symbol, strings[id]);
+            const name = document.createTextNode('');
+            button.append(symbol, name);
             button.addEventListener('click', () => selectPanel(id));
             tablist.append(button);
 
@@ -2022,7 +2213,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 }
             }
             const activity = id === 'chat' || id === 'radio' ? watchTabActivity(id, node, button) : undefined;
-            tabs.set(id, { button, pane, activity });
+            tabs.set(id, { button, pane, activity, name });
         }
 
         tablist.addEventListener('keydown', event => {
@@ -2040,7 +2231,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
             selectPanel(next, true);
         });
 
-        workspace = { shell, tabs, moved, marked };
+        workspace = { shell, tablist, tabs, moved, marked };
+        localizeTabs(workspace);
         selectPanel(focusedPanel?.id ?? active);
         if (focusedPanel || mapOuter.contains(focused)) focused.focus({ preventScroll: true });
         dimensions.observe(mapElement);
@@ -2133,9 +2325,16 @@ function lssRedesignStart(installerVersion, updates, platform) {
             setOpen(false);
             button.focus();
         });
-        // Close after choosing an action; the game's own delegate still receives the click.
+        // Close after choosing an action; the game's own delegate still receives the click. If the chosen
+        // action had focus and the game moves it nowhere else, focus returns to the toggle instead of the page.
         menu.addEventListener('click', event => {
-            if (event.target.closest('.alliance_events_buttons a')) setOpen(false);
+            const action = event.target.closest('.alliance_events_buttons a');
+            if (!action) return;
+            const focused = action.contains(document.activeElement);
+            setOpen(false);
+            if (focused) setTimeout(() => {
+                if (button.isConnected && (document.activeElement === document.body || action.contains(document.activeElement))) button.focus();
+            });
         });
         menu.addEventListener('focusout', event => {
             if (!menu.contains(event.relatedTarget) && event.relatedTarget) setOpen(false);
@@ -2240,7 +2439,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
     }
 
     // The square speed control shows a symbol per speed group; the exact value stays in the game's text and a tooltip.
+    // The game's own label can keep an old value ("…, 0x"), so while the text is hidden the label follows it too.
     const speedMarks = new Map();
+    const speedLabels = new Map();
     function syncMissionSpeed(styled) {
         const controls = styled ? [...missionsOuter.querySelectorAll('#missions-panel-main .label-speedbutton')] : [];
         for (const [control, ownTitle] of speedMarks) {
@@ -2249,6 +2450,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
             if (ownTitle !== null && control.title === ownTitle) control.removeAttribute('title');
             speedMarks.delete(control);
         }
+        for (const [control, { original, own }] of speedLabels) {
+            if (controls.includes(control)) continue;
+            if (control.getAttribute('aria-label') === own) {
+                if (original === null) control.removeAttribute('aria-label');
+                else control.setAttribute('aria-label', original);
+            }
+            speedLabels.delete(control);
+        }
         for (const control of controls) {
             const text = control.textContent.replace(/\s+/gu, ' ').trim();
             const value = Number.parseFloat(text.replace(',', '.'));
@@ -2256,8 +2465,16 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 : Number.isNaN(value) || value === 1 ? 'normal' : value < 1 ? 'slow' : 'fast';
             if (control.dataset.lsswSpeed !== speed) control.dataset.lsswSpeed = speed;
             // The game's label starts with its localized name for the control ("Einsatz-Geschwindigkeit, …").
-            const name = control.getAttribute('aria-label')?.split(',')[0].trim();
+            const mark = speedLabels.get(control);
+            const current = control.getAttribute('aria-label');
+            const original = mark && current === mark.own ? mark.original : current;
+            const name = original?.split(',')[0].trim();
             const title = name && text ? `${name}: ${text}` : text;
+            if (name && text) {
+                const label = `${name}, ${text}`;
+                if (current !== label) control.setAttribute('aria-label', label);
+                speedLabels.set(control, { original, own: label });
+            }
             const previous = speedMarks.get(control);
             if (control.hasAttribute('title') && control.title !== previous) {
                 speedMarks.set(control, null);
@@ -2272,10 +2489,20 @@ function lssRedesignStart(installerVersion, updates, platform) {
     // wrapped and hidden, so the text content stays the same for other scripts, and it moves to the tooltip.
     // When a total changes, the type lights up briefly and shows the change (+1, −2, …).
     const missionCounts = new WeakMap();
-    const missionCountTimers = new WeakMap();
+    const missionCountTimers = new Map();
     const missionTitles = new Map();
+    const clearMissionCountChange = control => {
+        clearTimeout(missionCountTimers.get(control));
+        missionCountTimers.delete(control);
+        control.classList.remove('lssw-count-changed');
+        delete control.dataset.lsswDelta;
+    };
     function syncMissionCounts(styled, labels) {
         const controls = [...missionsOuter.querySelectorAll('#missions-panel-main > .mission_selection')];
+        // Editions offer different mission types, so the head grid gets one column per type.
+        const head = missionsOuter.querySelector('#missions-panel-head');
+        if (styled && controls.length) head?.style.setProperty('--lssw-head-types', String(controls.length));
+        else head?.style.removeProperty('--lssw-head-types');
         for (const control of controls) {
             const wrapped = control.querySelector(':scope > .lssw-count-unattended');
             if (!styled) {
@@ -2283,6 +2510,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     wrapped.replaceWith(wrapped.textContent);
                     control.normalize();
                 }
+                clearMissionCountChange(control);
+                missionCounts.delete(control);
                 continue;
             }
             if (!wrapped) {
@@ -2299,39 +2528,57 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
             const [unattended, total] = control.textContent.replace(/\s+/gu, '').match(/(\d+)\/(\d+)/u)?.slice(1) ?? [];
             if (total === undefined) continue;
-            if (!missionTitles.has(control)) missionTitles.set(control, control.getAttribute('title'));
-            const name = missionTitles.get(control) || control.getAttribute('aria-label') || '';
+            // A title the game wrote since our last write becomes the new original.
+            const mark = missionTitles.get(control);
+            const original = mark && control.getAttribute('title') === mark.own ? mark.original : control.getAttribute('title');
+            const name = original || control.getAttribute('aria-label') || '';
             const unattendedName = missionsOuter.querySelector('#mission_select_unattended')?.getAttribute('title') || labels[6];
             const title = `${name ? `${name}: ` : ''}${total} · ${unattendedName}: ${unattended}`;
             if (control.title !== title) control.title = title;
+            missionTitles.set(control, { original, own: title });
 
             const previous = missionCounts.get(control);
             missionCounts.set(control, total);
             // The first value and the game's initial fill are not changes.
             if (previous === undefined || previous === total) continue;
             const delta = Number(total) - Number(previous);
-            control.classList.remove('lssw-count-changed');
+            clearMissionCountChange(control);
             void control.offsetWidth;
             control.dataset.lsswDelta = `${delta > 0 ? '+' : '−'}${Math.abs(delta)}`;
             control.classList.add('lssw-count-changed');
-            clearTimeout(missionCountTimers.get(control));
-            missionCountTimers.set(control, setTimeout(() => {
-                control.classList.remove('lssw-count-changed');
-                delete control.dataset.lsswDelta;
-            }, 1300));
+            missionCountTimers.set(control, setTimeout(() => clearMissionCountChange(control), 1300));
         }
         if (styled) return;
-        for (const [control, title] of missionTitles) {
-            if (title === null) control.removeAttribute('title');
-            else control.setAttribute('title', title);
+        for (const control of missionCountTimers.keys()) clearMissionCountChange(control);
+        for (const [control, { original, own }] of missionTitles) {
+            if (control.getAttribute('title') === own) {
+                if (original === null) control.removeAttribute('title');
+                else control.setAttribute('title', original);
+            }
             missionTitles.delete(control);
+        }
+    }
+
+    // The radio lists carry their section names for assistive technology; the visible names come from CSS.
+    const radioListLabels = new Map();
+    function syncRadioLabels(styled) {
+        const lists = [['radio_messages_important', radioLabels[0]], ['radio_messages', radioLabels[1]]];
+        for (const [id, label] of lists) {
+            const list = document.getElementById(id);
+            const owned = radioListLabels.get(id);
+            if (owned && (owned.list !== list || !styled)) {
+                if (owned.list.getAttribute('aria-label') === owned.label) owned.list.removeAttribute('aria-label');
+                radioListLabels.delete(id);
+            }
+            if (!styled || !list || radioListLabels.has(id) || list.hasAttribute('aria-label')) continue;
+            list.setAttribute('aria-label', label);
+            radioListLabels.set(id, { list, label });
         }
     }
 
     function syncOverviewAccessibility(styled, records = overviewAccessibility.takeRecords()) {
         overviewAccessibility.disconnect();
-        const gameLanguage = document.documentElement.lang.toLowerCase().split(/[-_]/)[0];
-        const labels = Object.hasOwn(overviewLabels, gameLanguage) ? overviewLabels[gameLanguage] : overviewLabels[language];
+        const labels = overviewLabels[gameTextLanguage()];
         syncMissionFilters(styled, labels);
         syncMissionActions(styled);
         missionFilters?.actionsMenu.name(labels);
@@ -2350,6 +2597,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     if (control.matches('[aria-labelledby], [title]') || control.labels?.length ||
                         (index === 0 && (control.innerText?.trim() || control.querySelector('img[alt]:not([alt=""]), svg title')))) continue;
                     wanted.set(control, ['aria-label', labels[index]]);
+                    // The map filter button's picture only repeats the name.
+                    for (const image of control.querySelectorAll('img')) wanted.set(image, ['alt', '']);
                 }
             });
             for (const control of missionsOuter.querySelectorAll(filterSelector)) {
@@ -2380,8 +2629,15 @@ function lssRedesignStart(installerVersion, updates, platform) {
     }
 
     let stopOverviewNeeds;
+    let stopNavbarNames;
+    let stopMissionCardNames;
     function syncFeatures() {
         const styled = documentBody.classList.contains('lssw-tone');
+        if (styled && navbar) stopNavbarNames ??= mountNavbarNames(navbar);
+        else if (stopNavbarNames) {
+            stopNavbarNames();
+            stopNavbarNames = undefined;
+        }
         const missionStyled = featureEnabled(missionStyleKey);
         for (const [key, toggle] of settings.appearanceToggles) {
             toggle.checked = featureEnabled(key);
@@ -2399,6 +2655,108 @@ function lssRedesignStart(installerVersion, updates, platform) {
             stopOverviewNeeds = undefined;
         }
         documentBody.classList.toggle('lssw-game-buttons', styled && featureEnabled(gameButtonsKey));
+        if (styled) stopMissionCardNames ??= mountMissionCardNames(missionsOuter);
+        else if (stopMissionCardNames) {
+            stopMissionCardNames();
+            stopMissionCardNames = undefined;
+        }
+    }
+
+    // Keeps attributes the layout adds to the game's markup while the game changes it. `collect(want)` names each
+    // wanted attribute and is asked again after every change. An attribute someone else writes becomes theirs, even
+    // with the same value; stopping removes only the layout's own.
+    function mountOwnedAttributes(targets, collect, attributeFilter, { onResize = false } = {}) {
+        const owned = new Map();
+        const release = records => {
+            for (const { type, target, attributeName } of records) {
+                if (type === 'attributes') owned.get(target)?.delete(attributeName);
+            }
+        };
+        const apply = wanted => {
+            for (const [element, attributes] of owned) {
+                for (const attribute of attributes) {
+                    if (wanted.get(element)?.has(attribute)) continue;
+                    element.removeAttribute(attribute);
+                    attributes.delete(attribute);
+                }
+                if (!attributes.size) owned.delete(element);
+            }
+            for (const [element, attributes] of wanted) {
+                for (const [attribute, value] of attributes) {
+                    const mine = owned.get(element) ?? new Set();
+                    if (!mine.has(attribute) && element.hasAttribute(attribute)) continue;
+                    if (element.getAttribute(attribute) !== value) element.setAttribute(attribute, value);
+                    owned.set(element, mine.add(attribute));
+                }
+            }
+        };
+        const sync = records => {
+            observer.disconnect();
+            release(records);
+            try {
+                const wanted = new Map();
+                collect((element, attribute, value) => wanted.set(element, (wanted.get(element) ?? new Map()).set(attribute, value)));
+                apply(wanted);
+            } finally {
+                for (const target of targets) {
+                    observer.observe(target, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter });
+                }
+            }
+        };
+        const observer = new MutationObserver(sync);
+        sync([]);
+        // Names that depend on what is shown are checked again when a breakpoint may have changed it.
+        let frame = 0;
+        const resized = () => {
+            frame ||= requestAnimationFrame(() => {
+                frame = 0;
+                sync(observer.takeRecords());
+            });
+        };
+        if (onResize) window.addEventListener('resize', resized);
+        return () => {
+            window.removeEventListener('resize', resized);
+            cancelAnimationFrame(frame);
+            // Writes still waiting in the observer were someone else's; they must not be removed with the layout's.
+            release(observer.takeRecords());
+            observer.disconnect();
+            apply(new Map());
+        };
+    }
+
+    // The game's top bar shows its pictures without text: the logo, the credit and coin icons whose links show only a
+    // number, and icons beside a label. The daily reward button has its label only at phone width.
+    function mountNavbarNames(bar) {
+        const currencies = [[/\/credits$/u, 'Credits'], [/\/coins$/u, 'Coins']];
+        // A link whose label is shown only at phone width, and that has no named picture, is named with that label.
+        const hiddenLabel = link => {
+            if (!(link instanceof HTMLElement)) return '';
+            const text = link.textContent.replace(/\s+/gu, ' ').trim();
+            const named = link.matches('[aria-labelledby], [title]:not([title=""])') ||
+                link.querySelector('img[alt]:not([alt=""]), svg title, [aria-label]:not([aria-label=""]), [aria-labelledby]');
+            return text && !named && !link.innerText.trim() ? text : '';
+        };
+        return mountOwnedAttributes([bar], want => {
+            // The logo names the game as the page title does.
+            const brand = document.title.split(/\s+[-–|]\s+/u)[0].trim() || location.hostname.replace(/^www\./u, '');
+            for (const image of bar.querySelectorAll('img')) {
+                const link = image.closest('a:not(svg a)');
+                const href = link?.getAttribute('href') ?? '';
+                const currency = image.matches('.navbar-icon') && currencies.find(([pattern]) => pattern.test(href))?.[1];
+                const label = link ? hiddenLabel(link) : '';
+                if (currency) want(image, 'alt', currency);
+                else if (link?.matches('.navbar-brand')) want(image, 'alt', brand);
+                else if ((link ?? image.parentElement)?.innerText?.trim()) want(image, 'alt', '');
+                else if (label) {
+                    want(image, 'alt', '');
+                    want(link, 'aria-label', label);
+                }
+            }
+            for (const link of bar.querySelectorAll('a:not(svg a, :has(img))')) {
+                const label = hiddenLabel(link);
+                if (label) want(link, 'aria-label', label);
+            }
+        }, ['class', 'style', 'src', 'href', 'alt', 'title', 'aria-label', 'aria-labelledby'], { onResize: true });
     }
 
     function applyMode() {
@@ -2407,6 +2765,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const styled = mode !== 'off' && !legacyActive;
         documentBody.classList.toggle('lssw-tone', styled);
         syncOverviewAccessibility(styled);
+        syncRadioLabels(styled);
         setPressed(settings.modeButtons, mode);
         syncFeatures();
         const hint = mode !== 'layout' ? '' : legacyActive ? strings.legacyLayout
@@ -2425,9 +2784,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const { view } = settings;
         if (view.open && !view.contains(event.target)) view.open = false;
         // Normale Klicks auf die vorhandenen Verbandsfunktionen dürfen das passende Panel zeigen.
-        if (event.target.closest('#btn-alliance-new-mission, #btn-alliance-new-event')) {
-            selectPanel('buildings');
-        }
+        // Hatte die Aktion den Fokus, wandert er auf den Gebäude-Tab, statt mit dem Menü zu verschwinden.
+        const allianceAction = event.target.closest('#btn-alliance-new-mission, #btn-alliance-new-event');
+        if (allianceAction) selectPanel('buildings', allianceAction.contains(document.activeElement));
     });
     desktop.addEventListener('change', applyMode);
     window.addEventListener('resize', () => { if (workspace) scheduleDimensions(); }, { passive: true });
@@ -2448,6 +2807,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         mode = modes.includes(saved) ? saved : 'layout';
         applyMode();
     });
+    if (languageSetting) addValueChangeListener(settingKey(languageKey), applyLanguage);
     addValueChangeListener(settingKey(widthKey), () => {
         const saved = getSetting(widthKey, 'standard');
         sidebarWidth = widths.includes(saved) ? saved : 'standard';
@@ -2650,6 +3010,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const columnRow = '.row:has(> #col_left.col-lg-6):has(> #col_right.col-lg-6)';
         const missionColumns = `.lssw-mission-columns ${columnRow}`;
         const vehicleTable = '.lssw-mission #mission-form table[id^="vehicle_show_table_"]';
+        // The game's arrival time in the fourth column, and the game's five columns with nothing added.
+        const timedVehicleTable = `${vehicleTable}:has(> tbody > tr:first-child > td:nth-child(4)[class*="alarm_distance"])`;
+        const nativeVehicleTable = `${timedVehicleTable}:not(:has(> tbody > tr:first-child > :nth-child(6)))`;
+        const vehicleLists = ':is(#mission_vehicle_at_mission, #mission_vehicle_driving, #mission-form table[id^="vehicle_show_table_"])';
         const header = title.closest('.mission_header_info');
         const columns = document.querySelector(columnRow);
         addStyle(`
@@ -2777,6 +3141,28 @@ function lssRedesignStart(installerVersion, updates, platform) {
             ${vehicleTable} > :is(thead, tbody, tfoot) > tr > :is(th, td) {
                 padding: 4px 6px;
             }
+            /* The arrival time column is only as wide as its longest time (its heading may wrap), so spare width
+               goes to the vehicle names. Only when the fourth column is the game's arrival time. */
+            ${timedVehicleTable} > thead > tr:first-child > th:nth-child(4) { width: 1%; }
+            /* Station names stay on one line, cut with an ellipsis at 30ch like the game's own .short-name.
+               From 1200px the game puts the vehicle list in the right half of the mission window, which is 72px
+               narrower than the browser, so on a 1280px laptop the list is only about 580px wide. There station
+               names give way first and shrink with the window to about 16ch, so vehicle names keep about 160px;
+               with enlarged text they can shrink to 100px. Only for the game's five columns: with a column
+               from another script, station names wrap so the table still fits. */
+            @media (min-width: 768px) {
+                ${nativeVehicleTable} > tbody > tr > td > a.mission_building_label {
+                    max-width: 30ch;
+                    overflow: hidden;
+                    white-space: nowrap;
+                    text-overflow: ellipsis;
+                }
+            }
+            @media (min-width: 1200px) {
+                ${nativeVehicleTable} > tbody > tr > td > a.mission_building_label {
+                    max-width: clamp(min(14ch, 100px), 50vw - 34em, 30ch);
+                }
+            }
             /* Arrival times stay on one line so each vehicle keeps a single row. */
             ${vehicleTable} > tbody > tr > td:is([class^="alarm_distance"], [class*=" alarm_distance"]) {
                 white-space: nowrap;
@@ -2816,6 +3202,19 @@ function lssRedesignStart(installerVersion, updates, platform) {
             ${missionColumns} :is(#mission-aao-group, #mission-form) {
                 scroll-margin-block-start: var(--lssw-mission-jump-offset, 8px);
             }
+            /* The game's link blue reaches only 4.3:1 on striped rows. Highlighted rows keep the game's colours in the
+               dark theme, where their background is not known. */
+            body.lssw-mission:not(${nativeDark}) ${vehicleLists} > tbody > tr > td a:not(.btn),
+            body.lssw-mission${nativeDark} ${vehicleLists} > tbody > tr:not(.active, .success, .info, .warning, .danger) > td a:not(.btn) {
+                color: var(--lssw-link);
+            }
+            /* A link followed by more text in its cell is underlined, so it does not rely on colour alone. */
+            .lssw-mission ${vehicleLists} > tbody > tr > td :is(a:not(.btn):has(+ small), small > a:not(.btn)) {
+                text-decoration-line: underline;
+                text-decoration-thickness: 1px;
+                text-underline-offset: 2px;
+            }
+            .lssw-mission #vehicle_list_step > .missing_vehicles_load.btn-xs { min-block-size: 24px; padding-block: 2px; }
             .lssw-mission #missionH1 {
                 margin-block: 0 5px;
                 font: 650 clamp(17px, 2.2vw, 22px)/1.3 system-ui, sans-serif;
@@ -3063,15 +3462,49 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 > tbody > tr:not(.active, .success, .info, .warning, .danger) .text-muted {
                 color: #c0cddd;
             }
-            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs { border-color: var(--lssw-window-line); }
-            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li:not(.disabled) > a {
-                border-radius: 7px 7px 0 0;
+            /* Vehicle and dispatch-rule categories are wrapping chips like the mission list filters. Players can
+               have any number of categories with names of their own, so no count or length is assumed and a long
+               name wraps inside its chip. The game's tab roles, links and handlers stay as they are. */
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 4px;
+                margin-block-end: 8px;
+                border-bottom: 0;
             }
-            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li.active > a {
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs::before,
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs::after { display: none; }
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li {
+                float: none;
+                min-width: 0;
+                max-width: 100%;
+                margin: 0;
+            }
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li > a {
+                margin: 0;
+                padding: 5px 9px;
+                border: 1px solid var(--lssw-window-line);
+                border-radius: 6px;
                 background: var(--lssw-window-surface);
                 color: var(--lssw-window-text);
-                border-color: var(--lssw-window-line) var(--lssw-window-line) transparent;
+                font: 600 12px/16px system-ui, sans-serif;
+                text-decoration: none;
+                white-space: normal;
+                overflow-wrap: anywhere;
             }
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li:not(.active, .disabled) > a:hover {
+                border-color: currentColor;
+                background: var(--lssw-window-raised);
+            }
+            /* The underline marks the active category without color, also in forced colors. */
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li.active > a {
+                border-color: var(--lssw-on-line);
+                background: var(--lssw-on-surface);
+                color: var(--lssw-on-text);
+                text-decoration: underline 2px;
+                text-underline-offset: 3px;
+            }
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li.disabled > a { color: var(--lssw-window-muted); }
             .lssw-mission table[id^="vehicle_show_table_"] > thead > tr > th {
                 background-color: var(--lssw-window-raised);
                 color: var(--lssw-window-text);
@@ -3084,7 +3517,82 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 box-shadow: 0 -3px 12px var(--lssw-window-shadow);
             }
             .lssw-mission.lssw-game-buttons #lightbox_close_inside { border-radius: 7px; }
-            .lssw-mission :is(#mission-form, #aao-tabs, #container_navbar_alarm) :focus-visible,
+            /* The head's personnel counts and the dispatch button's vehicle count: white on the game's orange and
+               green, or green on white, is below 3:1. The shared button colours keep each hue. */
+            ${['danger', 'warning', 'success', 'info', 'primary'].map(variant => `
+                .lssw-mission.lssw-game-buttons #amount_of_people .label-${variant} {
+                    background-color: ${buttonColors[variant][0]};
+                    color: #fff;
+                }
+            `).join('')}
+            .lssw-mission.lssw-game-buttons :is(#mission_alarm_btn, #mission_alarm_btn_mobile) .badge.vehicle_amount_selected {
+                background-color: #fff;
+                color: ${buttonColors.success[0]};
+            }
+            /* Reply form: the heading and the alliance chat switch share one row above the field. */
+            .lssw-mission #new_mission_reply {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 4px 12px;
+                margin-block-end: 6px;
+            }
+            .lssw-mission #new_mission_reply > #h2_write_feedback {
+                flex: 1 1 auto;
+                margin: 0;
+            }
+            .lssw-mission #new_mission_reply > .form-group { margin: 0; }
+            /* Long localized words wrap instead of widening the column. */
+            .lssw-mission #new_mission_reply > :is(#h2_write_feedback, .form-group) {
+                min-width: 0;
+                max-width: 100%;
+                overflow-wrap: anywhere;
+            }
+            .lssw-mission #new_mission_reply > .clearfix { display: none; }
+            .lssw-mission #new_mission_reply > .input-group {
+                flex: 1 0 100%;
+                margin: 0;
+            }
+            /* The whole label is a 24 px target for the switch. */
+            .lssw-mission #new_mission_reply .checkbox label {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                min-height: 24px;
+                margin: 0;
+                padding-inline-start: 0;
+            }
+            .lssw-mission #new_mission_reply .checkbox input[type="checkbox"] {
+                position: static;
+                flex: none;
+                margin: 0;
+            }
+            /* The game paints the send button through inline styles on its addon, below text contrast. */
+            .lssw-mission.lssw-game-buttons #new_mission_reply .input-group-addon:has(> .btn) {
+                padding: 0;
+                border: 0;
+                background: none !important;
+            }
+            .lssw-mission.lssw-game-buttons #new_mission_reply .input-group-addon > .btn {
+                min-height: 34px;
+                border: 1px solid var(--lssw-btn-line) !important;
+                border-radius: 0;
+                border-start-end-radius: 4px;
+                border-end-end-radius: 4px;
+                background: var(--lssw-btn-bg) !important;
+                color: var(--lssw-btn-fg);
+            }
+            .lssw-mission.lssw-game-buttons #new_mission_reply .input-group-addon > .btn:not(:disabled):is(:hover, :focus-visible, :active) {
+                background: var(--lssw-btn-hover) !important;
+            }
+            /* Outside each control, the focus ring contrasts with the page instead of the field, box or filled button. */
+            .lssw-mission #new_mission_reply :is(input, .btn):focus-visible {
+                position: relative;
+                z-index: 3;
+                outline: 2px solid var(--lssw-window-focus);
+                outline-offset: 2px;
+            }
+            .lssw-mission :is(#mission-form, #aao-tabs, #container_navbar_alarm, #new_mission_reply) :focus-visible,
             .lssw-mission #lightbox_close_inside:focus-visible {
                 outline: 2px solid var(--lssw-window-focus);
                 outline-offset: -2px;
@@ -3102,6 +3610,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
         let removeVehicleNeeds;
         let removeJumps;
         let removePatients;
+        let removeNames;
+        let removeReplyName;
         let showFacts;
         let showNeeds;
         const syncStyle = () => {
@@ -3112,9 +3622,18 @@ function lssRedesignStart(installerVersion, updates, platform) {
             documentBody.classList.toggle('lssw-game-buttons', enabled && featureEnabled(gameButtonsKey));
             if (enabled) {
                 removePatients ??= mountMissionPatients(document.getElementById('iframe-inside-container') ?? documentBody);
+                removeNames ??= mountMissionNames(document.getElementById('iframe-inside-container') ?? documentBody, header);
             } else {
                 removePatients?.();
                 removePatients = undefined;
+                removeNames?.();
+                removeNames = undefined;
+            }
+            if (enabled) {
+                removeReplyName ??= mountReplyName();
+            } else {
+                removeReplyName?.();
+                removeReplyName = undefined;
             }
             const nextFacts = enabled && featureEnabled(missionFactsKey);
             const nextNeeds = enabled && featureEnabled(missionNeedsKey);
@@ -3177,8 +3696,52 @@ function lssRedesignStart(installerVersion, updates, platform) {
             .some(alert => patientNeedItems(alert).some(item => item.toLowerCase() === wanted));
     }
 
+    // The game's reply field has a visible heading but no label. While the style is on, the heading names it.
+    // A name from the game or another script wins, and only the name added here is removed again.
+    function mountReplyName() {
+        const headingId = 'h2_write_feedback';
+        const relevant = `#new_mission_reply, #${headingId}, #mission_reply_content`;
+        let named;
+        let frame;
+        const unname = () => {
+            if (named?.getAttribute('aria-labelledby') === headingId) named.removeAttribute('aria-labelledby');
+            named = undefined;
+        };
+        const sync = () => {
+            frame = undefined;
+            const field = document.getElementById('mission_reply_content');
+            const usable = Boolean(document.getElementById(headingId)?.textContent.trim());
+            if (named && (named !== field || !usable || named.getAttribute('aria-labelledby') !== headingId)) unname();
+            if (!field || named === field || !usable || field.labels?.length
+                || field.hasAttribute('aria-label') || field.hasAttribute('aria-labelledby')) return;
+            field.setAttribute('aria-labelledby', headingId);
+            named = field;
+        };
+        // Only changes in or of the reply form count; the vehicle list in the same column stays out.
+        const observer = new MutationObserver(records => {
+            if (records.some(({ target, addedNodes, removedNodes }) =>
+                (target instanceof Element ? target : target.parentElement)?.closest('#new_mission_reply') ||
+                [...addedNodes, ...removedNodes].some(node => node instanceof Element &&
+                    (node.matches(relevant) || node.querySelector(relevant))))) frame ??= requestAnimationFrame(sync);
+        });
+        sync();
+        const column = document.getElementById('col_right') ?? document.getElementById('new_mission_reply')?.parentElement;
+        if (column) {
+            observer.observe(column, {
+                childList: true, subtree: true, characterData: true,
+                attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'],
+            });
+        }
+        return () => {
+            observer.disconnect();
+            if (frame !== undefined) cancelAnimationFrame(frame);
+            frame = undefined;
+            unname();
+        };
+    }
+
     function mountMissionPatients(container) {
-        const [, treating, needs] = missionPatientLabels(language);
+        const [, treating, needs] = missionPatientLabels(gameTextLanguage());
         const patientSelector = '.mission_patient';
         // The v4 collapse module owns the same rows, including when its disclosure is open.
         const lssmSelector = '.patients-collapsed, .alert.alert-danger.col-xs-12:has(> .clearfix + svg[data-icon*="chevron"])';
@@ -3196,7 +3759,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const blockedText = commander && {
             de: `${commander.label} fehlt – keine Behandlung möglich`,
             nl: `${commander.label} ontbreekt – geen behandeling mogelijk`,
-        }[language] || (commander && `${commander.label} missing – no treatment possible`);
+        }[gameTextLanguage()] || (commander && `${commander.label} missing – no treatment possible`);
         const detach = () => {
             stats.remove();
             blocked.remove();
@@ -3274,8 +3837,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             en: ['Jump to mission section', 'To dispatch rules', 'To vehicle list'],
             nl: ['Naar inzetonderdeel', 'Naar uitrukvoorstellen', 'Naar voertuigenlijst'],
         };
-        const gameLanguage = document.documentElement.lang.toLowerCase().split(/[-_]/)[0];
-        const [label, toRules, toVehicles] = captions[Object.hasOwn(captions, gameLanguage) ? gameLanguage : language];
+        const [label, toRules, toVehicles] = captions[gameTextLanguage()];
         const links = [
             [columns.querySelector('#col_left #mission-aao-group'), toRules],
             [columns.querySelector('#col_right #mission-form'), toVehicles],
@@ -3318,7 +3880,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
     function orderMissionNeeds(rows, mode, label, amount) {
         if (mode === 'game') return rows;
         const { code } = missionResourceLabels();
-        const byName = (a, b) => label(a).localeCompare(label(b), code || language, { numeric: true, sensitivity: 'base' });
+        const byName = (a, b) => label(a).localeCompare(label(b), code || gameTextLanguage(), { numeric: true, sensitivity: 'base' });
         return [...rows].sort(mode === 'amount' ? (a, b) => amount(b) - amount(a) || byName(a, b) : byName);
     }
 
@@ -3381,6 +3943,109 @@ function lssRedesignStart(installerVersion, updates, platform) {
         });
     }
 
+    // The game's mission pictures end in the mission's state: red unattended, yellow attended without all
+    // requirements met, green all met. Other pictures carry no state.
+    function missionStateName(source, code) {
+        const state = /_(rot|gelb|gruen)\.(?:png|svg|gif)(?:\?.*)?$/u.exec(source ?? '')?.[1];
+        const names = {
+            de: { rot: 'Unbearbeitet', gelb: 'In Bearbeitung, nicht alle Anforderungen erfüllt', gruen: 'In Bearbeitung, alle Anforderungen erfüllt' },
+            nl: { rot: 'Onverwerkt', gelb: 'Verwerkt, niet aan alle voorwaarden voldaan', gruen: 'In uitvoering, aan alle voorwaarden voldaan' },
+            en: { rot: 'Unattended', gelb: 'Attended, not all requirements met', gruen: 'In progress, all requirements met' },
+        };
+        return state ? (names[code] ?? names.en)[state] : '';
+    }
+
+    // The progress made, from a game bar that draws the work still left as a percentage width. Only an empty bar is
+    // complete; anything else is unknown.
+    function missionProgressDone(bar) {
+        const left = Number(/^(\d+(?:\.\d+)?)%$/u.exec(bar.style.width.trim())?.[1] ?? Number.NaN);
+        return Number.isFinite(left) ? Math.floor(100 - Math.min(100, left) + 1e-9) : undefined;
+    }
+
+    // The head's progress bar has neither name nor value, and the mission's state picture has no text. The bar shows
+    // the work still left; it is exposed as the progress made. Attributes the game sets itself are kept.
+    function missionProgressName(code) {
+        return { de: 'Einsatzfortschritt', nl: 'Inzetvoortgang' }[code] ?? 'Mission progress';
+    }
+
+    // Other pictures and icon links of the mission window that have no text: the equipment icon before a vehicle's
+    // equipment load and the table's search toggle. The icon on the special rights button only repeats its label.
+    function mountMissionNames(root, header) {
+        const { code } = missionResourceLabels();
+        const name = missionProgressName(code);
+        const [equipment, search] = {
+            de: ['Ausrüstung', 'Fahrzeuge suchen'],
+            nl: ['Uitrusting', 'Voertuigen zoeken'],
+        }[code] ?? ['Equipment', 'Search vehicles'];
+        const range = ['aria-valuemin', 'aria-valuemax', 'aria-valuenow'];
+        const owned = new Map();
+        const release = records => {
+            for (const { target, attributeName } of records) owned.get(target)?.delete(attributeName);
+        };
+        const sync = records => {
+            observer.disconnect();
+            release(records);
+            const wanted = new Map();
+            const want = (element, attribute, value) => wanted.set(element, (wanted.get(element) ?? new Map()).set(attribute, value));
+            const bar = header?.querySelector('#mission_progress_info .progress > .progress-bar[role="progressbar"]');
+            if (bar) {
+                want(bar, 'aria-label', name);
+                const done = missionProgressDone(bar);
+                if (done !== undefined && !range.some(attribute => bar.hasAttribute(attribute) && !owned.get(bar)?.has(attribute))) {
+                    want(bar, 'aria-valuemin', '0');
+                    want(bar, 'aria-valuemax', '100');
+                    want(bar, 'aria-valuenow', String(done));
+                }
+            }
+            // The picture tells whether the required units are there, which the progress alone does not.
+            const state = header?.querySelector('#mission_general_info > div > img:only-child');
+            if (state) want(state, 'alt', missionStateName(state.getAttribute('src'), code));
+            for (const icon of root.querySelectorAll('#sonderrechte_switch > img')) {
+                if (icon.parentElement.textContent.trim()) want(icon, 'alt', '');
+            }
+            for (const icon of root.querySelectorAll('.capacity-info > img:first-child')) {
+                if (/(?:^|\/)equipment(?:_dark)?\.(?:png|svg)(?:\?.*)?$/u.test(icon.getAttribute('src') ?? '')) want(icon, 'alt', equipment);
+            }
+            for (const link of root.querySelectorAll('a.show_hide_search')) {
+                if (!link.textContent.trim() && !link.querySelector('img')) want(link, 'aria-label', search);
+            }
+            apply(wanted);
+            for (const target of targets) {
+                observer.observe(target, {
+                    subtree: true, childList: true,
+                    attributes: true, attributeFilter: ['id', 'class', 'style', 'src', 'role', 'alt', 'aria-label', ...range],
+                });
+            }
+        };
+        const targets = header && !root.contains(header) ? [root, header] : [root];
+        const apply = wanted => {
+            for (const [element, attributes] of owned) {
+                for (const attribute of attributes) {
+                    if (wanted.get(element)?.has(attribute)) continue;
+                    element.removeAttribute(attribute);
+                    attributes.delete(attribute);
+                }
+                if (!attributes.size) owned.delete(element);
+            }
+            for (const [element, attributes] of wanted) {
+                for (const [attribute, value] of attributes) {
+                    const mine = owned.get(element) ?? new Set();
+                    if (!mine.has(attribute) && element.hasAttribute(attribute)) continue;
+                    if (element.getAttribute(attribute) !== value) element.setAttribute(attribute, value);
+                    owned.set(element, mine.add(attribute));
+                }
+            }
+        };
+        const observer = new MutationObserver(sync);
+        sync([]);
+        return () => {
+            // Writes still waiting in the observer were someone else's; they must not be removed with the layout's.
+            release(observer.takeRecords());
+            observer.disconnect();
+            apply(new Map());
+        };
+    }
+
     function missionResourceLabels() {
         const host = location.hostname;
         const gameLanguage = document.documentElement.lang.toLowerCase().split(/[-_]/u)[0];
@@ -3432,10 +4097,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const restore = () => {
             hiddenSource?.classList.remove('lssw-mission-needs-source');
             hiddenSource = undefined;
-            for (const { block, marker } of mounted.values()) {
+            for (const { block, marker, nativeCaption } of mounted.values()) {
                 const current = block.querySelector(`:scope > ${supplySelector}`);
-                if (current) marker.replaceWith(current);
-                else marker.remove();
+                marker.replaceWith(...[nativeCaption, current].filter(Boolean));
             }
             mounted.clear();
             panel.replaceChildren();
@@ -3477,11 +4141,16 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 const marker = document.createComment('lssw');
                 const block = document.createElement('div');
                 const caption = document.createElement('strong');
-                caption.textContent = label;
+                // The game writes the total as bare text before the bar ("SVM benodigd: 500 L."); it moves along.
+                const before = holder.previousSibling;
+                const nativeCaption = before?.nodeType === Node.TEXT_NODE &&
+                    before.data.toLocaleLowerCase().includes(label.toLocaleLowerCase()) ? before : undefined;
+                if (nativeCaption) caption.append(nativeCaption);
+                else caption.textContent = label;
                 holder.before(marker);
                 block.append(caption, holder);
                 panel.append(block);
-                mounted.set(type, { holder, label, block, marker });
+                mounted.set(type, { holder, label, block, marker, nativeCaption });
             }
             lastValues = values;
             source.after(details);
@@ -3496,6 +4165,113 @@ function lssRedesignStart(installerVersion, updates, platform) {
         if (Number.isFinite(entry.remaining ?? entry.amount)) return entry.remaining ?? entry.amount;
         const quantity = /^\d+(?:[.,\s]\d{3})*/u.exec(entry.countText ?? '')?.[0];
         return quantity ? Number(quantity.replace(/[.,\s]/gu, '')) : 0;
+    }
+
+    // Every mission card has a progress bar without name or value and a state picture without text, hundreds of each
+    // in a busy alliance. Cards come and go and their bars move all the time, so changes are gathered per frame.
+    function mountMissionCardNames(root) {
+        const barSelector = '.progress-bar[id^="mission_bar_"][role="progressbar"]';
+        const iconSelector = 'img.mission_vehicle_state';
+        const both = `${barSelector}, ${iconSelector}`;
+        const written = ['alt', 'aria-label', 'aria-valuenow'];
+        // Each element's attributes the layout wrote, with the value it wrote.
+        const owned = new Map();
+        const pending = new Set(root.querySelectorAll(both));
+        let frame;
+        let removed = false;
+        const set = (element, attribute, value) => {
+            const mine = owned.get(element);
+            if (value === undefined) {
+                if (!mine?.has(attribute)) return;
+                mine.delete(attribute);
+                if (!mine.size) owned.delete(element);
+                element.removeAttribute(attribute);
+                return;
+            }
+            if (!mine?.has(attribute) && element.hasAttribute(attribute)) return;
+            if (element.getAttribute(attribute) !== value) element.setAttribute(attribute, value);
+            if (mine) mine.set(attribute, value);
+            else owned.set(element, new Map([[attribute, value]]));
+        };
+        // Removes what the layout wrote and still stands; a card that comes back is named again from its state then.
+        const strip = element => {
+            for (const [attribute, value] of owned.get(element) ?? []) {
+                if (element.getAttribute(attribute) === value) element.removeAttribute(attribute);
+            }
+            owned.delete(element);
+        };
+        const describe = (element, code) => {
+            if (element.matches(barSelector)) {
+                set(element, 'aria-label', missionProgressName(code));
+                // The game declares a 0 to 100 range itself; a value of its own wins.
+                const native = element.hasAttribute('aria-valuenow') && !owned.get(element)?.has('aria-valuenow');
+                const scale = (element.getAttribute('aria-valuemin') ?? '0') === '0' && (element.getAttribute('aria-valuemax') ?? '100') === '100';
+                const done = !native && scale ? missionProgressDone(element) : undefined;
+                set(element, 'aria-valuenow', done === undefined ? undefined : String(done));
+                set(element, 'alt', undefined);
+            } else if (element.matches(iconSelector)) {
+                set(element, 'alt', missionStateName(element.getAttribute('src'), code));
+                set(element, 'aria-label', undefined);
+                set(element, 'aria-valuenow', undefined);
+            } else {
+                for (const attribute of written) set(element, attribute, undefined);
+            }
+        };
+        const handle = records => {
+            for (const { type, target, attributeName, addedNodes, removedNodes } of records) {
+                if (target === document.documentElement && attributeName === 'lang') {
+                    // The game language changed: every name is said again.
+                    for (const element of root.querySelectorAll(both)) pending.add(element);
+                    for (const element of owned.keys()) pending.add(element);
+                } else if (type === 'childList') {
+                    if (removedNodes.length && owned.size) removed = true;
+                    for (const node of addedNodes) {
+                        if (node.nodeType !== Node.ELEMENT_NODE) continue;
+                        if (node.matches(both)) pending.add(node);
+                        for (const element of node.querySelectorAll(both)) pending.add(element);
+                    }
+                } else {
+                    // Someone else wrote one of the layout's attributes: from now on it is theirs.
+                    if (written.includes(attributeName)) {
+                        const mine = owned.get(target);
+                        mine?.delete(attributeName);
+                        if (mine && !mine.size) owned.delete(target);
+                    }
+                    if (target.matches(both) || owned.has(target)) pending.add(target);
+                }
+            }
+        };
+        const observe = () => {
+            observer.observe(root, {
+                subtree: true, childList: true, attributes: true,
+                attributeFilter: ['id', 'class', 'style', 'src', 'role', 'aria-valuemin', 'aria-valuemax', ...written],
+            });
+            observer.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+        };
+        const flush = () => {
+            frame = undefined;
+            handle(observer.takeRecords());
+            observer.disconnect();
+            const { code } = missionResourceLabels();
+            for (const element of pending) if (element.isConnected) describe(element, code);
+            pending.clear();
+            removed = false;
+            for (const element of [...owned.keys()]) if (!element.isConnected) strip(element);
+            observe();
+        };
+        const observer = new MutationObserver(records => {
+            handle(records);
+            if (pending.size || removed) frame ??= requestAnimationFrame(flush);
+        });
+        flush();
+        return () => {
+            handle(observer.takeRecords());
+            observer.disconnect();
+            if (frame !== undefined) cancelAnimationFrame(frame);
+            frame = undefined;
+            for (const element of [...owned.keys()]) strip(element);
+            pending.clear();
+        };
     }
 
     function mountOverviewNeeds(root) {
@@ -4348,7 +5124,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 label.textContent = startTitle;
                 time.dateTime = startAt.toISOString();
                 const sameDay = startAt.toDateString() === now.toDateString();
-                time.textContent = new Intl.DateTimeFormat(/^[a-z]{2,3}$/u.test(lang) ? lang : language, {
+                time.textContent = new Intl.DateTimeFormat(/^[a-z]{2,3}$/u.test(lang) ? lang : gameTextLanguage(), {
                     ...(sameDay ? {} : { day: 'numeric', month: 'short' }), hour: '2-digit', minute: '2-digit',
                 }).format(startAt);
                 value.append(time);
