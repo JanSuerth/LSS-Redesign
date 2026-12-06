@@ -15,6 +15,8 @@ LSS-Redesign arranges the game's existing interface. The player still uses the g
 
 The overview runs on the game home page when the native map exists. Mission styling runs on the mission detail path and in same-origin mission frames. Preferences use the game origin as their storage prefix. The installer only exposes explicitly allowed settings and operations to the Pages module.
 
+Our own interface uses German, English, or Dutch: the sidebar tabs, the view menu, the changelog, the version picker, and the Tampermonkey menu. It uses the player's choice for the game origin (`oberflaechenSprache`). Under Automatic, it uses the game's page language, then the browser language, then English. Text added inside the game's lists and windows always follows the game's language. That way it matches the surrounding text and the names of the game's controls. Layouts started by an installer without `languageSetting` hide the choice and use Automatic.
+
 On startup, a compatible installer can load the last valid signed Pages release. It verifies the manifest using the public key in the installer and loads the content-addressed module with Subresource Integrity. If that path is unavailable, the installer runs its bundled layout. The [release guide](releasing.md) explains the independent version numbers.
 
 On mission pages, the installer starts verification during parsing and can preload the verified module before the mission DOM is ready. When mission styling is enabled, it briefly holds back the unstyled view until the selected layout starts, with a 650 ms limit. The bundled layout can still take over if the module fails.
