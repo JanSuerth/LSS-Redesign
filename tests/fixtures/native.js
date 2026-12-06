@@ -49,6 +49,24 @@
             if (event.target.closest('a.building_ajax')) event.preventDefault();
         });
     }
+    // Synthetic radio messages in the game's shape: status, locate icon, vehicle link, optional mission link, text.
+    const radioBody = document.getElementById('radio_panel_body');
+    if (radioBody && query.has('radioMessages')) {
+        const message = (status, title, vehicle, mission) => `<li class="radio_message">`
+            + `<span title="${title}" class="building_list_fms building_list_fms_${status}">${status}</span>`
+            + `<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="" class="vehicle_search">`
+            + `<a href="/vehicles/1" class="btn btn-xs btn-default btn-wrap lightbox-open" style="margin-right: 5px">${vehicle}</a>`
+            + (mission ? `<a href="/missions/1" class="btn btn-xs btn-default btn-wrap lightbox-open mission-radio-button" style="margin-right: 5px">To mission</a>` : '')
+            + ` ${title} </li>`;
+        radioBody.innerHTML = '<div id="radio_no_message" class="alert alert-info" style="display: none;">No radio messages.</div>'
+            + `<ul id="radio_messages_important">${message(5, 'Request to speak', 'Ambulance 1', true)}`
+            + '<li class="radio_message radio_message_alliance" style="display:none"><span class="building_list_fms building_list_fms_5">5</span></li></ul>'
+            + `<ul id="radio_messages">${message(3, 'En route', 'Engine 20/1', true)}`
+            + `${message(3, 'En route', 'Synthetic county tanker 3000 with a long name', true)}`
+            + `${message(4, 'On scene', 'Boat 7/1', true)}${message(1, 'Available via radio', 'Ladder 23-12', false)}</ul>`;
+        document.getElementById('radio_panel_heading').insertAdjacentHTML('beforeend',
+            '<a href="#" class="btn_alliance_radio btn btn-danger" id="alliance_radio_off">Alliance radio: off</a>');
+    }
     window.__mapResizes = 0;
     window.map = { getContainer: () => document.getElementById('map'), invalidateSize: () => window.__mapResizes++ };
     const left = document.getElementById('col_left');
