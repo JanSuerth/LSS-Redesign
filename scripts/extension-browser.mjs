@@ -8,8 +8,14 @@
 //
 // Synthetic hosts (game.test, other-game.test) are served from tests/fixtures and every other request
 // is blocked. A real game URL uses the real network: the player signs in and performs every game action.
-// Screenshots and detailed page errors are limited to synthetic hosts, so no player data is written out.
-import { mkdirSync } from 'node:fs';
+// Screenshots and detailed page errors are limited to synthetic hosts unless the player opts in with --watch.
+//
+//   npm run extension:open -- --url https://www.leitstellenspiel.de/ --watch
+//                                                  real game with the player's consent: each `.local/live/request`
+//                                                  file runs optional navigation steps (see runSteps) and saves a
+//                                                  screenshot and a structural report of the focused tab in
+//                                                  .local/live/ (ignored, local only). Game actions are refused.
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { developmentScript, installUserScript, launchWithTampermonkey, routeFixtures, testOrigins }
@@ -20,6 +26,7 @@ const { values: options } = parseArgs({ options: {
     headless: { type: 'boolean', default: false },
     screenshot: { type: 'string' },
     width: { type: 'string', default: '1280' },
+    watch: { type: 'boolean', default: false },
 } });
 const target = new URL(options.url);
 const synthetic = testOrigins.includes(target.origin);
@@ -63,5 +70,91 @@ if (options.headless || options.screenshot) {
     await context.close();
 } else {
     console.log('Chromium with Tampermonkey is open. Close the browser window to finish.');
-    await new Promise(resolve => context.on('close', resolve));
+    const closed = new Promise(resolve => context.on('close', resolve));
+    if (options.watch) watchRequests(closed);
+    await closed;
+}
+
+// Navigation steps for UI inspection. Game actions (alarm, dispatch, forms, purchases) are refused.
+// A request file may contain a JSON array of steps:
+//   {"goto": "/missions/123"}  same-origin path, GET only
+//   {"click": "css", "frame": true}  tabs, disclosures and navigation links only
+//   {"colorScheme": "dark"}  OS scheme emulation
+//   {"scroll": "css", "y": 600}  {"wait": 500}  {"read": "js expression without side effects"}
+async function runSteps(page, steps) {
+    const unsafe = /alarm|dispatch|patient|transport|coins?|kaufen|buy|purchase|delete|destroy|logout|sign_out|abmelden|share|freigeb|teilen/iu;
+    const results = [];
+    const origin = new URL(page.url()).origin;
+    const scope = step => step.frame ? page.frameLocator('iframe[src*="/missions/"], iframe.lightbox_iframe').first() : page;
+    for (const step of steps) {
+        if (step.goto) {
+            const url = new URL(step.goto, origin);
+            if (url.origin !== origin || unsafe.test(url.pathname)) throw new Error(`Refused navigation to ${url.pathname}`);
+            await page.goto(url.href);
+            results.push({ goto: url.pathname });
+        } else if (step.click) {
+            const target = scope(step).locator(step.click).first();
+            const verdict = await target.evaluate(node => {
+                const text = `${node.textContent} ${node.id} ${node.className} ${node.getAttribute('href') ?? ''} ${node.getAttribute('value') ?? ''}`;
+                const form = node.closest('form');
+                if (node.matches('input[type=submit], button[type=submit], [data-method], [data-remote]')) return 'submit or remote control';
+                if (form && node.matches('button:not([type=button]), input:not([type=checkbox]):not([type=radio])')) return 'form control';
+                if (node.matches('input[type=checkbox], input[type=radio]') && form) return 'selection in a form';
+                return text;
+            });
+            if (verdict !== null && unsafe.test(verdict)) throw new Error(`Refused click on a game action (${step.click}).`);
+            if (/^(submit or remote control|form control|selection in a form)$/u.test(verdict)) throw new Error(`Refused click: ${verdict} (${step.click}).`);
+            await target.click();
+            await page.waitForTimeout(400);
+            results.push({ click: step.click });
+        } else if (step.scroll) {
+            await scope(step).locator(step.scroll).first().evaluate((node, y) => { node.scrollTop = y; }, step.y ?? 0);
+            results.push({ scroll: step.scroll });
+        } else if (step.colorScheme) {
+            // Emulates the OS scheme only. Game settings stay untouched.
+            await page.emulateMedia({ colorScheme: step.colorScheme === 'dark' ? 'dark' : 'light' });
+            results.push({ colorScheme: step.colorScheme });
+        } else if (step.wait) {
+            await page.waitForTimeout(Math.min(step.wait, 10000));
+        } else if (step.read) {
+            const frame = step.frame ? page.frames().find(other => /\/missions\/\d+/u.test(other.url())) : page.mainFrame();
+            results.push({ read: await (frame ?? page.mainFrame()).evaluate(step.read).catch(error => `error: ${error.message}`) });
+        }
+    }
+    return results;
+}
+
+// Observation on request: optional navigation steps, then a screenshot and scripts/inspect-ui.js of the focused tab.
+function watchRequests(closed) {
+    const dir = fileURLToPath(new URL('../.local/live/', import.meta.url));
+    mkdirSync(dir, { recursive: true });
+    const request = `${dir}request`;
+    const inspect = readFileSync(new URL('./inspect-ui.js', import.meta.url), 'utf8');
+    let count = 0;
+    let open = true;
+    closed.then(() => { open = false; });
+    console.log(`Watching for ${request}.`);
+    (async () => {
+        while (open) {
+            if (existsSync(request)) {
+                const steps = readFileSync(request, 'utf8').trim();
+                rmSync(request, { force: true });
+                try {
+                    const pages = context.pages().filter(other => !other.url().startsWith('chrome'));
+                    const focus = await Promise.all(pages.map(other => other.evaluate(() => document.hasFocus()).catch(() => false)));
+                    const active = pages[focus.lastIndexOf(true)] ?? pages.at(-1);
+                    const name = `${dir}shot-${++count}`;
+                    const results = steps ? await runSteps(active, JSON.parse(steps)) : [];
+                    if (results.length) writeFileSync(`${name}.steps.json`, JSON.stringify(results, null, 2));
+                    await active.screenshot({ path: `${name}.png` });
+                    const report = await active.evaluate(inspect).catch(error => ({ error: error.message }));
+                    writeFileSync(`${name}.json`, JSON.stringify(report, null, 2));
+                    console.log(`Saved ${name}.png and ${name}.json.`);
+                } catch (error) {
+                    console.log(`Capture failed: ${error.message}`);
+                }
+            }
+            await new Promise(resolve => setTimeout(resolve, 500));
+        }
+    })();
 }
