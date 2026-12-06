@@ -41,7 +41,7 @@ for (const theme of ['light', 'dark']) {
             // The filled share stays distinguishable from the rest of the track.
             expect(contrast(bar.fill, bar.track), `${bar.fill} on ${bar.track}`).toBeGreaterThanOrEqual(3);
             // The count no longer overlaps the bar.
-            expect(bar.countLeft).toBeGreaterThanOrEqual(bar.fillRight);
+            expect(bar.countLeft).toBeGreaterThanOrEqual(bar.fillRight - 0.01); // subpixel rounding in Firefox
             expect(bar.height).toBe(8);
         }
         // The fill keeps the game's share of the track: full, 40 % and empty.
