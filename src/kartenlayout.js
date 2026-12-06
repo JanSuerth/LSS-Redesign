@@ -922,6 +922,38 @@ function lssRedesignStart(installerVersion, updates, platform) {
         body.lssw-tone #buildings_outer #btn-group-building-select { gap: 4px; margin-block-end: 7px; }
         /* The panel's "new building" and "new point of interest" buttons are 22 px; two more reach the target size. */
         body.lssw-tone #buildings_outer #building-list-header-buttons > .btn-xs { padding-block: 2px; }
+        /* The chat's history and sound buttons are 22 px as well. */
+        body.lssw-tone #chat_outer #chat_panel_heading .btn-group > .btn-xs { padding-block: 2px; }
+        /* Mention and whisper icons beside each name: 16 px pictures in 24 px buttons with the shared ring. They reach
+           2 px past the 20 px line, and messages sit 4 px apart, so buttons of neighbouring messages never overlap and
+           a wrapped line stays with its message. */
+        body.lssw-tone #chat_outer #mission_chat_messages > li + li {
+            margin-block-start: 4px;
+        }
+        body.lssw-tone #chat_outer #mission_chat_messages :is(img.alliance_chat_copy_username, a.alliance_chat_private_username)[role="button"] {
+            box-sizing: border-box;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            inline-size: 24px;
+            block-size: 24px;
+            margin-block: -2px;
+            padding: 4px;
+            border-radius: 6px;
+            vertical-align: top;
+            cursor: pointer;
+        }
+        body.lssw-tone #chat_outer #mission_chat_messages a.alliance_chat_private_username[role="button"] > img {
+            inline-size: 16px;
+            block-size: 16px;
+        }
+        body.lssw-tone #chat_outer #mission_chat_messages :is(img, a)[role="button"]:hover {
+            background: var(--lssw-raised);
+        }
+        body.lssw-tone #chat_outer #mission_chat_messages :is(img, a)[role="button"]:focus-visible {
+            outline: 2px solid var(--lssw-focus);
+            outline-offset: 0;
+        }
         /* The game's 7 px gap under every item and its 22 px "show all" link; the row gap replaces the margin. */
         body.lssw-tone #buildings_outer #btn-group-building-select > .btn:not(.building_selection) {
             display: inline-flex;
@@ -2306,18 +2338,27 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
     const overviewLabelSelectors = ['.map-filters-btn', '#search_input_field_missions', '#missions-sortable-select'];
     const overviewLabels = {
-        de: ['Kartenfilter', 'Einsätze suchen', 'Einsätze sortieren', 'Filter', '{enabled} von {total} aktiv', 'Verbandsaktionen', 'Unbearbeitet'],
-        en: ['Map filters', 'Search missions', 'Sort missions', 'Filters', '{enabled} of {total} active', 'Alliance actions', 'Unattended'],
-        nl: ['Kaartfilters', 'Inzetten zoeken', 'Inzetten sorteren', 'Filters', '{enabled} van {total} actief', 'Teamacties', 'Onbehandeld'],
+        de: ['Kartenfilter', 'Einsätze suchen', 'Einsätze sortieren', 'Filter', '{enabled} von {total} aktiv', 'Verbandsaktionen', 'Unbearbeitet',
+            '{name} erwähnen', 'Privatnachricht an {name}', 'Chat-Töne'],
+        en: ['Map filters', 'Search missions', 'Sort missions', 'Filters', '{enabled} of {total} active', 'Alliance actions', 'Unattended',
+            'Mention {name}', 'Whisper to {name}', 'Chat sounds'],
+        nl: ['Kaartfilters', 'Inzetten zoeken', 'Inzetten sorteren', 'Filters', '{enabled} van {total} actief', 'Teamacties', 'Onbehandeld',
+            '{name} vermelden', 'Privébericht aan {name}', 'Chatgeluiden'],
     };
     const missionsOuter = panels[0].node;
     const buildingsOuter = panels.find(({ id }) => id === 'buildings')?.node;
     const filterSelector = '#missions-panel-head .mission_selection[role="button"]';
     const buildingFilterSelector = '#btn-group-building-select > .building_selection[id^="building_selection_"]';
+    const chatOuter = panels.find(({ id }) => id === 'chat')?.node;
+    // The chat's mention and whisper icons beside each name: the game answers only their mouse clicks.
+    const chatActions = [['img.alliance_chat_copy_username', 7], ['a.alliance_chat_private_username:not([href])', 8]];
+    const chatActionSelector = chatActions.map(([selector]) => `#mission_chat_messages ${selector}[username]`).join(', ');
     const missionActionsSelector = '.alliance_events_buttons:has(> :is(#btn-alliance-new-mission, #btn-alliance-new-event))';
     let missionActions;
     let missionFilters;
     const ownedOverviewAttributes = new Map();
+    const ownedChatAttributes = new Map();
+    const chatAccessibility = new MutationObserver(records => syncChatAccessibility(true, records));
     const overviewAccessibility = new MutationObserver(records => {
         const replacedMissionList = missionActions && !missionsOuter.contains(missionActions.marker);
         if (replacedMissionList || records.some(({ target, addedNodes }) => {
@@ -2327,6 +2368,29 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     (node.matches(missionActionsSelector) || node.querySelector(missionActionsSelector))));
         })) syncOverviewAccessibility(true, records);
     });
+
+    // The chat icons exposed as buttons answer Enter and Space. They act on release: the game then moves focus to
+    // the message field, where a still held or repeating Enter would otherwise send the message.
+    let pressedChatAction;
+    const chatActionKey = event => {
+        const control = ['Enter', ' '].includes(event.key) && !event.defaultPrevented && event.target.closest?.(chatActionSelector);
+        return control?.matches('[role="button"]') && documentBody.classList.contains('lssw-tone') ? control : undefined;
+    };
+    chatOuter?.addEventListener('keydown', event => {
+        const control = chatActionKey(event);
+        if (!control) return;
+        event.preventDefault();
+        if (!event.repeat) pressedChatAction = { control, key: event.key };
+    });
+    chatOuter?.addEventListener('keyup', event => {
+        const control = chatActionKey(event);
+        const pressed = pressedChatAction;
+        pressedChatAction = undefined;
+        if (!control || pressed?.control !== control || pressed.key !== event.key) return;
+        event.preventDefault();
+        control.click();
+    });
+    chatOuter?.addEventListener('focusout', () => { pressedChatAction = undefined; });
 
     // Filter links exposed as buttons also answer the Space key, which links ignore.
     buildingsOuter?.addEventListener('keydown', event => {
@@ -2674,23 +2738,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
         }
 
-        for (const [control, attributes] of ownedOverviewAttributes) {
-            for (const attribute of attributes) {
-                if (wanted.get(control)?.has(attribute)) continue;
-                control.removeAttribute(attribute);
-                attributes.delete(attribute);
-            }
-            if (!attributes.size) ownedOverviewAttributes.delete(control);
-        }
-        for (const [control, attributes] of wanted) {
-            for (const [attribute, value] of attributes) {
-                const owned = ownedOverviewAttributes.get(control);
-                if (!owned?.has(attribute) && control.hasAttribute(attribute)) continue;
-                if (control.getAttribute(attribute) !== value) control.setAttribute(attribute, value);
-                if (owned) owned.add(attribute);
-                else ownedOverviewAttributes.set(control, new Set([attribute]));
-            }
-        }
+        applyOwnedAttributes(ownedOverviewAttributes, wanted);
         if (!styled) return;
         for (const root of [mapOuter, missionsOuter].filter(Boolean)) {
             overviewAccessibility.observe(root, {
@@ -2709,6 +2757,67 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
         }
         overviewAccessibility.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    }
+
+    // Writes the wanted attributes and removes the layout's own ones that are no longer wanted. An attribute someone
+    // else set is left alone until it is gone again.
+    function applyOwnedAttributes(owned, wanted) {
+        for (const [control, attributes] of owned) {
+            for (const attribute of attributes) {
+                if (wanted.get(control)?.has(attribute)) continue;
+                control.removeAttribute(attribute);
+                attributes.delete(attribute);
+            }
+            if (!attributes.size) owned.delete(control);
+        }
+        for (const [control, attributes] of wanted) {
+            for (const [attribute, value] of attributes) {
+                const mine = owned.get(control);
+                if (!mine?.has(attribute) && control.hasAttribute(attribute)) continue;
+                if (control.getAttribute(attribute) !== value) control.setAttribute(attribute, value);
+                if (mine) mine.add(attribute);
+                else owned.set(control, new Set([attribute]));
+            }
+        }
+    }
+
+    // The chat keeps its own observer: new messages arrive often and concern nothing else in the overview.
+    function syncChatAccessibility(styled, records = chatAccessibility.takeRecords()) {
+        chatAccessibility.disconnect();
+        if (!chatOuter) return;
+        for (const { target, attributeName } of records) ownedChatAttributes.get(target)?.delete(attributeName);
+        const gameLanguage = document.documentElement.lang.toLowerCase().split(/[-_]/)[0];
+        const labels = Object.hasOwn(overviewLabels, gameLanguage) ? overviewLabels[gameLanguage] : overviewLabels[language];
+        const wanted = new Map();
+        const want = (control, attribute, value) => {
+            if (!wanted.has(control)) wanted.set(control, new Map());
+            wanted.get(control).set(attribute, value);
+        };
+        if (styled) {
+            for (const [selector, label] of chatActions) {
+                for (const control of chatOuter.querySelectorAll(`#mission_chat_messages ${selector}`)) {
+                    const name = control.getAttribute('username')?.trim();
+                    const role = control.getAttribute('role');
+                    if (!name || role !== null && !ownedChatAttributes.get(control)?.has('role') && role !== 'button') continue;
+                    want(control, 'role', 'button');
+                    want(control, 'tabindex', '0');
+                    want(control, 'aria-label', labels[label].replace('{name}', () => name));
+                    // The whisper icon's picture repeats the button it sits in.
+                    for (const icon of control.matches('a') ? control.querySelectorAll(':scope > img') : []) want(icon, 'alt', '');
+                }
+            }
+            // The sound menu's picture is that button's only content.
+            const sound = chatOuter.querySelector('#chat_panel_heading .dropdown-toggle');
+            const soundIcon = sound && !sound.textContent.trim() && sound.querySelector(':scope > img:only-child');
+            if (soundIcon) want(soundIcon, 'alt', labels[9]);
+        }
+        applyOwnedAttributes(ownedChatAttributes, wanted);
+        if (!styled) return;
+        chatAccessibility.observe(chatOuter, {
+            subtree: true, childList: true,
+            attributes: true, attributeFilter: ['class', 'role', 'tabindex', 'aria-label', 'alt', 'username', 'href'],
+        });
+        chatAccessibility.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     }
 
     let stopOverviewNeeds;
@@ -2848,6 +2957,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const styled = mode !== 'off' && !legacyActive;
         documentBody.classList.toggle('lssw-tone', styled);
         syncOverviewAccessibility(styled);
+        syncChatAccessibility(styled);
         syncRadioLabels(styled);
         setPressed(settings.modeButtons, mode);
         syncFeatures();

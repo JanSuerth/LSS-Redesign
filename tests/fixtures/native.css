@@ -66,6 +66,12 @@ iframe { width: 100%; height: 850px; border: 0; }
 /* The game's building type filters: extra small buttons, and its own 7 px gap under every item. */
 #buildings_outer .btn-xs { padding: 1px 5px; font-size: 12px; line-height: 1.5; }
 #btn-group-building-select > * { margin-bottom: 7px; }
+/* The alliance chat: a plain message log with 16 px name icons on 20 px lines. */
+#chat_outer .pull-right { float: right; }
+#chat_outer .alert-info { padding: 15px; background: #d9edf7; color: #31708f; }
+#chat_outer .btn-xs { padding: 1px 5px; font-size: 12px; line-height: 1.5; }
+#mission_chat_messages { margin: 10px 0 0; padding: 0; list-style: none; line-height: 20px; }
+#mission_chat_messages img { width: 16px; height: 16px; vertical-align: middle; cursor: pointer; }
 /* Bootstrap 3 colours of the building and vehicle windows, below 4.5:1 for white text in several cases. */
 .fixture-window .btn-xs { padding: 1px 5px; font-size: 12px; line-height: 1.5; }
 .fixture-window .btn-success { background: #5cb85c; border-color: #4cae4c; color: #fff; }
