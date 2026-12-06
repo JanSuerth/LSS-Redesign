@@ -365,6 +365,36 @@ test('mission cards group native requirements and update patient counts in place
     expect(harness.errors).toEqual([]);
 });
 
+test('large missions with the game\'s patient summary get the same collapsed patient button', async ({ context, page }) => {
+    const harness = await prepare(context);
+    harness.saved['https://game.test:changelogVersion'] = version;
+    await page.goto('https://game.test/');
+    const card = page.locator('.missionSideBarEntry').first();
+    // The game's markup for large missions (structure from the US edition, synthetic numbers).
+    await card.locator('.panel-body').evaluate(body => body.insertAdjacentHTML('beforeend', `
+        <div id="mission_patients_fixture"><div class="col-md-12" id="mission_patient_summary_fixture"><strong>49 Patient</strong> - 46 Untreated patients<div class="alert alert-danger"><strong>3x</strong> We need: EMS Chief, Ambulance</div></div></div>`));
+    const patients = card.locator('.lssw-card-patients');
+    const summary = card.locator('#mission_patient_summary_fixture');
+    await expect(patients).toHaveText('Patients on scene · 49 · 3 in treatment · 3 with outstanding needs');
+    await expect(patients).toHaveAttribute('aria-expanded', 'false');
+    await expect(summary).toBeHidden();
+    await patients.click();
+    await expect(summary).toBeVisible();
+    await expect(patients).toHaveAttribute('aria-expanded', 'true');
+
+    // The game re-renders the line, or only changes its text.
+    await summary.evaluate(line => { line.innerHTML = '<strong>49 Patient</strong> - 40 Untreated patients<div class="alert alert-danger"><strong>1x</strong> We need: Ambulance</div><div class="alert alert-danger">We need: EMS Chief</div>'; });
+    await expect(patients).toHaveText('Patients on scene · 49 · 9 in treatment · 2 with outstanding needs');
+    await summary.evaluate(line => { line.childNodes[1].data = ' - 30 Untreated patients'; });
+    await expect(patients).toHaveText('Patients on scene · 49 · 19 in treatment · 2 with outstanding needs');
+
+    // A line the layout cannot read stays native and visible.
+    await summary.evaluate(line => { line.innerHTML = '<strong>Patients</strong> unknown'; });
+    await expect(patients).toHaveCount(0);
+    await expect(summary).toBeVisible();
+    expect(harness.errors).toEqual([]);
+});
+
 test('a large mission list formats visible changes and defers offscreen updates', async ({ context, page }) => {
     const harness = await prepare(context);
     harness.saved['https://game.test:changelogVersion'] = version;
