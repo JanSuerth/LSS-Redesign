@@ -1237,12 +1237,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
             --lssw-changelog-bottom: 56px;
             position: fixed;
             z-index: 1032;
-            inset-inline-end: 14px;
+            inset-inline-end: var(--lssw-changelog-end, 14px);
             inset-block-end: var(--lssw-changelog-bottom);
             display: flex;
             flex-direction: column;
-            inline-size: min(390px, calc(100vw - 28px));
-            max-block-size: min(420px, calc(100dvh - var(--lssw-changelog-bottom) - 14px));
+            inline-size: min(390px, var(--lssw-changelog-space, calc(100vw - 28px)));
+            max-block-size: min(420px, var(--lssw-changelog-room, calc(100dvh - var(--lssw-changelog-bottom) - 14px)));
             background: var(--lssw-surface);
             color: var(--lssw-text);
             border: 1px solid var(--lssw-line);
@@ -1402,6 +1402,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
     let sidebarWidth = widths.includes(storedWidth) ? storedWidth : 'standard';
     let active = panels[0].id;
     let workspace;
+    let changelogPanel;
     let scheduled = 0;
     let lastMapSize;
     let nativeWindows;
@@ -1432,6 +1433,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             const mapAway = outerHidden || (mapHidden && !restoreInSlot);
             workspace.shell.classList.toggle('lssw-map-away', mapAway);
         }
+        placeChangelog();
         const width = mapElement.clientWidth;
         const height = mapElement.clientHeight;
         if (!width || !height) {
@@ -1450,6 +1452,25 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
     function scheduleDimensions() {
         if (!scheduled) scheduled = requestAnimationFrame(updateDimensions);
+    }
+
+    // Over the map's lower corner next to the sidebar, the changelog leaves every mission row visible.
+    // Without a visible map it keeps its place above the settings dock.
+    function placeChangelog() {
+        if (!changelogPanel) return;
+        const slot = workspace && !workspace.shell.classList.contains('lssw-map-away')
+            ? workspace.shell.querySelector(':scope > .lssw-map-slot')?.getBoundingClientRect() : undefined;
+        const fits = slot && slot.width >= 320 && slot.height >= 240;
+        const place = {
+            '--lssw-changelog-end': fits && `${Math.round(document.documentElement.clientWidth - slot.right + 12)}px`,
+            '--lssw-changelog-bottom': fits && `${Math.round(Math.max(14, innerHeight - slot.bottom + 12))}px`,
+            '--lssw-changelog-space': fits && `${Math.floor(slot.width - 24)}px`,
+            '--lssw-changelog-room': fits && `${Math.floor(Math.min(slot.height, innerHeight - Math.max(0, slot.top)) - 24)}px`,
+        };
+        for (const [name, value] of Object.entries(place)) {
+            if (value) changelogPanel.style.setProperty(name, value);
+            else changelogPanel.style.removeProperty(name);
+        }
     }
 
     const dimensions = new ResizeObserver(scheduleDimensions);
@@ -1666,6 +1687,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const panel = document.createElement('aside');
         panel.id = 'lssw-changelog';
         panel.className = 'lssw-changelog';
+        changelogPanel = panel;
         panel.hidden = true;
         const header = document.createElement('header');
         header.className = 'lssw-changelog-header';
