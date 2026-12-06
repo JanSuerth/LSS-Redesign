@@ -2,6 +2,14 @@
 
 ## Layout
 
+### 1.8.16
+
+- Mission window: the vehicle needs table fills the width and no longer repeats the game's vehicle list below it; a strip keeps the open needs in view while choosing vehicles; jump buttons lead to the dispatch rules and the vehicle list; notices, the care alert, dispatch-rule buttons and small buttons are easier to read and reach 24 px.
+- Overview: radio callsigns stay on one line next to long station buttons; mission card patients and the patient summary line up with the progress bar; the mission search shows its name; the building list heading separates its buttons and widens the station search.
+- Building window: a breadcrumb that repeats the title is hidden, the building navigation and fact buttons are separate, tabs use the segmented style and vehicle rows are compact, scaling custom vehicle graphics into 120 × 40.
+- The window close button is readable (it was below 3:1).
+- Source: the layout is split into parts in `src/layout/`, type-checked with `checkJs`, built on `main` after parts change, and shares buttons, disclosures and badges through `src/layout/02-ui.js`.
+
 ### 1.8.15
 
 - Restyle the building, vehicle and task windows: tidier controls and fact rows, labelled school selects, and task progress beside a slim bar.
