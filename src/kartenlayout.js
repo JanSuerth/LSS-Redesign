@@ -3235,10 +3235,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const restore = () => {
             hiddenSource?.classList.remove('lssw-mission-needs-source');
             hiddenSource = undefined;
-            for (const { block, marker } of mounted.values()) {
+            for (const { block, marker, nativeCaption } of mounted.values()) {
                 const current = block.querySelector(`:scope > ${supplySelector}`);
-                if (current) marker.replaceWith(current);
-                else marker.remove();
+                marker.replaceWith(...[nativeCaption, current].filter(Boolean));
             }
             mounted.clear();
             panel.replaceChildren();
@@ -3280,11 +3279,16 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 const marker = document.createComment('lssw');
                 const block = document.createElement('div');
                 const caption = document.createElement('strong');
-                caption.textContent = label;
+                // The game writes the total as bare text before the bar ("SVM benodigd: 500 L."); it moves along.
+                const before = holder.previousSibling;
+                const nativeCaption = before?.nodeType === Node.TEXT_NODE &&
+                    before.data.toLocaleLowerCase().includes(label.toLocaleLowerCase()) ? before : undefined;
+                if (nativeCaption) caption.append(nativeCaption);
+                else caption.textContent = label;
                 holder.before(marker);
                 block.append(caption, holder);
                 panel.append(block);
-                mounted.set(type, { holder, label, block, marker });
+                mounted.set(type, { holder, label, block, marker, nativeCaption });
             }
             lastValues = values;
             source.after(details);
