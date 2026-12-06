@@ -3,6 +3,27 @@
         {
             version: releaseVersion,
             de: [
+                'Im Einsatzfenster füllt der Fahrzeugbedarf die ganze Breite. Fahrzeuge erscheinen darunter nicht mehr doppelt, und eine Leiste zeigt beim Auswählen, was noch fehlt.',
+                'Sprungknöpfe führen zur AAO und zur Fahrzeugliste. Hinweise, AAO-Schaltflächen und kleine Knöpfe sind besser lesbar und leichter zu treffen.',
+                'Funk: Fahrzeugnamen brechen nicht mehr zeichenweise um. Einsatzkarten: Patienten stehen bündig unter dem Balken. Die Einsatzsuche ist beschriftet.',
+                'Gebäudefenster: ruhige Tabs, getrennte Knöpfe und kompakte Fahrzeugzeilen. Eigene Fahrzeuggrafiken werden passend verkleinert. Das × zum Schließen ist gut sichtbar.',
+            ],
+            en: [
+                'In the mission window the vehicle needs fill the full width, vehicles no longer appear twice below them, and a bar shows what is still needed while you choose.',
+                'Jump buttons lead to the dispatch rules and the vehicle list. Notices, dispatch buttons and small buttons are easier to read and hit.',
+                'Radio: vehicle names no longer break mid-word. Mission cards: patients line up under the bar. The mission search is labelled.',
+                'Building window: quiet tabs, separate buttons and compact vehicle rows. Custom vehicle graphics scale to fit. The close × is easy to see.',
+            ],
+            nl: [
+                'In het inzetvenster vullen de voertuigbehoeften de hele breedte, voertuigen staan er niet meer dubbel onder en een balk toont tijdens het kiezen wat nog nodig is.',
+                'Springknoppen leiden naar de uitrukvoorstellen en de voertuiglijst. Meldingen, uitrukvoorstellen en kleine knoppen zijn beter leesbaar en makkelijker te raken.',
+                'Radio: voertuignamen breken niet meer midden in het woord af. Inzetkaarten: patiënten staan netjes onder de balk. Het zoekveld voor inzetten heeft een label.',
+                'Gebouwvenster: rustige tabbladen, losse knoppen en compacte voertuigregels. Eigen voertuigafbeeldingen worden passend verkleind. Het sluitkruisje is goed zichtbaar.',
+            ],
+        },
+        {
+            version: '1.8.15',
+            de: [
                 'Gebäude-, Fahrzeug- und Aufgabenfenster haben aufgeräumte Bedienelemente. Aufgaben zeigen ihren Fortschritt neben einem schmalen Balken.',
                 'Im Ansicht-Menü wählst du die Sprache der Oberfläche pro Spieladresse. Standard ist die Sprache des Spiels.',
                 'Im Einsatzfenster steht jedes Fahrzeug in einer Zeile, Links sind gut lesbar und AAO-Namen haben mehr Platz. Funksprüche stehen in festen Spalten.',

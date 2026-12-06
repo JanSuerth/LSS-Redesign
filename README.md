@@ -46,6 +46,12 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Layout 1.8.16
+
+- Mission window: full-width vehicle needs without duplicates, a strip with what is still needed while choosing, and jump buttons.
+- Overview: radio names on one line, aligned patient rows and a labelled mission search.
+- Building window: quiet tabs, separate buttons, compact vehicle rows that fit custom graphics, and a readable close button.
+
 ### Layout 1.8.15
 
 - Restyle the building, vehicle and task windows.
