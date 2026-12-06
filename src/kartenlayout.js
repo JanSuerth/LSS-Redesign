@@ -2855,6 +2855,17 @@ function lssRedesignStart(installerVersion, updates, platform) {
             ${scope} :is(.btn, .nav > li > a):focus:not(:focus-visible) {
                 outline: none;
             }
+            /* The building's facts list: every value and its actions share one 24 px line, rows and controls get room. */
+            ${scope} dl.dl-horizontal > :is(dt, dd) {
+                line-height: 24px;
+            }
+            ${scope} dl.dl-horizontal > dd {
+                margin-block-end: 4px;
+            }
+            ${scope} dl.dl-horizontal > dd > :is(.btn, .btn-group) {
+                margin-inline-start: 4px;
+                vertical-align: middle;
+            }
             /* Forced colours drop the game's fills, the only visible sign of the selected tab and distance. */
             @media (forced-colors: active) {
                 body.lssw-window #iframe-inside-container :is([role="tab"][aria-selected="true"], .btn[aria-current="true"]) {
