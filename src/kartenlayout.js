@@ -2568,14 +2568,32 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 }
                 ${alignedHeader} { grid-template-areas: "title title" "facts progress"; }
             }
+            /* Long names wrap instead of widening the table. Station links the game already shortens to one line
+               with an ellipsis (.short-name) keep that, so each vehicle keeps a single row. */
             .lssw-mission :is(#mission_vehicle_at_mission, #mission_vehicle_driving) :is(th, td),
             ${vehicleTable} > :is(thead, tbody, tfoot) > tr > :is(th, td),
-            ${vehicleTable} :is(.mission_vehicle_label, a:not(.btn), .text-nowrap) {
+            ${vehicleTable} :is(.mission_vehicle_label, a:not(.btn, .short-name), .text-nowrap) {
                 white-space: normal;
                 overflow-wrap: anywhere;
             }
             ${vehicleTable} > :is(thead, tbody, tfoot) > tr > :is(th, td) {
                 padding: 4px 6px;
+            }
+            /* The arrival time column is only as wide as its longest time, so spare width goes to the vehicle
+               names. Only when the fourth column is the game's arrival time, not one another script added. */
+            ${vehicleTable}:has(> tbody > tr:first-child > td:nth-child(4)[class*="alarm_distance"])
+                > thead > tr:first-child > th:nth-child(4) { width: 1%; white-space: nowrap; }
+            /* From 1200px the game puts the vehicle list in the right half of the mission window, which is 72px
+               narrower than the browser, so on a 1280px laptop the list is only about 580px wide. Station names
+               then stay on one line and give way first: the game's 30ch cut-off shrinks with the window to about
+               16ch there, so vehicle names keep about 160px for one line. */
+            @media (min-width: 1200px) {
+                ${vehicleTable} > tbody > tr > td > a.mission_building_label {
+                    max-width: clamp(14ch, 50vw - 34em, 30ch);
+                    overflow: hidden;
+                    white-space: nowrap;
+                    text-overflow: ellipsis;
+                }
             }
             /* Arrival times stay on one line so each vehicle keeps a single row. */
             ${vehicleTable} > tbody > tr > td:is([class^="alarm_distance"], [class*=" alarm_distance"]) {
@@ -2863,15 +2881,46 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 > tbody > tr:not(.active, .success, .info, .warning, .danger) .text-muted {
                 color: #c0cddd;
             }
-            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs { border-color: var(--lssw-window-line); }
-            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li:not(.disabled) > a {
-                border-radius: 7px 7px 0 0;
+            /* Vehicle and dispatch-rule categories are wrapping chips like the mission list filters. Players can
+               have any number of categories with names of their own, so no count or length is assumed and a long
+               name wraps inside its chip. The game's tab roles, links and handlers stay as they are. */
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 4px;
+                margin-block-end: 8px;
+                border-bottom: 0;
             }
-            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li.active > a {
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs::before,
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs::after { display: none; }
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li {
+                float: none;
+                min-width: 0;
+                max-width: 100%;
+                margin: 0;
+            }
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li > a {
+                margin: 0;
+                padding: 5px 9px;
+                border: 1px solid var(--lssw-window-line);
+                border-radius: 6px;
                 background: var(--lssw-window-surface);
                 color: var(--lssw-window-text);
-                border-color: var(--lssw-window-line) var(--lssw-window-line) transparent;
+                font: 600 12px/16px system-ui, sans-serif;
+                text-decoration: none;
+                white-space: normal;
+                overflow-wrap: anywhere;
             }
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li:not(.active, .disabled) > a:hover {
+                border-color: currentColor;
+                background: var(--lssw-window-raised);
+            }
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li.active > a {
+                border-color: var(--lssw-on-line);
+                background: var(--lssw-on-surface);
+                color: var(--lssw-on-text);
+            }
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li.disabled > a { color: var(--lssw-window-muted); }
             .lssw-mission table[id^="vehicle_show_table_"] > thead > tr > th {
                 background-color: var(--lssw-window-raised);
                 color: var(--lssw-window-text);
