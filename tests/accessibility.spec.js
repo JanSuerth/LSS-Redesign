@@ -11,6 +11,7 @@ const known = [
 const views = [
     { name: 'overview', path: '/', ready: '.lssw-workspace' },
     { name: 'scheduled mission', path: '/missions/1', ready: '.lssw-scheduled-facts' },
+    { name: 'alliance mission with replies', path: '/missions/1?kind=alliance', ready: '#new_mission_reply' },
     // Populated states that only exist after interaction or with live data.
     { name: 'radio messages', path: '/?radioMessages', ready: '.lssw-workspace', open: '#lssw-tab-radio', shown: '#radio_messages li' },
     // The open popover lies over the search row below it, as any open menu does; the closed overview scan covers

@@ -33,12 +33,26 @@
     <div class="fixture-selection"><span></span> <output id="vehicle_amount" aria-live="polite">0</output></div>
 </template>
 <template id="fixture-alliance-replies">
-    <form id="new_mission_reply">
-        <label for="mission_reply_content"></label>
-        <textarea id="mission_reply_content" rows="2"></textarea>
-        <button type="button" class="btn btn-default" data-native-action></button>
+    <!-- Same structure as the game's reply form, including its inline styles; the texts are synthetic. -->
+    <form class="form-vertical" id="new_mission_reply" action="/mission_replies" method="post">
+        <h4 id="h2_write_feedback"></h4>
+        <div class="form-group boolean optional mission_reply_alliance_chat" style="display: inline;">
+            <div class="pull-right checkbox">
+                <div class="">
+                    <label class="boolean optional checkbox" for="mission_reply_alliance_chat"><input name="mission_reply[alliance_chat]" type="hidden" value="0"><input type="checkbox" value="1" checked name="mission_reply[alliance_chat]" id="mission_reply_alliance_chat"></label>
+                </div>
+            </div>
+        </div>
+        <div class="clearfix"></div>
+        <div class="input-group string required mission_reply_content col-md-12">
+            <input style="width: 100%;" class="string required form-control" size="50" autocomplete="on" type="text" name="mission_reply[content]" id="mission_reply_content">
+            <div class="input-group-addon" style="background-image: linear-gradient(to bottom, #5cb85c 0, #419641 100%); background-repeat: repeat-x; border-color: #3e8f3e; color: white; padding: 0;">
+                <button name="button" type="submit" class="btn btn-success pull-right" style="background: none; border: none;" data-native-action></button>
+            </div>
+        </div>
+        <input type="hidden" name="mission_reply[mission_id]" value="1">
     </form>
-    <div id="mission_replies"><p></p></div>
+    <ul id="mission_replies"><li><span class="fixture-reply-time">[20:31]</span> <a href="/profile/1">Coordinator</a>: <span class="fixture-reply-text"></span></li></ul>
 </template>
 <template id="fixture-vehicle-needs">
     <div id="missing_text" class="alert alert-danger alert-missing-vehicles">

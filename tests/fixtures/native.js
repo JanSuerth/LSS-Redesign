@@ -78,13 +78,13 @@
             progress: 'Einsatzfortschritt', rules: 'Alarm- und Ausrückeordnung', aao: 'Übungsalarm',
             selected: 'Ausgewählte Fahrzeuge', vehicle: 'Fahrzeug', select: 'Auswahl',
             engine: 'Übungs-Löschfahrzeug', dispatch: 'Alarmieren', close: 'Schließen',
-            reply: 'Nachricht zum Einsatz', send: 'Senden', message: 'Übungsleitung: Bereit zur Übung.',
+            reply: 'Antwort schreiben', chat: 'Im Verbandschat posten', send: 'Senden', message: 'Bereit zur Übung.',
         } : {
             own: 'Station training exercise', alliance: 'Alliance training exercise',
             progress: 'Mission progress', rules: 'Alarm and response regulations', aao: 'Training response',
             selected: 'Selected vehicles', vehicle: 'Vehicle', select: 'Select',
             engine: 'Training engine', dispatch: 'Dispatch', close: 'Close',
-            reply: 'Mission message', send: 'Send', message: 'Training coordinator: Ready for the exercise.',
+            reply: 'Write a reply', chat: 'Post in alliance chat', send: 'Send', message: 'Ready for the exercise.',
         };
         document.body.classList.add('fixture-active-mission');
         document.title = words[kind];
@@ -103,9 +103,12 @@
         const form = document.getElementById('mission-form');
         if (kind === 'alliance' || query.has('shared')) {
             const replies = document.getElementById('fixture-alliance-replies').content.cloneNode(true);
-            replies.querySelector('label').textContent = words.reply;
+            replies.querySelector('#h2_write_feedback').textContent = words.reply;
+            replies.querySelector('label.checkbox').append(words.chat);
             replies.querySelector('button').textContent = words.send;
-            replies.querySelector('p').textContent = words.message;
+            replies.querySelector('.fixture-reply-text').textContent = words.message;
+            // Sending stays a native action; the fixture never leaves the page.
+            replies.querySelector('form').addEventListener('submit', event => event.preventDefault());
             form.before(replies);
         }
         const table = document.getElementById('vehicle_show_table_all');

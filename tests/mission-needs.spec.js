@@ -34,7 +34,7 @@ for (const { origin, locale } of [
             if (scheduled && locale === 'nl') {
                 await expect(page.locator('.lssw-scheduled-facts')).toContainText('een uur');
             }
-            const reply = page.locator('#new_mission_reply textarea');
+            const reply = page.locator('#mission_reply_content');
             const hasReply = kind === 'alliance' || shared;
             await expect(reply).toHaveCount(hasReply ? 1 : 0);
             if (hasReply) {
