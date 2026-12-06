@@ -221,6 +221,49 @@
             cell.replaceChildren(input);
         }
     }
+    // The game's vehicle step: category tabs (any number, player-chosen names) and the five-column vehicle table.
+    if (left && query.has('vehicleTable')) {
+        const step = document.getElementById('vehicle_list_step');
+        const categories = ['All', 'Fire engines', 'Other fire', 'Ambulance', 'Police', 'Water rescue', 'Technical aid',
+            'Signalling', 'Recovery', 'Military police', 'Industrial fire fighting & hazardous materials', 'Railway incidents',
+            'Follow-up', 'Ourverylongcategorynamewithoutanyspacesforspecialunitsandreserves'];
+        const tabs = categories.map((name, index) => `<li role="presentation"${index ? '' : ' class="active"'}>`
+            + `<a href="#category_${index}" role="tab" data-toggle="tab" aria-controls="category_${index}">${name}</a></li>`).join('');
+        step.insertAdjacentHTML('afterbegin', `<ul class="nav nav-tabs" role="tablist" id="tabs">${tabs}</ul>`);
+        // Each tab controls a pane; the vehicle table sits in the first one, as in the game.
+        const panes = document.createElement('div');
+        panes.className = 'tab-content';
+        panes.innerHTML = categories.map((name, index) => `<div role="tabpanel" class="tab-pane${index ? '' : ' active'}" id="category_${index}"></div>`).join('');
+        step.querySelector('#tabs').after(panes);
+        panes.firstElementChild.append(document.getElementById('vehicle_show_table_all'));
+        step.querySelector('#tabs').addEventListener('click', event => {
+            const link = event.target.closest('a[role="tab"]');
+            if (!link) return;
+            event.preventDefault();
+            for (const item of link.closest('ul').children) item.classList.toggle('active', item.contains(link));
+            window.__categorySwitches = (window.__categorySwitches ?? 0) + 1;
+        });
+        // As in the game, only station names over 30 characters get the one-line shortening (short-name sn-30).
+        // Far vehicles show hours.
+        const vehicles = [['Engine 12-131', 'Fire station Sampletown Centre'], ['Patrol 41.08', 'Police team Sampletown South'],
+            ['Heavy rescue tanker 4x4 from the northern district', 'Fire station Exampleville North'],
+            ['Ambulance 17-104', 'Volunteer fire station Exampleville North industrial park'],
+            ['Patrol 41.27', 'Police team Sampletown South'], ['Rescue 12-191', 'Fire station Sampletown Centre'],
+            ['Officer 12-901', 'Fire station Exampleville North'], ['Patrol 41.16', 'Police team Sampletown South']];
+        const time = index => (index === 7 ? '01 hours 04 minutes 12 seconds' : `0${index} minutes ${10 + index * 5} seconds`);
+        const station = (name, index) => `<a class="mission_building_label${name.length > 30 ? ' short-name sn-30' : ''}" href="/buildings/${index + 1}">${name}</a>`;
+        const rows = vehicles.map(([vehicle, name], index) => `<tr><td class="text-center"><input type="checkbox" class="vehicle_checkbox" value="${index + 1}" id="vehicle_checkbox_${index + 1}" name="vehicle_ids[]"></td>`
+            + `<td><label for="vehicle_checkbox_${index + 1}"><span class="building_list_fms building_list_fms_2">2</span></label></td>`
+            + `<td><label for="vehicle_checkbox_${index + 1}" class="mission_vehicle_label">${vehicle}</label>`
+            + `<label for="vehicle_checkbox_${index + 1}" style="display: block; width: 100%"><small class="visible-xs">`
+            + `${station(name, index)}</small></label></td>`
+            + `<td class="alarm_distance_${index}_1">${time(index)}</td>`
+            + `<td class="hidden-xs">${station(name, index)}</td></tr>`).join('');
+        document.getElementById('vehicle_show_table_all').innerHTML = '<thead><tr><th style="width: 20px" aria-label="Select"></th>'
+            + '<th style="width: 20px" aria-label="Status"></th><th>Vehicle</th><th>Travel time</th><th class="hidden-xs">Station</th></tr>'
+            + '<tr><th colspan="5"><input type="text" class="mission_vehicle_search_input" aria-label="Search vehicles"></th></tr></thead>'
+            + `<tbody>${rows}</tbody>`;
+    }
     if (left && query.has('sticky')) {
         const header = document.querySelector('.mission_header_info');
         const spacer = document.createElement('div');
