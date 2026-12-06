@@ -2884,6 +2884,18 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 box-shadow: 0 -3px 12px var(--lssw-window-shadow);
             }
             .lssw-mission.lssw-game-buttons #lightbox_close_inside { border-radius: 7px; }
+            /* The head's personnel counts and the dispatch button's vehicle count: white on the game's orange and
+               green, or green on white, is below 3:1. The shared button colours keep each hue. */
+            ${['danger', 'warning', 'success', 'info', 'primary'].map(variant => `
+                .lssw-mission.lssw-game-buttons #amount_of_people .label-${variant} {
+                    background-color: ${buttonColors[variant][0]};
+                    color: #fff;
+                }
+            `).join('')}
+            .lssw-mission.lssw-game-buttons :is(#mission_alarm_btn, #mission_alarm_btn_mobile) .badge.vehicle_amount_selected {
+                background-color: #fff;
+                color: ${buttonColors.success[0]};
+            }
             .lssw-mission :is(#mission-form, #aao-tabs, #container_navbar_alarm) :focus-visible,
             .lssw-mission #lightbox_close_inside:focus-visible {
                 outline: 2px solid var(--lssw-window-focus);
@@ -2902,6 +2914,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         let removeVehicleNeeds;
         let removeJumps;
         let removePatients;
+        let removeHeadNames;
         let showFacts;
         let showNeeds;
         const syncStyle = () => {
@@ -2912,9 +2925,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
             documentBody.classList.toggle('lssw-game-buttons', enabled && featureEnabled(gameButtonsKey));
             if (enabled) {
                 removePatients ??= mountMissionPatients(document.getElementById('iframe-inside-container') ?? documentBody);
+                removeHeadNames ??= header ? mountMissionHeadNames(header) : undefined;
             } else {
                 removePatients?.();
                 removePatients = undefined;
+                removeHeadNames?.();
+                removeHeadNames = undefined;
             }
             const nextFacts = enabled && featureEnabled(missionFactsKey);
             const nextNeeds = enabled && featureEnabled(missionNeedsKey);
@@ -3179,6 +3195,87 @@ function lssRedesignStart(installerVersion, updates, platform) {
             return { ...entry, remaining: high,
                 countText: `${entry.countText} → ${low === high ? text : `${low.toLocaleString(locale)}–${text}`}` };
         });
+    }
+
+    // The game's mission pictures end in the mission's state: red unattended, yellow attended without all
+    // requirements met, green all met. Other pictures carry no state.
+    function missionStateName(source, code) {
+        const state = /_(rot|gelb|gruen)\.(?:png|svg|gif)(?:\?.*)?$/u.exec(source ?? '')?.[1];
+        const names = {
+            de: { rot: 'Unbearbeitet', gelb: 'In Bearbeitung, nicht alle Anforderungen erfüllt', gruen: 'In Bearbeitung, alle Anforderungen erfüllt' },
+            nl: { rot: 'Onverwerkt', gelb: 'Verwerkt, niet aan alle voorwaarden voldaan', gruen: 'In uitvoering, aan alle voorwaarden voldaan' },
+            en: { rot: 'Unattended', gelb: 'Attended, not all requirements met', gruen: 'In progress, all requirements met' },
+        };
+        return state ? (names[code] ?? names.en)[state] : '';
+    }
+
+    // The progress made, from a game bar that draws the work still left as a percentage width. Only an empty bar is
+    // complete; anything else is unknown.
+    function missionProgressDone(bar) {
+        const left = Number(/^(\d+(?:\.\d+)?)%$/u.exec(bar.style.width.trim())?.[1] ?? Number.NaN);
+        return Number.isFinite(left) ? Math.floor(100 - Math.min(100, left) + 1e-9) : undefined;
+    }
+
+    // The head's progress bar has neither name nor value, and the mission's state picture has no text. The bar shows
+    // the work still left; it is exposed as the progress made. Attributes the game sets itself are kept.
+    function mountMissionHeadNames(header) {
+        const { code } = missionResourceLabels();
+        const name = { de: 'Einsatzfortschritt', nl: 'Inzetvoortgang' }[code] ?? 'Mission progress';
+        const range = ['aria-valuemin', 'aria-valuemax', 'aria-valuenow'];
+        const owned = new Map();
+        const release = records => {
+            for (const { target, attributeName } of records) owned.get(target)?.delete(attributeName);
+        };
+        const sync = records => {
+            observer.disconnect();
+            release(records);
+            const wanted = new Map();
+            const want = (element, attribute, value) => wanted.set(element, (wanted.get(element) ?? new Map()).set(attribute, value));
+            const bar = header.querySelector('#mission_progress_info .progress > .progress-bar[role="progressbar"]');
+            if (bar) {
+                want(bar, 'aria-label', name);
+                const done = missionProgressDone(bar);
+                if (done !== undefined && !range.some(attribute => bar.hasAttribute(attribute) && !owned.get(bar)?.has(attribute))) {
+                    want(bar, 'aria-valuemin', '0');
+                    want(bar, 'aria-valuemax', '100');
+                    want(bar, 'aria-valuenow', String(done));
+                }
+            }
+            // The picture tells whether the required units are there, which the progress alone does not.
+            const state = header.querySelector('#mission_general_info > div > img:only-child');
+            if (state) want(state, 'alt', missionStateName(state.getAttribute('src'), code));
+            apply(wanted);
+            observer.observe(header, {
+                subtree: true, childList: true,
+                attributes: true, attributeFilter: ['class', 'style', 'src', 'role', 'alt', 'aria-label', ...range],
+            });
+        };
+        const apply = wanted => {
+            for (const [element, attributes] of owned) {
+                for (const attribute of attributes) {
+                    if (wanted.get(element)?.has(attribute)) continue;
+                    element.removeAttribute(attribute);
+                    attributes.delete(attribute);
+                }
+                if (!attributes.size) owned.delete(element);
+            }
+            for (const [element, attributes] of wanted) {
+                for (const [attribute, value] of attributes) {
+                    const mine = owned.get(element) ?? new Set();
+                    if (!mine.has(attribute) && element.hasAttribute(attribute)) continue;
+                    if (element.getAttribute(attribute) !== value) element.setAttribute(attribute, value);
+                    owned.set(element, mine.add(attribute));
+                }
+            }
+        };
+        const observer = new MutationObserver(sync);
+        sync([]);
+        return () => {
+            // Writes still waiting in the observer were someone else's; they must not be removed with the layout's.
+            release(observer.takeRecords());
+            observer.disconnect();
+            apply(new Map());
+        };
     }
 
     function missionResourceLabels() {
