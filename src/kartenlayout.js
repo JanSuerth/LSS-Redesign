@@ -2884,7 +2884,55 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 box-shadow: 0 -3px 12px var(--lssw-window-shadow);
             }
             .lssw-mission.lssw-game-buttons #lightbox_close_inside { border-radius: 7px; }
-            .lssw-mission :is(#mission-form, #aao-tabs, #container_navbar_alarm) :focus-visible,
+            /* Reply form: the heading and the alliance chat switch share one row above the field. */
+            .lssw-mission #new_mission_reply {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 4px 12px;
+                margin-block-end: 6px;
+            }
+            .lssw-mission #new_mission_reply > #h2_write_feedback {
+                flex: 1 1 auto;
+                margin: 0;
+            }
+            .lssw-mission #new_mission_reply > .form-group { margin: 0; }
+            .lssw-mission #new_mission_reply > .clearfix { display: none; }
+            .lssw-mission #new_mission_reply > .input-group {
+                flex: 1 0 100%;
+                margin: 0;
+            }
+            /* The whole label is a 24 px target for the switch. */
+            .lssw-mission #new_mission_reply .checkbox label {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                min-height: 24px;
+                margin: 0;
+                padding-inline-start: 0;
+            }
+            .lssw-mission #new_mission_reply .checkbox input[type="checkbox"] {
+                position: static;
+                flex: none;
+                margin: 0;
+            }
+            /* The game paints the send button through inline styles on its addon, below text contrast. */
+            .lssw-mission.lssw-game-buttons #new_mission_reply .input-group-addon:has(> .btn) {
+                padding: 0;
+                border: 0;
+                background: none !important;
+            }
+            .lssw-mission.lssw-game-buttons #new_mission_reply .input-group-addon > .btn {
+                min-height: 34px;
+                border: 1px solid var(--lssw-btn-line) !important;
+                border-radius: 0 4px 4px 0;
+                background: var(--lssw-btn-bg) !important;
+                color: var(--lssw-btn-fg);
+            }
+            .lssw-mission.lssw-game-buttons #new_mission_reply .input-group-addon > .btn:not(:disabled):is(:hover, :focus-visible, :active) {
+                background: var(--lssw-btn-hover) !important;
+            }
+            .lssw-mission :is(#mission-form, #aao-tabs, #container_navbar_alarm, #new_mission_reply) :focus-visible,
             .lssw-mission #lightbox_close_inside:focus-visible {
                 outline: 2px solid var(--lssw-window-focus);
                 outline-offset: -2px;
@@ -2902,6 +2950,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         let removeVehicleNeeds;
         let removeJumps;
         let removePatients;
+        let removeReplyName;
         let showFacts;
         let showNeeds;
         const syncStyle = () => {
@@ -2915,6 +2964,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
             } else {
                 removePatients?.();
                 removePatients = undefined;
+            }
+            if (enabled) {
+                removeReplyName ??= nameReplyField();
+            } else {
+                removeReplyName?.();
+                removeReplyName = undefined;
             }
             const nextFacts = enabled && featureEnabled(missionFactsKey);
             const nextNeeds = enabled && featureEnabled(missionNeedsKey);
@@ -2975,6 +3030,16 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const wanted = label.toLowerCase();
         return [...container.querySelectorAll('.mission_patient .alert.alert-danger')]
             .some(alert => patientNeedItems(alert).some(item => item.toLowerCase() === wanted));
+    }
+
+    // The game's reply field has a visible heading but no label; the heading names it while the style is on.
+    function nameReplyField() {
+        const field = document.getElementById('mission_reply_content');
+        const heading = document.getElementById('h2_write_feedback');
+        if (!field || !heading?.textContent.trim() || field.labels?.length
+            || field.hasAttribute('aria-label') || field.hasAttribute('aria-labelledby')) return undefined;
+        field.setAttribute('aria-labelledby', heading.id);
+        return () => field.removeAttribute('aria-labelledby');
     }
 
     function mountMissionPatients(container) {

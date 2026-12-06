@@ -27,7 +27,21 @@ iframe { width: 100%; height: 850px; border: 0; }
     background: var(--fixture-surface);
 }
 .fixture-active-mission #aao-tabs { margin: 0 0 8px; padding: 0; list-style: none; }
-.fixture-active-mission #new_mission_reply textarea { display: block; width: 100%; margin-bottom: 8px; }
+/* Bootstrap 3 rules the reply form depends on. */
+.fixture-active-mission h4 { margin: 10px 0; font-size: 18px; line-height: 1.1; }
+.pull-right { float: right !important; }
+.clearfix::before, .clearfix::after { display: table; content: ''; }
+.clearfix::after { clear: both; }
+.checkbox { position: relative; display: block; margin: 0; }
+.checkbox label { min-height: 20px; padding-left: 20px; margin-bottom: 0; font-weight: 400; cursor: pointer; }
+.checkbox input[type="checkbox"] { position: absolute; margin: 4px 0 0 -20px; }
+.form-group { margin-bottom: 15px; }
+.input-group { position: relative; display: table; border-collapse: separate; margin-bottom: 10px; }
+.input-group .form-control { position: relative; z-index: 2; float: left; display: table-cell; width: 100%; margin-bottom: 0; }
+.form-control { height: 34px; padding: 6px 12px; border: 1px solid #ccc; border-radius: 4px 0 0 4px; font: inherit; }
+.input-group-addon { display: table-cell; width: 1%; padding: 6px 12px; white-space: nowrap; vertical-align: middle; border: 1px solid #ccc; border-left: 0; border-radius: 0 4px 4px 0; }
+#mission_replies { margin: 0 0 20px; padding-left: 10px; }
+#mission_replies > li { list-style: none; }
 .fixture-active-mission #mission-form table { border-collapse: collapse; }
 .fixture-active-mission #mission-form :is(th, td) {
     padding: 8px;
