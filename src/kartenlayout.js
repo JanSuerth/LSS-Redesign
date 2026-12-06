@@ -903,14 +903,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
             font: 600 12px/1.3 system-ui, sans-serif;
             text-decoration: none;
         }
+        /* The label itself is struck through: it keeps its contrast and stays visible in forced colours. */
         body.lssw-tone #buildings_outer #btn-group-building-select > .building_selection.btn-danger:not(.btn-success) {
             border-color: var(--lssw-off-line);
-            background: var(--lssw-off-surface) linear-gradient(to top right, transparent calc(50% - 0.75px),
-                color-mix(in srgb, currentColor 70%, transparent) calc(50% - 0.75px),
-                color-mix(in srgb, currentColor 70%, transparent) calc(50% + 0.75px), transparent calc(50% + 0.75px));
+            background: var(--lssw-off-surface);
             color: var(--lssw-off-text);
+            text-decoration: line-through 1.5px;
         }
-        body.lssw-tone #buildings_outer #btn-group-building-select > .building_selection:is(:hover, :focus-visible) {
+        body.lssw-tone #buildings_outer #btn-group-building-select > .building_selection:is(.btn-success, .btn-danger):not(.btn-success.btn-danger):is(:hover, :focus-visible) {
             border-color: currentColor;
         }
         body.lssw-tone #buildings_outer #btn-group-building-select > .building_selection:focus-visible {
@@ -2112,16 +2112,16 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const replacedMissionList = missionActions && !missionsOuter.contains(missionActions.marker);
         if (replacedMissionList || records.some(({ target, addedNodes }) => {
             const element = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
-            return !element?.closest('#missions-panel-body, .leaflet-pane') ||
+            return !element?.closest('#missions-panel-body, .leaflet-pane, #building_list') ||
                 (!missionActions && [...addedNodes].some(node => node.nodeType === Node.ELEMENT_NODE &&
                     (node.matches(missionActionsSelector) || node.querySelector(missionActionsSelector))));
         })) syncOverviewAccessibility(true, records);
     });
 
-    // Links that became buttons also answer the Space key.
+    // Filter links exposed as buttons also answer the Space key, which links ignore.
     buildingsOuter?.addEventListener('keydown', event => {
-        const control = event.key === ' ' && event.target.closest?.(buildingFilterSelector);
-        if (!control || !ownedOverviewAttributes.get(control)?.has('role')) return;
+        const control = event.key === ' ' && !event.defaultPrevented && event.target.closest?.(buildingFilterSelector);
+        if (!control?.matches('a[role="button"]') || !documentBody.classList.contains('lssw-tone')) return;
         event.preventDefault();
         if (!event.repeat) control.click();
     });
@@ -2425,12 +2425,21 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
         }
         if (!styled) return;
-        const buildingFilters = buildingsOuter?.querySelector('#btn-group-building-select');
-        for (const root of [mapOuter, missionsOuter, buildingFilters].filter(Boolean)) {
+        for (const root of [mapOuter, missionsOuter].filter(Boolean)) {
             overviewAccessibility.observe(root, {
                 subtree: true, childList: true, characterData: true,
                 attributes: true, attributeFilter: ['class', 'role', 'id', 'for', 'title', 'alt', 'aria-labelledby', 'aria-label', 'aria-pressed'],
             });
+        }
+        if (buildingsOuter) {
+            // The panel's long building list is skipped; a new filter group is noticed and observed in turn.
+            overviewAccessibility.observe(buildingsOuter, { subtree: true, childList: true });
+            const buildingFilters = buildingsOuter.querySelector('#btn-group-building-select');
+            if (buildingFilters) {
+                overviewAccessibility.observe(buildingFilters, {
+                    subtree: true, attributes: true, attributeFilter: ['class', 'role', 'aria-pressed'],
+                });
+            }
         }
         overviewAccessibility.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     }
