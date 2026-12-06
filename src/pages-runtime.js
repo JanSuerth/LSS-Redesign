@@ -61,6 +61,7 @@
     }, {
         addStyle,
         featureSettings: config.featureSettings === true,
+        languageSetting: config.languageSetting === true,
         getValue: (key, fallback) => call('get', key) ?? fallback,
         setValue: (key, value) => call('set', key, value),
         addValueChangeListener(key, listener) {
@@ -68,9 +69,11 @@
             listeners.get(key).push(listener);
             call('watch', key);
         },
+        // The installer names the command and updates its label on a language change.
         registerMenuCommand(label, listener, mode) {
+            const known = menu.has(mode);
             menu.set(mode, listener);
-            call('menu', mode);
+            if (!known) call('menu', mode);
         },
         getMap: () => window.map,
     });
