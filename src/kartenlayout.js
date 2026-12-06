@@ -2587,10 +2587,22 @@ function lssRedesignStart(installerVersion, updates, platform) {
             .lssw-mission #mission-aao-group .row > [class*="col-"]:has(> .aao_btn) { padding-inline: 2px; }
             .lssw-mission #mission-aao-group .row > [class*="col-"] > .aao_btn {
                 max-width: 100%;
+                padding-inline: 4px;
                 white-space: normal;
                 overflow-wrap: break-word;
                 hyphens: auto;
                 text-align: start;
+            }
+            /* A narrower availability mark gives the name about 7 px more room, so fewer names break mid-word. */
+            .lssw-mission #mission-aao-group .aao_btn > .label {
+                padding-inline: 3px;
+            }
+            /* White marks on the game's light green and red stay below 3:1; the same hues in darker shades pass. */
+            .lssw-mission.lssw-game-buttons #mission-aao-group .aao_btn > .label-success {
+                background-color: ${buttonColors.success[0]};
+            }
+            .lssw-mission.lssw-game-buttons #mission-aao-group .aao_btn > .label-danger {
+                background-color: ${buttonColors.danger[0]};
             }
             .lssw-mission-jumps {
                 display: flex;

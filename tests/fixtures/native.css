@@ -49,3 +49,15 @@ iframe { width: 100%; height: 850px; border: 0; }
     background: var(--fixture-surface);
 }
 @media (max-width: 1199px) { .col-lg-6 { width: 100%; } }
+/* The game's dispatch-rule grid (Bootstrap 3 columns, extra small buttons and labels). */
+.fixture-active-mission #mission_aao_no_category { margin: 0 -15px; }
+.fixture-active-mission #mission_aao_no_category::after { display: table; clear: both; content: ''; }
+.fixture-active-mission .aao-tab { float: left; width: 33.3333%; min-height: 1px; padding: 0 15px; }
+@media (min-width: 768px) { .fixture-active-mission .aao-tab.col-sm-2 { width: 16.6667%; } }
+.fixture-active-mission .aao_btn.btn-xs { display: inline-block; padding: 1px 5px; border: 1px solid #ccc; border-radius: 3px; background: #fff; color: #333; font: 12px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; text-decoration: none; white-space: nowrap; }
+.fixture-active-mission .aao_btn .label { display: inline; padding: .2em .6em .3em; border-radius: .25em; color: #fff; font-size: 75%; font-weight: 700; line-height: 1; }
+.fixture-active-mission .aao_btn .label-success { background-color: #5cb85c; }
+.fixture-active-mission .aao_btn .label-danger { background-color: #d9534f; }
+.fixture-active-mission .glyphicon { position: relative; top: 1px; display: inline-block; }
+.fixture-active-mission .glyphicon-ok::before { content: '\2713'; }
+.fixture-active-mission .glyphicon-remove::before { content: '\2715'; }
