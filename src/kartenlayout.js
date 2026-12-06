@@ -116,6 +116,45 @@ function lssRedesignStart(installerVersion, updates, platform) {
             --lssw-toggle-icon: opacity(0.9);
             --lssw-status-icon: none;
         }
+    `;
+
+    // Shared components. Modules create them with the helpers below and add only their placement and sizing.
+    const componentStyles = `
+        .lssw-button {
+            min-block-size: 24px;
+            padding: 2px 8px;
+            border: 1px solid var(--lssw-control-line);
+            border-radius: 6px;
+            background: var(--lssw-surface);
+            color: var(--lssw-link);
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .lssw-button:hover { background: var(--lssw-raised); }
+        .lssw-disclosure {
+            cursor: pointer;
+            list-style: none;
+        }
+        .lssw-disclosure::-webkit-details-marker { display: none; }
+        .lssw-disclosure::after {
+            content: "";
+            flex: 0 0 8px;
+            width: 8px;
+            height: 8px;
+            margin-inline-start: auto;
+            border: solid currentColor;
+            border-width: 0 2px 2px 0;
+            transform: rotate(-45deg);
+        }
+        :is(details[open] > .lssw-disclosure, .lssw-disclosure[aria-expanded="true"])::after {
+            transform: translateY(-2px) rotate(45deg);
+        }
+        .lssw-disclosure:has(> .lssw-summary-badge)::after { margin-inline-start: 2px; }
+        :is(.lssw-button, .lssw-disclosure):focus-visible {
+            outline: 2px solid var(--lssw-focus);
+            outline-offset: -2px;
+        }
         .lssw-summary-badge {
             margin-inline-start: auto;
             padding: 2px 7px;
@@ -127,6 +166,42 @@ function lssRedesignStart(installerVersion, updates, platform) {
             white-space: nowrap;
         }
     `;
+    const uiStyles = themeStyles + componentStyles;
+
+    /**
+     * A secondary action button.
+     * @param {string} text
+     * @param {string} [className] the module's own class for placement
+     */
+    function createButton(text, className) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = className ? `lssw-button ${className}` : 'lssw-button';
+        button.textContent = text;
+        return button;
+    }
+
+    /** A count or state next to a heading. */
+    function createBadge() {
+        const badge = document.createElement('span');
+        badge.className = 'lssw-summary-badge';
+        return badge;
+    }
+
+    /**
+     * A details element whose summary carries the shared chevron.
+     * @param {string} className
+     * @param {boolean} [open]
+     */
+    function createDisclosure(className, open = true) {
+        const details = document.createElement('details');
+        details.className = className;
+        details.open = open;
+        const summary = document.createElement('summary');
+        summary.className = 'lssw-disclosure';
+        details.append(summary);
+        return { details, summary };
+    }
 
     // Spielnavigation und Kartensteuerung verwenden ihre eigenen Button-Stile.
     const gameButton = `:is(
@@ -634,7 +709,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
     addStyle(`
         ${buttonStyles}
-        ${themeStyles}
+        ${uiStyles}
         body.lssw-tone.lssw-mission-cards #missions_outer .missionSideBarEntry > .panel {
             border-radius: 8px;
             box-shadow: none;
@@ -1164,30 +1239,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
             border-radius: 6px;
             background: var(--lssw-soft);
             color: var(--lssw-text);
-            cursor: pointer;
             font-weight: 600;
-            list-style: none;
             text-align: start;
         }
         .lssw-card-patients { width: 100%; }
-        .lssw-card-needs > summary::-webkit-details-marker { display: none; }
         :is(.lssw-card-needs > summary, .lssw-card-patients):hover { background: var(--lssw-raised); }
-        :is(.lssw-card-needs > summary, .lssw-card-patients)::after {
-            content: "";
-            flex: 0 0 8px;
-            height: 8px;
-            margin-inline: auto 3px;
-            border: solid currentColor;
-            border-width: 0 2px 2px 0;
-            transform: rotate(-45deg);
-        }
-        :is(.lssw-card-needs[open] > summary, .lssw-card-patients[aria-expanded="true"])::after {
-            transform: translateY(-2px) rotate(45deg);
-        }
-        :is(.lssw-card-needs > summary, .lssw-card-patients):focus-visible {
-            outline: 2px solid var(--lssw-focus);
-            outline-offset: 2px;
-        }
+        :is(.lssw-card-needs > summary, .lssw-card-patients)::after { margin-inline-end: 3px; }
         .lssw-card-needs > div { margin-block-start: 6px; }
         .lssw-card-needs .lssw-native-needs { margin: 2px 0 0; }
         .lssw-card-needs .lssw-native-needs > div {
@@ -2538,8 +2595,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             move(toggle, node => block.before(node));
             toggle.classList.add('lssw-filter-toggle');
             const label = document.createElement('span');
-            const status = document.createElement('span');
-            status.className = 'lssw-summary-badge';
+            const status = createBadge();
             status.id = 'lssw-mission-filter-count';
             toggle.append(label, status);
             const saved = new Map(['tabindex', 'aria-controls', 'aria-expanded', 'aria-describedby']
@@ -3044,7 +3100,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const scope = 'body.lssw-window.lssw-game-buttons #iframe-inside-container';
         addStyle(`
             ${buttonStyles}
-            ${themeStyles}
+            ${uiStyles}
             ${Object.entries({ ...buttonColors, default: labelDefault }).map(([variant, colors]) => `
                 ${scope} .label-${variant}:not(.building_list_vehicle_element .label, .btn .label) {
                     background-color: ${Array.isArray(colors) ? colors[0] : colors};
@@ -3347,7 +3403,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const columns = document.querySelector(columnRow);
         addStyle(`
             ${buttonStyles}
-            ${themeStyles}
+            ${uiStyles}
             body.lssw-mission {
                 color-scheme: light;
                 --lssw-window-surface: var(--lssw-surface);
@@ -3547,20 +3603,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 gap: 6px;
                 margin: 0 0 10px;
             }
-            .lssw-mission-jumps > button {
-                min-height: 30px;
+            .lssw-mission-jumps > .lssw-button {
+                min-block-size: 30px;
                 padding: 3px 9px;
-                border: 1px solid var(--lssw-control-line);
-                border-radius: 6px;
-                background: var(--lssw-window-surface);
-                color: var(--lssw-link);
-                font-weight: 600;
-                cursor: pointer;
-            }
-            .lssw-mission-jumps > button:hover { background: var(--lssw-window-raised); }
-            .lssw-mission-jumps > button:focus-visible {
-                outline: 2px solid var(--lssw-window-focus);
-                outline-offset: -2px;
             }
             ${missionColumns} :is(#mission-aao-group, #mission-form) {
                 scroll-margin-block-start: var(--lssw-mission-jump-offset, 8px);
@@ -3621,34 +3666,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 gap: 8px;
                 padding: 6px 8px;
                 font-weight: 600;
-                cursor: pointer;
-                list-style: none;
-            }
-            .lssw-needs-section > summary::-webkit-details-marker { display: none; }
-            .lssw-needs-section > summary::after {
-                content: "";
-                flex: 0 0 8px;
-                width: 8px;
-                height: 8px;
-                margin-inline-start: auto;
-                border: solid currentColor;
-                border-width: 0 2px 2px 0;
-                transform: rotate(-45deg);
-            }
-            .lssw-needs-section[open] > summary::after {
-                transform: translateY(-2px) rotate(45deg);
-            }
-            .lssw-needs-section > summary:has(.lssw-summary-badge)::after {
-                margin-inline-start: 2px;
             }
             .lssw-mission .lssw-summary-badge[data-open="false"] {
                 background: var(--lssw-success-surface);
             }
-            .lssw-needs-section > summary:focus-visible {
-                outline: 2px solid var(--lssw-window-focus);
-                outline-offset: -2px;
-                border-radius: 5px;
-            }
+            .lssw-needs-section > summary:focus-visible { border-radius: 5px; }
             .lssw-needs-section[hidden],
             .lssw-mission #missing_text .lssw-mission-needs-source { display: none; }
             .lssw-mission .lssw-needs-section {
@@ -3657,20 +3679,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
             .lssw-active-needs { container-type: inline-size; }
             .lssw-vehicle-breakdown {
+                display: none;
                 margin: 0 8px 4px;
                 min-block-size: 30px;
                 padding: 3px 8px;
-                border: 1px solid var(--lssw-window-line);
-                border-radius: 5px;
-                background: var(--lssw-window-surface);
-                color: var(--lssw-link);
-                font: inherit;
-                cursor: pointer;
-            }
-            .lssw-vehicle-breakdown { display: none; }
-            .lssw-vehicle-breakdown:focus-visible {
-                outline: 2px solid var(--lssw-window-focus);
-                outline-offset: 2px;
+                font-weight: inherit;
             }
             .lssw-mission-needs {
                 --lssw-need-number: 72px;
@@ -3894,19 +3907,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 margin: 0;
                 padding: 0;
                 list-style: none;
-            }
-            .lssw-open-strip > button {
-                min-block-size: 24px;
-                padding: 2px 8px;
-                border: 1px solid var(--lssw-control-line);
-                border-radius: 5px;
-                background: var(--lssw-window-surface);
-                color: var(--lssw-link);
-                font-weight: 600;
-            }
-            .lssw-open-strip > button:focus-visible {
-                outline: 2px solid var(--lssw-window-focus);
-                outline-offset: 2px;
             }
             /* Keyboard focus in the vehicle column scrolls clear of the strip. */
             .lssw-mission #col_right :is(a, button, input, select, textarea, summary) {
@@ -4337,9 +4337,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 target.tabIndex = -1;
                 temporaryTargets.push(target);
             }
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.textContent = text;
+            const button = createButton(text);
             button.addEventListener('click', () => {
                 const headerStyle = header && getComputedStyle(header);
                 const headerOffset = headerStyle && ['fixed', 'sticky'].includes(headerStyle.position)
@@ -4568,12 +4566,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const supplySelector = ':is([id^="mission_water_holder_"], [id^="mission_foam_holder_"], [id^="mission_pump_holder_"])';
         const panel = document.createElement('div');
         panel.className = 'lssw-supply-readouts';
-        const details = document.createElement('details');
-        details.className = 'lssw-needs-section lssw-supplies';
-        details.open = true;
-        const summary = document.createElement('summary');
+        const { details, summary } = createDisclosure('lssw-needs-section lssw-supplies');
         summary.textContent = title;
-        details.append(summary, panel);
+        details.append(panel);
         const mounted = new Map();
         let hiddenSource;
         let lastValues;
@@ -4793,11 +4788,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     continue;
                 }
                 if (!view) {
-                    const details = document.createElement('details');
-                    details.className = 'lssw-card-needs';
-                    const summary = document.createElement('summary');
+                    const { details, summary } = createDisclosure('lssw-card-needs', false);
                     summary.textContent = needsTitle;
-                    details.append(summary);
                     const lists = labels.slice(0, 3).map(() => createNativeNeedsList());
                     const groups = lists.map(({ list }, index) => {
                         const group = document.createElement('div');
@@ -4838,7 +4830,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             if (!button) {
                 button = document.createElement('button');
                 button.type = 'button';
-                button.className = 'lssw-card-patients';
+                button.className = 'lssw-card-patients lssw-disclosure';
                 button.setAttribute('aria-expanded', 'false');
                 button.addEventListener('click', () =>
                     button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') === 'false')));
@@ -5193,21 +5185,16 @@ function lssRedesignStart(installerVersion, updates, platform) {
             entry && { ...entry, ...createRequirement(entry.label, entry.amount) });
         const scheduledEntries = (planned?.vehicles ?? []).map(({ label, value }) =>
             ({ ...createRequirement(label, readCount(value)), countText: value }));
-        const activeDetails = document.createElement('details');
-        activeDetails.className = 'lssw-needs-section lssw-active-needs';
-        activeDetails.open = true;
-        const activeSummary = document.createElement('summary');
+        const { details: activeDetails, summary: activeSummary } = createDisclosure('lssw-needs-section lssw-active-needs');
         const activeTitle = document.createElement('span');
         activeSummary.append(activeTitle);
         const openStrip = createOpenNeedsStrip(activeDetails, activeSummary);
         const active = createMissionVehicleNeedsTable(false, activeSummary, openStrip.update);
         activeTitle.textContent = active.title;
-        activeDetails.append(activeSummary, active.breakdown, active.table);
+        activeDetails.append(active.breakdown, active.table);
         const personnel = createNativeNeedsList();
-        const personnelDetails = document.createElement('details');
-        personnelDetails.className = 'lssw-needs-section lssw-personnel-needs';
-        personnelDetails.open = true;
-        const personnelSummary = document.createElement('summary');
+        const { details: personnelDetails, summary: personnelSummary } =
+            createDisclosure('lssw-needs-section lssw-personnel-needs');
         const personnelNote = document.createElement('p');
         personnelNote.className = 'lssw-crew-note';
         const { code, labels: [, staffTitle, suppliesTitle] } = missionResourceLabels();
@@ -5217,7 +5204,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         personnelNote.textContent = german ? 'Bedarf → voraussichtlich offen. Besatzungsstärken können abweichen.'
             : dutch ? 'Benodigd → naar verwachting nog nodig. De bezetting kan afwijken.'
                 : 'Required → estimated remaining. Actual crew sizes may vary.';
-        personnelDetails.append(personnelSummary, personnelNote, personnel.list);
+        personnelDetails.append(personnelNote, personnel.list);
         const plannedPersonnel = planned?.personnel && createNativeNeedsList(planned.personnel.querySelector('dl'));
         const plannedSupplies = planned?.supplies && createNativeNeedsList(planned.supplies.querySelector('dl'));
         const plannedStaffEntries = (planned?.staff ?? []).map(({ label, value }) =>
@@ -5428,9 +5415,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const heading = document.createElement('strong');
         heading.textContent = title;
         const list = document.createElement('ul');
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.textContent = back;
+        const button = createButton(back);
         button.addEventListener('click', () => {
             details.open = true;
             summary.focus({ preventScroll: true });
@@ -5520,18 +5505,15 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const { code, labels: [title] } = missionResourceLabels();
         const german = code === 'de';
         const dutch = code === 'nl';
-        const status = document.createElement('span');
-        status.className = 'lssw-summary-badge';
+        const status = createBadge();
         status.setAttribute('role', 'status');
         summary.append(' ', status);
         const table = document.createElement('table');
         table.className = 'lssw-mission-needs';
         table.id = scheduled ? 'lssw-planned-vehicles' : 'lssw-active-vehicles';
         table.setAttribute('aria-label', title);
-        const breakdown = document.createElement('button');
-        breakdown.className = 'lssw-vehicle-breakdown';
-        breakdown.type = 'button';
-        breakdown.textContent = german ? 'Anfahrt und Auswahl' : dutch ? 'Aanrijdend en geselecteerd' : 'En route and selected';
+        const breakdown = createButton(german ? 'Anfahrt und Auswahl' : dutch ? 'Aanrijdend en geselecteerd' : 'En route and selected',
+            'lssw-vehicle-breakdown');
         breakdown.setAttribute('aria-controls', table.id);
         breakdown.setAttribute('aria-expanded', 'false');
         breakdown.addEventListener('click', () => {
@@ -5748,12 +5730,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
         }
         const section = (rows, caption, classes, listClass) => {
             if (!showNeeds || !rows.length) return undefined;
-            const details = document.createElement('details');
-            details.className = `lssw-needs-section ${classes}`;
-            details.open = true;
-            const toggle = document.createElement('summary');
-            toggle.textContent = caption;
-            details.append(toggle);
+            const { details, summary } = createDisclosure(`lssw-needs-section ${classes}`);
+            summary.textContent = caption;
             if (listClass) details.append(createList(listClass, rows));
             else for (const { nodes } of rows) detach(nodes);
             (columns ?? countdown.closest('#col_left')).before(details);

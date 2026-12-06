@@ -6,7 +6,7 @@
         const scope = 'body.lssw-window.lssw-game-buttons #iframe-inside-container';
         addStyle(`
             ${buttonStyles}
-            ${themeStyles}
+            ${uiStyles}
             ${Object.entries({ ...buttonColors, default: labelDefault }).map(([variant, colors]) => `
                 ${scope} .label-${variant}:not(.building_list_vehicle_element .label, .btn .label) {
                     background-color: ${Array.isArray(colors) ? colors[0] : colors};

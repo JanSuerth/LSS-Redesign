@@ -12,7 +12,7 @@
 
     addStyle(`
         ${buttonStyles}
-        ${themeStyles}
+        ${uiStyles}
         body.lssw-tone.lssw-mission-cards #missions_outer .missionSideBarEntry > .panel {
             border-radius: 8px;
             box-shadow: none;
@@ -542,30 +542,12 @@
             border-radius: 6px;
             background: var(--lssw-soft);
             color: var(--lssw-text);
-            cursor: pointer;
             font-weight: 600;
-            list-style: none;
             text-align: start;
         }
         .lssw-card-patients { width: 100%; }
-        .lssw-card-needs > summary::-webkit-details-marker { display: none; }
         :is(.lssw-card-needs > summary, .lssw-card-patients):hover { background: var(--lssw-raised); }
-        :is(.lssw-card-needs > summary, .lssw-card-patients)::after {
-            content: "";
-            flex: 0 0 8px;
-            height: 8px;
-            margin-inline: auto 3px;
-            border: solid currentColor;
-            border-width: 0 2px 2px 0;
-            transform: rotate(-45deg);
-        }
-        :is(.lssw-card-needs[open] > summary, .lssw-card-patients[aria-expanded="true"])::after {
-            transform: translateY(-2px) rotate(45deg);
-        }
-        :is(.lssw-card-needs > summary, .lssw-card-patients):focus-visible {
-            outline: 2px solid var(--lssw-focus);
-            outline-offset: 2px;
-        }
+        :is(.lssw-card-needs > summary, .lssw-card-patients)::after { margin-inline-end: 3px; }
         .lssw-card-needs > div { margin-block-start: 6px; }
         .lssw-card-needs .lssw-native-needs { margin: 2px 0 0; }
         .lssw-card-needs .lssw-native-needs > div {

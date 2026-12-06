@@ -61,6 +61,45 @@
             --lssw-toggle-icon: opacity(0.9);
             --lssw-status-icon: none;
         }
+    `;
+
+    // Shared components. Modules create them with the helpers below and add only their placement and sizing.
+    const componentStyles = `
+        .lssw-button {
+            min-block-size: 24px;
+            padding: 2px 8px;
+            border: 1px solid var(--lssw-control-line);
+            border-radius: 6px;
+            background: var(--lssw-surface);
+            color: var(--lssw-link);
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .lssw-button:hover { background: var(--lssw-raised); }
+        .lssw-disclosure {
+            cursor: pointer;
+            list-style: none;
+        }
+        .lssw-disclosure::-webkit-details-marker { display: none; }
+        .lssw-disclosure::after {
+            content: "";
+            flex: 0 0 8px;
+            width: 8px;
+            height: 8px;
+            margin-inline-start: auto;
+            border: solid currentColor;
+            border-width: 0 2px 2px 0;
+            transform: rotate(-45deg);
+        }
+        :is(details[open] > .lssw-disclosure, .lssw-disclosure[aria-expanded="true"])::after {
+            transform: translateY(-2px) rotate(45deg);
+        }
+        .lssw-disclosure:has(> .lssw-summary-badge)::after { margin-inline-start: 2px; }
+        :is(.lssw-button, .lssw-disclosure):focus-visible {
+            outline: 2px solid var(--lssw-focus);
+            outline-offset: -2px;
+        }
         .lssw-summary-badge {
             margin-inline-start: auto;
             padding: 2px 7px;
@@ -72,6 +111,42 @@
             white-space: nowrap;
         }
     `;
+    const uiStyles = themeStyles + componentStyles;
+
+    /**
+     * A secondary action button.
+     * @param {string} text
+     * @param {string} [className] the module's own class for placement
+     */
+    function createButton(text, className) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = className ? `lssw-button ${className}` : 'lssw-button';
+        button.textContent = text;
+        return button;
+    }
+
+    /** A count or state next to a heading. */
+    function createBadge() {
+        const badge = document.createElement('span');
+        badge.className = 'lssw-summary-badge';
+        return badge;
+    }
+
+    /**
+     * A details element whose summary carries the shared chevron.
+     * @param {string} className
+     * @param {boolean} [open]
+     */
+    function createDisclosure(className, open = true) {
+        const details = document.createElement('details');
+        details.className = className;
+        details.open = open;
+        const summary = document.createElement('summary');
+        summary.className = 'lssw-disclosure';
+        details.append(summary);
+        return { details, summary };
+    }
 
     // Spielnavigation und Kartensteuerung verwenden ihre eigenen Button-Stile.
     const gameButton = `:is(

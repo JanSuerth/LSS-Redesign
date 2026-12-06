@@ -202,9 +202,7 @@
                 target.tabIndex = -1;
                 temporaryTargets.push(target);
             }
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.textContent = text;
+            const button = createButton(text);
             button.addEventListener('click', () => {
                 const headerStyle = header && getComputedStyle(header);
                 const headerOffset = headerStyle && ['fixed', 'sticky'].includes(headerStyle.position)
@@ -433,12 +431,9 @@
         const supplySelector = ':is([id^="mission_water_holder_"], [id^="mission_foam_holder_"], [id^="mission_pump_holder_"])';
         const panel = document.createElement('div');
         panel.className = 'lssw-supply-readouts';
-        const details = document.createElement('details');
-        details.className = 'lssw-needs-section lssw-supplies';
-        details.open = true;
-        const summary = document.createElement('summary');
+        const { details, summary } = createDisclosure('lssw-needs-section lssw-supplies');
         summary.textContent = title;
-        details.append(summary, panel);
+        details.append(panel);
         const mounted = new Map();
         let hiddenSource;
         let lastValues;
@@ -658,11 +653,8 @@
                     continue;
                 }
                 if (!view) {
-                    const details = document.createElement('details');
-                    details.className = 'lssw-card-needs';
-                    const summary = document.createElement('summary');
+                    const { details, summary } = createDisclosure('lssw-card-needs', false);
                     summary.textContent = needsTitle;
-                    details.append(summary);
                     const lists = labels.slice(0, 3).map(() => createNativeNeedsList());
                     const groups = lists.map(({ list }, index) => {
                         const group = document.createElement('div');
@@ -703,7 +695,7 @@
             if (!button) {
                 button = document.createElement('button');
                 button.type = 'button';
-                button.className = 'lssw-card-patients';
+                button.className = 'lssw-card-patients lssw-disclosure';
                 button.setAttribute('aria-expanded', 'false');
                 button.addEventListener('click', () =>
                     button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') === 'false')));
