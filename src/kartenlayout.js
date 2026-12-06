@@ -881,6 +881,38 @@ function lssRedesignStart(installerVersion, updates, platform) {
         body.lssw-tone #buildings_outer #btn-group-building-select { gap: 4px; margin-block-end: 7px; }
         /* The panel's "new building" and "new point of interest" buttons are 22 px; two more reach the target size. */
         body.lssw-tone #buildings_outer #building-list-header-buttons > .btn-xs { padding-block: 2px; }
+        /* The chat's history and sound buttons are 22 px as well. */
+        body.lssw-tone #chat_outer #chat_panel_heading .btn-group > .btn-xs { padding-block: 2px; }
+        /* Mention and whisper icons beside each name: 16 px pictures in 24 px buttons with the shared ring. They reach
+           2 px past the 20 px line, and messages sit 4 px apart, so buttons of neighbouring messages never overlap and
+           a wrapped line stays with its message. */
+        body.lssw-tone #chat_outer #mission_chat_messages > li + li {
+            margin-block-start: 4px;
+        }
+        body.lssw-tone #chat_outer #mission_chat_messages :is(img.alliance_chat_copy_username, a.alliance_chat_private_username)[role="button"] {
+            box-sizing: border-box;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            inline-size: 24px;
+            block-size: 24px;
+            margin-block: -2px;
+            padding: 4px;
+            border-radius: 6px;
+            vertical-align: top;
+            cursor: pointer;
+        }
+        body.lssw-tone #chat_outer #mission_chat_messages a.alliance_chat_private_username[role="button"] > img {
+            inline-size: 16px;
+            block-size: 16px;
+        }
+        body.lssw-tone #chat_outer #mission_chat_messages :is(img, a)[role="button"]:hover {
+            background: var(--lssw-raised);
+        }
+        body.lssw-tone #chat_outer #mission_chat_messages :is(img, a)[role="button"]:focus-visible {
+            outline: 2px solid var(--lssw-focus);
+            outline-offset: 0;
+        }
         /* The game's 7 px gap under every item and its 22 px "show all" link; the row gap replaces the margin. */
         body.lssw-tone #buildings_outer #btn-group-building-select > .btn:not(.building_selection) {
             display: inline-flex;
@@ -2096,14 +2128,21 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
     const overviewLabelSelectors = ['.map-filters-btn', '#search_input_field_missions', '#missions-sortable-select'];
     const overviewLabels = {
-        de: ['Kartenfilter', 'Einsätze suchen', 'Einsätze sortieren', 'Filter', '{enabled} von {total} aktiv', 'Verbandsaktionen', 'Unbearbeitet'],
-        en: ['Map filters', 'Search missions', 'Sort missions', 'Filters', '{enabled} of {total} active', 'Alliance actions', 'Unattended'],
-        nl: ['Kaartfilters', 'Inzetten zoeken', 'Inzetten sorteren', 'Filters', '{enabled} van {total} actief', 'Teamacties', 'Onbehandeld'],
+        de: ['Kartenfilter', 'Einsätze suchen', 'Einsätze sortieren', 'Filter', '{enabled} von {total} aktiv', 'Verbandsaktionen', 'Unbearbeitet',
+            '{name} erwähnen', 'Privatnachricht an {name}', 'Chat-Töne'],
+        en: ['Map filters', 'Search missions', 'Sort missions', 'Filters', '{enabled} of {total} active', 'Alliance actions', 'Unattended',
+            'Mention {name}', 'Whisper to {name}', 'Chat sounds'],
+        nl: ['Kaartfilters', 'Inzetten zoeken', 'Inzetten sorteren', 'Filters', '{enabled} van {total} actief', 'Teamacties', 'Onbehandeld',
+            '{name} vermelden', 'Privébericht aan {name}', 'Chatgeluiden'],
     };
     const missionsOuter = panels[0].node;
     const buildingsOuter = panels.find(({ id }) => id === 'buildings')?.node;
     const filterSelector = '#missions-panel-head .mission_selection[role="button"]';
     const buildingFilterSelector = '#btn-group-building-select > .building_selection[id^="building_selection_"]';
+    const chatOuter = panels.find(({ id }) => id === 'chat')?.node;
+    // The chat's mention and whisper icons beside each name: the game answers only their mouse clicks.
+    const chatActions = [['img.alliance_chat_copy_username', 7], ['a.alliance_chat_private_username:not([href])', 8]];
+    const chatActionSelector = chatActions.map(([selector]) => `#mission_chat_messages ${selector}[username]`).join(', ');
     const missionActionsSelector = '.alliance_events_buttons:has(> :is(#btn-alliance-new-mission, #btn-alliance-new-event))';
     let missionActions;
     let missionFilters;
@@ -2116,6 +2155,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 (!missionActions && [...addedNodes].some(node => node.nodeType === Node.ELEMENT_NODE &&
                     (node.matches(missionActionsSelector) || node.querySelector(missionActionsSelector))));
         })) syncOverviewAccessibility(true, records);
+    });
+
+    // The chat icons exposed as buttons answer Enter and Space like buttons.
+    chatOuter?.addEventListener('keydown', event => {
+        const control = ['Enter', ' '].includes(event.key) && !event.defaultPrevented && event.target.closest?.(chatActionSelector);
+        if (!control?.matches('[role="button"]') || !documentBody.classList.contains('lssw-tone')) return;
+        event.preventDefault();
+        if (!event.repeat) control.click();
     });
 
     // Filter links exposed as buttons also answer the Space key, which links ignore.
@@ -2405,6 +2452,23 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 want(control, 'role', 'button');
                 want(control, 'aria-pressed', String(included));
             }
+            for (const [selector, label] of chatActions) {
+                for (const control of chatOuter?.querySelectorAll(`#mission_chat_messages ${selector}`) ?? []) {
+                    const name = control.getAttribute('username')?.trim();
+                    const role = control.getAttribute('role');
+                    if (!name || role !== null && !ownedOverviewAttributes.get(control)?.has('role') && role !== 'button') continue;
+                    want(control, 'role', 'button');
+                    want(control, 'tabindex', '0');
+                    want(control, 'aria-label', labels[label].replace('{name}', name));
+                }
+            }
+            // The whisper icon's picture repeats its button; the sound menu's picture is that button's only content.
+            for (const icon of chatOuter?.querySelectorAll('#mission_chat_messages a.alliance_chat_private_username > img') ?? []) {
+                want(icon, 'alt', '');
+            }
+            const sound = chatOuter?.querySelector('#chat_panel_heading .dropdown-toggle');
+            const soundIcon = sound && !sound.textContent.trim() && sound.querySelector(':scope > img:only-child');
+            if (soundIcon) want(soundIcon, 'alt', labels[9]);
         }
 
         for (const [control, attributes] of ownedOverviewAttributes) {
@@ -2440,6 +2504,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     subtree: true, attributes: true, attributeFilter: ['class', 'role', 'aria-pressed'],
                 });
             }
+        }
+        if (chatOuter) {
+            overviewAccessibility.observe(chatOuter, {
+                subtree: true, childList: true,
+                attributes: true, attributeFilter: ['role', 'tabindex', 'aria-label', 'alt', 'username', 'href'],
+            });
         }
         overviewAccessibility.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     }
