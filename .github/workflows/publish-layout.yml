@@ -1,11 +1,13 @@
 name: Publish signed Pages layout
 
-# Publishes only when releaseVersion in src/kartenlayout.js differs from the
-# signed manifest. Ordinary source merges are skipped, not failed.
+# Builds src/kartenlayout.js from src/layout/ and commits it when the parts
+# changed. Publishes only when releaseVersion differs from the signed manifest.
+# Ordinary source merges are built but not published.
 on:
   push:
     branches: [main]
     paths:
+      - src/layout/**
       - src/kartenlayout.js
   workflow_dispatch:
 
@@ -33,6 +35,23 @@ jobs:
         with:
           node-version: '24'
 
+      # The token's own push does not start this workflow again, so the steps below continue on the built commit.
+      - name: Build src/kartenlayout.js from src/layout/
+        run: |
+          node scripts/build-layout.mjs
+          if git diff --quiet -- src/kartenlayout.js; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/kartenlayout.js
+          git commit -m "Build src/kartenlayout.js from src/layout"
+          git fetch origin main
+          git rebase origin/main
+          # Parts merged meanwhile are joined into the same commit.
+          node scripts/build-layout.mjs
+          git diff --quiet -- src/kartenlayout.js || git commit --amend --no-edit src/kartenlayout.js
+          node scripts/check.mjs
+          git push origin HEAD:main
+
       - id: version
         run: |
           SOURCE=$(grep -oP "releaseVersion\s*=\s*'\K[^']+" src/kartenlayout.js)
@@ -48,7 +67,7 @@ jobs:
           umask 077
           printf '%s\n' "$SIGNING_KEY" > "$KEY_FILE"
           trap 'rm -f "$KEY_FILE"' EXIT
-          LSS_REDESIGN_SIGNING_KEY_FILE="$KEY_FILE" node scripts/build-pages.mjs "$GITHUB_SHA"
+          LSS_REDESIGN_SIGNING_KEY_FILE="$KEY_FILE" node scripts/build-pages.mjs "$(git rev-parse HEAD)"
 
       - if: steps.version.outputs.bumped == 'true'
         run: |

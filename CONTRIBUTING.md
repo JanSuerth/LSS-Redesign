@@ -18,7 +18,7 @@ node scripts/check.mjs
 node scripts/build-dev.mjs
 ```
 
-The layout source is split into parts in `src/layout/`. They are consecutive sections of one function, so a part on its own is not a complete script. `node scripts/build-layout.mjs` joins them into `src/kartenlayout.js`, which is committed with every change.
+The layout source is split into parts in `src/layout/`. They are consecutive sections of one function, so a part on its own is not a complete script. `node scripts/build-layout.mjs` joins them into `src/kartenlayout.js`. You may leave that file out of a pull request: the checks join the parts themselves, and after the merge GitHub builds and commits it on `main`. That also works for edits made in the GitHub web editor. Never edit `src/kartenlayout.js` by hand.
 
 Open `.local/lss-redesign.dev.user.js` in Tampermonkey or paste it into a new userscript. Enable it in a test profile or temporarily pause the production script in that profile to avoid applying both layouts. The development build has a separate Tampermonkey namespace and uses the working copy directly. Rebuild and reinstall the dev script after editing. [Architecture and test scenarios](docs/architecture.md)
 

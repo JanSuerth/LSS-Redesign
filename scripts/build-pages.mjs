@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash, createPrivateKey, createPublicKey, sign } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { assertLayoutAt } from './build-layout.mjs';
 
 const [commit] = process.argv.slice(2);
 const keyFile = process.env.LSS_REDESIGN_SIGNING_KEY_FILE;
@@ -13,6 +14,7 @@ if (process.argv.length !== 3 || !/^[0-9a-f]{40}$/.test(commit ?? '') || !keyFil
 const root = new URL('../', import.meta.url);
 const gitFile = path => execFileSync('git', ['show', `${commit}:${path}`],
     { cwd: fileURLToPath(root), encoding: 'utf8' });
+assertLayoutAt(commit);
 const layout = gitFile('src/kartenlayout.js');
 const version = layout.match(/^    const releaseVersion = '([^']+)';$/m)?.[1];
 if (!/^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/.test(version ?? '')) {

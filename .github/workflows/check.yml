@@ -24,6 +24,18 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+      # A pull request may change only src/layout/; main builds and commits the joined file after the merge.
+      # A direct edit of src/kartenlayout.js that does not match its parts would be lost, so it fails.
+      - name: Join src/layout/
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if node scripts/build-layout.mjs --check; then exit 0; fi
+          if [ -n "$BASE_REF" ] && ! git diff --quiet "origin/$BASE_REF...HEAD" -- src/kartenlayout.js; then
+            echo "::error file=src/kartenlayout.js::Edited directly. Change the parts in src/layout/ instead, or run node scripts/build-layout.mjs."
+            exit 1
+          fi
+          node scripts/build-layout.mjs
       - run: node scripts/check.mjs
       - run: npm ci
       - run: npm run typecheck
