@@ -15,7 +15,7 @@
         const columns = document.querySelector(columnRow);
         addStyle(`
             ${buttonStyles}
-            ${themeStyles}
+            ${uiStyles}
             body.lssw-mission {
                 color-scheme: light;
                 --lssw-window-surface: var(--lssw-surface);
@@ -215,20 +215,9 @@
                 gap: 6px;
                 margin: 0 0 10px;
             }
-            .lssw-mission-jumps > button {
-                min-height: 30px;
+            .lssw-mission-jumps > .lssw-button {
+                min-block-size: 30px;
                 padding: 3px 9px;
-                border: 1px solid var(--lssw-control-line);
-                border-radius: 6px;
-                background: var(--lssw-window-surface);
-                color: var(--lssw-link);
-                font-weight: 600;
-                cursor: pointer;
-            }
-            .lssw-mission-jumps > button:hover { background: var(--lssw-window-raised); }
-            .lssw-mission-jumps > button:focus-visible {
-                outline: 2px solid var(--lssw-window-focus);
-                outline-offset: -2px;
             }
             ${missionColumns} :is(#mission-aao-group, #mission-form) {
                 scroll-margin-block-start: var(--lssw-mission-jump-offset, 8px);
@@ -289,34 +278,11 @@
                 gap: 8px;
                 padding: 6px 8px;
                 font-weight: 600;
-                cursor: pointer;
-                list-style: none;
-            }
-            .lssw-needs-section > summary::-webkit-details-marker { display: none; }
-            .lssw-needs-section > summary::after {
-                content: "";
-                flex: 0 0 8px;
-                width: 8px;
-                height: 8px;
-                margin-inline-start: auto;
-                border: solid currentColor;
-                border-width: 0 2px 2px 0;
-                transform: rotate(-45deg);
-            }
-            .lssw-needs-section[open] > summary::after {
-                transform: translateY(-2px) rotate(45deg);
-            }
-            .lssw-needs-section > summary:has(.lssw-summary-badge)::after {
-                margin-inline-start: 2px;
             }
             .lssw-mission .lssw-summary-badge[data-open="false"] {
                 background: var(--lssw-success-surface);
             }
-            .lssw-needs-section > summary:focus-visible {
-                outline: 2px solid var(--lssw-window-focus);
-                outline-offset: -2px;
-                border-radius: 5px;
-            }
+            .lssw-needs-section > summary:focus-visible { border-radius: 5px; }
             .lssw-needs-section[hidden],
             .lssw-mission #missing_text .lssw-mission-needs-source { display: none; }
             .lssw-mission .lssw-needs-section {
@@ -325,20 +291,11 @@
             }
             .lssw-active-needs { container-type: inline-size; }
             .lssw-vehicle-breakdown {
+                display: none;
                 margin: 0 8px 4px;
                 min-block-size: 30px;
                 padding: 3px 8px;
-                border: 1px solid var(--lssw-window-line);
-                border-radius: 5px;
-                background: var(--lssw-window-surface);
-                color: var(--lssw-link);
-                font: inherit;
-                cursor: pointer;
-            }
-            .lssw-vehicle-breakdown { display: none; }
-            .lssw-vehicle-breakdown:focus-visible {
-                outline: 2px solid var(--lssw-window-focus);
-                outline-offset: 2px;
+                font-weight: inherit;
             }
             .lssw-mission-needs {
                 --lssw-need-number: 72px;
@@ -562,19 +519,6 @@
                 margin: 0;
                 padding: 0;
                 list-style: none;
-            }
-            .lssw-open-strip > button {
-                min-block-size: 24px;
-                padding: 2px 8px;
-                border: 1px solid var(--lssw-control-line);
-                border-radius: 5px;
-                background: var(--lssw-window-surface);
-                color: var(--lssw-link);
-                font-weight: 600;
-            }
-            .lssw-open-strip > button:focus-visible {
-                outline: 2px solid var(--lssw-window-focus);
-                outline-offset: 2px;
             }
             /* Keyboard focus in the vehicle column scrolls clear of the strip. */
             .lssw-mission #col_right :is(a, button, input, select, textarea, summary) {

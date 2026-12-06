@@ -165,21 +165,16 @@
             entry && { ...entry, ...createRequirement(entry.label, entry.amount) });
         const scheduledEntries = (planned?.vehicles ?? []).map(({ label, value }) =>
             ({ ...createRequirement(label, readCount(value)), countText: value }));
-        const activeDetails = document.createElement('details');
-        activeDetails.className = 'lssw-needs-section lssw-active-needs';
-        activeDetails.open = true;
-        const activeSummary = document.createElement('summary');
+        const { details: activeDetails, summary: activeSummary } = createDisclosure('lssw-needs-section lssw-active-needs');
         const activeTitle = document.createElement('span');
         activeSummary.append(activeTitle);
         const openStrip = createOpenNeedsStrip(activeDetails, activeSummary);
         const active = createMissionVehicleNeedsTable(false, activeSummary, openStrip.update);
         activeTitle.textContent = active.title;
-        activeDetails.append(activeSummary, active.breakdown, active.table);
+        activeDetails.append(active.breakdown, active.table);
         const personnel = createNativeNeedsList();
-        const personnelDetails = document.createElement('details');
-        personnelDetails.className = 'lssw-needs-section lssw-personnel-needs';
-        personnelDetails.open = true;
-        const personnelSummary = document.createElement('summary');
+        const { details: personnelDetails, summary: personnelSummary } =
+            createDisclosure('lssw-needs-section lssw-personnel-needs');
         const personnelNote = document.createElement('p');
         personnelNote.className = 'lssw-crew-note';
         const { code, labels: [, staffTitle, suppliesTitle] } = missionResourceLabels();
@@ -189,7 +184,7 @@
         personnelNote.textContent = german ? 'Bedarf → voraussichtlich offen. Besatzungsstärken können abweichen.'
             : dutch ? 'Benodigd → naar verwachting nog nodig. De bezetting kan afwijken.'
                 : 'Required → estimated remaining. Actual crew sizes may vary.';
-        personnelDetails.append(personnelSummary, personnelNote, personnel.list);
+        personnelDetails.append(personnelNote, personnel.list);
         const plannedPersonnel = planned?.personnel && createNativeNeedsList(planned.personnel.querySelector('dl'));
         const plannedSupplies = planned?.supplies && createNativeNeedsList(planned.supplies.querySelector('dl'));
         const plannedStaffEntries = (planned?.staff ?? []).map(({ label, value }) =>
@@ -400,9 +395,7 @@
         const heading = document.createElement('strong');
         heading.textContent = title;
         const list = document.createElement('ul');
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.textContent = back;
+        const button = createButton(back);
         button.addEventListener('click', () => {
             details.open = true;
             summary.focus({ preventScroll: true });
@@ -492,18 +485,15 @@
         const { code, labels: [title] } = missionResourceLabels();
         const german = code === 'de';
         const dutch = code === 'nl';
-        const status = document.createElement('span');
-        status.className = 'lssw-summary-badge';
+        const status = createBadge();
         status.setAttribute('role', 'status');
         summary.append(' ', status);
         const table = document.createElement('table');
         table.className = 'lssw-mission-needs';
         table.id = scheduled ? 'lssw-planned-vehicles' : 'lssw-active-vehicles';
         table.setAttribute('aria-label', title);
-        const breakdown = document.createElement('button');
-        breakdown.className = 'lssw-vehicle-breakdown';
-        breakdown.type = 'button';
-        breakdown.textContent = german ? 'Anfahrt und Auswahl' : dutch ? 'Aanrijdend en geselecteerd' : 'En route and selected';
+        const breakdown = createButton(german ? 'Anfahrt und Auswahl' : dutch ? 'Aanrijdend en geselecteerd' : 'En route and selected',
+            'lssw-vehicle-breakdown');
         breakdown.setAttribute('aria-controls', table.id);
         breakdown.setAttribute('aria-expanded', 'false');
         breakdown.addEventListener('click', () => {
@@ -720,12 +710,8 @@
         }
         const section = (rows, caption, classes, listClass) => {
             if (!showNeeds || !rows.length) return undefined;
-            const details = document.createElement('details');
-            details.className = `lssw-needs-section ${classes}`;
-            details.open = true;
-            const toggle = document.createElement('summary');
-            toggle.textContent = caption;
-            details.append(toggle);
+            const { details, summary } = createDisclosure(`lssw-needs-section ${classes}`);
+            summary.textContent = caption;
             if (listClass) details.append(createList(listClass, rows));
             else for (const { nodes } of rows) detach(nodes);
             (columns ?? countdown.closest('#col_left')).before(details);

@@ -1,6 +1,6 @@
 # Design system
 
-These rules govern project-owned styles and scoped adjustments to the game's interface. The live definitions are in [the layout source](../src/layout/02-theme-styles.js) and, for installer-owned UI, [the version picker](../src/version-picker.js).
+These rules govern project-owned styles and scoped adjustments to the game's interface. The live definitions are in [the UI part of the layout](../src/layout/02-ui.js) and, for installer-owned UI, [the version picker](../src/version-picker.js).
 
 ## Token ownership and use
 
@@ -18,6 +18,19 @@ These rules govern project-owned styles and scoped adjustments to the game's int
 - **MUST** scope tokens and selectors to the owning surface or intentionally targeted native markup. Installer-owned styles and their fallback values must work independently when no layout is active. Preserve third-party styles outside the affected region.
 - **SHOULD** reuse recurring spacing, control heights, radii and typography from the nearest comparable component. Promote a value to a shared token when multiple callers need the same semantic decision. Record the role and affected states when adding a shared token.
 - **MAY** use a component-local token to represent a distinct component state or adapt a shared value to a specific surface.
+
+## Shared components
+
+`src/layout/02-ui.js` holds the tokens, the game button colours and the shared components. Every style sheet includes them through `uiStyles`. Modules create the components with its helpers and style only their placement and sizing.
+
+| Component | Helper | Class | Use |
+| --- | --- | --- | --- |
+| Secondary button | `createButton(text, className?)` | `.lssw-button` | Jumps and other project-owned actions next to game content |
+| Disclosure | `createDisclosure(className, open?)` | `.lssw-disclosure` on the `summary`, or on a button with `aria-expanded` | Collapsible sections with the shared chevron |
+| Badge | `createBadge()` | `.lssw-summary-badge` | A count or state beside a heading |
+
+- **MUST** use a shared component when a pattern matches one, instead of copying its border, colour, chevron or focus ring. Override only placement, size and spacing in the module.
+- **SHOULD** add a component to `02-ui.js`, with this table updated, once a second module needs the same pattern.
 
 ## Theme and states
 

@@ -1,6 +1,6 @@
 # Components
 
-Each pattern inherits the [accessibility rules](ACCESSIBILITY.md), [design tokens](DESIGN-SYSTEM.md), and native integration rules in the [UI/UX guidelines](UI-UX-GUIDELINES.md).
+Each pattern inherits the [accessibility rules](ACCESSIBILITY.md), [design tokens](DESIGN-SYSTEM.md), and native integration rules in the [UI/UX guidelines](UI-UX-GUIDELINES.md). Build buttons, disclosures and badges from the [shared components](DESIGN-SYSTEM.md#shared-components).
 
 ## Tables and vehicle selection
 

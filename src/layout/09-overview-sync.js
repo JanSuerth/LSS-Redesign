@@ -177,8 +177,7 @@
             move(toggle, node => block.before(node));
             toggle.classList.add('lssw-filter-toggle');
             const label = document.createElement('span');
-            const status = document.createElement('span');
-            status.className = 'lssw-summary-badge';
+            const status = createBadge();
             status.id = 'lssw-mission-filter-count';
             toggle.append(label, status);
             const saved = new Map(['tabindex', 'aria-controls', 'aria-expanded', 'aria-describedby']
