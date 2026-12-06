@@ -8,8 +8,17 @@
 <body>
 <main id="iframe-inside-container">
     <div class="mission_header_info row">
-        <div id="mission_general_info"><h1 id="missionH1">Training exercise</h1></div>
-        <div id="mission_progress_info"><progress max="100" value="25">25%</progress></div>
+        <div id="mission_general_info"><div style="float: left;"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'/%3E"></div><h1 id="missionH1">Training exercise</h1></div>
+        <div id="mission_progress_info">
+            <div class="mission_header_info_progress"><div id="mission_bar_holder_1"><div class="progress">
+                <div id="mission_bar_1" class="progress-bar progress-bar-danger" style="width:75%" role="progressbar"><div class="progress-striped-inner"></div></div>
+            </div></div></div>
+            <small><span class="pull-left" id="amount_of_people" title="People at the mission">
+                <span class="amount_of_people_label">Fire personnel <span class="label label-danger">0</span></span>
+                <span class="amount_of_people_label">EMS personnel <span class="label label-warning">6</span></span>
+                <span class="amount_of_people_label">Police personnel <span class="label label-success">4</span></span>
+            </span></small>
+        </div>
     </div>
     <div class="row">
         <div id="col_left" class="col-lg-6"></div>
@@ -23,7 +32,7 @@
             </form>
         </div>
     </div>
-    <div id="container_navbar_alarm"><button type="button" id="lightbox_close_inside" class="btn btn-default" data-native-action>Native close control</button></div>
+    <div id="container_navbar_alarm"><a id="mission_alarm_btn" class="btn btn-success navbar-btn btn-sm" title="Dispatch" href="#dispatch"><span aria-hidden="true">Dispatch</span> <span class="badge vehicle_amount_selected" aria-hidden="true">0</span></a> <button type="button" id="lightbox_close_inside" class="btn btn-default" data-native-action>Native close control</button></div>
 </main>
 <template id="fixture-active-mission">
     <div id="mission-aao-group">

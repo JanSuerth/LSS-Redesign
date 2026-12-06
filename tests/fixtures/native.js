@@ -57,13 +57,13 @@
         if (query.has('nativeLightbox')) document.getElementById('iframe-inside-container').style.width = '1193px';
         const words = language === 'de' ? {
             own: 'Übung im Gerätehaus', alliance: 'Verbandsübung am Trainingsplatz',
-            progress: 'Einsatzfortschritt', rules: 'Alarm- und Ausrückeordnung', aao: 'Übungsalarm',
+            rules: 'Alarm- und Ausrückeordnung', aao: 'Übungsalarm',
             selected: 'Ausgewählte Fahrzeuge', vehicle: 'Fahrzeug', select: 'Auswahl',
             engine: 'Übungs-Löschfahrzeug', dispatch: 'Alarmieren', close: 'Schließen',
             reply: 'Nachricht zum Einsatz', send: 'Senden', message: 'Übungsleitung: Bereit zur Übung.',
         } : {
             own: 'Station training exercise', alliance: 'Alliance training exercise',
-            progress: 'Mission progress', rules: 'Alarm and response regulations', aao: 'Training response',
+            rules: 'Alarm and response regulations', aao: 'Training response',
             selected: 'Selected vehicles', vehicle: 'Vehicle', select: 'Select',
             engine: 'Training engine', dispatch: 'Dispatch', close: 'Close',
             reply: 'Mission message', send: 'Send', message: 'Training coordinator: Ready for the exercise.',
@@ -71,7 +71,6 @@
         document.body.classList.add('fixture-active-mission');
         document.title = words[kind];
         document.getElementById('missionH1').textContent = words[kind];
-        document.querySelector('#mission_progress_info progress').setAttribute('aria-label', words.progress);
 
         const controls = document.getElementById('fixture-active-mission').content.cloneNode(true);
         const [rulesTab, response] = controls.querySelectorAll('button');
