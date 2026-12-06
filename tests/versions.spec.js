@@ -256,6 +256,23 @@ test('picker and installer menu use the saved UI language for its origin', async
     await expect(page.locator('#lssw-version-picker')).toHaveAttribute('lang', 'nl');
 });
 
+test('choosing a language in the view menu switches the layout and the picker without a reload', async ({ context, page }) => {
+    const harness = await prepare(context, { bridge: true });
+    await page.goto('https://game.test/?lang=nl');
+    await expect(page.locator('html')).toHaveAttribute('data-lssw-runtime', 'pages');
+    const close = page.locator('.lssw-changelog-header button');
+    if (await close.isVisible()) await close.click();
+    await page.locator('.lssw-view > summary').click();
+    await expect(page.getByRole('combobox', { name: 'Lay-outversie', exact: true })).toBeVisible();
+    await page.locator('.lssw-language-options button', { hasText: 'Deutsch' }).click();
+    await expect.poll(() => harness.saved['https://game.test:oberflaechenSprache']).toBe('de');
+    await expect(page.locator('.lssw-view > summary')).toHaveText('Ansicht');
+    await expect(page.getByRole('combobox', { name: 'Layout-Version', exact: true })).toBeVisible();
+    await expect(page.locator('#lssw-version-picker')).toHaveAttribute('lang', 'de');
+    await expect(page.getByRole('button', { name: 'Übernehmen und neu laden', exact: true })).toBeVisible();
+    expect(harness.unexpected).toEqual([]);
+});
+
 test('picker supports keyboard, narrow dark layout and German browser fallback', async ({ browser }) => {
     const context = await browser.newContext({ locale: 'de-DE', viewport: { width: 390, height: 900 } });
     const harness = await prepare(context, { bridge: true });
@@ -280,7 +297,7 @@ test('German changelog opens once for players who saw an older version', async (
     const seenKey = 'https://game.test:changelogVersion';
     harness.saved[seenKey] = '1.8.6';
     const page = await context.newPage();
-    await page.goto('https://game.test/');
+    await page.goto('https://game.test/?lang=de');
 
     const changelog = page.locator('.lssw-changelog');
     await expect(changelog.getByRole('heading', { name: layoutVersion, exact: true })).toBeVisible();

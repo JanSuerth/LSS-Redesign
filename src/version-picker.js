@@ -29,7 +29,7 @@ function lssRedesignVersionPicker({ language, getState, loadCatalog, apply }) {
             error: 'De keuze kon niet worden toegepast.', invalid: 'Ongeldige keuze',
         },
     };
-    const text = translations[language];
+    let text = translations[language];
     GM_addStyle(`
         #lssw-version-picker { margin: 6px 4px; padding: 8px; border: 1px solid currentColor; border-radius: 6px; font: 12px/1.5 system-ui; }
         #lssw-version-picker label { display: block; font-weight: 600; }
@@ -43,31 +43,23 @@ function lssRedesignVersionPicker({ language, getState, loadCatalog, apply }) {
     `);
     const section = document.createElement('section');
     section.id = 'lssw-version-picker';
-    section.lang = language;
     const label = document.createElement('label');
     label.htmlFor = 'lssw-version-select';
-    label.textContent = text.title;
     const select = document.createElement('select');
     select.id = label.htmlFor;
     const status = document.createElement('p');
     status.setAttribute('role', 'status');
     const warning = document.createElement('p');
     const hint = document.createElement('p');
-    hint.textContent = text.hint;
     const save = document.createElement('button');
     save.type = 'button';
-    save.textContent = text.apply;
     const reloadList = document.createElement('button');
     reloadList.type = 'button';
-    reloadList.textContent = text.refresh;
     section.append(label, select, status, warning, hint, save, reloadList);
     const dialog = document.createElement('dialog');
     dialog.id = 'lssw-version-dialog';
-    dialog.lang = language;
-    dialog.setAttribute('aria-label', text.title);
     const close = document.createElement('button');
     close.type = 'button';
-    close.textContent = text.close;
     close.addEventListener('click', () => dialog.close());
     dialog.append(section, close);
     document.body.append(dialog);
@@ -76,6 +68,7 @@ function lssRedesignVersionPicker({ language, getState, loadCatalog, apply }) {
     let catalogRequested = false;
     let applying = false;
     let dirty = false;
+    // A key of the translations, so the message follows a language change.
     let listMessage = '';
     let previousFocus;
     let placement;
@@ -96,7 +89,7 @@ function lssRedesignVersionPicker({ language, getState, loadCatalog, apply }) {
         const source = state.activeSource === 'pages' ? 'GitHub Pages' : text.bundled;
         status.textContent = `${text.selected}: ${selection}. ${text.active}: ${state.activeVersion ?? '…'} (${source}).`;
         if (state.selected !== initialSelection) status.textContent += ` ${text.pending}`;
-        warning.textContent = state.loadFailed ? text.failed : listMessage;
+        warning.textContent = state.loadFailed ? text.failed : listMessage && text[listMessage];
         save.disabled = applying || select.value !== 'auto' && !releases.some(release => release.version === select.value);
         reloadList.disabled = fetching || applying;
     }
@@ -104,13 +97,13 @@ function lssRedesignVersionPicker({ language, getState, loadCatalog, apply }) {
         if (fetching) return;
         fetching = true;
         catalogRequested = true;
-        listMessage = text.loading;
+        listMessage = 'loading';
         refresh();
         try {
             const result = await loadCatalog();
             releases = result.releases;
-            listMessage = result.offline ? text.offline : '';
-        } catch { listMessage = text.offline; }
+            listMessage = result.offline ? 'offline' : '';
+        } catch { listMessage = 'offline'; }
         finally { fetching = false; refresh(); }
     }
     select.addEventListener('change', () => { dirty = true; refresh(); });
@@ -121,7 +114,7 @@ function lssRedesignVersionPicker({ language, getState, loadCatalog, apply }) {
         applying = true;
         refresh();
         try { await apply(release); }
-        catch { applying = false; listMessage = text.error; refresh(); }
+        catch { applying = false; listMessage = 'error'; refresh(); }
     });
     reloadList.addEventListener('click', updateList);
     function loadListOnFirstOpen() {
@@ -152,7 +145,19 @@ function lssRedesignVersionPicker({ language, getState, loadCatalog, apply }) {
         placement = new MutationObserver(attach);
         placement.observe(document.body, { childList: true, subtree: true });
     }
+    // The picker sits in the layout's view menu, so it follows a language change there without a reload.
+    function setLanguage(code) {
+        text = translations[Object.hasOwn(translations, code) ? code : 'en'];
+        section.lang = dialog.lang = Object.hasOwn(translations, code) ? code : 'en';
+        label.textContent = text.title;
+        hint.textContent = text.hint;
+        save.textContent = text.apply;
+        reloadList.textContent = text.refresh;
+        dialog.setAttribute('aria-label', text.title);
+        close.textContent = text.close;
+        refresh();
+    }
     attach();
-    refresh();
-    return { refresh };
+    setLanguage(language);
+    return { refresh, setLanguage };
 }

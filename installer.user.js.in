@@ -562,6 +562,7 @@ __VERSION_PICKER_SOURCE__
             },
         });
         GM_addValueChangeListener(selectionKey, () => picker.refresh());
+        GM_addValueChangeListener(layoutStorageKey(languageKey), () => picker.setLanguage(uiLanguage()));
         if (source) startModule(release, source);
         else startFallback();
         preload?.remove();
