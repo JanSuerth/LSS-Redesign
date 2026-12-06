@@ -27,7 +27,7 @@ for (const theme of ['light', 'dark']) {
         })));
         expect(boxes.every(box => box.fits)).toBe(true);
         expect(boxes.every(box => box.height >= 24)).toBe(true);
-        expect(boxes.every(box => box.underline === 'none')).toBe(true);
+        expect(boxes.map(box => box.underline)).toEqual(['underline', ...Array(13).fill('none')]);
 
         // The active category uses the soft "on" tint; the others stay neutral.
         const tint = await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--lssw-on-surface').trim());
@@ -52,6 +52,8 @@ for (const theme of ['light', 'dark']) {
         expect(await page.evaluate(() => window.__categorySwitches)).toBe(1);
         expect(await background(other)).toBe(onSurface);
         expect(await background(active)).not.toBe(onSurface);
+        await expect(other).toHaveCSS('text-decoration-line', 'underline');
+        await expect(active).toHaveCSS('text-decoration-line', 'none');
         await other.focus();
         await page.keyboard.press('Tab');
         await expect(chips.nth(4)).toBeFocused();
@@ -84,9 +86,8 @@ const measureTable = node => {
 const expectCompactRows = metrics => {
     // The arrival time column is no wider than its longest time, hours included.
     expect(metrics.time).toBeLessThanOrEqual(metrics.widest + metrics.padding + 2);
-    // Station names stay on one line, cut with an ellipsis like the game's own shortening.
+    // Station names stay on one line: in full where they fit, otherwise cut with an ellipsis.
     expect(metrics.rows.every(row => row.stationHeight <= row.line + 1)).toBe(true);
-    expect(metrics.rows.find(row => row.station.startsWith('Volunteer')).shortened).toBe(true);
     // Typical vehicle names keep one row; only the deliberately long name may wrap. The table stays inside.
     const typical = metrics.rows.filter(row => !row.vehicle.startsWith('Heavy rescue'));
     expect(new Set(typical.map(row => Math.round(row.height))).size).toBe(1);
@@ -99,7 +100,10 @@ const expectCompactRows = metrics => {
 for (const width of [1100, 1199, 1200, 1208, 1294, 1368, 1464, 1848]) {
     test(`vehicles keep one row: short station names and a tight arrival time column (${width}px window)`, async ({ context, page }) => {
         const harness = await open(context, page, { width });
-        expectCompactRows(await page.locator('#vehicle_show_table_all').evaluate(measureTable));
+        const metrics = await page.locator('#vehicle_show_table_all').evaluate(measureTable);
+        expectCompactRows(metrics);
+        // The longest station name is cut with an ellipsis, as the game does at 30ch.
+        expect(metrics.rows.find(row => row.station.startsWith('Volunteer')).shortened).toBe(true);
         expect(harness.errors).toEqual([]);
     });
 }
@@ -118,20 +122,57 @@ test('in a mission frame the rows stay compact while the window is resized', asy
     expect(harness.errors).toEqual([]);
 });
 
-test('a column added by another script keeps the browser widths for the shifted arrival time', async ({ context, page }) => {
+test('the active category stays marked without color in forced colors', async ({ context, page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
     const harness = await open(context, page);
-    const table = page.locator('#vehicle_show_table_all');
+    const chips = page.locator('#tabs > li > a');
+    await expect(chips.first()).toHaveCSS('text-decoration-line', 'underline');
+    await expect(chips.nth(1)).toHaveCSS('text-decoration-line', 'none');
+    expect(harness.errors).toEqual([]);
+});
 
-    // A column added by another script shifts the arrival time; the table then keeps the browser's widths.
-    const fourthHeader = () => table.evaluate(node => getComputedStyle(node.tHead.rows[0].cells[3]).whiteSpace);
-    expect(await fourthHeader()).toBe('nowrap');
+test('narrow windows keep the table inside, with the station under the vehicle wrapping', async ({ context, page }) => {
+    const harness = await open(context, page, { width: 390 });
+    const fit = await page.locator('#vehicle_show_table_all').evaluate(node => ({
+        table: node.scrollWidth - node.parentElement.clientWidth,
+        page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        wraps: [...node.querySelectorAll('small.visible-xs a')].every(link => getComputedStyle(link).whiteSpace === 'normal'),
+    }));
+    expect(fit).toEqual({ table: expect.any(Number), page: 0, wraps: true });
+    expect(fit.table).toBeLessThanOrEqual(0);
+    expect(harness.errors).toEqual([]);
+});
+
+test('a column added by another script lets station names wrap so vehicle names keep their room', async ({ context, page }) => {
+    const harness = await open(context, page, { width: 1208 });
+    const table = page.locator('#vehicle_show_table_all');
     await table.evaluate(node => {
         for (const row of node.rows) {
             if (row.cells.length === 1) row.cells[0].colSpan = 6;
-            else row.insertCell(2).textContent = row.parentElement.tagName === 'THEAD' ? 'Crew' : '3';
+            else row.insertCell(4).textContent = row.parentElement.tagName === 'THEAD' ? 'Crew' : '6 of 9 crew';
         }
     });
-    expect(await fourthHeader()).not.toBe('nowrap');
+    const result = await table.evaluate(node => {
+        const label = [...node.querySelectorAll('.mission_vehicle_label')].find(item => item.textContent === 'Engine 12-131');
+        const station = node.tBodies[0].rows[3].cells[5].querySelector('a');
+        return {
+            label: label.getBoundingClientRect().height,
+            line: parseFloat(getComputedStyle(label).lineHeight),
+            stationWraps: getComputedStyle(station).whiteSpace === 'normal',
+            overflow: node.scrollWidth - node.parentElement.clientWidth,
+        };
+    });
+    expect(result.label).toBeLessThanOrEqual(result.line + 1);
+    expect(result.stationWraps).toBe(true);
+    expect(result.overflow).toBeLessThanOrEqual(0);
+    expect(harness.errors).toEqual([]);
+});
+
+test('a long arrival time heading wraps instead of taking the vehicle names\' room', async ({ context, page }) => {
+    const harness = await open(context, page, { width: 1208 });
+    const table = page.locator('#vehicle_show_table_all');
+    await table.evaluate(node => { node.tHead.rows[0].cells[3].textContent = 'Estimated arrival time for dispatched vehicle'; });
+    expectCompactRows(await table.evaluate(measureTable));
     expect(harness.errors).toEqual([]);
 });
 

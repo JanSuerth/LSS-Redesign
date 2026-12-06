@@ -2450,6 +2450,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const columnRow = '.row:has(> #col_left.col-lg-6):has(> #col_right.col-lg-6)';
         const missionColumns = `.lssw-mission-columns ${columnRow}`;
         const vehicleTable = '.lssw-mission #mission-form table[id^="vehicle_show_table_"]';
+        // The game's arrival time in the fourth column, and the game's five columns with nothing added.
+        const timedVehicleTable = `${vehicleTable}:has(> tbody > tr:first-child > td:nth-child(4)[class*="alarm_distance"])`;
+        const nativeVehicleTable = `${timedVehicleTable}:not(:has(> tbody > tr:first-child > :nth-child(6)))`;
         const header = title.closest('.mission_header_info');
         const columns = document.querySelector(columnRow);
         addStyle(`
@@ -2568,31 +2571,35 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 }
                 ${alignedHeader} { grid-template-areas: "title title" "facts progress"; }
             }
-            /* Long names wrap instead of widening the table. Station links the game already shortens to one line
-               with an ellipsis (.short-name) keep that, so each vehicle keeps a single row. */
             .lssw-mission :is(#mission_vehicle_at_mission, #mission_vehicle_driving) :is(th, td),
             ${vehicleTable} > :is(thead, tbody, tfoot) > tr > :is(th, td),
-            ${vehicleTable} :is(.mission_vehicle_label, a:not(.btn, .short-name), .text-nowrap) {
+            ${vehicleTable} :is(.mission_vehicle_label, a:not(.btn), .text-nowrap) {
                 white-space: normal;
                 overflow-wrap: anywhere;
             }
             ${vehicleTable} > :is(thead, tbody, tfoot) > tr > :is(th, td) {
                 padding: 4px 6px;
             }
-            /* The arrival time column is only as wide as its longest time, so spare width goes to the vehicle
-               names. Only when the fourth column is the game's arrival time, not one another script added. */
-            ${vehicleTable}:has(> tbody > tr:first-child > td:nth-child(4)[class*="alarm_distance"])
-                > thead > tr:first-child > th:nth-child(4) { width: 1%; white-space: nowrap; }
-            /* From 1200px the game puts the vehicle list in the right half of the mission window, which is 72px
-               narrower than the browser, so on a 1280px laptop the list is only about 580px wide. Station names
-               then stay on one line and give way first: the game's 30ch cut-off shrinks with the window to about
-               16ch there, so vehicle names keep about 160px for one line. */
-            @media (min-width: 1200px) {
-                ${vehicleTable} > tbody > tr > td > a.mission_building_label {
-                    max-width: clamp(14ch, 50vw - 34em, 30ch);
+            /* The arrival time column is only as wide as its longest time (its heading may wrap), so spare width
+               goes to the vehicle names. Only when the fourth column is the game's arrival time. */
+            ${timedVehicleTable} > thead > tr:first-child > th:nth-child(4) { width: 1%; }
+            /* Station names stay on one line, cut with an ellipsis at 30ch like the game's own .short-name.
+               From 1200px the game puts the vehicle list in the right half of the mission window, which is 72px
+               narrower than the browser, so on a 1280px laptop the list is only about 580px wide. There station
+               names give way first and shrink with the window to about 16ch, so vehicle names keep about 160px.
+               Only for the game's five columns at the default text size (48em and 75em are 768px and 1200px
+               then); with a column from another script or larger text, names wrap so the table still fits. */
+            @media (min-width: 48em) {
+                ${nativeVehicleTable} > tbody > tr > td > a.mission_building_label {
+                    max-width: 30ch;
                     overflow: hidden;
                     white-space: nowrap;
                     text-overflow: ellipsis;
+                }
+            }
+            @media (min-width: 1200px) and (min-width: 75em) {
+                ${nativeVehicleTable} > tbody > tr > td > a.mission_building_label {
+                    max-width: clamp(14ch, 50vw - 34em, 30ch);
                 }
             }
             /* Arrival times stay on one line so each vehicle keeps a single row. */
@@ -2915,10 +2922,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 border-color: currentColor;
                 background: var(--lssw-window-raised);
             }
+            /* The underline marks the active category without color, also in forced colors. */
             .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li.active > a {
                 border-color: var(--lssw-on-line);
                 background: var(--lssw-on-surface);
                 color: var(--lssw-on-text);
+                text-decoration: underline 2px;
+                text-underline-offset: 3px;
             }
             .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li.disabled > a { color: var(--lssw-window-muted); }
             .lssw-mission table[id^="vehicle_show_table_"] > thead > tr > th {
