@@ -320,7 +320,36 @@
         /* Building type filters: separate tinted toggles like the mission filters; hidden types are struck through. */
         body.lssw-tone #buildings_outer #btn-group-building-select { gap: 4px; margin-block-end: 7px; }
         /* The panel's "new building" and "new point of interest" buttons are 22 px; two more reach the target size. */
-        body.lssw-tone #buildings_outer #building-list-header-buttons > .btn-xs { padding-block: 2px; }
+        body.lssw-tone #buildings_outer #building-list-header-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 4px;
+        }
+        body.lssw-tone #buildings_outer #building-list-header-buttons > .btn-xs {
+            float: none;
+            margin: 0;
+            padding-block: 2px;
+            border-radius: 6px;
+        }
+        /* The station search fills the heading's second row at the height of the mission search. */
+        body.lssw-tone #buildings_outer #building-list-header-search > .search-station-input {
+            float: none !important;
+            flex: 1 1 auto;
+            min-width: 0;
+            min-height: 30px;
+            margin-block-start: 4px;
+            padding: 4px 8px;
+            border: 1px solid var(--lssw-control-line);
+            border-radius: 6px;
+            background: var(--lssw-surface);
+            color: var(--lssw-text);
+        }
+        body.lssw-tone #buildings_outer #building-list-header-search > .search-station-input::placeholder { color: var(--lssw-muted); }
+        body.lssw-tone #buildings_outer #building-list-header-search > .search-station-input:focus-visible {
+            outline: 2px solid var(--lssw-focus);
+            outline-offset: -2px;
+        }
         /* The chat's history and sound buttons are 22 px as well. */
         body.lssw-tone #chat_outer #chat_panel_heading .btn-group > .btn-xs { padding-block: 2px; }
         /* Mention and whisper icons beside each name: 16 px pictures in 24 px buttons with the shared ring. They reach
@@ -432,7 +461,9 @@
            Section names are drawn here and hidden from assistive technology; the lists carry them as aria-label. */
         body.lssw-tone #radio_panel_body :is(#radio_messages, #radio_messages_important) {
             display: grid;
-            grid-template-columns: 22px 16px minmax(0, 1fr) minmax(0, 150px) minmax(100px, auto);
+            /* Both lists share fixed status and action widths so their columns line up. The name keeps room for a
+               callsign; longer status texts and station buttons wrap instead. */
+            grid-template-columns: 22px 16px minmax(min(7em, 100%), 1fr) minmax(0, 8.5em) minmax(0, 8em);
             column-gap: 8px;
             margin: 0;
             padding: 0;
@@ -501,9 +532,11 @@
             margin: 0 !important;
             padding: 5px 9px;
             border-radius: 6px;
-            font: 600 12px/1 system-ui, sans-serif;
+            max-width: 100%;
+            font: 600 12px/1.2 system-ui, sans-serif;
+            text-align: end;
             text-decoration: none;
-            white-space: nowrap;
+            white-space: normal;
         }
         body.lssw-tone #radio_panel_heading .btn_alliance_radio {
             margin-inline-start: 8px;
@@ -545,7 +578,46 @@
             font-weight: 600;
             text-align: start;
         }
+        /* The game's patient row and its columns carry Bootstrap gutters; without them the button, the summary and
+           the patients keep to the column of the progress bar and the needs. */
+        .lssw-mission-cards #missions_outer [id^="mission_patients_"]:has(> .lssw-card-patients, > [id^="mission_patient_summary_"]) {
+            margin-inline: 0;
+        }
+        .lssw-mission-cards #missions_outer [id^="mission_patients_"]:has(> .lssw-card-patients, > [id^="mission_patient_summary_"]) > [class*="col-"] {
+            padding-inline: 0;
+        }
         .lssw-card-patients { width: 100%; }
+        .lssw-mission-cards #missions_outer [id^="mission_patient_summary_"] {
+            float: none;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 2px 6px;
+            width: auto;
+            margin-block-start: 4px;
+            padding: 5px 8px;
+            border: 1px solid var(--lssw-line);
+            border-radius: 6px;
+            background: var(--lssw-surface);
+            color: var(--lssw-muted);
+            font-size: 12px;
+            line-height: 1.3;
+        }
+        .lssw-mission-cards #missions_outer [id^="mission_patient_summary_"] > strong {
+            color: var(--lssw-text);
+            font-size: 13px;
+        }
+        .lssw-mission-cards #missions_outer [id^="mission_patient_summary_"] > img {
+            flex: none;
+            width: 18px;
+            height: 18px;
+        }
+        .lssw-mission-cards #missions_outer [id^="mission_patient_summary_"] > .alert {
+            flex-basis: 100%;
+            margin: 2px 0 0;
+            padding: 3px 6px;
+            border-radius: 5px;
+        }
         :is(.lssw-card-needs > summary, .lssw-card-patients):hover { background: var(--lssw-raised); }
         :is(.lssw-card-needs > summary, .lssw-card-patients)::after { margin-inline-end: 3px; }
         .lssw-card-needs > div { margin-block-start: 6px; }

@@ -43,6 +43,7 @@ for (const width of [390, 1280]) {
             const option = page.locator('.mission-filters-row .mission_selection').first();
             await option.evaluate(node => node.classList.replace('btn-success', 'btn-danger'));
             await expect(page.getByLabel('Search missions')).toBeVisible();
+            await expect(page.getByLabel('Search missions')).toHaveAttribute('placeholder', 'Search missions');
             await expect(page.getByLabel('Sort missions')).toBeVisible();
             await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
             await expect(page.locator('#mission-filters-block .mission-sorting #missions-sortable-select')).toHaveCount(1);
