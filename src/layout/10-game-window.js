@@ -4,6 +4,9 @@
         const container = document.getElementById('iframe-inside-container');
         if (!container) return;
         const scope = 'body.lssw-window.lssw-game-buttons #iframe-inside-container';
+        // The vehicle window's previous and next arrows, and its action buttons below the details card.
+        const vehicleArrows = '.btn-group:has(> .btn > .glyphicon-arrow-left)';
+        const vehicleActions = '#vehicle_details ~ .btn-group';
         addStyle(`
             ${buttonStyles}
             ${uiStyles}
@@ -49,20 +52,68 @@
                 vertical-align: middle;
             }
             /* Joined button groups in the facts list and the building navigation become separate buttons. */
-            ${scope} :is(dl.dl-horizontal > dd > .btn-group, #building-navigation-container) {
+            ${scope} :is(dl.dl-horizontal > dd > .btn-group, #building-navigation-container, ${vehicleArrows}) {
                 display: inline-flex;
                 flex-wrap: wrap;
                 gap: 4px;
             }
-            ${scope} :is(dl.dl-horizontal > dd > .btn-group, #building-navigation-container) > .btn {
+            ${scope} :is(dl.dl-horizontal > dd > .btn-group, #building-navigation-container, ${vehicleArrows}, ${vehicleActions}) > .btn {
                 float: none;
                 margin: 0;
                 border-radius: 7px;
             }
+            ${scope} ${vehicleArrows} > .btn { min-inline-size: 28px; }
+            /* The vehicle's actions: one wrapping row; deleting keeps its distance at the end. */
+            ${scope} ${vehicleActions} {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 4px;
+                float: none;
+                inline-size: 100%;
+            }
+            ${scope} ${vehicleActions} > .btn-danger { margin-inline-start: auto; }
+            /* The vehicle's details card is narrow: each name sits above its value, so neither wraps mid-name. */
+            ${scope} #vehicle_details .row {
+                display: grid;
+                gap: 1px;
+                margin: 0 0 8px;
+            }
+            ${scope} #vehicle_details .row::before, ${scope} #vehicle_details .row::after { content: none; }
+            ${scope} #vehicle_details .row > [class*="col-"] {
+                float: none;
+                inline-size: auto;
+                padding: 0;
+            }
+            ${scope} #vehicle_details .row > :first-child {
+                color: var(--lssw-muted);
+                font-size: 12px;
+                font-weight: 600;
+            }
+            ${scope} #vehicle_details .row > :first-child :is(b, strong) { font-weight: inherit; }
+            /* The distance filter stays one segmented choice, with larger segments and rounded ends. */
+            ${scope} #group_max_distance {
+                display: flex;
+                flex-wrap: wrap;
+            }
+            ${scope} #group_max_distance > h4 { flex-basis: 100%; }
+            ${scope} #group_max_distance > .btn-distance-filter {
+                float: none;
+                min-block-size: 28px;
+                padding: 4px 9px;
+                font-size: 12px;
+            }
+            ${scope} #group_max_distance > .btn-distance-filter:nth-child(1 of .btn-distance-filter) {
+                border-start-start-radius: 7px;
+                border-end-start-radius: 7px;
+            }
+            ${scope} #group_max_distance > .btn-distance-filter:nth-last-child(1 of .btn-distance-filter) {
+                border-start-end-radius: 7px;
+                border-end-end-radius: 7px;
+            }
             /* A breadcrumb with only the building's own name repeats the title below it. */
             ${scope} > ol.breadcrumb:not(:has(> li + li)) { display: none; }
             /* Tabs: the overview's quiet segmented style instead of the game's coloured active tab. */
-            ${scope} .nav-tabs {
+            ${scope} :is(.nav-tabs, .nav-pills) {
                 display: flex;
                 flex-wrap: wrap;
                 gap: 2px;
@@ -74,9 +125,9 @@
                 border-radius: 9px;
                 background: var(--lssw-soft);
             }
-            ${scope} .nav-tabs::before, ${scope} .nav-tabs::after { content: none; }
-            ${scope} .nav-tabs > li { float: none; margin: 0; }
-            ${scope} .nav-tabs > li > a {
+            ${scope} :is(.nav-tabs, .nav-pills)::before, ${scope} :is(.nav-tabs, .nav-pills)::after { content: none; }
+            ${scope} :is(.nav-tabs, .nav-pills) > li { float: none; margin: 0; }
+            ${scope} :is(.nav-tabs, .nav-pills) > li > a {
                 margin: 0;
                 padding: 6px 12px;
                 border: 1px solid transparent;
@@ -86,13 +137,13 @@
                 font-weight: 600;
                 line-height: 1.3;
             }
-            ${scope} .nav-tabs > li:not(.active) > a:hover {
+            ${scope} :is(.nav-tabs, .nav-pills) > li:not(.active) > a:hover {
                 border-color: transparent;
                 background: var(--lssw-raised);
                 color: var(--lssw-text);
             }
-            ${scope} .nav-tabs > li.active > a,
-            ${scope} .nav-tabs > li.active > a:is(:hover, :focus) {
+            ${scope} :is(.nav-tabs, .nav-pills) > li.active > a,
+            ${scope} :is(.nav-tabs, .nav-pills) > li.active > a:is(:hover, :focus) {
                 border-color: var(--lssw-line);
                 background: var(--lssw-selected);
                 color: var(--lssw-text);

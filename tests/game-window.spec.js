@@ -214,6 +214,40 @@ test('vehicle window: icon buttons are named, and the selected tab and distance 
     expect(harness.errors).toEqual([]);
 });
 
+test('vehicle window: separate actions, stacked details, quiet tabs and a larger distance choice', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('https://game.test/vehicles/2?lang=en&theme=light');
+    await expect(page.locator('body')).toHaveClass(/lssw-window/);
+    const box = locator => locator.evaluate(node => node.getBoundingClientRect().toJSON());
+    // Deleting sits apart from the other actions, at the end of its row.
+    const remove = await box(page.locator('#vehicle_details ~ .btn-group > .btn-danger'));
+    const others = await page.locator('#vehicle_details ~ .btn-group > .btn:not(.btn-danger)').evaluateAll(nodes =>
+        nodes.map(node => node.getBoundingClientRect().toJSON()));
+    for (const other of others.filter(other => Math.abs(other.top - remove.top) < 2)) {
+        expect(remove.left - other.right).toBeGreaterThanOrEqual(8);
+    }
+    const group = await box(page.locator('#vehicle_details ~ .btn-group'));
+    expect(Math.abs(group.right - remove.right)).toBeLessThan(2);
+    // Arrows are separate 28px buttons.
+    const arrows = await page.locator('.btn-group:has(> .btn > .glyphicon-arrow-left) > .btn').evaluateAll(nodes =>
+        nodes.map(node => node.getBoundingClientRect().toJSON()));
+    expect(arrows[1].left - arrows[0].right).toBeGreaterThanOrEqual(3.99);
+    expect(arrows[0].width).toBeGreaterThanOrEqual(28);
+    // Each detail name sits above its value.
+    const [name, value] = await page.locator('#vehicle_details .row').first().locator(':scope > *').evaluateAll(nodes =>
+        nodes.map(node => node.getBoundingClientRect().toJSON()));
+    expect(value.top).toBeGreaterThanOrEqual(name.bottom - 1);
+    // Tabs: the selected one is a raised segment.
+    await expect(page.locator('.nav-pills > li:not(.active) > a')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    // Distance segments reach 28px and stay joined.
+    const distances = await page.locator('#group_max_distance > .btn-distance-filter').evaluateAll(nodes =>
+        nodes.map(node => node.getBoundingClientRect().toJSON()));
+    expect(distances[0].height).toBeGreaterThanOrEqual(28);
+    expect(Math.abs(distances[1].left - distances[0].right)).toBeLessThanOrEqual(1);
+    expect(harness.errors).toEqual([]);
+});
+
 test('vehicle window: names follow the game language and the game\'s own labels win', async ({ context, page }) => {
     const harness = await prepare(context);
     await page.goto('https://game.test/vehicles/2?lang=de_DE&theme=light');
