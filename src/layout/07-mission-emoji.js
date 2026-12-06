@@ -554,6 +554,21 @@
             color: var(--lssw-off-text);
         }
 
+        /* The window's close button: the game's black at 20% opacity is below 3:1. */
+        body.lssw-tone #lightbox_close {
+            display: grid;
+            place-items: center;
+            inline-size: 32px;
+            block-size: 32px;
+            border-radius: 7px;
+            color: var(--lssw-muted);
+            font-size: 26px;
+            line-height: 1;
+            opacity: 1;
+            text-shadow: none;
+        }
+        body.lssw-tone #lightbox_close:hover { background: var(--lssw-raised); color: var(--lssw-text); }
+        body.lssw-tone #lightbox_close:focus-visible { outline: 2px solid var(--lssw-focus); outline-offset: -2px; }
         body.lssw-tone.lssw-mission-cards #missions_outer .mission_panel_red { border-left: 4px solid var(--lssw-red) !important; }
         body.lssw-tone.lssw-mission-cards #missions_outer .mission_panel_yellow { border-left: 4px solid var(--lssw-yellow) !important; }
         body.lssw-tone.lssw-mission-cards #missions_outer .mission_panel_green { border-left: 4px solid var(--lssw-green) !important; }

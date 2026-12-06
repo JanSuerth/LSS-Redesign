@@ -48,6 +48,66 @@
                 margin-inline-start: 4px;
                 vertical-align: middle;
             }
+            /* Joined button groups in the facts list and the building navigation become separate buttons. */
+            ${scope} :is(dl.dl-horizontal > dd > .btn-group, #building-navigation-container) {
+                display: inline-flex;
+                flex-wrap: wrap;
+                gap: 4px;
+            }
+            ${scope} :is(dl.dl-horizontal > dd > .btn-group, #building-navigation-container) > .btn {
+                float: none;
+                margin: 0;
+                border-radius: 7px;
+            }
+            /* A breadcrumb with only the building's own name repeats the title below it. */
+            ${scope} > ol.breadcrumb:not(:has(> li + li)) { display: none; }
+            /* Tabs: the overview's quiet segmented style instead of the game's coloured active tab. */
+            ${scope} .nav-tabs {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 2px;
+                inline-size: fit-content;
+                max-inline-size: 100%;
+                margin-block-end: 8px;
+                padding: 3px;
+                border: 1px solid var(--lssw-line);
+                border-radius: 9px;
+                background: var(--lssw-soft);
+            }
+            ${scope} .nav-tabs::before, ${scope} .nav-tabs::after { content: none; }
+            ${scope} .nav-tabs > li { float: none; margin: 0; }
+            ${scope} .nav-tabs > li > a {
+                margin: 0;
+                padding: 6px 12px;
+                border: 1px solid transparent;
+                border-radius: 7px;
+                background: transparent;
+                color: var(--lssw-muted);
+                font-weight: 600;
+                line-height: 1.3;
+            }
+            ${scope} .nav-tabs > li:not(.active) > a:hover {
+                border-color: transparent;
+                background: var(--lssw-raised);
+                color: var(--lssw-text);
+            }
+            ${scope} .nav-tabs > li.active > a,
+            ${scope} .nav-tabs > li.active > a:is(:hover, :focus) {
+                border-color: var(--lssw-line);
+                background: var(--lssw-selected);
+                color: var(--lssw-text);
+                box-shadow: var(--lssw-shadow);
+            }
+            /* The building's vehicles: compact rows with the picture scaled to the row. */
+            ${scope} #vehicle_table > tbody > tr > td {
+                padding-block: 4px;
+                vertical-align: middle;
+            }
+            ${scope} #vehicle_table > tbody > tr > td > img.vehicle_image_reload {
+                block-size: auto;
+                max-block-size: 32px;
+                inline-size: auto;
+            }
             /* Plain selects and text fields, such as the school's room and sharing choices, are 20 px tall. */
             ${scope} :is(select:not([multiple]), input:is(:not([type]), [type="text"], [type="search"], [type="number"])) {
                 min-block-size: 24px;

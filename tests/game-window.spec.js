@@ -358,6 +358,52 @@ test('building window: facts rows and their actions get room', async ({ context,
     expect(harness.errors).toEqual([]);
 });
 
+test('building window: a quiet header, segmented tabs and compact vehicle rows', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('https://game.test/buildings/1?lang=en&theme=light');
+    await expect(page.locator('body')).toHaveClass(/lssw-window/);
+    // A breadcrumb with only the building's name repeats the title.
+    await expect(page.locator('.breadcrumb')).toBeHidden();
+    // Joined button groups become separate buttons.
+    for (const group of ['#building-navigation-container', '.dl-horizontal dd > .btn-group']) {
+        const boxes = await page.locator(`${group} > .btn`).evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
+        expect(boxes.length).toBeGreaterThan(1);
+        for (let index = 1; index < boxes.length; index++) {
+            expect(boxes[index].left - boxes[index - 1].right).toBeGreaterThanOrEqual(4);
+        }
+    }
+    // The active tab is a raised segment; the others stay transparent.
+    const active = page.locator('#tabs > li.active > a');
+    const other = page.locator('#tabs > li:not(.active) > a');
+    await expect(other).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(active).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    expect(await active.evaluate(node => getComputedStyle(node).boxShadow)).not.toBe('none');
+    // A large vehicle picture is scaled to the row.
+    await page.locator('#vehicle_table tbody td').first().evaluate(cell => cell.insertAdjacentHTML('afterbegin',
+        '<img class="vehicle_image_reload" alt="" width="160" height="80" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22160%22 height=%2280%22/%3E">'));
+    const picture = await page.locator('#vehicle_table img.vehicle_image_reload').boundingBox();
+    expect(picture.height).toBeLessThanOrEqual(32);
+    expect(picture.width).toBeLessThanOrEqual(64);
+    // The original view keeps the game's header.
+    await page.evaluate(() => window.GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
+    await expect(page.locator('.breadcrumb')).toBeVisible();
+    expect(harness.errors).toEqual([]);
+});
+
+test('overview: the window close button is readable', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.goto('https://game.test/?theme=light');
+    await page.evaluate(() => document.body.insertAdjacentHTML('beforeend',
+        '<div id="lightbox_box"><button type="button" class="close" id="lightbox_close" aria-label="Close"><span aria-hidden="true">×</span></button></div>'));
+    const close = page.locator('#lightbox_close');
+    await expect(close).toHaveCSS('opacity', '1');
+    const box = await close.boundingBox();
+    expect(box.width).toBeGreaterThanOrEqual(24);
+    expect(box.height).toBeGreaterThanOrEqual(24);
+    expect(harness.errors).toEqual([]);
+});
+
 test('school window: selects reach 24px and every one has the name it shows', async ({ context, page }) => {
     const harness = await prepare(context);
     await page.goto('https://game.test/buildings/3?lang=en&theme=light');
