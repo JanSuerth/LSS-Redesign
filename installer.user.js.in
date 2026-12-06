@@ -170,7 +170,10 @@ __VERSION_PICKER_SOURCE__
     'use strict';
 
     const missionPage = /^\/missions\/\d+\/?$/.test(location.pathname);
-    if (missionPage) {
+    // Building and vehicle windows: the layout restyles their controls. They open as same-origin frames.
+    const windowPage = /^\/(buildings|vehicles)\/\d+\/?$/.test(location.pathname);
+    const homePage = !missionPage && !windowPage;
+    if (!homePage) {
         try {
             if (window.top.location.origin !== location.origin) return;
         } catch {
@@ -468,13 +471,13 @@ __VERSION_PICKER_SOURCE__
             } else if (action === 'watch' && watchable.includes(key) && !watches.has(key)) {
                 watches.add(key);
                 GM_addValueChangeListener(key, () => signal('change', key));
-            } else if (action === 'menu' && !missionPage && modes.includes(key) && !menu.has(key)) {
+            } else if (action === 'menu' && homePage && modes.includes(key) && !menu.has(key)) {
                 menu.add(key);
                 GM_registerMenuCommand(`${labels[lang][0]} · ${labels[lang][modes.indexOf(key) + 1]}`, () => signal('menu', key));
-            } else if (action === 'watch-layout-release' && !missionPage && !watchingRelease) {
+            } else if (action === 'watch-layout-release' && homePage && !watchingRelease) {
                 watchingRelease = true;
                 onLayoutRelease(version => signal('layout-release', version));
-            } else if (action === 'check-update' && !missionPage && Number.isSafeInteger(key) && key > 0 && !updatePending) {
+            } else if (action === 'check-update' && homePage && Number.isSafeInteger(key) && key > 0 && !updatePending) {
                 // Keep one request at most, but queue a manual follow-up inside the rate limit.
                 updatePending = true;
                 reply(true);
@@ -495,7 +498,7 @@ __VERSION_PICKER_SOURCE__
     }
 
     (async () => {
-        if (!missionPage) {
+        if (homePage) {
             await domReady;
             if (!document.querySelector('#map_outer #map')) return;
         }
@@ -529,6 +532,12 @@ __VERSION_PICKER_SOURCE__
         if (missionPage && !document.getElementById('missionH1')) {
             preload?.remove();
             revealMission();
+            return;
+        }
+        // Building and vehicle windows only restyle; version choice stays in the overview and mission windows.
+        if (windowPage) {
+            if (source) startModule(release, source);
+            else startFallback();
             return;
         }
         picker = lssRedesignVersionPicker({

@@ -49,3 +49,27 @@ iframe { width: 100%; height: 850px; border: 0; }
     background: var(--fixture-surface);
 }
 @media (max-width: 1199px) { .col-lg-6 { width: 100%; } }
+/* Bootstrap 3 colours of the building and vehicle windows, below 4.5:1 for white text in several cases. */
+.fixture-window .btn-xs { padding: 1px 5px; font-size: 12px; line-height: 1.5; }
+.fixture-window .btn-success { background: #5cb85c; border-color: #4cae4c; color: #fff; }
+.fixture-window .btn-primary { background: #337ab7; border-color: #2e6da4; color: #fff; }
+.fixture-window .btn-info { background: #5bc0de; border-color: #46b8da; color: #fff; }
+.fixture-window .btn-warning { background: #f0ad4e; border-color: #eea236; color: #fff; }
+.fixture-window .btn-danger { background: #d9534f; border-color: #d43f3a; color: #fff; }
+.fixture-window .label { display: inline; padding: .2em .6em .3em; font-size: 75%; font-weight: 700; line-height: 1; color: #fff; border-radius: .25em; }
+.fixture-window .label-default { background: #777; }
+.fixture-window .label-primary { background: #337ab7; }
+.fixture-window .label-success { background: #5cb85c; }
+.fixture-window .label-info { background: #5bc0de; }
+.fixture-window .label-warning { background: #f0ad4e; }
+.fixture-window .label-danger { background: #d9534f; }
+.fixture-window .building_list_fms_2 { padding: 2px 6px; background: #f8a35b; color: #000; }
+.fixture-window .nav-tabs { display: flex; gap: 4px; padding: 0; list-style: none; }
+.fixture-window .pull-right { float: right; }
+.fixture-window .badge { display: inline-block; padding: 3px 7px; font-size: 12px; font-weight: 700; line-height: 1; color: #fff; border-radius: 10px; }
+.fixture-window .badge-blue { background-color: #3498db; }
+.fixture-window .badge-grey { background-color: #b0b0b0; }
+.fixture-window .badge-polizei { background-color: #5cb85c; }
+.fixture-window .badge-rettungsdienst { background-color: #d9534f; }
+.fixture-window .badge-feuerwehr { background-color: #c9302c; }
+.fixture-window .badge-thw { background-color: #337ab7; }

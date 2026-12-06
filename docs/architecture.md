@@ -13,7 +13,7 @@ LSS-Redesign arranges the game's existing interface. The player still uses the g
 | [docs/layout-catalog.json](layout-catalog.json) | Generated catalog of individually signed retained releases |
 | [scripts/](../scripts/) | Local development build, checks, and release builders |
 
-The overview runs on the game home page when the native map exists. Mission styling runs on the mission detail path and in same-origin mission frames. Preferences use the game origin as their storage prefix. The installer only exposes explicitly allowed settings and operations to the Pages module.
+The overview runs on the game home page when the native map exists. Mission styling runs on the mission detail path and in same-origin mission frames. Building and vehicle windows (`/buildings/:id`, `/vehicles/:id`, standalone or in same-origin frames) stay native. With game button styling on, their buttons, status labels and the game's badges use the shared palette, small buttons reach 24 px and controls show the shared focus ring. These windows have no version picker or menu commands. Preferences use the game origin as their storage prefix. The installer only exposes explicitly allowed settings and operations to the Pages module.
 
 On startup, a compatible installer can load the last valid signed Pages release. It verifies the manifest using the public key in the installer and loads the content-addressed module with Subresource Integrity. If that path is unavailable, the installer runs its bundled layout. The [release guide](releasing.md) explains the independent version numbers.
 
@@ -31,6 +31,7 @@ Run `npm test` after installing the browser test dependencies described in [Test
 |---|---|
 | Game overview | Map resizing, sidebar tabs, native controls, and switching between appearance modes |
 | Mission window | Standalone and framed views, native countdown, expanded requirements, and narrow widths |
+| Building and vehicle windows | Standalone and in the lightbox, buttons, labels and badges in both themes, game button styling off, and the original view |
 | Native theme | Light, Dark, and Automatic with the OS scheme switched |
 | Preferences | Reopen the view, reload it, and verify isolation on a second game hostname |
 | LSSM v4 compatibility | Check the affected feature with LSSM v4 active, including the fixed mission header if relevant |
