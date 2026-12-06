@@ -8,8 +8,17 @@
 <body>
 <main id="iframe-inside-container">
     <div class="mission_header_info row">
-        <div id="mission_general_info"><h1 id="missionH1">Training exercise</h1></div>
-        <div id="mission_progress_info"><progress max="100" value="25">25%</progress></div>
+        <div id="mission_general_info"><div style="float: left;"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'/%3E"></div><h1 id="missionH1">Training exercise</h1></div>
+        <div id="mission_progress_info">
+            <div class="mission_header_info_progress"><div id="mission_bar_holder_1"><div class="progress">
+                <div id="mission_bar_1" class="progress-bar progress-bar-danger" style="width:75%" role="progressbar"><div class="progress-striped-inner"></div></div>
+            </div></div></div>
+            <small><span class="pull-left" id="amount_of_people" title="People at the mission">
+                <span class="amount_of_people_label">Fire personnel <span class="label label-danger">0</span></span>
+                <span class="amount_of_people_label">EMS personnel <span class="label label-warning">6</span></span>
+                <span class="amount_of_people_label">Police personnel <span class="label label-success">4</span></span>
+            </span></small>
+        </div>
     </div>
     <div class="row">
         <div id="col_left" class="col-lg-6"></div>
@@ -23,7 +32,7 @@
             </form>
         </div>
     </div>
-    <div id="container_navbar_alarm"><button type="button" id="lightbox_close_inside" class="btn btn-default" data-native-action>Native close control</button></div>
+    <div id="container_navbar_alarm"><a id="mission_alarm_btn" class="btn btn-success navbar-btn btn-sm" title="Dispatch" href="#dispatch"><span aria-hidden="true">Dispatch</span> <span class="badge vehicle_amount_selected" aria-hidden="true">0</span></a> <button type="button" id="lightbox_close_inside" class="btn btn-default" data-native-action>Native close control</button></div>
 </main>
 <template id="fixture-active-mission">
     <div id="mission-aao-group">
@@ -33,12 +42,26 @@
     <div class="fixture-selection"><span></span> <output id="vehicle_amount" aria-live="polite">0</output></div>
 </template>
 <template id="fixture-alliance-replies">
-    <form id="new_mission_reply">
-        <label for="mission_reply_content"></label>
-        <textarea id="mission_reply_content" rows="2"></textarea>
-        <button type="button" class="btn btn-default" data-native-action></button>
+    <!-- Same structure as the game's reply form, including its inline styles; the texts are synthetic. -->
+    <form class="form-vertical" id="new_mission_reply" action="/mission_replies" method="post">
+        <h4 id="h2_write_feedback"></h4>
+        <div class="form-group boolean optional mission_reply_alliance_chat" style="display: inline;">
+            <div class="pull-right checkbox">
+                <div class="">
+                    <label class="boolean optional checkbox" for="mission_reply_alliance_chat"><input name="mission_reply[alliance_chat]" type="hidden" value="0"><input type="checkbox" value="1" checked name="mission_reply[alliance_chat]" id="mission_reply_alliance_chat"></label>
+                </div>
+            </div>
+        </div>
+        <div class="clearfix"></div>
+        <div class="input-group string required mission_reply_content col-md-12">
+            <input style="width: 100%;" class="string required form-control" size="50" autocomplete="on" type="text" name="mission_reply[content]" id="mission_reply_content">
+            <div class="input-group-addon" style="background-image: linear-gradient(to bottom, #5cb85c 0, #419641 100%); background-repeat: repeat-x; border-color: #3e8f3e; color: white; padding: 0;">
+                <button name="button" type="submit" class="btn btn-success pull-right" style="background: none; border: none;" data-native-action></button>
+            </div>
+        </div>
+        <input type="hidden" name="mission_reply[mission_id]" value="1">
     </form>
-    <div id="mission_replies"><p></p></div>
+    <ul id="mission_replies"><li><span class="fixture-reply-time">[20:31]</span> <a href="/profile/1">Coordinator</a>: <span class="fixture-reply-text"></span></li></ul>
 </template>
 <template id="fixture-vehicle-needs">
     <div id="missing_text" class="alert alert-danger alert-missing-vehicles">

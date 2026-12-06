@@ -186,13 +186,106 @@ test('manual update checks preserve the pinned module failure cooldown', async (
     expect(harness.unexpected).toEqual([]);
 });
 
-test('picker supports keyboard, narrow dark layout and German browser language', async ({ browser }) => {
-    const context = await browser.newContext({ locale: 'de-DE', viewport: { width: 390, height: 900 } });
+test('Pages bridge validates and watches the per-origin UI language', async ({ context, page }) => {
+    const harness = await prepare(context, { bridge: true });
+    await page.goto('https://game.test/');
+    await expect(page.locator('html')).toHaveAttribute('data-lssw-runtime', 'pages');
+    const result = await page.evaluate(() => {
+        const key = `${location.origin}:oberflaechenSprache`;
+        const target = document.getElementById('lss-redesign-pages-runtime');
+        const changes = [];
+        target.addEventListener('lssw-pages-change', event => {
+            if (event.detail === key) changes.push(event.detail);
+        });
+        function call(...args) {
+            delete target.dataset.lsswReply;
+            target.dispatchEvent(new CustomEvent('lssw-pages-request', { detail: JSON.stringify(args) }));
+            return JSON.parse(target.dataset.lsswReply ?? 'null');
+        }
+        call('watch', key);
+        const valid = ['auto', 'de', 'en', 'nl'].map(value => {
+            call('set', key, value);
+            return call('get', key);
+        });
+        const afterInvalid = ['fr', 'DE', 'nl-NL', true, null, ['nl']].map(value => {
+            call('set', key, value);
+            return call('get', key);
+        });
+        call('set', 'oberflaechenSprache', 'de');
+        call('set', 'https://other-game.test:oberflaechenSprache', 'de');
+        return { valid, afterInvalid, changes };
+    });
+    const key = 'https://game.test:oberflaechenSprache';
+    expect(result.valid).toEqual(['auto', 'de', 'en', 'nl']);
+    expect(result.afterInvalid).toEqual(Array(6).fill('nl'));
+    expect(result.changes).toEqual(Array(4).fill(key));
+    await expect.poll(() => harness.saved[key]).toBe('nl');
+    expect(harness.saved.oberflaechenSprache).toBeUndefined();
+    expect(harness.saved['https://other-game.test:oberflaechenSprache']).toBeUndefined();
+});
+
+test('picker and installer menu follow the game language on an English browser', async ({ context, page }) => {
     await prepare(context, { bridge: true });
+    await page.goto('https://game.test/?lang=NL_nl');
+    await page.locator('.lssw-view > summary').click();
+    await expect(page.getByRole('combobox', { name: 'Lay-outversie', exact: true })).toBeVisible();
+    await expect(page.locator('#lssw-version-picker')).toHaveAttribute('lang', 'nl');
+    const menuLabels = await page.evaluate(() => [...window.__menuCommands.keys()]);
+    expect(menuLabels).toEqual(expect.arrayContaining([
+        'LSS-Redesign · Lay-outversie', 'Weergave · Kaartindeling',
+        'Weergave · Alleen stijl', 'Weergave · Oorspronkelijke weergave',
+    ]));
+});
+
+test('picker and installer menu use the saved UI language for its origin', async ({ context, page }) => {
+    const harness = await prepare(context, { bridge: true });
+    harness.saved['https://game.test:oberflaechenSprache'] = 'de';
+    await page.goto('https://game.test/?lang=nl');
+    await expect(page.locator('html')).toHaveAttribute('data-lssw-runtime', 'pages');
+    await page.evaluate(() => window.__menuCommands.get('LSS-Redesign · Layout-Version')());
+    const dialog = page.getByRole('dialog', { name: 'Layout-Version' });
+    await expect(dialog).toHaveAttribute('lang', 'de');
+    await expect(dialog.getByRole('combobox', { name: 'Layout-Version', exact: true })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    expect(await page.evaluate(() => window.__menuCommands.has('Ansicht · Kartenlayout'))).toBe(true);
+
+    await page.goto('https://other-game.test/?lang=nl');
+    await page.locator('.lssw-view > summary').click();
+    await expect(page.getByRole('combobox', { name: 'Lay-outversie', exact: true })).toBeVisible();
+    await expect(page.locator('#lssw-version-picker')).toHaveAttribute('lang', 'nl');
+});
+
+test('choosing a language in the view menu switches the layout and the picker without a reload', async ({ context, page }) => {
+    const harness = await prepare(context, { bridge: true });
+    await page.goto('https://game.test/?lang=nl');
+    await expect(page.locator('html')).toHaveAttribute('data-lssw-runtime', 'pages');
+    const close = page.locator('.lssw-changelog-header button');
+    if (await close.isVisible()) await close.click();
+    await page.locator('.lssw-view > summary').click();
+    await expect(page.getByRole('combobox', { name: 'Lay-outversie', exact: true })).toBeVisible();
+    await page.locator('.lssw-language-options button', { hasText: 'Deutsch' }).click();
+    await expect.poll(() => harness.saved['https://game.test:oberflaechenSprache']).toBe('de');
+    await expect(page.locator('.lssw-view > summary')).toHaveText('Ansicht');
+    await expect(page.getByRole('combobox', { name: 'Layout-Version', exact: true })).toBeVisible();
+    await expect(page.locator('#lssw-version-picker')).toHaveAttribute('lang', 'de');
+    await expect(page.getByRole('button', { name: 'Übernehmen und neu laden', exact: true })).toBeVisible();
+    // The Tampermonkey commands are renamed in place: same count, no Dutch leftovers.
+    await expect.poll(() => page.evaluate(() => [...window.__menuCommands.keys()].sort())).toEqual([
+        'Ansicht · Kartenlayout', 'Ansicht · Nur Optik', 'Ansicht · Originalansicht', 'LSS-Redesign · Layout-Version',
+    ]);
+    expect(harness.unexpected).toEqual([]);
+});
+
+test('picker supports keyboard, narrow dark layout and German browser fallback', async ({ browser }) => {
+    const context = await browser.newContext({ locale: 'de-DE', viewport: { width: 390, height: 900 } });
+    const harness = await prepare(context, { bridge: true });
+    harness.saved['https://game.test:oberflaechenSprache'] = 'invalid';
     const page = await context.newPage();
-    await page.goto('https://game.test/?theme=dark');
+    await page.goto('https://game.test/?lang=fr&theme=dark');
     await page.locator('.lssw-view > summary').click();
     await expect(page.getByRole('combobox', { name: 'Layout-Version', exact: true })).toBeVisible();
+    await expect(page.locator('#lssw-version-picker')).toHaveAttribute('lang', 'de');
     await expect(page.getByRole('button', { name: 'Versionsliste aktualisieren', exact: true })).toBeEnabled();
     await page.getByRole('combobox', { name: 'Layout-Version', exact: true }).focus();
     await page.keyboard.press('ArrowDown');
@@ -208,7 +301,7 @@ test('German changelog opens once for players who saw an older version', async (
     const seenKey = 'https://game.test:changelogVersion';
     harness.saved[seenKey] = '1.8.6';
     const page = await context.newPage();
-    await page.goto('https://game.test/');
+    await page.goto('https://game.test/?lang=de');
 
     const changelog = page.locator('.lssw-changelog');
     await expect(changelog.getByRole('heading', { name: layoutVersion, exact: true })).toBeVisible();
