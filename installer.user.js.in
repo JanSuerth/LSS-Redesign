@@ -170,7 +170,10 @@ __VERSION_PICKER_SOURCE__
     'use strict';
 
     const missionPage = /^\/missions\/\d+\/?$/.test(location.pathname);
-    if (missionPage) {
+    // Building and vehicle windows: the layout restyles their controls. They open as same-origin frames.
+    const windowPage = /^\/(buildings|vehicles)\/\d+\/?$/.test(location.pathname);
+    const homePage = !missionPage && !windowPage;
+    if (!homePage) {
         try {
             if (window.top.location.origin !== location.origin) return;
         } catch {
@@ -455,7 +458,8 @@ __VERSION_PICKER_SOURCE__
             clearTimeout(timer);
             script.removeEventListener('lssw-pages-request', serve);
             script.remove();
-            if (pinnedRelease) GM_setValue(failedKey, { version: release.version, at: Date.now() });
+            // A failure in a building or vehicle window must not change which layout opens elsewhere.
+            if (pinnedRelease && !windowPage) GM_setValue(failedKey, { version: release.version, at: Date.now() });
             loadFailed = true;
             startFallback();
         }
@@ -485,22 +489,22 @@ __VERSION_PICKER_SOURCE__
             if (action === 'get' && readable.has(key)) {
                 const saved = GM_getValue(layoutStorageKey(key), null);
                 reply(readable.get(key)(saved) ? saved : null);
-            } else if (action === 'set' && writable.get(key)?.(value)) {
+            } else if (action === 'set' && !windowPage && writable.get(key)?.(value)) {
                 GM_setValue(layoutStorageKey(key), value);
             } else if (action === 'watch' && watchable.includes(key) && !watches.has(key)) {
                 watches.add(key);
                 GM_addValueChangeListener(key, () => signal('change', key));
-            } else if (action === 'menu' && !missionPage && modes.includes(key) && !menu.has(key)) {
+            } else if (action === 'menu' && homePage && modes.includes(key) && !menu.has(key)) {
                 if (menu.size === 0) {
                     GM_addValueChangeListener(layoutStorageKey(languageKey), () => {
                         for (const mode of menu.keys()) registerMode(mode);
                     });
                 }
                 registerMode(key);
-            } else if (action === 'watch-layout-release' && !missionPage && !watchingRelease) {
+            } else if (action === 'watch-layout-release' && homePage && !watchingRelease) {
                 watchingRelease = true;
                 onLayoutRelease(version => signal('layout-release', version));
-            } else if (action === 'check-update' && !missionPage && Number.isSafeInteger(key) && key > 0 && !updatePending) {
+            } else if (action === 'check-update' && homePage && Number.isSafeInteger(key) && key > 0 && !updatePending) {
                 // Keep one request at most, but queue a manual follow-up inside the rate limit.
                 updatePending = true;
                 reply(true);
@@ -521,13 +525,15 @@ __VERSION_PICKER_SOURCE__
     }
 
     (async () => {
-        if (!missionPage) {
+        if (homePage) {
             await domReady;
             if (!document.querySelector('#map_outer #map')) return;
         }
         const selected = GM_getValue(selectionKey, null);
         if (selected) pinnedRelease = await verify(selected, minimumSelectableVersion);
         const release = selected ? pinnedRelease : await verify(GM_getValue(releaseKey, null));
+        // Layouts older than the bundled one know nothing about these windows. The selection applies, so they stay native.
+        if (windowPage && pinnedRelease && compare(pinnedRelease.version, fallbackVersion) < 0) return;
         const failure = GM_getValue(failedKey, null);
         const elapsed = Date.now() - failure?.at;
         const retryLater = Boolean(pinnedRelease) && failure?.version === release.version && elapsed >= 0 && elapsed < interval;
@@ -555,6 +561,12 @@ __VERSION_PICKER_SOURCE__
         if (missionPage && !document.getElementById('missionH1')) {
             preload?.remove();
             revealMission();
+            return;
+        }
+        // Building and vehicle windows only restyle; version choice stays in the overview and mission windows.
+        if (windowPage) {
+            if (source) startModule(release, source);
+            else startFallback();
             return;
         }
         picker = lssRedesignVersionPicker({
