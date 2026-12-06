@@ -89,6 +89,30 @@ iframe { width: 100%; height: 850px; border: 0; }
 .fixture-window .badge-thw { background-color: #337ab7; }
 /* The game colours links itself in its dark theme. */
 .fixture-window.dark:not(.bright) a:not(.btn) { color: #9ecbff; }
+/* Bootstrap draws its focus ring on every focus, mouse clicks included. */
+.fixture-window :is(a, .btn):focus { outline: 5px auto -webkit-focus-ring-color; outline-offset: -2px; }
+/* The vehicle window: a narrow detail card beside the mission tabs, extra small distance buttons, glyph icons. */
+.fixture-window .col-md-3 { width: 25%; float: left; padding: 0 15px; }
+.fixture-window .col-md-9 { width: 75%; float: left; padding: 0 15px; }
+@media (max-width: 991px) { .fixture-window :is(.col-md-3, .col-md-9) { width: 100%; } }
+.fixture-window .col-xs-6 { width: 50%; float: left; }
+.fixture-window .well { padding: 19px; border: 1px solid #e3e3e3; background: #f5f5f5; }
+.fixture-window.dark:not(.bright) .well { border-color: #445; background: #222a36; }
+.fixture-window .btn { white-space: nowrap; }
+/* Bootstrap draws no underline on buttons and navigation links. */
+.fixture-window :is(a.btn, .nav a) { text-decoration: none; }
+.fixture-window .btn-group-xs > .btn { padding: 1px 5px; font-size: 12px; line-height: 1.5; }
+.fixture-window .nav-pills { display: flex; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.fixture-window .nav-pills > li > a { display: block; padding: 10px 15px; }
+.fixture-window .nav-pills > li.active > a:not(.btn) { background: #c9302c; color: #fff; }
+.fixture-window .tab-pane { display: none; padding: 10px; }
+.fixture-window .tab-pane.active { display: block; }
+.fixture-window .glyphicon { display: inline-block; font-family: system-ui; font-style: normal; line-height: 1; }
+/* The icon font maps these to private use characters; the arrows below stand in for them. */
+.fixture-window .glyphicon-arrow-left::before { content: '\2190'; }
+.fixture-window .glyphicon-arrow-right::before { content: '\2192'; }
+.fixture-window .glyphicon-pencil::before { content: '\270E'; }
+.fixture-window .glyphicon-trash::before { content: '\2716'; }
 /* The mission head's progress bar and personnel counts, and the dispatch button's count: Bootstrap 3 colours. */
 #mission_progress_info .progress { height: 20px; overflow: hidden; border-radius: 4px; background: #f5f5f5; }
 #mission_progress_info .progress-bar { float: left; height: 100%; }
