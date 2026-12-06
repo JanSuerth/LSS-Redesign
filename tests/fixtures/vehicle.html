@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synthetic vehicle window</title>
+<link rel="stylesheet" href="/fixture/native.css">
+<script src="/fixture/native.js" defer></script>
+<!-- Structure and Bootstrap classes of the game's vehicle window; names, places and numbers are synthetic. -->
+<body class="fixture-window">
+<main id="iframe-inside-container">
+    <ol class="breadcrumb">
+        <li><a id="back_to_building" href="#station">Training station</a></li>
+        <li class="active">Training ambulance</li>
+    </ol>
+    <div class="btn-group pull-right">
+        <a class="btn btn-xs btn-default" href="#previous-vehicle"><span class="glyphicon glyphicon-arrow-left"></span></a>
+        <a class="btn btn-xs btn-success" href="#next-vehicle"><span class="glyphicon glyphicon-arrow-right"></span></a>
+    </div>
+    <h1>Training ambulance</h1>
+    <div class="row">
+        <div class="col-md-3">
+            <div id="vehicle_details" class="well">
+                <div>
+                    <div class="row">
+                        <div class="col-xs-6"><strong>Station</strong></div>
+                        <div class="col-xs-6" id="vehicle-attr-station"><a href="#station">Training station</a> <a class="btn btn-default btn-xs" href="#move" data-native-action>Move</a></div>
+                    </div>
+                    <div class="row">
+                        <div class="col-xs-6"><strong>Status</strong></div>
+                        <div class="col-xs-6" id="vehicle-attr-fms"><span class="building_list_fms building_list_fms_2">2</span></div>
+                    </div>
+                    <a class="btn btn-default btn-xs" id="change_fms" href="#status-6" data-native-action>Set the vehicle as not available for missions and transports (status 6)</a>
+                    <div class="row">
+                        <div class="col-xs-6"><strong>Max. persons</strong></div>
+                        <div class="col-xs-6">3</div>
+                    </div>
+                </div>
+            </div>
+            <div class="btn-group pull-right">
+                <a class="btn btn-default" href="#edit"><span title="Edit" class="glyphicon glyphicon-pencil"></span></a>
+                <a class="btn btn-default" href="#stats">Statistics</a>
+                <a class="btn btn-danger" href="#delete" data-native-action><span title="Delete" class="glyphicon glyphicon-trash"></span></a>
+            </div>
+        </div>
+        <div class="col-md-9">
+            <div id="nav_container">
+                <ul class="nav nav-pills nav-pills-heading black-links" role="tablist">
+                    <li role="presentation" class="active"><a id="nav_own_missions" href="#own_missions" role="tab" data-target-tab="own_missions" data-toggle="tab" aria-expanded="true">Own missions</a></li>
+                    <li role="presentation"><a id="nav_alliance_missions" href="#alliance_missions" role="tab" data-target-tab="alliance_missions" data-toggle="tab">Alliance missions</a></li>
+                </ul>
+            </div>
+            <div class="tab-content">
+                <div id="own_missions" class="panel panel-default tab-pane active" role="tabpanel"></div>
+                <div id="alliance_missions" class="panel panel-default tab-pane" role="tabpanel"></div>
+            </div>
+        </div>
+    </div>
+</main>
+<script>
+    // Like the game: a tab click or a distance click fetches the pane again and replaces its contents.
+    const distances = [1, 5, 10, 20, 50];
+    let distance = 10;
+    function render(pane) {
+        pane.innerHTML = `
+            <div class="btn-group btn-group-xs" role="group" id="group_max_distance" style="margin-bottom: 10px;">
+                <h4>Maximum distance from vehicle:</h4>
+                ${distances.map(value => `<a distance="${value}" class="btn-distance-filter btn ${value === distance ? 'btn-success' : 'btn-default'}" href="#distance-${value}">${value} km</a>`).join(' ')}
+            </div>
+            <table class="table"><thead><tr><th scope="col">Mission</th><th scope="col">Distance</th><th scope="col"></th></tr></thead>
+            <tbody><tr><td><a href="#mission">Training fire</a></td><td>${distance / 2} km</td>
+            <td><form><input type="submit" value="Dispatch" class="btn btn-success" data-native-action></form></td></tr></tbody></table>`;
+    }
+    const container = document.getElementById('iframe-inside-container');
+    container.addEventListener('click', event => {
+        const filter = event.target.closest('.btn-distance-filter');
+        const tab = event.target.closest('#nav_container a');
+        if (event.target.closest('form')) event.preventDefault();
+        if (!filter && !tab) return;
+        event.preventDefault();
+        if (filter) distance = Number(filter.getAttribute('distance'));
+        if (tab) {
+            for (const item of container.querySelectorAll('#nav_container li')) item.classList.toggle('active', item.contains(tab));
+            for (const link of container.querySelectorAll('#nav_container a')) link.setAttribute('aria-expanded', String(link === tab));
+            for (const pane of container.querySelectorAll('.tab-pane')) pane.classList.toggle('active', pane.id === tab.dataset.targetTab);
+        }
+        render(container.querySelector('.tab-pane.active'));
+    });
+    render(container.querySelector('.tab-pane.active'));
+</script>
+</body>

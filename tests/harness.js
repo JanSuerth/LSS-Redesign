@@ -73,7 +73,15 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
             return style;
         };
         window.__menuCommands = new Map();
-        window.GM_registerMenuCommand = (label, action) => window.__menuCommands.set(label, action);
+        // Like Tampermonkey: returns an id, and an id in the options updates that entry in place.
+        const menuLabels = new Map();
+        window.GM_registerMenuCommand = (label, action, options) => {
+            const id = options?.id ?? menuLabels.size + 1;
+            window.__menuCommands.delete(menuLabels.get(id));
+            menuLabels.set(id, label);
+            window.__menuCommands.set(label, action);
+            return id;
+        };
         window.unsafeWindow = window;
         window.__testInstaller = bridge;
         window.__transportRequests = [];
@@ -130,12 +138,24 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
                     <script src="/installer.js"></script>
                     </body>`), 'text/html');
             }
+            if (/^\/(buildings|vehicles)\/1$/.test(url.pathname)) return fulfill(read('tests/fixtures/window.html'), 'text/html');
+            if (url.pathname === '/vehicles/2') return fulfill(read('tests/fixtures/vehicle.html'), 'text/html');
+            if (url.pathname === '/window-frame') {
+                const frameOrigin = url.searchParams.get('frameOrigin') ?? '';
+                return fulfill(`<!doctype html><html><title>Synthetic window host</title><link rel="stylesheet" href="/fixture/native.css"><iframe title="Building" src="${frameOrigin}/buildings/1${url.search}"></iframe></html>`, 'text/html');
+            }
             if (url.pathname === '/frame') return fulfill(`<!doctype html><html><title>Synthetic frame host</title><link rel="stylesheet" href="/fixture/native.css"><iframe title="Mission" src="/missions/1${url.search}"></iframe></html>`, 'text/html');
             if (url.pathname === '/layout.js') return fulfill(layout);
             if (url.pathname === '/installer.js') return fulfill(installer.replaceAll('__PACKAGE_VERSION__', packageVersion));
             if (url.pathname === '/fixture/native.js') return fulfill(read('tests/fixtures/native.js'));
             if (url.pathname === '/fixture/native.css') return fulfill(read('tests/fixtures/native.css'), 'text/css');
             if (url.pathname === '/favicon.ico') return route.fulfill({ status: 204 });
+            // Mission state pictures, named like the game's: a synthetic dot in the state's colour.
+            const state = /^\/images\/[A-Za-z]+_(rot|gelb|gruen)\.png$/.exec(url.pathname)?.[1];
+            if (state) {
+                const fill = { rot: '#c9302c', gelb: '#d9a00b', gruen: '#3c8d3c' }[state];
+                return fulfill(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="9" fill="${fill}"/></svg>`, 'image/svg+xml');
+            }
         }
         unexpected.push(route.request().url());
         return route.abort();
