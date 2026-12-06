@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synthetic tasks window</title>
+<link rel="stylesheet" href="/fixture/native.css">
+<script src="/fixture/native.js" defer></script>
+<!-- Structure, inline styles and Bootstrap classes of the game's tasks window; tasks, numbers and rewards are synthetic. -->
+<body class="fixture-window">
+<main id="iframe-inside-container">
+    <style>
+        body.dark .task-tab-content .panel-success .panel-heading { background-image: linear-gradient(to bottom, #01a901 0, #000 100%); background-color: #456d45; color: #ddd; }
+        .task-tab-content .panel-success .panel-heading { color: #333; }
+    </style>
+    <div class="page-header"><h1>Tasks and events</h1></div>
+    <div style="display: flex; flex-direction: row; flex-wrap: nowrap; width: 100%; gap: 10px; justify-content: space-between; align-items: center">
+        <ul id="tabs" class="nav nav-tabs" role="tablist">
+            <li class="nav-item active" role="presentation"><a href="#all" aria-controls="all" role="tab" data-toggle="tab" aria-expanded="true">All tasks</a></li>
+            <li class="nav-item" role="presentation"><a href="#daily" aria-controls="daily" role="tab" data-toggle="tab">Daily <span class="badge finished-tasks-tab">1</span></a></li>
+        </ul>
+        <div style="flex-grow: 0; flex-shrink: 0" class="hidden-xs">
+            <form class="button_to" method="post" action="#claim-all"><input class="btn btn-block btn-success" type="submit" value="Claim all" data-native-action></form>
+        </div>
+    </div>
+    <div class="tab-content">
+        <div class="tab-pane task-tab-content active" id="all">
+            <div class="panel panel-default panel-success mission_panel_green task_panel hidden-xs">
+                <div class="panel-heading" style="display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; width: 100%; padding: 10px;">
+                    <div style="display: flex; flex-direction: row; justify-content: space-between; align-items: flex-start; width: 100%; gap: 10px;">
+                        <div><b>[Training]</b> Complete 40 missions</div>
+                        <div style="flex-grow: 0; flex-shrink: 0"><div class="next_task">More tasks follow</div></div>
+                    </div>
+                </div>
+                <div class="task_body" style="display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; width: 100%; gap: 5px; padding: 5px 10px 10px 10px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: nowrap;">
+                        <div style="min-width: 11em;">🕒 <span id="task_countdown_1-all-web">2 days - 10:00:00</span></div>
+                        <div style="flex-grow: 1;"><div class="progress" style="position: relative; background-color: #777; margin-bottom: 0; ">
+                            <div class="progress-bar progress-bar-success" style="width:100%;" role="progressbar"></div>
+                            <div style="position: absolute; width: 100%; color: white; text-align: center;">40/40</div>
+                        </div></div>
+                        <div style="display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; min-width: 10em;">
+                            <div style="display: flex; align-items: center; gap: 3px;"><img class="navbar-icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%2339a845'/%3E%3C/svg%3E"> <span>2,000 Credits</span></div>
+                        </div>
+                        <div style="flex-shrink: 0;"><form class="button_to" method="post" action="#claim"><input class="btn btn-block btn-success" type="submit" value="Claim" data-native-action></form></div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel panel-default  mission_panel_green task_panel hidden-xs">
+                <div class="panel-heading" style="display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; width: 100%; padding: 10px;">
+                    <div style="display: flex; flex-direction: row; justify-content: space-between; align-items: flex-start; width: 100%; gap: 10px;">
+                        <div><b>[Training]</b> Treat 1,500 patients</div>
+                        <div style="flex-grow: 0; flex-shrink: 0"></div>
+                    </div>
+                </div>
+                <div class="task_body" style="display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; width: 100%; gap: 5px; padding: 5px 10px 10px 10px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: nowrap;">
+                        <div style="min-width: 11em;">🕒 <span id="task_countdown_2-all-web">10:00:00</span></div>
+                        <div style="flex-grow: 1;"><div class="progress" style="position: relative; background-color: #777; margin-bottom: 0; ">
+                            <div class="progress-bar progress-bar-success" style="width:40.0%;" role="progressbar"></div>
+                            <div style="position: absolute; width: 100%; color: white; text-align: center;">600/1,500</div>
+                        </div></div>
+                        <div style="display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; min-width: 10em;">
+                            <div style="display: flex; align-items: center; gap: 3px;"><img class="navbar-icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%2339a845'/%3E%3C/svg%3E"> <span>5,000 Credits</span></div>
+                        </div>
+                        <div style="flex-shrink: 0;"><form class="button_to" method="post" action="#claim"><input class="btn btn-block btn-default" disabled="disabled" type="submit" value="Claim"></form></div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel panel-default  mission_panel_green task_panel hidden-xs">
+                <div class="panel-heading" style="display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; width: 100%; padding: 10px;">
+                    <div style="display: flex; flex-direction: row; justify-content: space-between; align-items: flex-start; width: 100%; gap: 10px;">
+                        <div><b>[Training]</b> Build 1 station</div>
+                        <div style="flex-grow: 0; flex-shrink: 0"></div>
+                    </div>
+                </div>
+                <div class="task_body" style="display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; width: 100%; gap: 5px; padding: 5px 10px 10px 10px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: nowrap;">
+                        <div style="min-width: 11em;">🕒 <span id="task_countdown_3-all-web">10:00:00</span></div>
+                        <div style="flex-grow: 1;"><div class="progress" style="position: relative; background-color: #777; margin-bottom: 0; ">
+                            <div class="progress-bar progress-bar-success" style="width:0.0%;" role="progressbar"></div>
+                            <div style="position: absolute; width: 100%; color: white; text-align: center;">0/1</div>
+                        </div></div>
+                        <div style="display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; min-width: 10em;">
+                            <div style="display: flex; align-items: center; gap: 3px;"><img class="navbar-icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%2339a845'/%3E%3C/svg%3E"> <span>500 Credits</span></div>
+                        </div>
+                        <div style="flex-shrink: 0;"><form class="button_to" method="post" action="#claim"><input class="btn btn-block btn-default" disabled="disabled" type="submit" value="Claim"></form></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="tab-pane task-tab-content" id="daily"></div>
+    </div>
+</main>
+</body>

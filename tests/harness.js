@@ -133,6 +133,7 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
             if (/^\/(buildings|vehicles)\/1$/.test(url.pathname)) return fulfill(read('tests/fixtures/window.html'), 'text/html');
             if (url.pathname === '/vehicles/2') return fulfill(read('tests/fixtures/vehicle.html'), 'text/html');
             if (url.pathname === '/buildings/3') return fulfill(read('tests/fixtures/school.html'), 'text/html');
+            if (url.pathname === '/tasks/index') return fulfill(read('tests/fixtures/tasks.html'), 'text/html');
             if (url.pathname === '/window-frame') {
                 const frameOrigin = url.searchParams.get('frameOrigin') ?? '';
                 return fulfill(`<!doctype html><html><title>Synthetic window host</title><link rel="stylesheet" href="/fixture/native.css"><iframe title="Building" src="${frameOrigin}/buildings/1${url.search}"></iframe></html>`, 'text/html');
