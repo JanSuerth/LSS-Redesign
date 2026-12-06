@@ -41,7 +41,7 @@
         };
         const sync = () => {
             frame = undefined;
-            const field = document.getElementById('mission_reply_content');
+            const field = /** @type {HTMLInputElement | null} */ (document.getElementById('mission_reply_content'));
             const usable = Boolean(document.getElementById(headingId)?.textContent.trim());
             if (named && (named !== field || !usable || named.getAttribute('aria-labelledby') !== headingId)) unname();
             if (!field || named === field || !usable || field.labels?.length
@@ -123,10 +123,10 @@
             const openText = [...perUnit].sort((a, b) => b[1] - a[1]).map(([item, count]) => `${item} ${count}`).join(' · ');
             if (openNeeds.textContent !== openText) openNeeds.textContent = openText;
             openNeeds.hidden = !openText;
-            for (const [element, text] of [
+            for (const [element, text] of /** @type {Array<[HTMLElement, string]>} */ ([
                 [inTreatment, `${activeTreatment} ${treating}`],
                 [outstanding, `${outstandingNeeds} ${needs}`],
-            ]) {
+            ])) {
                 if (element.textContent !== text) element.textContent = text;
             }
             outstanding.dataset.open = String(outstandingNeeds > 0);

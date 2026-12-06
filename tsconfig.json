@@ -1,0 +1,19 @@
+{
+    "//": "Type checking only; nothing is emitted. scripts/typecheck.mjs joins src/layout/ first.",
+    "compilerOptions": {
+        "allowJs": true,
+        "checkJs": true,
+        "noEmit": true,
+        "target": "es2023",
+        "lib": ["es2023", "dom", "dom.iterable"],
+        "types": ["tampermonkey"],
+        "skipLibCheck": true,
+        "strict": false
+    },
+    "files": [
+        ".local/typecheck/kartenlayout.js",
+        "src/pages-runtime.js",
+        "src/version-picker.js",
+        "types/game.d.ts"
+    ]
+}

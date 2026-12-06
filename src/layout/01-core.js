@@ -2,9 +2,9 @@
 
     const releaseVersion = '1.8.15';
     const {
-        getValue = (...args) => GM_getValue(...args),
-        setValue = (...args) => GM_setValue(...args),
-        addValueChangeListener = (...args) => GM_addValueChangeListener(...args),
+        getValue = (key, fallback) => GM_getValue(key, fallback),
+        setValue = (key, value) => GM_setValue(key, value),
+        addValueChangeListener = (key, listener) => GM_addValueChangeListener(key, listener),
         addStyle = css => GM_addStyle(css),
         // With an id, Tampermonkey updates the existing entry in place.
         registerMenuCommand = (label, action, mode, id) => (id === undefined
