@@ -2582,6 +2582,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     if (control.matches('[aria-labelledby], [title]') || control.labels?.length ||
                         (index === 0 && (control.innerText?.trim() || control.querySelector('img[alt]:not([alt=""]), svg title')))) continue;
                     wanted.set(control, ['aria-label', labels[index]]);
+                    // The map filter button's picture only repeats the name.
+                    for (const image of control.querySelectorAll('img')) wanted.set(image, ['alt', '']);
                 }
             });
             for (const control of missionsOuter.querySelectorAll(filterSelector)) {
@@ -2612,9 +2614,15 @@ function lssRedesignStart(installerVersion, updates, platform) {
     }
 
     let stopOverviewNeeds;
+    let stopNavbarNames;
     let stopMissionCardNames;
     function syncFeatures() {
         const styled = documentBody.classList.contains('lssw-tone');
+        if (styled && navbar) stopNavbarNames ??= mountNavbarNames(navbar);
+        else if (stopNavbarNames) {
+            stopNavbarNames();
+            stopNavbarNames = undefined;
+        }
         const missionStyled = featureEnabled(missionStyleKey);
         for (const [key, toggle] of settings.appearanceToggles) {
             toggle.checked = featureEnabled(key);
@@ -2637,6 +2645,103 @@ function lssRedesignStart(installerVersion, updates, platform) {
             stopMissionCardNames();
             stopMissionCardNames = undefined;
         }
+    }
+
+    // Keeps attributes the layout adds to the game's markup while the game changes it. `collect(want)` names each
+    // wanted attribute and is asked again after every change. An attribute someone else writes becomes theirs, even
+    // with the same value; stopping removes only the layout's own.
+    function mountOwnedAttributes(targets, collect, attributeFilter, { onResize = false } = {}) {
+        const owned = new Map();
+        const release = records => {
+            for (const { type, target, attributeName } of records) {
+                if (type === 'attributes') owned.get(target)?.delete(attributeName);
+            }
+        };
+        const apply = wanted => {
+            for (const [element, attributes] of owned) {
+                for (const attribute of attributes) {
+                    if (wanted.get(element)?.has(attribute)) continue;
+                    element.removeAttribute(attribute);
+                    attributes.delete(attribute);
+                }
+                if (!attributes.size) owned.delete(element);
+            }
+            for (const [element, attributes] of wanted) {
+                for (const [attribute, value] of attributes) {
+                    const mine = owned.get(element) ?? new Set();
+                    if (!mine.has(attribute) && element.hasAttribute(attribute)) continue;
+                    if (element.getAttribute(attribute) !== value) element.setAttribute(attribute, value);
+                    owned.set(element, mine.add(attribute));
+                }
+            }
+        };
+        const sync = records => {
+            observer.disconnect();
+            release(records);
+            try {
+                const wanted = new Map();
+                collect((element, attribute, value) => wanted.set(element, (wanted.get(element) ?? new Map()).set(attribute, value)));
+                apply(wanted);
+            } finally {
+                for (const target of targets) {
+                    observer.observe(target, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter });
+                }
+            }
+        };
+        const observer = new MutationObserver(sync);
+        sync([]);
+        // Names that depend on what is shown are checked again when a breakpoint may have changed it.
+        let frame = 0;
+        const resized = () => {
+            frame ||= requestAnimationFrame(() => {
+                frame = 0;
+                sync(observer.takeRecords());
+            });
+        };
+        if (onResize) window.addEventListener('resize', resized);
+        return () => {
+            window.removeEventListener('resize', resized);
+            cancelAnimationFrame(frame);
+            // Writes still waiting in the observer were someone else's; they must not be removed with the layout's.
+            release(observer.takeRecords());
+            observer.disconnect();
+            apply(new Map());
+        };
+    }
+
+    // The game's top bar shows its pictures without text: the logo, the credit and coin icons whose links show only a
+    // number, and icons beside a label. The daily reward button has its label only at phone width.
+    function mountNavbarNames(bar) {
+        const currencies = [[/\/credits$/u, 'Credits'], [/\/coins$/u, 'Coins']];
+        // A link whose label is shown only at phone width, and that has no named picture, is named with that label.
+        const hiddenLabel = link => {
+            if (!(link instanceof HTMLElement)) return '';
+            const text = link.textContent.replace(/\s+/gu, ' ').trim();
+            const named = link.matches('[aria-labelledby], [title]:not([title=""])') ||
+                link.querySelector('img[alt]:not([alt=""]), svg title, [aria-label]:not([aria-label=""]), [aria-labelledby]');
+            return text && !named && !link.innerText.trim() ? text : '';
+        };
+        return mountOwnedAttributes([bar], want => {
+            // The logo names the game as the page title does.
+            const brand = document.title.split(/\s+[-–|]\s+/u)[0].trim() || location.hostname.replace(/^www\./u, '');
+            for (const image of bar.querySelectorAll('img')) {
+                const link = image.closest('a:not(svg a)');
+                const href = link?.getAttribute('href') ?? '';
+                const currency = image.matches('.navbar-icon') && currencies.find(([pattern]) => pattern.test(href))?.[1];
+                const label = link ? hiddenLabel(link) : '';
+                if (currency) want(image, 'alt', currency);
+                else if (link?.matches('.navbar-brand')) want(image, 'alt', brand);
+                else if ((link ?? image.parentElement)?.innerText?.trim()) want(image, 'alt', '');
+                else if (label) {
+                    want(image, 'alt', '');
+                    want(link, 'aria-label', label);
+                }
+            }
+            for (const link of bar.querySelectorAll('a:not(svg a, :has(img))')) {
+                const label = hiddenLabel(link);
+                if (label) want(link, 'aria-label', label);
+            }
+        }, ['class', 'style', 'src', 'href', 'alt', 'title', 'aria-label', 'aria-labelledby'], { onResize: true });
     }
 
     function applyMode() {
