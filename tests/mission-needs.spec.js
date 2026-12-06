@@ -388,6 +388,7 @@ test('Dutch vehicle, trained personnel and supply sections keep their order and 
             <div data-requirement-type="other"><b>We missen:</b> 8.000 L. water, 1.500 L. SVM</div>`;
         box.insertAdjacentHTML('afterend', `
             <div id="mission_water_holder_fixture"><div class="progress" role="progressbar" aria-label="water">Nog nodig: 8.000 L.</div></div>
+            SVM benodigd: 1.500 L.
             <div id="mission_foam_holder_fixture"><div class="progress" role="progressbar" aria-label="SVM" aria-valuenow="0">Nog nodig: 1.500 L.</div></div>`);
         window.__nativePersonnel = box.querySelector('[data-requirement-type="personnel"] span');
         window.__nativeFoam = document.querySelector('#mission_foam_holder_fixture [role="progressbar"]');
@@ -420,6 +421,11 @@ test('Dutch vehicle, trained personnel and supply sections keep their order and 
     await expect(other).toBeHidden();
     await expect(staffSource).toBeHidden();
     await expect(readouts.getByRole('progressbar')).toHaveCount(2);
+    // The game's bare total before the foam bar moves with it; water has none and keeps its name.
+    await expect(readouts.locator('strong')).toHaveText(['water', 'SVM benodigd: 1.500 L.']);
+    const strayTotals = () => notice.evaluate(box => [...box.parentElement.childNodes]
+        .filter(node => node.nodeType === Node.TEXT_NODE && node.data.includes('benodigd')).length);
+    expect(await strayTotals()).toBe(0);
 
     // Wider fonts (e.g. on Linux) must wrap the number headers instead of overflowing the fixed columns.
     await page.addStyleTag({ content: '.lssw-mission-needs :is(th, td) { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: .04em !important; }' });
@@ -448,6 +454,8 @@ test('Dutch vehicle, trained personnel and supply sections keep their order and 
     await expect(other).toBeVisible();
     await expect(readouts).toHaveCount(0);
     await expect(page.locator('#missing_text ~ #mission_foam_holder_fixture')).toBeVisible();
+    // Restored in the game's order: the total directly before its bar.
+    expect(await page.locator('#mission_foam_holder_fixture').evaluate(holder => holder.previousSibling.data.trim())).toBe('SVM benodigd: 1.500 L.');
     await other.evaluate(source => source.lastChild.remove());
     await expect(foam).toBeVisible();
 

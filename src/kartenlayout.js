@@ -1471,6 +1471,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
             if (selected) activity?.read();
             if (selected && focus) button.focus();
         }
+        // The game loads the vehicle lists of visible buildings when its own window opens or the list scrolls.
+        // The tab bypasses that window, so a scroll event lets the game's loader fetch the rows now in view.
+        if (id === 'buildings') document.getElementById('building_panel_body')?.dispatchEvent(new Event('scroll'));
     }
 
     function watchTabActivity(id, panel, button) {
@@ -2453,6 +2456,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         // The game's arrival time in the fourth column, and the game's five columns with nothing added.
         const timedVehicleTable = `${vehicleTable}:has(> tbody > tr:first-child > td:nth-child(4)[class*="alarm_distance"])`;
         const nativeVehicleTable = `${timedVehicleTable}:not(:has(> tbody > tr:first-child > :nth-child(6)))`;
+        const vehicleLists = ':is(#mission_vehicle_at_mission, #mission_vehicle_driving, #mission-form table[id^="vehicle_show_table_"])';
         const header = title.closest('.mission_header_info');
         const columns = document.querySelector(columnRow);
         addStyle(`
@@ -2641,6 +2645,19 @@ function lssRedesignStart(installerVersion, updates, platform) {
             ${missionColumns} :is(#mission-aao-group, #mission-form) {
                 scroll-margin-block-start: var(--lssw-mission-jump-offset, 8px);
             }
+            /* The game's link blue reaches only 4.3:1 on striped rows. Highlighted rows keep the game's colours in the
+               dark theme, where their background is not known. */
+            body.lssw-mission:not(${nativeDark}) ${vehicleLists} > tbody > tr > td a:not(.btn),
+            body.lssw-mission${nativeDark} ${vehicleLists} > tbody > tr:not(.active, .success, .info, .warning, .danger) > td a:not(.btn) {
+                color: var(--lssw-link);
+            }
+            /* A link followed by more text in its cell is underlined, so it does not rely on colour alone. */
+            .lssw-mission ${vehicleLists} > tbody > tr > td :is(a:not(.btn):has(+ small), small > a:not(.btn)) {
+                text-decoration-line: underline;
+                text-decoration-thickness: 1px;
+                text-underline-offset: 2px;
+            }
+            .lssw-mission #vehicle_list_step > .missing_vehicles_load.btn-xs { min-block-size: 24px; padding-block: 2px; }
             .lssw-mission #missionH1 {
                 margin-block: 0 5px;
                 font: 650 clamp(17px, 2.2vw, 22px)/1.3 system-ui, sans-serif;
@@ -3291,10 +3308,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const restore = () => {
             hiddenSource?.classList.remove('lssw-mission-needs-source');
             hiddenSource = undefined;
-            for (const { block, marker } of mounted.values()) {
+            for (const { block, marker, nativeCaption } of mounted.values()) {
                 const current = block.querySelector(`:scope > ${supplySelector}`);
-                if (current) marker.replaceWith(current);
-                else marker.remove();
+                marker.replaceWith(...[nativeCaption, current].filter(Boolean));
             }
             mounted.clear();
             panel.replaceChildren();
@@ -3336,11 +3352,16 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 const marker = document.createComment('lssw');
                 const block = document.createElement('div');
                 const caption = document.createElement('strong');
-                caption.textContent = label;
+                // The game writes the total as bare text before the bar ("SVM benodigd: 500 L."); it moves along.
+                const before = holder.previousSibling;
+                const nativeCaption = before?.nodeType === Node.TEXT_NODE &&
+                    before.data.toLocaleLowerCase().includes(label.toLocaleLowerCase()) ? before : undefined;
+                if (nativeCaption) caption.append(nativeCaption);
+                else caption.textContent = label;
                 holder.before(marker);
                 block.append(caption, holder);
                 panel.append(block);
-                mounted.set(type, { holder, label, block, marker });
+                mounted.set(type, { holder, label, block, marker, nativeCaption });
             }
             lastValues = values;
             source.after(details);
