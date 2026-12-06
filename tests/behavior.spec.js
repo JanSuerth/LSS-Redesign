@@ -365,6 +365,47 @@ test('mission cards group native requirements and update patient counts in place
     expect(harness.errors).toEqual([]);
 });
 
+test('mission card patients and the patient summary keep to the progress bar column', async ({ context, page }) => {
+    const harness = await prepare(context);
+    harness.saved['https://game.test:changelogVersion'] = version;
+    await page.goto('https://game.test/');
+    const card = page.locator('.missionSideBarEntry').first();
+    // The game's Bootstrap gutters: a nested row pulls 15px outwards, its columns pad 15px inwards.
+    await card.locator('.panel-body').evaluate(body => body.insertAdjacentHTML('beforeend', `
+        <style>
+            #gutter_fixture { padding-inline: 15px; }
+            #gutter_fixture .row { margin-inline: -15px; }
+            #gutter_fixture [class*="col-"] { padding-inline: 15px; }
+        </style>
+        <div id="gutter_fixture">
+            <div class="progress" id="bar_fixture" style="height: 8px"></div>
+            <div id="mission_patients_one" class="row">
+                <div id="patient_one" class="col-md-6"><div class="patient_progress"><span></span></div></div>
+            </div>
+            <div id="mission_patients_many" class="row">
+                <div class="col-md-12" id="mission_patient_summary_many">
+                    <img alt="" class="mission_list_patient_icon"><strong>12 Patients</strong> - 12 untreated patients
+                    <div class="alert alert-danger"><strong>12x</strong> We need: ambulance</div>
+                </div>
+            </div>
+        </div>`));
+    const edges = locator => locator.evaluate(element => {
+        const { left, right } = element.getBoundingClientRect();
+        return [Math.round(left), Math.round(right)];
+    });
+    const bar = await edges(card.locator('#bar_fixture'));
+    const patients = card.locator('.lssw-card-patients');
+    await expect(patients).toBeVisible();
+    expect(await edges(patients)).toEqual(bar);
+    await patients.click();
+    expect((await edges(card.locator('#patient_one')))[0]).toBe(bar[0]);
+    const summary = card.locator('#mission_patient_summary_many');
+    await expect(summary).toBeVisible();
+    expect(await edges(summary)).toEqual(bar);
+    expect(await summary.evaluate(element => getComputedStyle(element).borderTopStyle)).toBe('solid');
+    expect(harness.errors).toEqual([]);
+});
+
 test('a large mission list formats visible changes and defers offscreen updates', async ({ context, page }) => {
     const harness = await prepare(context);
     harness.saved['https://game.test:changelogVersion'] = version;

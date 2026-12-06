@@ -48,6 +48,10 @@ test('radio messages line up in fixed columns with requests to speak first', asy
         return { text: Math.round(range.getBoundingClientRect().left), fits: !mission || mission.scrollWidth <= mission.clientWidth };
     }));
     expect(widened.every(row => row.fits)).toBe(true);
+    // A long station button (an available vehicle) leaves a short callsign on one line.
+    await rows.nth(0).locator('a ~ a').evaluate(link => { link.textContent = 'BW 01-32 Loppersum Noord'; });
+    await rows.nth(0).locator('a').first().evaluate(link => { link.textContent = '01-3232'; });
+    expect(await rows.nth(0).locator('a').first().evaluate(link => link.getBoundingClientRect().height)).toBeLessThan(20);
     expect(new Set(widened.map(row => row.text)).size).toBe(1);
 
     // Requests to speak come first with their own heading; an empty list takes no room. The drawn names are

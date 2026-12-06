@@ -379,6 +379,10 @@
             overviewLabelSelectors.forEach((selector, index) => {
                 const root = index === 0 ? mapOuter : missionsOuter;
                 for (const control of /** @type {NodeListOf<HTMLInputElement>} */ (root.querySelectorAll(selector))) {
+                    // The empty search field shows what it searches.
+                    if (index === 1 && (!control.hasAttribute('placeholder') || ownedOverviewAttributes.get(control)?.has('placeholder'))) {
+                        want(control, 'placeholder', labels[index]);
+                    }
                     if (control.matches('[aria-labelledby], [title]') || control.labels?.length ||
                         (index === 0 && (control.innerText?.trim() || control.querySelector('img[alt]:not([alt=""]), svg title')))) continue;
                     want(control, 'aria-label', labels[index]);
