@@ -3367,12 +3367,35 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 if (!notice.contains(view.details)) notice.prepend(view.details);
             } else view?.details.remove();
         }
+        // Large missions show one native line instead of patient rows:
+        // "<strong>49 Patient</strong> - 46 Untreated patients" plus alerts like "<strong>3x</strong> We need: …".
+        function summaryCounts(summary) {
+            const number = text => {
+                const match = /\d+(?:[.,\s]\d{3})*/u.exec(text ?? '');
+                return match ? Number(match[0].replace(/[.,\s]/gu, '')) : NaN;
+            };
+            const heading = summary.querySelector(':scope > strong');
+            const rest = [...summary.childNodes].filter(node => node.nodeType === Node.TEXT_NODE)
+                .map(node => node.data).join(' ');
+            const total = number(heading?.textContent);
+            const untreated = number(rest);
+            const alerts = [...summary.querySelectorAll(':scope > .alert.alert-danger')];
+            // An alert without its "3x" count stands for one patient.
+            const outstanding = alerts.reduce((sum, alert) => {
+                const count = number(alert.querySelector(':scope > strong')?.textContent);
+                return sum + (Number.isInteger(count) ? count : 1);
+            }, 0);
+            return Number.isInteger(total) && Number.isInteger(untreated) && untreated <= total
+                ? { total, active: total - untreated, outstanding } : undefined;
+        }
         function refreshPatients(card) {
             const holder = card.querySelector(nativePatients);
             if (!holder) return;
             const patients = [...holder.querySelectorAll(':scope > [id^="patient_"]:has(.patient_progress)')];
+            const summary = patients.length ? undefined : holder.querySelector(':scope > [id^="mission_patient_summary_"]');
+            const counts = summary ? summaryCounts(summary) : undefined;
             let button = holder.querySelector(':scope > .lssw-card-patients');
-            if (!patients.length) {
+            if (!patients.length && !counts) {
                 button?.remove();
                 return;
             }
@@ -3385,9 +3408,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') === 'false')));
                 holder.prepend(button);
             }
-            const active = patients.filter(patient => patient.querySelector('.progress-striped-inner-active')).length;
-            const outstanding = patients.filter(patient => patient.querySelector('.alert.alert-danger')).length;
-            const next = `${patientsTitle} · ${patients.length} · ${active} ${treating}` +
+            const total = counts?.total ?? patients.length;
+            const active = counts?.active ?? patients.filter(patient => patient.querySelector('.progress-striped-inner-active')).length;
+            const outstanding = counts?.outstanding ?? patients.filter(patient => patient.querySelector('.alert.alert-danger')).length;
+            const next = `${patientsTitle} · ${total} · ${active} ${treating}` +
                 (outstanding ? ` · ${outstanding} ${needs}` : '');
             if (button.textContent !== next) button.textContent = next;
         }
@@ -3466,13 +3490,16 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     continue;
                 }
                 const inNeeds = element.closest(nativeNeeds);
+                const inSummary = element.closest('[id^="mission_patient_summary_"]');
                 if (type === 'characterData') {
                     if (inNeeds) schedule(card, needsChanged);
+                    if (inSummary) schedule(card, patientsChanged);
                     continue;
                 }
                 const modified = [...addedNodes, ...removedNodes];
                 const nodes = modified.filter(node => node instanceof Element && !node.matches(own));
                 if (inNeeds && (nodes.length || modified.some(node => node.nodeType === Node.TEXT_NODE))) schedule(card, needsChanged);
+                if (inSummary && modified.some(node => node.nodeType === Node.TEXT_NODE)) schedule(card, patientsChanged);
                 if (!nodes.length) continue;
                 if (element.closest(nativePatients)) schedule(card, patientsChanged);
                 for (const node of nodes) {
