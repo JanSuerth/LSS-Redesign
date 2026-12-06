@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synthetic school window</title>
+<link rel="stylesheet" href="/fixture/native.css">
+<script src="/fixture/native.js" defer></script>
+<!-- Structure of the game's school window, including its label markup; names and numbers are synthetic. -->
+<body class="fixture-window">
+<main id="iframe-inside-container">
+    <ol class="breadcrumb"><li class="active">Training academy</li></ol>
+    <h1>Training academy</h1>
+    <form class="form-horizontal" action="#educate" data-native-action>
+        <div class="alert alert-info">Choose a course and up to 10 people.</div>
+        <label for="building_rooms_use">How many rooms should be used for this training?</label>
+        <select name="building_rooms_use" id="building_rooms_use"><option>1</option><option>2</option></select>
+        <h3>Select Course</h3>
+        <select name="education_select" id="education_select" class="select required form-control">
+            <option value="">Select a course</option><option value="a">Hazardous materials</option>
+        </select>
+        <h3>Share with the alliance</h3>
+        <div class="alert alert-info">Choose how many places to share and the price per place.</div>
+        <select name="alliance[duration]" id="alliance_duration"><option>Start now (not public)</option><option>Share for 1 hour</option></select>
+        <label for="alliance_duration">Earnings per day and trainees</label>
+        <select name="alliance[cost]" id="alliance_cost"><option>0 Credits</option><option>500 Credits</option></select>
+        <div><input id="building_name_filter" type="text" class="search-station-input" placeholder="Stations search"></div>
+        <input type="submit" name="commit" value="Educate" class="btn btn-success" data-native-action>
+    </form>
+</main>
+</body>
