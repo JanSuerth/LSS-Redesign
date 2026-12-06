@@ -1572,6 +1572,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
             if (selected) activity?.read();
             if (selected && focus) button.focus();
         }
+        // The game loads the vehicle lists of visible buildings when its own window opens or the list scrolls.
+        // The tab bypasses that window, so a scroll event lets the game's loader fetch the rows now in view.
+        if (id === 'buildings') document.getElementById('building_panel_body')?.dispatchEvent(new Event('scroll'));
     }
 
     function watchTabActivity(id, panel, button) {
@@ -2608,6 +2611,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const columnRow = '.row:has(> #col_left.col-lg-6):has(> #col_right.col-lg-6)';
         const missionColumns = `.lssw-mission-columns ${columnRow}`;
         const vehicleTable = '.lssw-mission #mission-form table[id^="vehicle_show_table_"]';
+        // The game's arrival time in the fourth column, and the game's five columns with nothing added.
+        const timedVehicleTable = `${vehicleTable}:has(> tbody > tr:first-child > td:nth-child(4)[class*="alarm_distance"])`;
+        const nativeVehicleTable = `${timedVehicleTable}:not(:has(> tbody > tr:first-child > :nth-child(6)))`;
+        const vehicleLists = ':is(#mission_vehicle_at_mission, #mission_vehicle_driving, #mission-form table[id^="vehicle_show_table_"])';
         const header = title.closest('.mission_header_info');
         const columns = document.querySelector(columnRow);
         addStyle(`
@@ -2735,6 +2742,28 @@ function lssRedesignStart(installerVersion, updates, platform) {
             ${vehicleTable} > :is(thead, tbody, tfoot) > tr > :is(th, td) {
                 padding: 4px 6px;
             }
+            /* The arrival time column is only as wide as its longest time (its heading may wrap), so spare width
+               goes to the vehicle names. Only when the fourth column is the game's arrival time. */
+            ${timedVehicleTable} > thead > tr:first-child > th:nth-child(4) { width: 1%; }
+            /* Station names stay on one line, cut with an ellipsis at 30ch like the game's own .short-name.
+               From 1200px the game puts the vehicle list in the right half of the mission window, which is 72px
+               narrower than the browser, so on a 1280px laptop the list is only about 580px wide. There station
+               names give way first and shrink with the window to about 16ch, so vehicle names keep about 160px;
+               with enlarged text they can shrink to 100px. Only for the game's five columns: with a column
+               from another script, station names wrap so the table still fits. */
+            @media (min-width: 768px) {
+                ${nativeVehicleTable} > tbody > tr > td > a.mission_building_label {
+                    max-width: 30ch;
+                    overflow: hidden;
+                    white-space: nowrap;
+                    text-overflow: ellipsis;
+                }
+            }
+            @media (min-width: 1200px) {
+                ${nativeVehicleTable} > tbody > tr > td > a.mission_building_label {
+                    max-width: clamp(min(14ch, 100px), 50vw - 34em, 30ch);
+                }
+            }
             /* Arrival times stay on one line so each vehicle keeps a single row. */
             ${vehicleTable} > tbody > tr > td:is([class^="alarm_distance"], [class*=" alarm_distance"]) {
                 white-space: nowrap;
@@ -2774,6 +2803,19 @@ function lssRedesignStart(installerVersion, updates, platform) {
             ${missionColumns} :is(#mission-aao-group, #mission-form) {
                 scroll-margin-block-start: var(--lssw-mission-jump-offset, 8px);
             }
+            /* The game's link blue reaches only 4.3:1 on striped rows. Highlighted rows keep the game's colours in the
+               dark theme, where their background is not known. */
+            body.lssw-mission:not(${nativeDark}) ${vehicleLists} > tbody > tr > td a:not(.btn),
+            body.lssw-mission${nativeDark} ${vehicleLists} > tbody > tr:not(.active, .success, .info, .warning, .danger) > td a:not(.btn) {
+                color: var(--lssw-link);
+            }
+            /* A link followed by more text in its cell is underlined, so it does not rely on colour alone. */
+            .lssw-mission ${vehicleLists} > tbody > tr > td :is(a:not(.btn):has(+ small), small > a:not(.btn)) {
+                text-decoration-line: underline;
+                text-decoration-thickness: 1px;
+                text-underline-offset: 2px;
+            }
+            .lssw-mission #vehicle_list_step > .missing_vehicles_load.btn-xs { min-block-size: 24px; padding-block: 2px; }
             .lssw-mission #missionH1 {
                 margin-block: 0 5px;
                 font: 650 clamp(17px, 2.2vw, 22px)/1.3 system-ui, sans-serif;
@@ -3021,15 +3063,49 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 > tbody > tr:not(.active, .success, .info, .warning, .danger) .text-muted {
                 color: #c0cddd;
             }
-            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs { border-color: var(--lssw-window-line); }
-            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li:not(.disabled) > a {
-                border-radius: 7px 7px 0 0;
+            /* Vehicle and dispatch-rule categories are wrapping chips like the mission list filters. Players can
+               have any number of categories with names of their own, so no count or length is assumed and a long
+               name wraps inside its chip. The game's tab roles, links and handlers stay as they are. */
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 4px;
+                margin-block-end: 8px;
+                border-bottom: 0;
             }
-            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li.active > a {
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs::before,
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs::after { display: none; }
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li {
+                float: none;
+                min-width: 0;
+                max-width: 100%;
+                margin: 0;
+            }
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li > a {
+                margin: 0;
+                padding: 5px 9px;
+                border: 1px solid var(--lssw-window-line);
+                border-radius: 6px;
                 background: var(--lssw-window-surface);
                 color: var(--lssw-window-text);
-                border-color: var(--lssw-window-line) var(--lssw-window-line) transparent;
+                font: 600 12px/16px system-ui, sans-serif;
+                text-decoration: none;
+                white-space: normal;
+                overflow-wrap: anywhere;
             }
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li:not(.active, .disabled) > a:hover {
+                border-color: currentColor;
+                background: var(--lssw-window-raised);
+            }
+            /* The underline marks the active category without color, also in forced colors. */
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li.active > a {
+                border-color: var(--lssw-on-line);
+                background: var(--lssw-on-surface);
+                color: var(--lssw-on-text);
+                text-decoration: underline 2px;
+                text-underline-offset: 3px;
+            }
+            .lssw-mission :is(#tabs, #aao-tabs).nav-tabs > li.disabled > a { color: var(--lssw-window-muted); }
             .lssw-mission table[id^="vehicle_show_table_"] > thead > tr > th {
                 background-color: var(--lssw-window-raised);
                 color: var(--lssw-window-text);
@@ -3390,10 +3466,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const restore = () => {
             hiddenSource?.classList.remove('lssw-mission-needs-source');
             hiddenSource = undefined;
-            for (const { block, marker } of mounted.values()) {
+            for (const { block, marker, nativeCaption } of mounted.values()) {
                 const current = block.querySelector(`:scope > ${supplySelector}`);
-                if (current) marker.replaceWith(current);
-                else marker.remove();
+                marker.replaceWith(...[nativeCaption, current].filter(Boolean));
             }
             mounted.clear();
             panel.replaceChildren();
@@ -3435,11 +3510,16 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 const marker = document.createComment('lssw');
                 const block = document.createElement('div');
                 const caption = document.createElement('strong');
-                caption.textContent = label;
+                // The game writes the total as bare text before the bar ("SVM benodigd: 500 L."); it moves along.
+                const before = holder.previousSibling;
+                const nativeCaption = before?.nodeType === Node.TEXT_NODE &&
+                    before.data.toLocaleLowerCase().includes(label.toLocaleLowerCase()) ? before : undefined;
+                if (nativeCaption) caption.append(nativeCaption);
+                else caption.textContent = label;
                 holder.before(marker);
                 block.append(caption, holder);
                 panel.append(block);
-                mounted.set(type, { holder, label, block, marker });
+                mounted.set(type, { holder, label, block, marker, nativeCaption });
             }
             lastValues = values;
             source.after(details);
