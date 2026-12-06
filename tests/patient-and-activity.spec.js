@@ -61,6 +61,10 @@ for (const { origin, locale, theme, framed, status, needs, warning, unit, transp
             expect(await full.evaluate(node => getComputedStyle(node).borderBottomWidth)).toBe('1px');
             expect(await bar.evaluate(node => getComputedStyle(node).borderBottomLeftRadius)).toBe('0px');
             const toggle = bar.locator('#toggle_button');
+            const countsBox = await stats.boundingBox();
+            const toggleBox = await toggle.boundingBox();
+            expect(countsBox.x + countsBox.width <= toggleBox.x || countsBox.y + countsBox.height <= toggleBox.y).toBe(true);
+            expect(await stats.evaluate(node => node.scrollWidth)).toBeLessThanOrEqual(await stats.evaluate(node => node.clientWidth));
             await toggle.click();
             expect(await bar.evaluate(node => getComputedStyle(node).borderBottomLeftRadius)).toBe('8px');
             expect(await toggle.evaluate(button => button === window.__nativeToggle && window.__nativeActions === 1)).toBe(true);

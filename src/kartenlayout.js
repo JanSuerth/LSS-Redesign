@@ -2477,8 +2477,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
             /* The game's own patient bar and toggle stay in charge; we style them and add live counts. */
             .lssw-mission #patient_button_form.lssw-patient-bar {
-                display: grid;
-                grid-template-columns: auto minmax(0, 1fr) auto;
+                display: flex;
+                flex-wrap: wrap;
                 align-items: center;
                 gap: 4px 12px;
                 margin-block: 0 8px !important;
@@ -2490,13 +2490,15 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
             .lssw-patient-bar > #patient_button_text { display: inline-flex; align-items: center; gap: 6px; }
             .lssw-patient-bar > #patient_button_text > img { width: 20px; height: 20px; margin: 0; }
-            .lssw-patient-bar > #toggle_button { grid-area: 1 / 3; margin: 0; }
+            .lssw-patient-bar > #toggle_button { max-inline-size: 100%; margin: 0; margin-inline-start: auto; }
             .lssw-mission #patient_button_form.lssw-patient-bar.lssw-patients-done {
                 border-color: var(--lssw-green);
                 background: var(--lssw-success-surface);
             }
             .lssw-patient-stats {
-                display: inline-flex;
+                display: flex;
+                flex: 1 1 12rem;
+                min-inline-size: 0;
                 flex-wrap: wrap;
                 gap: 0 12px;
                 color: var(--lssw-window-muted);
@@ -2506,7 +2508,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
             .lssw-patient-stats > .lssw-patient-open { color: var(--lssw-window-text); }
             .lssw-patient-stats > [hidden] { display: none; }
             .lssw-patient-blocked {
-                grid-column: 1 / -1;
+                flex-basis: 100%;
+                box-sizing: border-box;
+                order: 1;
                 padding: 3px 8px;
                 border-inline-start: 3px solid var(--lssw-red);
                 border-radius: 4px;
