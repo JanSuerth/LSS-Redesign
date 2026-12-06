@@ -2884,7 +2884,70 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 box-shadow: 0 -3px 12px var(--lssw-window-shadow);
             }
             .lssw-mission.lssw-game-buttons #lightbox_close_inside { border-radius: 7px; }
-            .lssw-mission :is(#mission-form, #aao-tabs, #container_navbar_alarm) :focus-visible,
+            /* Reply form: the heading and the alliance chat switch share one row above the field. */
+            .lssw-mission #new_mission_reply {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 4px 12px;
+                margin-block-end: 6px;
+            }
+            .lssw-mission #new_mission_reply > #h2_write_feedback {
+                flex: 1 1 auto;
+                margin: 0;
+            }
+            .lssw-mission #new_mission_reply > .form-group { margin: 0; }
+            /* Long localized words wrap instead of widening the column. */
+            .lssw-mission #new_mission_reply > :is(#h2_write_feedback, .form-group) {
+                min-width: 0;
+                max-width: 100%;
+                overflow-wrap: anywhere;
+            }
+            .lssw-mission #new_mission_reply > .clearfix { display: none; }
+            .lssw-mission #new_mission_reply > .input-group {
+                flex: 1 0 100%;
+                margin: 0;
+            }
+            /* The whole label is a 24 px target for the switch. */
+            .lssw-mission #new_mission_reply .checkbox label {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                min-height: 24px;
+                margin: 0;
+                padding-inline-start: 0;
+            }
+            .lssw-mission #new_mission_reply .checkbox input[type="checkbox"] {
+                position: static;
+                flex: none;
+                margin: 0;
+            }
+            /* The game paints the send button through inline styles on its addon, below text contrast. */
+            .lssw-mission.lssw-game-buttons #new_mission_reply .input-group-addon:has(> .btn) {
+                padding: 0;
+                border: 0;
+                background: none !important;
+            }
+            .lssw-mission.lssw-game-buttons #new_mission_reply .input-group-addon > .btn {
+                min-height: 34px;
+                border: 1px solid var(--lssw-btn-line) !important;
+                border-radius: 0;
+                border-start-end-radius: 4px;
+                border-end-end-radius: 4px;
+                background: var(--lssw-btn-bg) !important;
+                color: var(--lssw-btn-fg);
+            }
+            .lssw-mission.lssw-game-buttons #new_mission_reply .input-group-addon > .btn:not(:disabled):is(:hover, :focus-visible, :active) {
+                background: var(--lssw-btn-hover) !important;
+            }
+            /* Outside each control, the focus ring contrasts with the page instead of the field, box or filled button. */
+            .lssw-mission #new_mission_reply :is(input, .btn):focus-visible {
+                position: relative;
+                z-index: 3;
+                outline: 2px solid var(--lssw-window-focus);
+                outline-offset: 2px;
+            }
+            .lssw-mission :is(#mission-form, #aao-tabs, #container_navbar_alarm, #new_mission_reply) :focus-visible,
             .lssw-mission #lightbox_close_inside:focus-visible {
                 outline: 2px solid var(--lssw-window-focus);
                 outline-offset: -2px;
@@ -2902,6 +2965,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         let removeVehicleNeeds;
         let removeJumps;
         let removePatients;
+        let removeReplyName;
         let showFacts;
         let showNeeds;
         const syncStyle = () => {
@@ -2915,6 +2979,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
             } else {
                 removePatients?.();
                 removePatients = undefined;
+            }
+            if (enabled) {
+                removeReplyName ??= mountReplyName();
+            } else {
+                removeReplyName?.();
+                removeReplyName = undefined;
             }
             const nextFacts = enabled && featureEnabled(missionFactsKey);
             const nextNeeds = enabled && featureEnabled(missionNeedsKey);
@@ -2975,6 +3045,50 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const wanted = label.toLowerCase();
         return [...container.querySelectorAll('.mission_patient .alert.alert-danger')]
             .some(alert => patientNeedItems(alert).some(item => item.toLowerCase() === wanted));
+    }
+
+    // The game's reply field has a visible heading but no label. While the style is on, the heading names it.
+    // A name from the game or another script wins, and only the name added here is removed again.
+    function mountReplyName() {
+        const headingId = 'h2_write_feedback';
+        const relevant = `#new_mission_reply, #${headingId}, #mission_reply_content`;
+        let named;
+        let frame;
+        const unname = () => {
+            if (named?.getAttribute('aria-labelledby') === headingId) named.removeAttribute('aria-labelledby');
+            named = undefined;
+        };
+        const sync = () => {
+            frame = undefined;
+            const field = document.getElementById('mission_reply_content');
+            const usable = Boolean(document.getElementById(headingId)?.textContent.trim());
+            if (named && (named !== field || !usable || named.getAttribute('aria-labelledby') !== headingId)) unname();
+            if (!field || named === field || !usable || field.labels?.length
+                || field.hasAttribute('aria-label') || field.hasAttribute('aria-labelledby')) return;
+            field.setAttribute('aria-labelledby', headingId);
+            named = field;
+        };
+        // Only changes in or of the reply form count; the vehicle list in the same column stays out.
+        const observer = new MutationObserver(records => {
+            if (records.some(({ target, addedNodes, removedNodes }) =>
+                (target instanceof Element ? target : target.parentElement)?.closest('#new_mission_reply') ||
+                [...addedNodes, ...removedNodes].some(node => node instanceof Element &&
+                    (node.matches(relevant) || node.querySelector(relevant))))) frame ??= requestAnimationFrame(sync);
+        });
+        sync();
+        const column = document.getElementById('col_right') ?? document.getElementById('new_mission_reply')?.parentElement;
+        if (column) {
+            observer.observe(column, {
+                childList: true, subtree: true, characterData: true,
+                attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'],
+            });
+        }
+        return () => {
+            observer.disconnect();
+            if (frame !== undefined) cancelAnimationFrame(frame);
+            frame = undefined;
+            unname();
+        };
     }
 
     function mountMissionPatients(container) {

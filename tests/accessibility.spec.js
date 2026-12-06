@@ -11,13 +11,14 @@ const known = [
 const views = [
     { name: 'overview', path: '/', ready: '.lssw-workspace' },
     { name: 'scheduled mission', path: '/missions/1', ready: '.lssw-scheduled-facts' },
+    { name: 'alliance mission with replies', path: '/missions/1?kind=alliance', ready: '#new_mission_reply' },
 ];
 
 for (const view of views) for (const theme of ['light', 'dark']) for (const width of [390, 1280]) {
     test(`axe: ${view.name}, ${theme}, ${width}px has no new WCAG A/AA violations`, async ({ context, page }) => {
         const harness = await prepare(context);
         await page.setViewportSize({ width, height: 900 });
-        await page.goto(`https://game.test${view.path}?lang=en&theme=${theme}`);
+        await page.goto(`https://game.test${view.path}${view.path.includes('?') ? '&' : '?'}lang=en&theme=${theme}`);
         await expect(page.locator('body')).toHaveClass(theme === 'dark' ? /\bdark\b/ : /\bbright\b/);
         if (width >= 992 || view.ready !== '.lssw-workspace') await expect(page.locator(view.ready)).toBeVisible();
         else await expect(page.locator('body')).toHaveClass(/lssw/);
