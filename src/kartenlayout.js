@@ -7,9 +7,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
         setValue = (...args) => GM_setValue(...args),
         addValueChangeListener = (...args) => GM_addValueChangeListener(...args),
         addStyle = css => GM_addStyle(css),
-        registerMenuCommand = (label, action) => GM_registerMenuCommand(label, action),
+        // With an id, Tampermonkey updates the existing entry in place.
+        registerMenuCommand = (label, action, mode, id) => (id === undefined
+            ? GM_registerMenuCommand(label, action) : GM_registerMenuCommand(label, action, { id })),
         getMap = () => unsafeWindow.map,
         featureSettings = true,
+        languageSetting = true,
     } = platform ?? {};
     // Layout-Referenzen: LSSM v3 Layout 01 und Redesign 01 (LSS-Manager/lss-manager-v3).
     // Richtlinie: https://forum.leitstellenspiel.de/index.php?thread/30427-skript-vs-bot-was-ist-erlaubt-was-nicht/
@@ -28,9 +31,24 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const setSetting = (name, value) => setValue(settingKey(name), value);
     const featureEnabled = key => key === missionStyleKey ? getSetting(key, true) !== false
         : !featureSettings || getValue(settingKey(key), true) !== false;
+    // Our own interface (sidebar tabs, view menu, changelog) follows the player's choice for this game address,
+    // otherwise the game's language. Additions inside the game's lists and windows always follow the game, so
+    // they match the text around them and the names of its controls. Other editions fall back to the browser.
+    const uiLanguages = ['de', 'en', 'nl'];
     const preferredLanguages = (navigator.languages.length ? navigator.languages : [navigator.language])
         .map(tag => tag.split('-')[0].toLowerCase());
-    const language = preferredLanguages.find(code => ['de', 'en', 'nl'].includes(code)) ?? 'en';
+    const browserLanguage = preferredLanguages.find(code => uiLanguages.includes(code)) ?? 'en';
+    const gameTextLanguage = () => {
+        const code = document.documentElement.lang.toLowerCase().split(/[-_]/u)[0];
+        return uiLanguages.includes(code) ? code : browserLanguage;
+    };
+    const languageKey = 'oberflaechenSprache';
+    const languageChoice = () => {
+        const saved = languageSetting ? getValue(settingKey(languageKey), 'auto') : 'auto';
+        return uiLanguages.includes(saved) ? saved : 'auto';
+    };
+    const chosenLanguage = () => (languageChoice() === 'auto' ? gameTextLanguage() : languageChoice());
+    let language = chosenLanguage();
 
     // Das Spiel wertet „Automatisch“ selbst aus. bigMapDark färbt nur die Fenster-Kopfzeilen.
     const nativeDark = '.dark:not(.bright)';
@@ -188,6 +206,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             missionFacts: 'Eckdaten in den Einsatzkopf', missionNeeds: 'Fahrzeugbedarf einklappbar',
             missionColumns: 'Schnellzugriff auf AAO und Fahrzeugliste',
             featureSettingsUpdate: 'Für einzelne Schalter ist ein Installer-Update nötig.',
+            language: 'Sprache', languageAuto: 'Automatisch',
             changelog: 'Changelog', close: 'Schließen', olderReleases: 'Frühere Versionen',
             layoutVersion: 'Layout-Version', installerVersion: 'Installer-Version',
             layoutSource: 'Layout-Quelle', bundled: 'Mitgelieferte Fassung',
@@ -217,6 +236,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             missionFacts: 'Show key details in the header', missionNeeds: 'Collapsible vehicle requirements',
             missionColumns: 'Quick links to dispatch rules and vehicle list',
             featureSettingsUpdate: 'Update the installer to use individual switches.',
+            language: 'Language', languageAuto: 'Automatic',
             changelog: 'Changelog', close: 'Close', olderReleases: 'Previous versions',
             layoutVersion: 'Layout version', installerVersion: 'Installer version',
             layoutSource: 'Layout source', bundled: 'Bundled version',
@@ -246,6 +266,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             missionFacts: 'Kerngegevens in de inzetkop', missionNeeds: 'Inklapbare voertuigvereisten',
             missionColumns: 'Snel naar uitrukvoorstellen en voertuiglijst',
             featureSettingsUpdate: 'Werk de installer bij voor afzonderlijke schakelaars.',
+            language: 'Taal', languageAuto: 'Automatisch',
             changelog: 'Wijzigingen', close: 'Sluiten', olderReleases: 'Eerdere versies',
             layoutVersion: 'Lay-outversie', installerVersion: 'Installatieversie',
             layoutSource: 'Lay-outbron', bundled: 'Meegeleverde versie',
@@ -264,7 +285,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             legacyLayout: 'Schakel Layout 1 en Redesign 1 in LSSM v3 uit om de kaartindeling te gebruiken.',
         },
     };
-    const strings = translations[language];
+    let strings = translations[language];
     // Neueste Version zuerst. Die Versionsnummer bestimmt, ob der Hinweis erneut erscheint.
     const releases = [
         {
@@ -1194,6 +1215,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             background: var(--lssw-soft);
         }
         .lssw-width-options button { padding: 6px 2px; text-align: center; overflow-wrap: anywhere; }
+        .lssw-width-options.lssw-language-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .lssw-view button[aria-pressed="true"] {
             background: var(--lssw-selected);
             border-color: var(--lssw-line);
@@ -1407,7 +1429,25 @@ function lssRedesignStart(installerVersion, updates, platform) {
     let nativeWindows;
     let legacyActive;
     const navbar = document.getElementById('col_navbar_holder');
+    // Text setters of our own interface, run again when the player changes its language.
+    const localized = [];
+    function localize(update) {
+        update();
+        localized.push(update);
+    }
     const settings = createSettings();
+
+    function applyLanguage() {
+        const choice = languageChoice();
+        setPressed(settings.languageButtons, choice);
+        const next = chosenLanguage();
+        if (next === language) return;
+        language = next;
+        strings = translations[language];
+        for (const update of localized) update();
+        if (workspace) localizeTabs(workspace);
+        applyMode();
+    }
 
     function setMode(next) {
         mode = next;
@@ -1415,10 +1455,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
         applyMode();
     }
 
-    // Das Menü bleibt auch bei abgeschalteter Optik verfügbar.
-    for (const option of modes) {
-        registerMenuCommand(`${strings.view} · ${strings[option]}`, () => setMode(option), option);
-    }
+    // Das Menü bleibt auch bei abgeschalteter Optik verfügbar und folgt einem Sprachwechsel.
+    const menuIds = new Map();
+    localize(() => {
+        for (const option of modes) {
+            const id = registerMenuCommand(`${strings.view} · ${strings[option]}`, () => setMode(option), option, menuIds.get(option));
+            menuIds.set(option, id);
+        }
+    });
 
     function updateDimensions() {
         scheduled = 0;
@@ -1476,7 +1520,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
     function watchTabActivity(id, panel, button) {
         const chat = id === 'chat';
         const selector = chat ? '#mission_chat_messages > li' : '#radio_messages_important > li';
-        const label = chat ? strings.unreadChat : strings.unreadRadio;
+
         // Chat rows can be reinserted by history tools. An important radio row can be
         // replaced by a new request from the same vehicle, so track that row itself.
         const entries = () => new Set(Array.from(panel.querySelectorAll(selector), row =>
@@ -1485,7 +1529,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const unread = new Set();
         const render = () => {
             button.toggleAttribute('data-unread', unread.size > 0);
-            if (unread.size) button.setAttribute('aria-description', label);
+            if (unread.size) button.setAttribute('aria-description', chat ? strings.unreadChat : strings.unreadRadio);
             else button.removeAttribute('aria-description');
         };
         const observer = new MutationObserver(() => {
@@ -1510,13 +1554,24 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 unread.clear();
                 render();
             },
+            refresh: render,
             disconnect: () => observer.disconnect(),
         };
     }
 
+    function localizeTabs({ tablist, tabs }) {
+        tablist.lang = language;
+        tablist.setAttribute('aria-label', strings.tabs);
+        for (const [id, { name, activity }] of tabs) {
+            name.data = strings[id];
+            activity?.refresh();
+        }
+    }
+
     function setPressed(buttons, selected) {
         for (const [option, button] of buttons) {
-            button.setAttribute('aria-pressed', String(option === selected));
+            const pressed = String(option === selected);
+            if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
         }
     }
 
@@ -1526,22 +1581,26 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const view = document.createElement('details');
         view.className = 'lssw-view';
         const label = document.createElement('summary');
-        label.textContent = strings.view;
+        localize(() => {
+            // The menu moves out of the dock in the map layout, so it carries its own language too.
+            dock.lang = view.lang = language;
+            label.textContent = strings.view;
+        });
         const choices = document.createElement('div');
         choices.className = 'lssw-choices';
 
-        function addGroup(title, options, onSelect, inline = false) {
+        function addGroup(title, options, onSelect, layout = '', name = option => strings[option]) {
             const group = document.createElement('fieldset');
             group.className = 'lssw-setting-group';
             const legend = document.createElement('legend');
-            legend.textContent = title;
+            localize(() => { legend.textContent = strings[title]; });
             const controls = document.createElement('div');
-            if (inline) controls.className = 'lssw-width-options';
+            if (layout) controls.className = layout;
             const buttons = new Map();
             for (const option of options) {
                 const button = document.createElement('button');
                 button.type = 'button';
-                button.textContent = strings[option];
+                localize(() => { button.textContent = name(option); });
                 button.addEventListener('click', () => onSelect(option));
                 controls.append(button);
                 buttons.set(option, button);
@@ -1551,7 +1610,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             return buttons;
         }
 
-        const modeButtons = addGroup(strings.display, modes, option => {
+        const modeButtons = addGroup('display', modes, option => {
             view.open = false;
             setMode(option);
             label.focus({ preventScroll: true });
@@ -1561,22 +1620,24 @@ function lssRedesignStart(installerVersion, updates, platform) {
         hint.hidden = true;
         choices.append(hint);
 
-        const widthButtons = addGroup(strings.width, widths, width => {
+        const widthButtons = addGroup('width', widths, width => {
             sidebarWidth = width;
             setSetting(widthKey, width);
             if (workspace) workspace.shell.dataset.width = width;
             setPressed(widthButtons, width);
-        }, true);
+        }, 'lssw-width-options');
         setPressed(widthButtons, sidebarWidth);
 
         function addToggles(title, options, className = '') {
             const group = document.createElement('fieldset');
             group.className = `lssw-setting-group ${className}`.trim();
             const legend = document.createElement('legend');
-            legend.textContent = title;
+            localize(() => { legend.textContent = strings[title]; });
             group.append(legend);
             const toggles = new Map();
             for (const [key, text] of options) {
+                const name = document.createTextNode('');
+                localize(() => { name.data = strings[text]; });
                 const control = document.createElement('label');
                 control.className = 'lssw-feature-toggle';
                 const toggle = document.createElement('input');
@@ -1585,7 +1646,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     setSetting(key, toggle.checked);
                     syncFeatures();
                 });
-                control.append(toggle, text);
+                control.append(toggle, name);
                 group.append(control);
                 toggles.set(key, toggle);
             }
@@ -1593,35 +1654,43 @@ function lssRedesignStart(installerVersion, updates, platform) {
             return toggles;
         }
 
-        const appearanceToggles = featureSettings ? addToggles(strings.appearanceOptions, [
-            [missionCardsKey, strings.missionCards],
-            [gameButtonsKey, strings.gameButtons],
+        const appearanceToggles = featureSettings ? addToggles('appearanceOptions', [
+            [missionCardsKey, 'missionCards'],
+            [gameButtonsKey, 'gameButtons'],
         ]) : new Map();
-        const missionOptions = [[missionStyleKey, strings.missionStyle]];
+        const missionOptions = [[missionStyleKey, 'missionStyle']];
         if (featureSettings) missionOptions.push(
-            [missionFactsKey, strings.missionFacts],
-            [missionNeedsKey, strings.missionNeeds],
-            [missionColumnsKey, strings.missionColumns],
+            [missionFactsKey, 'missionFacts'],
+            [missionNeedsKey, 'missionNeeds'],
+            [missionColumnsKey, 'missionColumns'],
         );
-        const missionToggles = addToggles(strings.missionOptions, missionOptions, 'lssw-mission-options');
+        const missionToggles = addToggles('missionOptions', missionOptions, 'lssw-mission-options');
         if (!featureSettings) {
             const updateHint = document.createElement('p');
             updateHint.className = 'lssw-view-hint';
-            updateHint.textContent = strings.featureSettingsUpdate;
+            localize(() => { updateHint.textContent = strings.featureSettingsUpdate; });
             choices.append(updateHint);
         }
+        // Language names stay in their own language, so a player can always find theirs.
+        const languageNames = { de: 'Deutsch', en: 'English', nl: 'Nederlands' };
+        const languageButtons = languageSetting ? addGroup('language', ['auto', ...uiLanguages], choice => {
+            setValue(settingKey(languageKey), choice);
+            applyLanguage();
+        }, 'lssw-width-options lssw-language-options', choice => languageNames[choice] ?? strings.languageAuto) : new Map();
+        for (const [choice, button] of languageButtons) if (choice !== 'auto') button.lang = choice;
+        setPressed(languageButtons, languageChoice());
 
         const gameLinks = document.createElement('details');
         gameLinks.className = 'lssw-game-links';
         gameLinks.hidden = true;
         const linksLabel = document.createElement('summary');
-        linksLabel.textContent = strings.gameLinks;
+        localize(() => { linksLabel.textContent = strings.gameLinks; });
         gameLinks.append(linksLabel);
         choices.append(gameLinks);
 
         const changelogButton = document.createElement('button');
         changelogButton.type = 'button';
-        changelogButton.textContent = strings.changelog;
+        localize(() => { changelogButton.textContent = strings.changelog; });
         choices.append(changelogButton);
         const updateButton = updates && document.createElement('button');
         if (updateButton) {
@@ -1632,18 +1701,20 @@ function lssRedesignStart(installerVersion, updates, platform) {
         versions.className = 'lssw-versions';
         // Installer 1.7.0 hat den ersten Updatekanal eingeführt und übergibt noch keine Versionsnummer.
         const versionRows = [
-            [strings.layoutVersion, releaseVersion],
-            [strings.installerVersion, installerVersion ?? '1.7.0'],
+            ['layoutVersion', () => releaseVersion],
+            ['installerVersion', () => installerVersion ?? '1.7.0'],
         ];
         const runtime = document.documentElement.dataset.lsswRuntime;
         if (runtime === 'pages' || runtime === 'bundled') {
-            versionRows.push([strings.layoutSource, runtime === 'pages' ? 'GitHub Pages' : strings.bundled]);
+            versionRows.push(['layoutSource', () => (runtime === 'pages' ? 'GitHub Pages' : strings.bundled)]);
         }
         for (const [name, number] of versionRows) {
             const term = document.createElement('dt');
-            term.textContent = name;
             const value = document.createElement('dd');
-            value.textContent = number;
+            localize(() => {
+                term.textContent = strings[name];
+                value.textContent = number();
+            });
             versions.append(term, value);
         }
         choices.append(versions);
@@ -1659,7 +1730,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         dock.append(view);
         documentBody.append(dock);
         setupChangelog(changelogButton, view, label, updateButton);
-        return { dock, view, label, modeButtons, widthButtons, hint, gameLinks, appearanceToggles, missionToggles };
+        return { dock, view, label, modeButtons, widthButtons, languageButtons, hint, gameLinks, appearanceToggles, missionToggles };
     }
 
     function setupChangelog(trigger, view, viewLabel, updateButton) {
@@ -1671,34 +1742,41 @@ function lssRedesignStart(installerVersion, updates, platform) {
         header.className = 'lssw-changelog-header';
         const title = document.createElement('h2');
         title.id = 'lssw-changelog-title';
-        title.textContent = `LSS-Redesign · ${strings.changelog}`;
         panel.setAttribute('aria-labelledby', title.id);
         const close = document.createElement('button');
         close.type = 'button';
-        close.textContent = strings.close;
         header.append(title, close);
 
         const notes = document.createElement('div');
         notes.className = 'lssw-changelog-notes';
         const older = document.createElement('details');
         const summary = document.createElement('summary');
-        summary.textContent = strings.olderReleases;
         older.append(summary);
         const latest = releases[0];
+        const lists = new Map();
         for (const release of releases) {
             const section = document.createElement('section');
             const heading = document.createElement('h3');
             heading.textContent = release.version;
             const list = document.createElement('ul');
-            for (const change of release[language]) {
-                const item = document.createElement('li');
-                item.textContent = change;
-                list.append(item);
-            }
+            lists.set(release, list);
             section.append(heading, list);
             (release === latest ? notes : older).append(section);
         }
         if (releases.length > 1) notes.append(older);
+        localize(() => {
+            panel.lang = language;
+            title.textContent = `LSS-Redesign · ${strings.changelog}`;
+            close.textContent = strings.close;
+            summary.textContent = strings.olderReleases;
+            for (const [release, list] of lists) {
+                list.replaceChildren(...release[language].map(change => {
+                    const item = document.createElement('li');
+                    item.textContent = change;
+                    return item;
+                }));
+            }
+        });
         panel.append(header, notes);
         documentBody.append(panel);
         trigger.setAttribute('aria-controls', panel.id);
@@ -1748,7 +1826,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
     }
 
     function setupUpdateNotice(button, notes, openNotice) {
-        const text = strings.update;
         const section = document.createElement('section');
         section.className = 'lssw-update-notice';
         section.hidden = true;
@@ -1759,17 +1836,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
         link.href = updates.url;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
-        link.textContent = text.install;
         const instructions = document.createElement('p');
-        instructions.textContent = text.instructions;
         action.append(link, instructions);
         const reload = document.createElement('button');
         reload.type = 'button';
-        reload.textContent = text.reload;
         reload.addEventListener('click', () => location.reload());
         section.append(message, action, reload);
         notes.prepend(section);
-        button.textContent = text.check;
 
         // Der veröffentlichte Paketstand gilt für alle Spieladressen.
         const cacheKey = 'lssw-update-check-v1';
@@ -1782,6 +1855,18 @@ function lssRedesignStart(installerVersion, updates, platform) {
         let availableLayout;
         let checking = false;
         let manualCheck = false;
+        let shown;
+        let offered = false;
+
+        function render() {
+            const text = strings.update;
+            link.textContent = text.install;
+            instructions.textContent = text.instructions;
+            reload.textContent = text.reload;
+            button.textContent = offered ? text.available : text.check;
+            if (shown) message.textContent = shown === 'layoutReady' ? text.layoutReady.replace('{version}', availableLayout) : text[shown];
+        }
+        localize(render);
 
         function isNewer(version, installed = localVersion) {
             if (typeof version !== 'string' || !versionPattern.test(version)) return false;
@@ -1791,7 +1876,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
         }
 
         function show(state) {
-            message.textContent = state === 'layoutReady' ? text.layoutReady.replace('{version}', availableLayout) : text[state];
+            shown = state;
+            render();
             action.hidden = state !== 'available';
             reload.hidden = state !== 'layoutReady';
             section.hidden = false;
@@ -1799,7 +1885,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
         function report(version, manual, layoutFailed = false) {
             const available = isNewer(version);
-            button.textContent = available || availableLayout ? text.available : text.check;
+            offered = Boolean(available || availableLayout);
+            render();
             if (available) {
                 show('available');
                 if (manual || (getValue(seenKey, '') !== version && openNotice(false))) {
@@ -1931,7 +2018,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const tablist = document.createElement('div');
         tablist.className = 'lssw-tabs';
         tablist.setAttribute('role', 'tablist');
-        tablist.setAttribute('aria-label', strings.tabs);
 
         const footerDivider = document.getElementById('footer_hr');
         const nextToDivider = footerDivider?.nextElementSibling;
@@ -1985,7 +2071,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
             const symbol = document.createElement('span');
             symbol.className = `glyphicon glyphicon-${icon}`;
             symbol.setAttribute('aria-hidden', 'true');
-            button.append(symbol, strings[id]);
+            const name = document.createTextNode('');
+            button.append(symbol, name);
             button.addEventListener('click', () => selectPanel(id));
             tablist.append(button);
 
@@ -2007,7 +2094,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 }
             }
             const activity = id === 'chat' || id === 'radio' ? watchTabActivity(id, node, button) : undefined;
-            tabs.set(id, { button, pane, activity });
+            tabs.set(id, { button, pane, activity, name });
         }
 
         tablist.addEventListener('keydown', event => {
@@ -2025,7 +2112,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
             selectPanel(next, true);
         });
 
-        workspace = { shell, tabs, moved, marked };
+        workspace = { shell, tablist, tabs, moved, marked };
+        localizeTabs(workspace);
         selectPanel(focusedPanel?.id ?? active);
         if (focusedPanel || mapOuter.contains(focused)) focused.focus({ preventScroll: true });
         dimensions.observe(mapElement);
@@ -2315,8 +2403,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
     function syncOverviewAccessibility(styled, records = overviewAccessibility.takeRecords()) {
         overviewAccessibility.disconnect();
-        const gameLanguage = document.documentElement.lang.toLowerCase().split(/[-_]/)[0];
-        const labels = Object.hasOwn(overviewLabels, gameLanguage) ? overviewLabels[gameLanguage] : overviewLabels[language];
+        const labels = overviewLabels[gameTextLanguage()];
         syncMissionFilters(styled, labels);
         syncMissionActions(styled);
         missionFilters?.actionsMenu.name(labels);
@@ -2433,6 +2520,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         mode = modes.includes(saved) ? saved : 'layout';
         applyMode();
     });
+    if (languageSetting) addValueChangeListener(settingKey(languageKey), applyLanguage);
     addValueChangeListener(settingKey(widthKey), () => {
         const saved = getSetting(widthKey, 'standard');
         sidebarWidth = widths.includes(saved) ? saved : 'standard';
@@ -2978,7 +3066,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
     }
 
     function mountMissionPatients(container) {
-        const [, treating, needs] = missionPatientLabels(language);
+        const [, treating, needs] = missionPatientLabels(gameTextLanguage());
         const patientSelector = '.mission_patient';
         // The v4 collapse module owns the same rows, including when its disclosure is open.
         const lssmSelector = '.patients-collapsed, .alert.alert-danger.col-xs-12:has(> .clearfix + svg[data-icon*="chevron"])';
@@ -2996,7 +3084,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const blockedText = commander && {
             de: `${commander.label} fehlt – keine Behandlung möglich`,
             nl: `${commander.label} ontbreekt – geen behandeling mogelijk`,
-        }[language] || (commander && `${commander.label} missing – no treatment possible`);
+        }[gameTextLanguage()] || (commander && `${commander.label} missing – no treatment possible`);
         const detach = () => {
             stats.remove();
             blocked.remove();
@@ -3074,8 +3162,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             en: ['Jump to mission section', 'To dispatch rules', 'To vehicle list'],
             nl: ['Naar inzetonderdeel', 'Naar uitrukvoorstellen', 'Naar voertuigenlijst'],
         };
-        const gameLanguage = document.documentElement.lang.toLowerCase().split(/[-_]/)[0];
-        const [label, toRules, toVehicles] = captions[Object.hasOwn(captions, gameLanguage) ? gameLanguage : language];
+        const [label, toRules, toVehicles] = captions[gameTextLanguage()];
         const links = [
             [columns.querySelector('#col_left #mission-aao-group'), toRules],
             [columns.querySelector('#col_right #mission-form'), toVehicles],
@@ -3118,7 +3205,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
     function orderMissionNeeds(rows, mode, label, amount) {
         if (mode === 'game') return rows;
         const { code } = missionResourceLabels();
-        const byName = (a, b) => label(a).localeCompare(label(b), code || language, { numeric: true, sensitivity: 'base' });
+        const byName = (a, b) => label(a).localeCompare(label(b), code || gameTextLanguage(), { numeric: true, sensitivity: 'base' });
         return [...rows].sort(mode === 'amount' ? (a, b) => amount(b) - amount(a) || byName(a, b) : byName);
     }
 
@@ -4148,7 +4235,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 label.textContent = startTitle;
                 time.dateTime = startAt.toISOString();
                 const sameDay = startAt.toDateString() === now.toDateString();
-                time.textContent = new Intl.DateTimeFormat(/^[a-z]{2,3}$/u.test(lang) ? lang : language, {
+                time.textContent = new Intl.DateTimeFormat(/^[a-z]{2,3}$/u.test(lang) ? lang : gameTextLanguage(), {
                     ...(sameDay ? {} : { day: 'numeric', month: 'short' }), hour: '2-digit', minute: '2-digit',
                 }).format(startAt);
                 value.append(time);
