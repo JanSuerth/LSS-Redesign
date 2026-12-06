@@ -9,7 +9,7 @@ For UI changes, complete the [player checklist](spieltest.md) on the candidate v
 ## Publish a layout update
 
 1. Bump `releaseVersion` in `src/kartenlayout.js` and update the in-game notes and the Layout changelog.
-2. Merge the source change into `main`. The [Publish signed Pages layout](../.github/workflows/publish-layout.yml) workflow runs in the `main`-only `pages-release` environment, verifies `scripts/check.mjs` and `npm test`, signs the module using the `LSS_REDESIGN_SIGNING_KEY` secret, commits `docs/layouts/`, `docs/layout-release.json`, and `docs/layout-catalog.json`, and deploys GitHub Pages.
+2. Merge the source change into `main`. When `releaseVersion` differs from `docs/layout-release.json`, the [Publish signed Pages layout](../.github/workflows/publish-layout.yml) workflow signs the module in the `main`-only `pages-release` environment using the `LSS_REDESIGN_SIGNING_KEY` secret, commits `docs/layouts/`, `docs/layout-release.json`, and `docs/layout-catalog.json`, runs `scripts/check.mjs`, and deploys GitHub Pages. Merges without a version bump are skipped. The pull-request checks have already run `npm test`.
 
 For a manual release from a maintainer machine (keeping the signing key outside the checkout):
 

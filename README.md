@@ -6,8 +6,6 @@ A customizable Tampermonkey userscript for Leitstellenspiel, MissionChief, Meldk
 
 [English](README.md) · [Deutsch](docs/locales/de/README.md) · [Nederlands](docs/locales/nl/README.md)
 
-[![Repository checks](https://github.com/JanSuerth/LSS-Redesign/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/JanSuerth/LSS-Redesign/actions/workflows/check.yml)
-
 ## Install
 
 1. Install [Tampermonkey](https://www.tampermonkey.net/).
