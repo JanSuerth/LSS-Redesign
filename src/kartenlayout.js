@@ -1,7 +1,7 @@
 function lssRedesignStart(installerVersion, updates, platform) {
     'use strict';
 
-    const releaseVersion = '1.8.14';
+    const releaseVersion = '1.8.15';
     const {
         getValue = (...args) => GM_getValue(...args),
         setValue = (...args) => GM_setValue(...args),
@@ -305,6 +305,27 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const releases = [
         {
             version: releaseVersion,
+            de: [
+                'Gebäude-, Fahrzeug- und Aufgabenfenster haben aufgeräumte Bedienelemente. Aufgaben zeigen ihren Fortschritt neben einem schmalen Balken.',
+                'Im Ansicht-Menü wählst du die Sprache der Oberfläche pro Spieladresse. Standard ist die Sprache des Spiels.',
+                'Im Einsatzfenster steht jedes Fahrzeug in einer Zeile, Links sind gut lesbar und AAO-Namen haben mehr Platz. Funksprüche stehen in festen Spalten.',
+                'Bedienelemente, Symbole und Fortschrittsbalken sind für Screenreader und Tastatur benannt.',
+            ],
+            en: [
+                'Building, vehicle and task windows have tidier controls. Tasks show their progress beside a slim bar.',
+                'Choose the interface language per game address in the View menu. By default it follows the game.',
+                'In the mission window each vehicle stays on one row, links are readable and dispatch-rule names get more room. Radio messages line up in fixed columns.',
+                'Controls, icons and progress bars are named for screen readers and keyboard use.',
+            ],
+            nl: [
+                'Gebouw-, voertuig- en taakvensters hebben overzichtelijkere knoppen. Taken tonen hun voortgang naast een smalle balk.',
+                'Kies in het menu Weergave de taal van de interface per spelwebsite. Standaard volgt die het spel.',
+                'In het inzetvenster staat elk voertuig op één regel, links zijn goed leesbaar en uitrukvoorstellen krijgen meer ruimte. Meldingen staan in vaste kolommen.',
+                'Knoppen, pictogrammen en voortgangsbalken hebben een naam voor schermlezers en toetsenbord.',
+            ],
+        },
+        {
+            version: '1.8.14',
             de: [
                 'Die Einsatzliste bündelt Filter, Spielgeschwindigkeit und Verbandsaktionen. Suche und Sortierung stehen direkt darunter.',
                 'Einsatzzähler, Anfahrtszeiten, AAO-Schaltflächen und Gebäudenamen bleiben bei wenig Platz lesbar.',

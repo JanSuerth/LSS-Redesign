@@ -2,6 +2,14 @@
 
 ## Layout
 
+### 1.8.15
+
+- Restyle the building, vehicle and task windows: tidier controls and fact rows, labelled school selects, and task progress beside a slim bar.
+- Choose the interface language per game address in the View menu. Automatic follows the game's page language.
+- Keep each vehicle on one row in the mission vehicle list, make table links readable, compact the reply form, keep the supply total with its bar, and give dispatch-rule names more room.
+- Align radio messages in fixed columns with requests to speak first. Load the visible building vehicle lists when the buildings tab opens. Show building type filters as separate toggles with a non-colour state.
+- Name progress bars, state pictures, equipment and top-bar icons for assistive technology, and make the chat's mention and whisper icons keyboard buttons.
+
 ### 1.8.14
 
 - Group mission filters, speed and alliance actions above search and sorting. Show totals directly and unattended counts in the filter tooltips.
@@ -134,6 +142,11 @@
 - Improve buttons, vehicle list width, and dark mission card readability.
 
 ## Tampermonkey installer
+
+### 1.8.10
+
+- Load the layout in building, vehicle and task windows without letting a failure there change the layout version used elsewhere.
+- Name Tampermonkey menu commands in the chosen interface language and rename them in place when it changes.
 
 ### 1.8.9
 
