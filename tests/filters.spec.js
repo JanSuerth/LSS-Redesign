@@ -269,7 +269,9 @@ test('filter state follows native changes and releases its attributes in Origina
     await filter.click();
     // The type shows only its total, so its name ends with the total.
     await expect(page.getByRole('button', { name: /◆\s*1$/u, pressed: false }).first()).toBeVisible();
-    await expect(filter).toHaveCSS('background-image', /linear-gradient/u);
+    // The label itself is struck through: no gradient across it, and still visible in forced colours.
+    await expect(filter).toHaveCSS('text-decoration-line', 'line-through');
+    await expect(filter).toHaveCSS('background-image', 'none');
     expect(await filter.evaluate(node => node.getBoundingClientRect().width)).toBe(width);
     expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
 
@@ -291,8 +293,23 @@ test('filter state follows native changes and releases its attributes in Origina
     await expect(page.locator('.map-filters-btn')).not.toHaveAttribute('aria-label');
     await expect(page.locator('#search_input_field_missions')).not.toHaveAttribute('aria-label');
     await expect(page.locator('#missions-sortable-select')).not.toHaveAttribute('aria-label');
-    await expect(filter).toHaveCSS('background-image', 'none');
+    await expect(filter).not.toHaveCSS('text-decoration-line', 'line-through');
     await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'appearance'));
     await expect(page.locator('#fixture-category-1')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.map-filters-btn')).toHaveAccessibleName('Map filters');
+});
+
+test('excluded mission filters stay distinguishable in forced colours', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('https://game.test/?theme=light');
+    const changelogClose = page.locator('.lssw-changelog-header button');
+    if (await changelogClose.isVisible()) await changelogClose.click();
+    const filter = page.locator('#fixture-category-0');
+    await expect(filter).toHaveAttribute('aria-pressed', 'true');
+    await filter.evaluate(node => node.classList.replace('btn-success', 'btn-danger'));
+    await expect(filter).toHaveAttribute('aria-pressed', 'false');
+    await expect(filter).toHaveCSS('text-decoration-line', 'line-through');
+    await expect(page.locator('#fixture-category-1')).toHaveCSS('text-decoration-line', 'none');
+    expect(harness.errors).toEqual([]);
 });
