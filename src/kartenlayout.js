@@ -3197,6 +3197,25 @@ function lssRedesignStart(installerVersion, updates, platform) {
         });
     }
 
+    // The game's mission pictures end in the mission's state: red unattended, yellow attended without all
+    // requirements met, green all met. Other pictures carry no state.
+    function missionStateName(source, code) {
+        const state = /_(rot|gelb|gruen)\.(?:png|svg|gif)(?:\?.*)?$/u.exec(source ?? '')?.[1];
+        const names = {
+            de: { rot: 'Unbearbeitet', gelb: 'In Bearbeitung, nicht alle Anforderungen erfüllt', gruen: 'In Bearbeitung, alle Anforderungen erfüllt' },
+            nl: { rot: 'Onverwerkt', gelb: 'Verwerkt, niet aan alle voorwaarden voldaan', gruen: 'In uitvoering, aan alle voorwaarden voldaan' },
+            en: { rot: 'Unattended', gelb: 'Attended, not all requirements met', gruen: 'In progress, all requirements met' },
+        };
+        return state ? (names[code] ?? names.en)[state] : '';
+    }
+
+    // The progress made, from a game bar that draws the work still left as a percentage width. Only an empty bar is
+    // complete; anything else is unknown.
+    function missionProgressDone(bar) {
+        const left = Number(/^(\d+(?:\.\d+)?)%$/u.exec(bar.style.width.trim())?.[1] ?? Number.NaN);
+        return Number.isFinite(left) ? Math.floor(100 - Math.min(100, left) + 1e-9) : undefined;
+    }
+
     // The head's progress bar has neither name nor value, and the mission's state picture has no text. The bar shows
     // the work still left; it is exposed as the progress made. Attributes the game sets itself are kept.
     function mountMissionHeadNames(header) {
@@ -3204,27 +3223,31 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const name = { de: 'Einsatzfortschritt', nl: 'Inzetvoortgang' }[code] ?? 'Mission progress';
         const range = ['aria-valuemin', 'aria-valuemax', 'aria-valuenow'];
         const owned = new Map();
+        const release = records => {
+            for (const { target, attributeName } of records) owned.get(target)?.delete(attributeName);
+        };
         const sync = records => {
             observer.disconnect();
-            for (const { target, attributeName } of records) owned.get(target)?.delete(attributeName);
+            release(records);
             const wanted = new Map();
             const want = (element, attribute, value) => wanted.set(element, (wanted.get(element) ?? new Map()).set(attribute, value));
             const bar = header.querySelector('#mission_progress_info .progress > .progress-bar[role="progressbar"]');
             if (bar) {
                 want(bar, 'aria-label', name);
-                const left = Number.parseFloat(bar.style.width);
-                if (Number.isFinite(left) && !range.some(attribute => bar.hasAttribute(attribute) && !owned.get(bar)?.has(attribute))) {
+                const done = missionProgressDone(bar);
+                if (done !== undefined && !range.some(attribute => bar.hasAttribute(attribute) && !owned.get(bar)?.has(attribute))) {
                     want(bar, 'aria-valuemin', '0');
                     want(bar, 'aria-valuemax', '100');
-                    want(bar, 'aria-valuenow', String(Math.round(100 - Math.min(100, Math.max(0, left)))));
+                    want(bar, 'aria-valuenow', String(done));
                 }
             }
+            // The picture tells whether the required units are there, which the progress alone does not.
             const state = header.querySelector('#mission_general_info > div > img:only-child');
-            if (state) want(state, 'alt', '');
+            if (state) want(state, 'alt', missionStateName(state.getAttribute('src'), code));
             apply(wanted);
             observer.observe(header, {
                 subtree: true, childList: true,
-                attributes: true, attributeFilter: ['style', 'role', 'alt', 'aria-label', ...range],
+                attributes: true, attributeFilter: ['class', 'style', 'src', 'role', 'alt', 'aria-label', ...range],
             });
         };
         const apply = wanted => {
@@ -3248,6 +3271,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const observer = new MutationObserver(sync);
         sync([]);
         return () => {
+            // Writes still waiting in the observer were someone else's; they must not be removed with the layout's.
+            release(observer.takeRecords());
             observer.disconnect();
             apply(new Map());
         };
