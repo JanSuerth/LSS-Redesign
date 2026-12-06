@@ -19,8 +19,17 @@
                         </div></div></div>
                     <button class="btn btn-default" data-native-action>Native mission control</button>
                 </div></div></article></div></div></section>
-        <section id="buildings_outer"><div class="panel"><h2 id="building_panel_heading">Buildings</h2>
-            <div id="building_panel_body"><button class="btn btn-default" data-native-action>Native building control</button></div></div></section>
+        <section id="buildings_outer"><div class="panel"><div id="building_panel_heading"><h2>Buildings</h2>
+            <div id="building-list-header-buttons" class="btn-group"><a class="btn btn-xs btn-default" href="#new-building" data-native-action>New building</a></div></div>
+            <div id="building_panel_body"><button class="btn btn-default" data-native-action>Native building control</button>
+                <div class="btn-group" id="btn-group-building-select" style="display: flex; flex-wrap: wrap">
+                    <a id="building_selection_feuerwehr" class="btn btn-xs btn-success building_selection" building_type_ids="[0]" href="">Fire</a>
+                    <a id="building_selection_rettung" class="btn btn-xs btn-danger building_selection" building_type_ids="[2]" href="">Ambulance</a>
+                    <a id="building_selection_polizei" class="btn btn-xs btn-success building_selection" building_type_ids="[6]" href="">Police</a>
+                    <a class="lightbox-open btn btn-xs btn-default" style="margin-left: auto" href="#overview">Show all</a>
+                </div>
+                <ul id="building_list"><li class="building_list_li">Training station</li></ul>
+            </div></div></section>
         <section id="chat_outer"><div class="panel"><h2 id="chat_panel_heading">Chat</h2>
             <div id="chat_panel_body"><label>Message <input class="form-control"></label></div></div></section>
         <section id="radio_outer"><div class="panel"><h2 id="radio_panel_heading">Radio</h2><div id="radio_panel_body">Ready</div></div></section>

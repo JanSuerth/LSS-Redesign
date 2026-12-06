@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from '@playwright/test';
 import { prepare } from './harness.js';
 
@@ -347,6 +348,96 @@ for (const count of [4, 6]) {
         expect(boxes.at(-1).right).toBeLessThan(menu.x);
         expect(Math.abs(filters.x - boxes[0].left)).toBeLessThan(1);
         expect(Math.abs(filters.x + filters.width - boxes.at(-1).right)).toBeLessThan(1);
+        expect(harness.errors).toEqual([]);
+    });
+}
+
+test('building type filters are separate toggles that say whether a type is shown', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.goto('https://game.test/?theme=light&lang=en');
+    const changelogClose = page.locator('.lssw-changelog-header button');
+    if (await changelogClose.isVisible()) await changelogClose.click();
+    await page.locator('#lssw-tab-buildings').click();
+    const fire = page.getByRole('button', { name: 'Fire', exact: true });
+    const ambulance = page.getByRole('button', { name: 'Ambulance', exact: true });
+    const police = page.getByRole('button', { name: 'Police', exact: true });
+    await expect(fire).toHaveAttribute('aria-pressed', 'true');
+    await expect(ambulance).toHaveAttribute('aria-pressed', 'false');
+    // Hidden types are struck through like excluded mission filters, so the state does not rely on red and green alone.
+    await expect(ambulance).toHaveCSS('background-image', /linear-gradient/u);
+    await expect(fire).toHaveCSS('background-image', 'none');
+    await expect(ambulance).toHaveCSS('text-decoration-line', 'none');
+    // Separate chips with a gap and 24 px targets.
+    const boxes = await page.locator('#btn-group-building-select > .btn').evaluateAll(nodes =>
+        nodes.map(node => node.getBoundingClientRect().toJSON()));
+    // Every item, the game's "show all" link included, is one 24 px line.
+    for (const box of boxes) expect(box.height).toBe(24);
+    expect(boxes[1].left - boxes[0].right).toBeGreaterThanOrEqual(4);
+    expect(await page.locator('#building-list-header-buttons > .btn').evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(24);
+    // Hover shows the outline in both states.
+    for (const chip of [fire, ambulance]) {
+        const color = await chip.evaluate(node => getComputedStyle(node).color);
+        await chip.hover();
+        await expect(chip).toHaveCSS('border-top-color', color);
+    }
+
+    // Enter and Space toggle like a button; a held Space toggles once; the page does not scroll.
+    await fire.focus();
+    await page.keyboard.press('Space');
+    await expect(fire).toHaveAttribute('aria-pressed', 'false');
+    await page.keyboard.press('Enter');
+    await expect(fire).toHaveAttribute('aria-pressed', 'true');
+    const clicks = await page.evaluate(() => window.__buildingFilterClicks);
+    await page.keyboard.down('Space');
+    await page.keyboard.down('Space');
+    await page.keyboard.up('Space');
+    expect(await page.evaluate(() => window.__buildingFilterClicks)).toBe(clicks + 1);
+    await expect(fire).toHaveAttribute('aria-pressed', 'false');
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    // The game's double click shows only that type; every state follows.
+    await police.dblclick();
+    await expect(police).toHaveAttribute('aria-pressed', 'true');
+    await expect(fire).toHaveAttribute('aria-pressed', 'false');
+    await expect(ambulance).toHaveAttribute('aria-pressed', 'false');
+
+    // A role the game writes, even the same one, stays the game's; Space keeps working while it is a button.
+    await fire.evaluate(node => node.setAttribute('role', 'button'));
+    await fire.focus();
+    await page.keyboard.press('Space');
+    await expect(fire).toHaveAttribute('aria-pressed', 'true');
+    // A group the game replaces is enhanced again.
+    await page.evaluate(() => {
+        const group = document.querySelector('#btn-group-building-select');
+        const fresh = group.cloneNode(true);
+        for (const filter of fresh.children) for (const name of ['role', 'aria-pressed']) filter.removeAttribute(name);
+        group.replaceWith(fresh);
+        window.__bindBuildingFilters();
+    });
+    await expect(page.getByRole('button', { name: 'Ambulance', exact: true })).toHaveAttribute('aria-pressed', 'false');
+    await page.getByRole('button', { name: 'Ambulance', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Ambulance', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+    // The original view restores the game's links.
+    await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
+    await expect(page.locator('#btn-group-building-select > [aria-pressed]')).toHaveCount(0);
+    await expect(page.locator('#btn-group-building-select > [role]')).toHaveCount(0);
+    await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'layout'));
+    await expect(page.getByRole('button', { name: 'Police', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    expect(harness.errors).toEqual([]);
+});
+
+for (const theme of ['light', 'dark']) {
+    test(`axe: buildings tab filters, ${theme}`, async ({ context, page }) => {
+        const harness = await prepare(context);
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto(`https://game.test/?theme=${theme}&lang=en`);
+        const changelogClose = page.locator('.lssw-changelog-header button');
+        if (await changelogClose.isVisible()) await changelogClose.click();
+        await page.locator('#lssw-tab-buildings').click();
+        await expect(page.locator('#btn-group-building-select')).toBeVisible();
+        const results = await new AxeBuilder({ page }).include('#buildings_outer')
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+        expect(results.violations.flatMap(violation => violation.nodes.map(node => `${violation.id}: ${node.target.join(' ')}`))).toEqual([]);
         expect(harness.errors).toEqual([]);
     });
 }

@@ -302,6 +302,27 @@
         document.documentElement.dataset.fixtureReady = 'true';
         return;
     }
+    // Building type filters, like the game: a click toggles between shown (success) and hidden (danger), and a
+    // double click shows only that type. Handlers sit on each link, so a replaced group needs them again.
+    window.__bindBuildingFilters = () => {
+        const filters = [...document.querySelectorAll('.building_selection')];
+        const show = (filter, shown) => {
+            filter.classList.toggle('btn-success', shown);
+            filter.classList.toggle('btn-danger', !shown);
+        };
+        for (const filter of filters) {
+            filter.addEventListener('click', event => {
+                event.preventDefault();
+                window.__buildingFilterClicks = (window.__buildingFilterClicks ?? 0) + 1;
+                show(filter, !filter.classList.contains('btn-success'));
+            });
+            filter.addEventListener('dblclick', event => {
+                event.preventDefault();
+                for (const other of filters) show(other, other === filter);
+            });
+        }
+    };
+    window.__bindBuildingFilters();
     if (window.__fixtureStartsInstaller) return;
     const source = document.createElement('script');
     source.src = '/layout.js';
