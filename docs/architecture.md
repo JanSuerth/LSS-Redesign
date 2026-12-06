@@ -6,7 +6,8 @@ LSS-Redesign arranges the game's existing interface. The player still uses the g
 
 | File | Role |
 |---|---|
-| [src/kartenlayout.js](../src/kartenlayout.js) | Overview, mission-window styles, preference controls, translations, and in-game release notes |
+| [src/layout/](../src/layout/) | Overview, mission-window styles, preference controls, translations, and in-game release notes, in parts of one function joined in file-name order |
+| [src/kartenlayout.js](../src/kartenlayout.js) | The joined layout, built with `node scripts/build-layout.mjs` and committed. The installer fallback, the Pages signature and the pinned-layout check read this file from Git, so it keeps its path |
 | [installer.user.js.in](../installer.user.js.in) | Tampermonkey metadata, scoped settings bridge, update discovery, and bundled fallback |
 | [src/pages-runtime.js](../src/pages-runtime.js) | The browser-side bridge for the signed Pages layout |
 | [src/version-picker.js](../src/version-picker.js) | Installer-owned dropdown and independent recovery dialog |
@@ -25,7 +26,7 @@ A per-origin fixed selection takes precedence over automatic discovery. Explicit
 
 ## Before opening a pull request
 
-Run `node scripts/check.mjs` to check JavaScript syntax, release integrity, and the pinned fallback against Git history. Build a no-network development userscript with `node scripts/build-dev.mjs`.
+Run `node scripts/check.mjs` to check JavaScript syntax, that `src/kartenlayout.js` matches its parts, release integrity, and the pinned fallback against Git history. Build a no-network development userscript with `node scripts/build-dev.mjs`.
 
 Run `npm test` after installing the browser test dependencies described in [Testing behavior](testing.md). The suite exercises the source directly and the signed Pages bridge with an ephemeral test key. Fixtures model native DOM and behavior; they do not prove compatibility with current game markup or the actual LSSM extension. `npm run test:extension` runs the development build in real Tampermonkey.
 

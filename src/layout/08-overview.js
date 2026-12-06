@@ -1,0 +1,731 @@
+    const desktop = matchMedia('(min-width: 992px)');
+    const modes = ['layout', 'appearance', 'off'];
+    const widths = ['narrow', 'standard', 'wide'];
+    const legacy = '#lss-layout-01, #lssm_layout01_menu, #lss-redesign-01, .lssmv3-redesign-01';
+    const storedMode = getSetting(modeKey, 'layout');
+    let mode = modes.includes(storedMode) ? storedMode : 'layout';
+    const storedWidth = getSetting(widthKey, 'standard');
+    let sidebarWidth = widths.includes(storedWidth) ? storedWidth : 'standard';
+    let active = panels[0].id;
+    let workspace;
+    let scheduled = 0;
+    let lastMapSize;
+    let nativeWindows;
+    let legacyActive;
+    const navbar = document.getElementById('col_navbar_holder');
+    // Text setters of our own interface, run again when the player changes its language.
+    const localized = [];
+    function localize(update) {
+        update();
+        localized.push(update);
+    }
+    const settings = createSettings();
+
+    function applyLanguage() {
+        const choice = languageChoice();
+        setPressed(settings.languageButtons, choice);
+        const next = chosenLanguage();
+        if (next === language) return;
+        language = next;
+        strings = translations[language];
+        for (const update of localized) update();
+        if (workspace) localizeTabs(workspace);
+        applyMode();
+    }
+
+    function setMode(next) {
+        mode = next;
+        setSetting(modeKey, next);
+        applyMode();
+    }
+
+    // Das Menü bleibt auch bei abgeschalteter Optik verfügbar und folgt einem Sprachwechsel.
+    const menuIds = new Map();
+    localize(() => {
+        for (const option of modes) {
+            const id = registerMenuCommand(`${strings.view} · ${strings[option]}`, () => setMode(option), option, menuIds.get(option));
+            menuIds.set(option, id);
+        }
+    });
+
+    function updateDimensions() {
+        scheduled = 0;
+        if (workspace) {
+            const top = Math.max(0, Math.round(workspace.shell.getBoundingClientRect().top + scrollY));
+            workspace.shell.style.setProperty('--lssw-top', `${top}px`);
+            // Auch prüfen, wenn der Kartenrahmen wegen des ausgekoppelten Fensters weggeklappt ist.
+            const outerHidden = mapOuter.hidden || mapOuter.style.display === 'none';
+            const mapHidden = mapElement.hidden || mapElement.style.display === 'none';
+            const restoreInSlot = mapOuter.contains(document.getElementById('restore_map'));
+            const mapAway = outerHidden || (mapHidden && !restoreInSlot);
+            workspace.shell.classList.toggle('lssw-map-away', mapAway);
+        }
+        const width = mapElement.clientWidth;
+        const height = mapElement.clientHeight;
+        if (!width || !height) {
+            lastMapSize = undefined;
+            return;
+        }
+        const size = `${width}×${height}`;
+        if (size === lastMapSize) return;
+        lastMapSize = size;
+
+        // Leaflet benötigt nach einer Änderung seines Containers eine neue Größenberechnung.
+        // MapKit passt sich über seinen Container an.
+        const map = getMap();
+        if (map?.getContainer?.() === mapElement) map.invalidateSize({ debounceMoveend: true });
+    }
+
+    function scheduleDimensions() {
+        if (!scheduled) scheduled = requestAnimationFrame(updateDimensions);
+    }
+
+    const dimensions = new ResizeObserver(scheduleDimensions);
+    const popout = new MutationObserver(scheduleDimensions);
+
+    function tag(element, name, marked) {
+        element.classList.add(name);
+        marked.push([element, name]);
+    }
+
+    function selectPanel(id, focus = false) {
+        if (!workspace?.tabs.has(id)) return;
+        active = id;
+        for (const [key, { button, pane, activity }] of workspace.tabs) {
+            const selected = id === key;
+            button.setAttribute('aria-selected', String(selected));
+            button.tabIndex = selected ? 0 : -1;
+            pane.hidden = !selected;
+            if (selected) activity?.read();
+            if (selected && focus) button.focus();
+        }
+        // The game loads the vehicle lists of visible buildings when its own window opens or the list scrolls.
+        // The tab bypasses that window, so a scroll event lets the game's loader fetch the rows now in view.
+        if (id === 'buildings') document.getElementById('building_panel_body')?.dispatchEvent(new Event('scroll'));
+    }
+
+    function watchTabActivity(id, panel, button) {
+        const chat = id === 'chat';
+        const selector = chat ? '#mission_chat_messages > li' : '#radio_messages_important > li';
+
+        // Chat rows can be reinserted by history tools. An important radio row can be
+        // replaced by a new request from the same vehicle, so track that row itself.
+        const entries = () => new Set(Array.from(panel.querySelectorAll(selector), row =>
+            chat && row.id ? row.id : row));
+        let previous = entries();
+        const unread = new Set();
+        const render = () => {
+            button.toggleAttribute('data-unread', unread.size > 0);
+            if (unread.size) button.setAttribute('aria-description', chat ? strings.unreadChat : strings.unreadRadio);
+            else button.removeAttribute('aria-description');
+        };
+        const observer = new MutationObserver(() => {
+            const current = entries();
+            if (active !== id) {
+                for (const entry of current) {
+                    if (!previous.has(entry)) unread.add(chat ? true : entry);
+                }
+                if (!chat) {
+                    for (const entry of unread) {
+                        if (!current.has(entry)) unread.delete(entry);
+                    }
+                }
+                render();
+            }
+            previous = current;
+        });
+        observer.observe(panel, { childList: true, subtree: true });
+        return {
+            read() {
+                previous = entries();
+                unread.clear();
+                render();
+            },
+            refresh: render,
+            disconnect: () => observer.disconnect(),
+        };
+    }
+
+    function localizeTabs({ tablist, tabs }) {
+        tablist.lang = language;
+        tablist.setAttribute('aria-label', strings.tabs);
+        for (const [id, { name, activity }] of tabs) {
+            name.data = strings[id];
+            activity?.refresh();
+        }
+    }
+
+    function setPressed(buttons, selected) {
+        for (const [option, button] of buttons) {
+            const pressed = String(option === selected);
+            if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
+        }
+    }
+
+    function createSettings() {
+        const dock = document.createElement('div');
+        dock.className = 'lssw-settings-dock';
+        const view = document.createElement('details');
+        view.className = 'lssw-view';
+        const label = document.createElement('summary');
+        localize(() => {
+            // The menu moves out of the dock in the map layout, so it carries its own language too.
+            dock.lang = view.lang = language;
+            label.textContent = strings.view;
+        });
+        const choices = document.createElement('div');
+        choices.className = 'lssw-choices';
+
+        function addGroup(title, options, onSelect, layout = '', name = option => strings[option]) {
+            const group = document.createElement('fieldset');
+            group.className = 'lssw-setting-group';
+            const legend = document.createElement('legend');
+            localize(() => { legend.textContent = strings[title]; });
+            const controls = document.createElement('div');
+            if (layout) controls.className = layout;
+            const buttons = new Map();
+            for (const option of options) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                localize(() => { button.textContent = name(option); });
+                button.addEventListener('click', () => onSelect(option));
+                controls.append(button);
+                buttons.set(option, button);
+            }
+            group.append(legend, controls);
+            choices.append(group);
+            return buttons;
+        }
+
+        const modeButtons = addGroup('display', modes, option => {
+            view.open = false;
+            setMode(option);
+            label.focus({ preventScroll: true });
+        });
+        const hint = document.createElement('p');
+        hint.className = 'lssw-view-hint';
+        hint.hidden = true;
+        choices.append(hint);
+
+        const widthButtons = addGroup('width', widths, width => {
+            sidebarWidth = width;
+            setSetting(widthKey, width);
+            if (workspace) workspace.shell.dataset.width = width;
+            setPressed(widthButtons, width);
+        }, 'lssw-width-options');
+        setPressed(widthButtons, sidebarWidth);
+
+        function addToggles(title, options, className = '') {
+            const group = document.createElement('fieldset');
+            group.className = `lssw-setting-group ${className}`.trim();
+            const legend = document.createElement('legend');
+            localize(() => { legend.textContent = strings[title]; });
+            group.append(legend);
+            const toggles = new Map();
+            for (const [key, text] of options) {
+                const name = document.createTextNode('');
+                localize(() => { name.data = strings[text]; });
+                const control = document.createElement('label');
+                control.className = 'lssw-feature-toggle';
+                const toggle = document.createElement('input');
+                toggle.type = 'checkbox';
+                toggle.addEventListener('change', () => {
+                    setSetting(key, toggle.checked);
+                    syncFeatures();
+                });
+                control.append(toggle, name);
+                group.append(control);
+                toggles.set(key, toggle);
+            }
+            choices.append(group);
+            return toggles;
+        }
+
+        const appearanceToggles = featureSettings ? addToggles('appearanceOptions', [
+            [missionCardsKey, 'missionCards'],
+            [gameButtonsKey, 'gameButtons'],
+        ]) : new Map();
+        const missionOptions = [[missionStyleKey, 'missionStyle']];
+        if (featureSettings) missionOptions.push(
+            [missionFactsKey, 'missionFacts'],
+            [missionNeedsKey, 'missionNeeds'],
+            [missionColumnsKey, 'missionColumns'],
+        );
+        const missionToggles = addToggles('missionOptions', missionOptions, 'lssw-mission-options');
+        if (!featureSettings) {
+            const updateHint = document.createElement('p');
+            updateHint.className = 'lssw-view-hint';
+            localize(() => { updateHint.textContent = strings.featureSettingsUpdate; });
+            choices.append(updateHint);
+        }
+        // Language names stay in their own language, so a player can always find theirs.
+        const languageNames = { de: 'Deutsch', en: 'English', nl: 'Nederlands' };
+        const languageButtons = languageSetting ? addGroup('language', ['auto', ...uiLanguages], choice => {
+            setValue(settingKey(languageKey), choice);
+            applyLanguage();
+        }, 'lssw-width-options lssw-language-options', choice => languageNames[choice] ?? strings.languageAuto) : new Map();
+        for (const [choice, button] of languageButtons) if (choice !== 'auto') button.lang = choice;
+        setPressed(languageButtons, languageChoice());
+
+        const gameLinks = document.createElement('details');
+        gameLinks.className = 'lssw-game-links';
+        gameLinks.hidden = true;
+        const linksLabel = document.createElement('summary');
+        localize(() => { linksLabel.textContent = strings.gameLinks; });
+        gameLinks.append(linksLabel);
+        choices.append(gameLinks);
+
+        const changelogButton = document.createElement('button');
+        changelogButton.type = 'button';
+        localize(() => { changelogButton.textContent = strings.changelog; });
+        choices.append(changelogButton);
+        const updateButton = updates && document.createElement('button');
+        if (updateButton) {
+            updateButton.type = 'button';
+            choices.append(updateButton);
+        }
+        const versions = document.createElement('dl');
+        versions.className = 'lssw-versions';
+        // Installer 1.7.0 hat den ersten Updatekanal eingeführt und übergibt noch keine Versionsnummer.
+        const versionRows = [
+            ['layoutVersion', () => releaseVersion],
+            ['installerVersion', () => installerVersion ?? '1.7.0'],
+        ];
+        const runtime = document.documentElement.dataset.lsswRuntime;
+        if (runtime === 'pages' || runtime === 'bundled') {
+            versionRows.push(['layoutSource', () => (runtime === 'pages' ? 'GitHub Pages' : strings.bundled)]);
+        }
+        for (const [name, number] of versionRows) {
+            const term = document.createElement('dt');
+            const value = document.createElement('dd');
+            localize(() => {
+                term.textContent = strings[name];
+                value.textContent = number();
+            });
+            versions.append(term, value);
+        }
+        choices.append(versions);
+
+        view.append(label, choices);
+        view.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || !view.open) return;
+            event.preventDefault();
+            event.stopPropagation();
+            view.open = false;
+            label.focus({ preventScroll: true });
+        });
+        dock.append(view);
+        documentBody.append(dock);
+        setupChangelog(changelogButton, view, label, updateButton);
+        return { dock, view, label, modeButtons, widthButtons, languageButtons, hint, gameLinks, appearanceToggles, missionToggles };
+    }
+
+    function setupChangelog(trigger, view, viewLabel, updateButton) {
+        const panel = document.createElement('aside');
+        panel.id = 'lssw-changelog';
+        panel.className = 'lssw-changelog';
+        panel.hidden = true;
+        const header = document.createElement('header');
+        header.className = 'lssw-changelog-header';
+        const title = document.createElement('h2');
+        title.id = 'lssw-changelog-title';
+        panel.setAttribute('aria-labelledby', title.id);
+        const close = document.createElement('button');
+        close.type = 'button';
+        header.append(title, close);
+
+        const notes = document.createElement('div');
+        notes.className = 'lssw-changelog-notes';
+        const older = document.createElement('details');
+        const summary = document.createElement('summary');
+        older.append(summary);
+        const latest = releases[0];
+        const lists = new Map();
+        for (const release of releases) {
+            const section = document.createElement('section');
+            const heading = document.createElement('h3');
+            heading.textContent = release.version;
+            const list = document.createElement('ul');
+            lists.set(release, list);
+            section.append(heading, list);
+            (release === latest ? notes : older).append(section);
+        }
+        if (releases.length > 1) notes.append(older);
+        localize(() => {
+            panel.lang = language;
+            title.textContent = `LSS-Redesign · ${strings.changelog}`;
+            close.textContent = strings.close;
+            summary.textContent = strings.olderReleases;
+            for (const [release, list] of lists) {
+                list.replaceChildren(...release[language].map(change => {
+                    const item = document.createElement('li');
+                    item.textContent = change;
+                    return item;
+                }));
+            }
+        });
+        panel.append(header, notes);
+        documentBody.append(panel);
+        trigger.setAttribute('aria-controls', panel.id);
+
+        function setOpen(open) {
+            panel.hidden = !open;
+            trigger.setAttribute('aria-expanded', String(open));
+        }
+
+        function dismiss() {
+            const restoreFocus = panel.contains(document.activeElement);
+            setOpen(false);
+            if (restoreFocus) viewLabel.focus({ preventScroll: true });
+        }
+
+        trigger.addEventListener('click', () => {
+            view.open = false;
+            setOpen(true);
+            close.focus({ preventScroll: true });
+        });
+        view.addEventListener('toggle', () => {
+            if (view.open) setOpen(false);
+        });
+        close.addEventListener('click', dismiss);
+        panel.addEventListener('keydown', event => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
+            dismiss();
+        });
+
+        const seenKey = 'changelogVersion';
+        const isNew = getSetting(seenKey, '') !== latest.version;
+        setOpen(isNew);
+        if (isNew) setSetting(seenKey, latest.version);
+
+        if (updateButton) {
+            updateButton.setAttribute('aria-controls', panel.id);
+            setupUpdateNotice(updateButton, notes, manual => {
+                if (!manual && view.open) return false;
+                view.open = false;
+                setOpen(true);
+                if (manual) close.focus({ preventScroll: true });
+                return true;
+            });
+        }
+    }
+
+    function setupUpdateNotice(button, notes, openNotice) {
+        const section = document.createElement('section');
+        section.className = 'lssw-update-notice';
+        section.hidden = true;
+        const message = document.createElement('p');
+        message.setAttribute('role', 'status');
+        const action = document.createElement('div');
+        const link = document.createElement('a');
+        link.href = updates.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        const instructions = document.createElement('p');
+        action.append(link, instructions);
+        const reload = document.createElement('button');
+        reload.type = 'button';
+        reload.addEventListener('click', () => location.reload());
+        section.append(message, action, reload);
+        notes.prepend(section);
+
+        // Der veröffentlichte Paketstand gilt für alle Spieladressen.
+        const cacheKey = 'lssw-update-check-v1';
+        const seenKey = 'lssw-update-notice-v1';
+        const interval = 30 * 60 * 1000;
+        const versionPattern = /^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
+        const localVersion = updates.packageVersion.split('.').map(Number);
+        const localLayout = releaseVersion.split('.').map(Number);
+        let cached = getValue(cacheKey, null) ?? {};
+        let availableLayout;
+        let checking = false;
+        let manualCheck = false;
+        let shown;
+        let offered = false;
+
+        function render() {
+            const text = strings.update;
+            link.textContent = text.install;
+            instructions.textContent = text.instructions;
+            reload.textContent = text.reload;
+            button.textContent = offered ? text.available : text.check;
+            if (shown) message.textContent = shown === 'layoutReady' ? text.layoutReady.replace('{version}', availableLayout) : text[shown];
+        }
+        localize(render);
+
+        function isNewer(version, installed = localVersion) {
+            if (typeof version !== 'string' || !versionPattern.test(version)) return false;
+            const parts = version.split('.').map(Number);
+            const change = parts.findIndex((part, i) => part !== installed[i]);
+            return change >= 0 && parts[change] > installed[change];
+        }
+
+        function show(state) {
+            shown = state;
+            render();
+            action.hidden = state !== 'available';
+            reload.hidden = state !== 'layoutReady';
+            section.hidden = false;
+        }
+
+        function report(version, manual, layoutFailed = false) {
+            const available = isNewer(version);
+            offered = Boolean(available || availableLayout);
+            render();
+            if (available) {
+                show('available');
+                if (manual || (getValue(seenKey, '') !== version && openNotice(false))) {
+                    setValue(seenKey, version);
+                }
+            } else if (availableLayout) {
+                show('layoutReady');
+            } else if (manual || !section.hidden) {
+                show(layoutFailed ? 'layoutUnavailable' : 'current');
+            }
+        }
+
+        function check(manual) {
+            if (manual) {
+                manualCheck = true;
+                show('checking');
+                openNotice(true);
+            }
+            if (checking) return;
+            checking = true;
+            cached = { ...cached, checkedAt: Date.now() };
+            setValue(cacheKey, cached);
+
+            let settled = false;
+            function finish(version, latestLayout) {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                checking = false;
+                if (manualCheck && !manual && updates.onLayoutRelease) {
+                    check(true);
+                    return;
+                }
+                if (isNewer(latestLayout, localLayout)) availableLayout = latestLayout;
+                if (version) {
+                    cached = { ...cached, version };
+                    setValue(cacheKey, cached);
+                    report(version, manualCheck, manualCheck && latestLayout === null);
+                } else if (isNewer(cached.version) || availableLayout) {
+                    report(cached.version, manualCheck);
+                } else if (manualCheck) {
+                    show('unavailable');
+                }
+                manualCheck = false;
+            }
+
+            let request;
+            const timer = setTimeout(() => {
+                finish();
+                request?.abort();
+            }, 15000); // Queue plus an in-flight discovery and a fresh check (six seconds each).
+            try {
+                request = updates.request({
+                    url: updates.url,
+                    method: 'GET',
+                    anonymous: true,
+                    redirect: 'error',
+                    checkLayout: manual,
+                    onload(response) {
+                        if (response.status !== 200 || response.finalUrl !== updates.url) {
+                            finish(undefined, response.layoutVersion);
+                            return;
+                        }
+                        const header = /^\/\/ ==UserScript==\r?\n([\s\S]*?)^\/\/ ==\/UserScript==/m
+                            .exec(response.responseText)?.[1];
+                        const version = /^\/\/[ \t]+@version[ \t]+([^\s]+)/m.exec(header ?? '')?.[1];
+                        finish(version && versionPattern.test(version) ? version : undefined, response.layoutVersion);
+                    },
+                    onerror: () => finish(),
+                    ontimeout: () => finish(),
+                    onabort: () => finish(),
+                });
+            } catch {
+                finish();
+            }
+        }
+
+        button.addEventListener('click', () => {
+            if (isNewer(cached.version) || availableLayout) {
+                openNotice(true);
+                report(cached.version, true);
+            } else {
+                check(true);
+            }
+        });
+        updates.onLayoutRelease?.(version => {
+            if (!isNewer(version, localLayout)) return;
+            availableLayout = version;
+            if (!isNewer(cached.version)) {
+                report(cached.version, false);
+                openNotice(false);
+            }
+        });
+
+        function checkWhenVisible() {
+            if (document.hidden || checking) return;
+            cached = getValue(cacheKey, null) ?? {};
+            const elapsed = Date.now() - cached.checkedAt;
+            if (elapsed >= 0 && elapsed < interval) {
+                if (cached.version) report(cached.version, false);
+            } else {
+                check(false);
+            }
+        }
+
+        document.addEventListener('visibilitychange', checkWhenVisible);
+        checkWhenVisible();
+    }
+
+    function placeSettings(target) {
+        const focused = settings.view.contains(document.activeElement);
+        target.append(settings.view);
+        settings.dock.hidden = target !== settings.dock;
+        if (focused) settings.label.focus({ preventScroll: true });
+    }
+
+    function mount() {
+        const focused = document.activeElement;
+        const focusedPanel = panels.find(({ node }) => node.contains(focused));
+        const shell = document.createElement('div');
+        shell.className = 'lssw-workspace';
+        shell.dataset.width = sidebarWidth;
+        const mapSlot = document.createElement('div');
+        mapSlot.className = 'lssw-map-slot';
+        const sidebar = document.createElement('div');
+        sidebar.className = 'lssw-sidebar';
+        const toolbar = document.createElement('div');
+        toolbar.className = 'lssw-toolbar';
+        const tablist = document.createElement('div');
+        tablist.className = 'lssw-tabs';
+        tablist.setAttribute('role', 'tablist');
+
+        const footerDivider = document.getElementById('footer_hr');
+        const nextToDivider = footerDivider?.nextElementSibling;
+        const siteFooter = nextToDivider?.matches('footer.footer') ? nextToDivider
+            : document.querySelector('#main_container > footer.footer');
+        const clientId = documentBody.querySelector(':scope > .client-id');
+        const { gameLinks } = settings;
+        gameLinks.hidden = !(siteFooter || clientId);
+        toolbar.append(tablist);
+        sidebar.append(toolbar);
+        shell.append(mapSlot, sidebar);
+
+        // Den gemeinsamen Elternknoten beibehalten, damit die nativen delegierten Handler greifen.
+        let parent = mapOuter.parentElement;
+        while (panels.some(({ node }) => !parent.contains(node))) parent = parent.parentElement;
+        let anchor = mapOuter;
+        while (anchor.parentElement !== parent) anchor = anchor.parentElement;
+        parent.insertBefore(shell, anchor);
+        placeSettings(toolbar);
+
+        const moved = [];
+        const marked = [];
+        const tabs = new Map();
+        function move(node, target) {
+            const marker = document.createComment('lssw');
+            node.before(marker);
+            moved.push({ node, marker });
+            target.append(node);
+        }
+        if (siteFooter) {
+            if (nextToDivider === siteFooter) tag(footerDivider, 'lssw-footer-divider', marked);
+            move(siteFooter, gameLinks);
+            tag(siteFooter, 'lssw-site-footer', marked);
+        }
+        if (clientId) {
+            move(clientId, gameLinks);
+            tag(clientId, 'lssw-client-id', marked);
+        }
+        move(mapOuter, mapSlot);
+        for (let element = mapElement.parentElement; element !== mapOuter; element = element.parentElement) {
+            tag(element, 'lssw-map-fill', marked);
+        }
+
+        for (const { id, scrollId, icon, node } of panels) {
+            const button = document.createElement('button');
+            button.id = `lssw-tab-${id}`;
+            button.className = 'lssw-tab';
+            button.type = 'button';
+            button.setAttribute('role', 'tab');
+            button.setAttribute('aria-controls', `lssw-pane-${id}`);
+            const symbol = document.createElement('span');
+            symbol.className = `glyphicon glyphicon-${icon}`;
+            symbol.setAttribute('aria-hidden', 'true');
+            const name = document.createTextNode('');
+            button.append(symbol, name);
+            button.addEventListener('click', () => selectPanel(id));
+            tablist.append(button);
+
+            const pane = document.createElement('div');
+            pane.id = `lssw-pane-${id}`;
+            pane.className = 'lssw-pane';
+            pane.setAttribute('role', 'tabpanel');
+            pane.setAttribute('aria-labelledby', button.id);
+            pane.tabIndex = 0;
+            sidebar.append(pane);
+            move(node, pane);
+            tag(node, 'lssw-outer', marked);
+
+            const scroll = document.getElementById(scrollId);
+            if (scroll && node.contains(scroll)) {
+                tag(scroll, 'lssw-scroll', marked);
+                for (let element = scroll.parentElement; element !== pane; element = element.parentElement) {
+                    tag(element, 'lssw-flex', marked);
+                }
+            }
+            const activity = id === 'chat' || id === 'radio' ? watchTabActivity(id, node, button) : undefined;
+            tabs.set(id, { button, pane, activity, name });
+        }
+
+        tablist.addEventListener('keydown', event => {
+            const ids = [...tabs.keys()];
+            const index = ids.indexOf(active);
+            const next = {
+                ArrowLeft: ids[(index + ids.length - 1) % ids.length],
+                ArrowRight: ids[(index + 1) % ids.length],
+                Home: ids[0],
+                End: ids.at(-1),
+            }[event.key];
+            if (!next) return;
+            event.preventDefault();
+            event.stopPropagation();
+            selectPanel(next, true);
+        });
+
+        workspace = { shell, tablist, tabs, moved, marked };
+        localizeTabs(workspace);
+        selectPanel(focusedPanel?.id ?? active);
+        if (focusedPanel || mapOuter.contains(focused)) focused.focus({ preventScroll: true });
+        dimensions.observe(mapElement);
+        if (navbar) dimensions.observe(navbar);
+        for (const node of [mapOuter, mapElement]) {
+            popout.observe(node, { attributes: true, attributeFilter: ['style', 'hidden'] });
+        }
+        scheduleDimensions();
+    }
+
+    function unmount() {
+        if (!workspace) return;
+        const focused = document.activeElement;
+        const restoreFocus = mapOuter.contains(focused) || panels.some(({ node }) => node.contains(focused));
+        dimensions.disconnect();
+        popout.disconnect();
+        for (const { activity } of workspace.tabs.values()) activity?.disconnect();
+        for (const { node, marker } of workspace.moved) marker.replaceWith(node);
+        for (const [element, name] of workspace.marked) element.classList.remove(name);
+        settings.gameLinks.hidden = true;
+        settings.gameLinks.open = false;
+        placeSettings(settings.dock);
+        workspace.shell.remove();
+        workspace = undefined;
+        if (restoreFocus) focused.focus({ preventScroll: true });
+        scheduleDimensions();
+    }
+

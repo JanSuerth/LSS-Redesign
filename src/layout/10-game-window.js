@@ -1,0 +1,294 @@
+    // Building and vehicle windows stay native. With game button styling on, their buttons and status labels use
+    // the shared palette, small buttons reach the 24 px target size, and every control shows the shared focus ring.
+    function styleGameWindow() {
+        const container = document.getElementById('iframe-inside-container');
+        if (!container) return;
+        const scope = 'body.lssw-window.lssw-game-buttons #iframe-inside-container';
+        addStyle(`
+            ${buttonStyles}
+            ${themeStyles}
+            ${Object.entries({ ...buttonColors, default: labelDefault }).map(([variant, colors]) => `
+                ${scope} .label-${variant}:not(.building_list_vehicle_element .label, .btn .label) {
+                    background-color: ${Array.isArray(colors) ? colors[0] : colors};
+                    color: #fff;
+                }
+            `).join('')}
+            /* The game's own badges with white text below 4.5:1; the fire and THW badges already pass. */
+            ${Object.entries({
+                blue: buttonColors.primary[0], grey: labelDefault,
+                polizei: buttonColors.success[0], rettungsdienst: buttonColors.danger[0],
+            }).map(([variant, color]) => `
+                ${scope} .badge-${variant} {
+                    background-color: ${color};
+                    color: #fff;
+                }
+            `).join('')}
+            /* Bootstrap's extra small buttons, alone or in a group like the vehicle's distance filter, are 22 px tall;
+               two more pixels reach the WCAG 2.5.8 target size. */
+            ${scope} :is(.btn-xs, .btn-group-xs > .btn) {
+                padding-block: 2px;
+            }
+            /* Buttons keep the shared ring inside, which no clipping container can hide; other controls get it outside. */
+            ${scope} :is(a, button, input, select, textarea, summary, [tabindex]):not(.btn):focus-visible {
+                outline: 2px solid var(--lssw-focus);
+                outline-offset: 2px;
+            }
+            /* Bootstrap also rings its buttons and tabs after a mouse click; keyboard focus keeps the ring above. */
+            ${scope} :is(.btn, .nav > li > a):focus:not(:focus-visible) {
+                outline: none;
+            }
+            /* The building's facts list: every value and its actions share one 24 px line, rows and controls get room. */
+            ${scope} dl.dl-horizontal > :is(dt, dd) {
+                line-height: 24px;
+            }
+            ${scope} dl.dl-horizontal > dd {
+                margin-block-end: 4px;
+            }
+            ${scope} dl.dl-horizontal > dd > :is(.btn, .btn-group) {
+                margin-inline-start: 4px;
+                vertical-align: middle;
+            }
+            /* Plain selects and text fields, such as the school's room and sharing choices, are 20 px tall. */
+            ${scope} :is(select:not([multiple]), input:is(:not([type]), [type="text"], [type="search"], [type="number"])) {
+                min-block-size: 24px;
+            }
+            /* Forced colours drop the game's fills, the only visible sign of the selected tab and distance. */
+            @media (forced-colors: active) {
+                body.lssw-window #iframe-inside-container :is([role="tab"][aria-selected="true"], .btn[aria-current="true"]) {
+                    border-color: Highlight;
+                    background: Highlight;
+                    color: HighlightText;
+                    text-decoration: underline;
+                }
+            }
+            /* The vehicle's status switch sits between two detail rows and is longer in some languages. */
+            ${scope} #vehicle_details #change_fms {
+                max-inline-size: 100%;
+                margin-block: 3px 6px;
+                white-space: normal;
+                text-align: start;
+            }
+            /* Tasks: the game writes each count in white across its light green bar and grey track, below 3:1 on the
+               bar. The count moves beside a slim bar in the card's own text colour; the bar keeps its share. */
+            ${scope} .task_panel .progress {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                align-items: center;
+                column-gap: 8px;
+                block-size: auto;
+                overflow: visible;
+                border-radius: 0;
+                background: none !important;
+                box-shadow: none;
+            }
+            ${scope} .task_panel .progress::before,
+            ${scope} .task_panel .progress > .progress-bar {
+                grid-area: 1 / 1;
+                block-size: 8px;
+                border-radius: 4px;
+            }
+            ${scope} .task_panel .progress::before {
+                content: '';
+                background: var(--lssw-line);
+            }
+            ${scope} .task_panel .progress > .progress-bar {
+                background: var(--lssw-green);
+                box-shadow: none;
+            }
+            ${scope} .task_panel .progress > :not(.progress-bar) {
+                position: static !important;
+                grid-area: 1 / 2;
+                inline-size: auto !important;
+                min-inline-size: 9ch;
+                color: inherit !important;
+                text-align: end !important;
+                font-variant-numeric: tabular-nums;
+            }
+            ${scope} .task_panel {
+                margin-block-end: 8px;
+            }
+            ${scope} .finished-tasks-tab {
+                background-color: ${buttonColors.success[0]};
+                color: #fff;
+            }
+            /* The game's dark task heading fades down from bright green, under 3:1 for its grey text at the top. */
+            body.lssw-window.lssw-game-buttons${nativeDark} #iframe-inside-container .task-tab-content .panel-success > .panel-heading {
+                background: var(--lssw-success-surface);
+                color: var(--lssw-text);
+            }
+            @media (forced-colors: active) {
+                ${scope} .task_panel .progress::before {
+                    outline: 1px solid CanvasText;
+                }
+                ${scope} .task_panel .progress > .progress-bar {
+                    forced-color-adjust: none;
+                    background: Highlight;
+                }
+            }
+        `);
+        // The game marks the selected tab and distance only by colour, and its icon buttons have no usable name.
+        const { code } = missionResourceLabels();
+        const arrowNames = {
+            de: { vehicles: ['Vorheriges Fahrzeug', 'Nächstes Fahrzeug'], buildings: ['Vorheriges Gebäude', 'Nächstes Gebäude'] },
+            en: { vehicles: ['Previous vehicle', 'Next vehicle'], buildings: ['Previous building', 'Next building'] },
+            nl: { vehicles: ['Vorig voertuig', 'Volgend voertuig'], buildings: ['Vorig gebouw', 'Volgend gebouw'] },
+        };
+        const [previousName, nextName] = (arrowNames[code] ?? arrowNames.en)[location.pathname.split('/')[1]] ?? [];
+        // Every attribute the layout wrote is tracked until it is removed again. A write by the game, even of the
+        // same value, makes the attribute the game's; the layout only fills it again once the game removes it.
+        const managed = ['aria-selected', 'aria-current', 'aria-label', 'aria-labelledby', 'id',
+            'aria-valuenow', 'aria-valuemin', 'aria-valuemax', 'aria-valuetext', 'aria-hidden', 'alt'];
+        const owned = new Map();
+        let enabled = false;
+        let observer;
+        let frame;
+        let focusedFilter;
+        const release = records => {
+            for (const { type, target, attributeName } of records) {
+                if (type === 'attributes' && managed.includes(attributeName)) owned.get(target)?.delete(attributeName);
+            }
+        };
+        const wanted = () => {
+            const values = new Map();
+            const want = (element, name, value) => {
+                if (!values.has(element)) values.set(element, new Map());
+                values.get(element).set(name, value);
+            };
+            for (const tab of container.querySelectorAll('[role="tablist"] > li > [role="tab"]')) {
+                want(tab, 'aria-selected', String(tab.parentElement.classList.contains('active')));
+            }
+            for (const filter of container.querySelectorAll('.btn-distance-filter.btn-success')) want(filter, 'aria-current', 'true');
+            // Icon-only buttons: the icon font's private-use character is no name; the game's tooltip or ours is.
+            for (const button of container.querySelectorAll(':is(a, button).btn:has(> .glyphicon:only-child)')) {
+                if (button.textContent.trim()) continue;
+                const icon = button.firstElementChild;
+                const name = icon.title.trim() || (icon.classList.contains('glyphicon-arrow-left') ? previousName
+                    : icon.classList.contains('glyphicon-arrow-right') ? nextName : '');
+                if (name) want(button, 'aria-label', name);
+            }
+            // The school's course select has only a heading above it, and its sharing label points at the wrong select:
+            // "Earnings per day and trainees" stands before the price but names the duration under "Share with the alliance".
+            const heading = node => (node?.matches('h1, h2, h3, h4, h5, h6') ? node : undefined);
+            const select = id => container.querySelector(`select#${id}:not([aria-label])`);
+            const course = select('education_select');
+            const price = select('alliance_cost');
+            const duration = select('alliance_duration');
+            const misplaced = price?.previousElementSibling?.matches('label[for="alliance_duration"]')
+                ? price.previousElementSibling : undefined;
+            const names = [
+                [course, !course?.labels.length && heading(course?.previousElementSibling)],
+                [price, !price?.labels.length && misplaced],
+                [duration, misplaced && [...duration?.labels ?? []].every(label => label === misplaced)
+                    && duration?.previousElementSibling?.matches('.alert')
+                    && heading(duration.previousElementSibling.previousElementSibling)],
+            ];
+            for (const [control, label] of names) {
+                if (!control || !label) continue;
+                const labelId = owned.get(label)?.get('id') ?? (label.id || `lssw-label-${control.id}`);
+                if (!label.id || owned.get(label)?.has('id')) want(label, 'id', labelId);
+                want(control, 'aria-labelledby', labelId);
+            }
+            // Task bars have neither name nor value: the task names the bar, and the count beside it is its value.
+            // A range the game sets itself is kept whole, and the count stays readable unless the bar carries it.
+            const range = ['aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext'];
+            for (const bar of container.querySelectorAll('.task_panel .progress > .progress-bar[role="progressbar"]')) {
+                const count = [...bar.parentElement.children].find(node => !node.matches('.progress-bar'));
+                const text = count?.textContent.trim().replace(/\s+/g, ' ') ?? '';
+                const title = bar.closest('.task_panel').querySelector('.panel-heading > div > div:first-child')
+                    ?.textContent.trim().replace(/\s+/g, ' ');
+                if (title) want(bar, 'aria-label', title);
+                if (range.some(name => bar.hasAttribute(name) && !owned.get(bar)?.has(name))) continue;
+                const [now, max] = /^(\d[\d.,\s]*)\/\s*(\d[\d.,\s]*)$/.exec(text)?.slice(1)
+                    .map(part => Number(part.replace(/\D/g, ''))) ?? [];
+                if (!(max > 0)) continue;
+                want(bar, 'aria-valuemin', '0');
+                want(bar, 'aria-valuemax', String(max));
+                want(bar, 'aria-valuenow', String(Math.min(now, max)));
+                want(bar, 'aria-valuetext', text);
+                want(count, 'aria-hidden', 'true');
+            }
+            // The credit icon beside each reward repeats the word after it.
+            for (const icon of container.querySelectorAll('.task_panel img.navbar-icon')) want(icon, 'alt', '');
+            return values;
+        };
+        const describe = () => {
+            if (observer) release(observer.takeRecords());
+            const values = enabled ? wanted() : new Map();
+            for (const [element, mine] of owned) {
+                for (const name of mine.keys()) {
+                    if (values.get(element)?.has(name)) continue;
+                    element.removeAttribute(name);
+                    mine.delete(name);
+                }
+                if (!mine.size) owned.delete(element);
+            }
+            for (const [element, entries] of values) {
+                for (const [name, value] of entries) {
+                    const mine = owned.get(element) ?? new Map();
+                    if (!mine.has(name) && element.hasAttribute(name)) continue;
+                    if (element.getAttribute(name) !== value) element.setAttribute(name, value);
+                    owned.set(element, mine.set(name, value));
+                }
+            }
+            // The layout's own writes are not the game's.
+            observer?.takeRecords();
+            // The game rebuilds the distance filter on every choice, which drops keyboard focus to the page.
+            if (focusedFilter && !focusedFilter.element.isConnected && document.activeElement === documentBody) {
+                const pane = container.querySelector(`[id="${CSS.escape(focusedFilter.pane)}"]`);
+                pane?.querySelector(`.btn-distance-filter[distance="${CSS.escape(focusedFilter.distance)}"]`)
+                    ?.focus({ preventScroll: true });
+            }
+        };
+        const relevant = ({ type, target, attributeName }) => {
+            // Task countdowns tick every second and hold nothing the layout names.
+            const element = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
+            if (element?.closest('[id^="task_countdown_"]')) return false;
+            if (type === 'childList') return true;
+            if (type === 'characterData') return Boolean(target.parentElement?.closest('.btn, .task_panel :is(.progress, .panel-heading)'));
+            // The game's own write to one of these attributes can make another one of ours obsolete.
+            if (managed.includes(attributeName) || attributeName === 'for') return true;
+            if (attributeName === 'title') return target.matches('.glyphicon');
+            return target.matches('li, a, button, input, .glyphicon');
+        };
+        const schedule = records => {
+            release(records);
+            if (!records.some(relevant)) return;
+            frame ??= requestAnimationFrame(() => {
+                frame = undefined;
+                describe();
+            });
+        };
+        container.addEventListener('focusin', event => {
+            const filter = event.target.closest('.btn-distance-filter');
+            focusedFilter = filter && {
+                element: filter,
+                pane: filter.closest('.tab-pane')?.id ?? '',
+                distance: filter.getAttribute('distance') ?? '',
+            };
+        });
+        const observe = () => {
+            if (enabled && !observer) {
+                observer = new MutationObserver(schedule);
+                observer.observe(container, {
+                    subtree: true, childList: true, characterData: true,
+                    attributes: true, attributeFilter: ['class', 'title', 'for', ...managed],
+                });
+            } else if (!enabled && observer) {
+                observer.disconnect();
+                observer = undefined;
+                if (frame !== undefined) cancelAnimationFrame(frame);
+                frame = undefined;
+            }
+        };
+        const sync = () => {
+            enabled = getSetting(modeKey, 'layout') !== 'off';
+            documentBody.classList.toggle('lssw-window', enabled);
+            documentBody.classList.toggle('lssw-game-buttons', enabled && featureEnabled(gameButtonsKey));
+            describe();
+            observe();
+        };
+        addValueChangeListener(settingKey(modeKey), sync);
+        if (featureSettings) addValueChangeListener(settingKey(gameButtonsKey), sync);
+        sync();
+    }
+

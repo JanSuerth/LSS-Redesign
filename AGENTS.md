@@ -8,13 +8,13 @@ The audience is desktop and laptop browser players. Phone players use the game's
 
 | Area | Source |
 |---|---|
-| Layout, preferences, UI strings, and in-game changelog | `src/kartenlayout.js` |
+| Layout, preferences, UI strings, and in-game changelog | `src/layout/` (parts of one function, joined in file-name order) |
 | Tampermonkey hosts, permissions, fallback, and permitted settings bridge | `installer.user.js.in` |
 | GitHub Pages module bridge | `src/pages-runtime.js` |
 | Installer-owned version selection and recovery | `src/version-picker.js` |
 | Public keys and build checks | `pages-public-key.json`, `scripts/` |
 
-The root `*.user.js`, `release.json`, and the modules, manifest and catalog in `docs/layouts/`, `docs/layout-release.json` and `docs/layout-catalog.json` are generated release artifacts. Make ordinary fixes in source. Follow [docs/releasing.md](docs/releasing.md) for a release task.
+`src/kartenlayout.js` is built from `src/layout/` with `node scripts/build-layout.mjs` and committed, because the installer and the Pages release read it from Git. The root `*.user.js`, `release.json`, and the modules, manifest and catalog in `docs/layouts/`, `docs/layout-release.json` and `docs/layout-catalog.json` are generated release artifacts. Make ordinary fixes in source. Follow [docs/releasing.md](docs/releasing.md) for a release task.
 
 ## UI/UX requirements for all agents
 

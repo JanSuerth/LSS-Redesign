@@ -1,0 +1,54 @@
+    'use strict';
+
+    const releaseVersion = '1.8.15';
+    const {
+        getValue = (...args) => GM_getValue(...args),
+        setValue = (...args) => GM_setValue(...args),
+        addValueChangeListener = (...args) => GM_addValueChangeListener(...args),
+        addStyle = css => GM_addStyle(css),
+        // With an id, Tampermonkey updates the existing entry in place.
+        registerMenuCommand = (label, action, mode, id) => (id === undefined
+            ? GM_registerMenuCommand(label, action) : GM_registerMenuCommand(label, action, { id })),
+        getMap = () => unsafeWindow.map,
+        featureSettings = true,
+        languageSetting = true,
+    } = platform ?? {};
+    // Layout-Referenzen: LSSM v3 Layout 01 und Redesign 01 (LSS-Manager/lss-manager-v3).
+    // Richtlinie: https://forum.leitstellenspiel.de/index.php?thread/30427-skript-vs-bot-was-ist-erlaubt-was-nicht/
+    // Das Skript arbeitet mit vorhandenen Seitenelementen und speichert nur Ansichtsoptionen.
+    const documentBody = document.body;
+    const modeKey = 'ansichtsmodus';
+    const widthKey = 'seitenleistenbreite';
+    const missionStyleKey = 'einsatzfensterOptik';
+    const missionFactsKey = 'einsatzEckdaten';
+    const missionNeedsKey = 'einsatzFahrzeugbedarf';
+    const missionColumnsKey = 'einsatzSpalten';
+    const missionCardsKey = 'einsatzkartenOptik';
+    const gameButtonsKey = 'spielbuttonsOptik';
+    const settingKey = name => `${location.origin}:${name}`;
+    const getSetting = (name, fallback) => getValue(settingKey(name), getValue(name, fallback));
+    const setSetting = (name, value) => setValue(settingKey(name), value);
+    const featureEnabled = key => key === missionStyleKey ? getSetting(key, true) !== false
+        : !featureSettings || getValue(settingKey(key), true) !== false;
+    // Our own interface (sidebar tabs, view menu, changelog) follows the player's choice for this game address,
+    // otherwise the game's language. Additions inside the game's lists and windows always follow the game, so
+    // they match the text around them and the names of its controls. Other editions fall back to the browser.
+    const uiLanguages = ['de', 'en', 'nl'];
+    const preferredLanguages = (navigator.languages.length ? navigator.languages : [navigator.language])
+        .map(tag => tag.split('-')[0].toLowerCase());
+    const browserLanguage = preferredLanguages.find(code => uiLanguages.includes(code)) ?? 'en';
+    const gameTextLanguage = () => {
+        const code = document.documentElement.lang.toLowerCase().split(/[-_]/u)[0];
+        return uiLanguages.includes(code) ? code : browserLanguage;
+    };
+    const languageKey = 'oberflaechenSprache';
+    const languageChoice = () => {
+        const saved = languageSetting ? getValue(settingKey(languageKey), 'auto') : 'auto';
+        return uiLanguages.includes(saved) ? saved : 'auto';
+    };
+    const chosenLanguage = () => (languageChoice() === 'auto' ? gameTextLanguage() : languageChoice());
+    let language = chosenLanguage();
+
+    // Das Spiel wertet „Automatisch“ selbst aus. bigMapDark färbt nur die Fenster-Kopfzeilen.
+    const nativeDark = '.dark:not(.bright)';
+

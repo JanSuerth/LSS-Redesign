@@ -1,6 +1,6 @@
 # Publishing releases
 
-The layout version is in `src/kartenlayout.js`. The installer version is in `installer.user.js.in`. Tampermonkey checks the generated package's `@version` to determine whether the installer can update. [Release history](../CHANGELOG.md)
+The layout version is in `src/layout/01-core.js` and, after `node scripts/build-layout.mjs`, in the published `src/kartenlayout.js`. The installer version is in `installer.user.js.in`. Tampermonkey checks the generated package's `@version` to determine whether the installer can update. [Release history](../CHANGELOG.md)
 
 ## Before publishing
 
@@ -8,7 +8,7 @@ For UI changes, complete the [player checklist](spieltest.md) on the candidate v
 
 ## Publish a layout update
 
-1. Bump `releaseVersion` in `src/kartenlayout.js` and update the in-game notes and the Layout changelog.
+1. Bump `releaseVersion` in `src/layout/01-core.js`, update the in-game notes in `src/layout/05-release-notes.js` and the Layout changelog, then run `node scripts/build-layout.mjs`.
 2. Merge the source change into `main`. When `releaseVersion` differs from `docs/layout-release.json`, the [Publish signed Pages layout](../.github/workflows/publish-layout.yml) workflow signs the module in the `main`-only `pages-release` environment using the `LSS_REDESIGN_SIGNING_KEY` secret, commits `docs/layouts/`, `docs/layout-release.json`, and `docs/layout-catalog.json`, runs `scripts/check.mjs`, and deploys GitHub Pages. Merges without a version bump are skipped. The pull-request checks have already run `npm test`.
 
 For a manual release from a maintainer machine (keeping the signing key outside the checkout):

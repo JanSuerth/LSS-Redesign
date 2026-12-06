@@ -1,0 +1,303 @@
+    // Neueste Version zuerst. Die Versionsnummer bestimmt, ob der Hinweis erneut erscheint.
+    const releases = [
+        {
+            version: releaseVersion,
+            de: [
+                'Gebäude-, Fahrzeug- und Aufgabenfenster haben aufgeräumte Bedienelemente. Aufgaben zeigen ihren Fortschritt neben einem schmalen Balken.',
+                'Im Ansicht-Menü wählst du die Sprache der Oberfläche pro Spieladresse. Standard ist die Sprache des Spiels.',
+                'Im Einsatzfenster steht jedes Fahrzeug in einer Zeile, Links sind gut lesbar und AAO-Namen haben mehr Platz. Funksprüche stehen in festen Spalten.',
+                'Bedienelemente, Symbole und Fortschrittsbalken sind für Screenreader und Tastatur benannt.',
+            ],
+            en: [
+                'Building, vehicle and task windows have tidier controls. Tasks show their progress beside a slim bar.',
+                'Choose the interface language per game address in the View menu. By default it follows the game.',
+                'In the mission window each vehicle stays on one row, links are readable and dispatch-rule names get more room. Radio messages line up in fixed columns.',
+                'Controls, icons and progress bars are named for screen readers and keyboard use.',
+            ],
+            nl: [
+                'Gebouw-, voertuig- en taakvensters hebben overzichtelijkere knoppen. Taken tonen hun voortgang naast een smalle balk.',
+                'Kies in het menu Weergave de taal van de interface per spelwebsite. Standaard volgt die het spel.',
+                'In het inzetvenster staat elk voertuig op één regel, links zijn goed leesbaar en uitrukvoorstellen krijgen meer ruimte. Meldingen staan in vaste kolommen.',
+                'Knoppen, pictogrammen en voortgangsbalken hebben een naam voor schermlezers en toetsenbord.',
+            ],
+        },
+        {
+            version: '1.8.14',
+            de: [
+                'Die Einsatzliste bündelt Filter, Spielgeschwindigkeit und Verbandsaktionen. Suche und Sortierung stehen direkt darunter.',
+                'Einsatzzähler, Anfahrtszeiten, AAO-Schaltflächen und Gebäudenamen bleiben bei wenig Platz lesbar.',
+                'Die Patientenleiste zeigt laufende Behandlungen und offene Anforderungen neben dem Schalter des Spiels. Die Fahrzeugbedarfstabelle nutzt bei Platz mehrere Spalten.',
+            ],
+            en: [
+                'The mission list groups filters, game speed and alliance actions, with search and sorting directly below.',
+                'Mission counts, arrival times, dispatch buttons and building names stay readable in tight spaces.',
+                'The patient bar shows active treatment and outstanding needs next to the game’s toggle. The vehicle needs table uses several columns when space allows.',
+            ],
+            nl: [
+                'De inzetlijst groepeert filters, spelsnelheid en teamacties. Zoeken en sorteren staan er direct onder.',
+                'Inzettellers, aanrijtijden, uitrukvoorstellen en gebouwnamen blijven leesbaar bij weinig ruimte.',
+                'De patiëntenbalk toont lopende behandelingen en openstaande behoeften naast de knop van het spel. De tabel met voertuigbehoeften gebruikt meerdere kolommen als er ruimte is.',
+            ],
+        },
+        {
+            version: '1.8.13',
+            de: ['Die Filterleiste zeigt auch geschlossen, wie viele der erweiterten Einsatzfilter aktiv sind.'],
+            en: ['The filter bar shows how many advanced mission filters are active, even when closed.'],
+            nl: ['De filterbalk toont hoeveel uitgebreide inzetfilters actief zijn, ook als het paneel gesloten is.'],
+        },
+        {
+            version: '1.8.12',
+            de: [
+                'Pfeile zeigen, welche Bedarfs- und Patientenleisten du aufklappen kannst.',
+                'Die Einsatzliste baut Bedarfszeilen beim Aufklappen auf und berechnet sie nur bei relevanten Spieländerungen neu.',
+            ],
+            en: [
+                'Chevrons identify expandable requirements and patient summaries.',
+                'The mission list builds requirement rows when opened and refreshes them only when the relevant game data changes.',
+            ],
+            nl: [
+                'Pijltjes geven aan welke overzichten van behoeften en patiënten je kunt uitklappen.',
+                'De inzetlijst bouwt behoefteregels bij het uitklappen op en werkt ze alleen bij als de bijbehorende spelgegevens veranderen.',
+            ],
+        },
+        {
+            version: '1.8.11',
+            de: [
+                'Der Personalbedarf berücksichtigt geeignete anfahrende und angehakte Fahrzeuge. Ohne genaue Besatzungsstärke zeigt die Vorschau eine Spanne.',
+                'Fahrzeuge, Personal und weitere Ressourcen lassen sich nach Name oder offener Menge sortieren.',
+                'Einsatzkarten fassen Bedarf und Patienten kompakt zusammen. Eigene, geteilte und geplante Einsätze verwenden im Einsatzfenster dieselben Bedarfsabschnitte.',
+            ],
+            en: [
+                'The personnel preview accounts for eligible units en route and checked vehicles. It shows a range when the exact crew size is unavailable.',
+                'Sort vehicles, personnel and other resources by name or outstanding quantity.',
+                'Mission cards summarize requirements and patients. Own, shared and scheduled missions use the same requirements sections in the mission window.',
+            ],
+            nl: [
+                'De personeelsschatting houdt rekening met geschikte aanrijdende en aangevinkte voertuigen. Bij onbekende bezetting toont de schatting een bereik.',
+                'Sorteer voertuigen, personeel en overige middelen op naam of openstaand aantal.',
+                'Inzetkaarten vatten behoeften en patiënten samen. Eigen, gedeelde en geplande inzetten gebruiken dezelfde behoeftesecties in het inzetvenster.',
+            ],
+        },
+        {
+            version: '1.8.10',
+            de: [
+                'Eine kompakte Leiste zeigt Patienten vor Ort, laufende Behandlungen und offenen Bedarf.',
+                'Die Reiter Chat und Funk markieren neue Nachrichten und Sprechwünsche.',
+                'Fahrzeuge, Personal und weitere Ressourcen stehen in eigenen Abschnitten. Die Vorschau berücksichtigt anfahrende und angehakte Fahrzeuge sowie dokumentierte Doppelfunktionen der Spielausgabe.',
+            ],
+            en: [
+                'A compact bar shows patients on scene, active treatment and outstanding needs.',
+                'The Chat and Radio tabs mark new messages and radio requests.',
+                'Vehicles, personnel and other resources have separate sections. The preview accounts for units en route, checked vehicles and documented dual roles for each supported edition.',
+            ],
+            nl: [
+                'Een compacte balk toont patiënten ter plaatse, lopende behandelingen en openstaande behoeften.',
+                'De tabbladen Chat en Radio markeren nieuwe berichten en spreekwensen.',
+                'Voertuigen, personeel en overige middelen hebben eigen secties. Het overzicht houdt rekening met aanrijdende en aangevinkte voertuigen en gedocumenteerde dubbele functies per spelversie.',
+            ],
+        },
+        {
+            version: '1.8.9',
+            de: ['Das Einsatzfenster und seine Spalten verwenden wieder die Maße des Spiels.', 'Der Fahrzeugbedarf übernimmt die Fahrzeugnamen und Mengen aus dem laufenden Einsatz.', 'Beim Wechsel der Übersichtsbreite bleibt der Tastaturfokus auf dem Spiel-Bedienelement.'],
+            en: ['The mission window and its columns use the game’s original dimensions.', 'Vehicle requirements use names and quantities from the live mission.', 'Keyboard focus stays on native game controls when the overview changes width.'],
+            nl: ['Het inzetvenster en de kolommen gebruiken weer de afmetingen van het spel.', 'De voertuigvereisten gebruiken de namen en aantallen uit de actuele inzet.', 'Bij een andere breedte van het overzicht blijft de toetsenbordfocus op het oorspronkelijke bedieningselement.'],
+        },
+        {
+            version: '1.8.8',
+            de: ['Die Fahrzeugliste nutzt bei schmalen Einsatzfenstern die volle Breite. Verbandsaktionen stehen oben in der Einsatzliste.', 'Suche und Sortierung bleiben bei geschlossenen Filtern erreichbar. Die Filterleiste zeigt die aktiven Filter.', 'Der Fahrzeugbedarf zeigt offene Fahrzeuge oder eine Teilvorschau. Die Ansichtseinstellungen sind übersichtlicher gruppiert.'],
+            en: ['The vehicle list uses the full width in narrower mission windows. Alliance actions are at the top of the mission list.', 'Mission search and sorting stay visible when filters are closed. The filter bar counts active filters.', 'The vehicle requirements summary shows what is open or indicates a partial preview. View settings are now grouped more clearly.'],
+            nl: ['De voertuigenlijst gebruikt de volledige breedte in smallere inzetvensters. Alliantieacties staan boven de inzetlijst.', 'Zoeken en sorteren blijven beschikbaar als filters gesloten zijn. De filterbalk toont het aantal actieve filters.', 'De samenvatting toont hoeveel voertuigen nog nodig zijn of geeft een gedeeltelijk overzicht aan. Weergave-instellingen zijn duidelijker gegroepeerd.'],
+        },
+        {
+            version: '1.8.7',
+            de: [
+                'Beim Verkleinern des Browsers bleiben das Einsatzfenster, der Schließen-Knopf und die Alarmleiste erreichbar.',
+                'Ab 900 Pixeln Innenbreite stehen AAO und Fahrzeugliste nebeneinander. Sprungschaltflächen führen auch per Tastatur zu beiden Bereichen.',
+                'Die Fahrzeugliste ist bis zu 480 Pixel breit und bricht lange Fahrzeug- und Wachennamen um.',
+                'Der laufende Start-Countdown fällt bei geplanten Einsätzen im Einsatzkopf stärker auf.',
+                'Im deutschen Leitstellenspiel zeigt der Fahrzeugbedarf, welche häufigen Anforderungen bereits abgedeckt und welche noch offen sind.',
+                'Kartenfilter, Einsatzsuche und Sortierung haben zugängliche Namen. Ein gestrichelter Rand kennzeichnet ausgeschlossene Einsatzfilter zusätzlich zur Farbe.',
+            ],
+            en: [
+                'The mission window, close button and dispatch bar stay in view when you make the browser smaller.',
+                'Dispatch rules and the vehicle list sit side by side from 900 pixels of mission width. Jump buttons take you to either section by keyboard or mouse.',
+                'The vehicle list uses up to 480 pixels and wraps long vehicle and station names.',
+                'The scheduled mission header highlights the live countdown to the start.',
+                'In the German edition, vehicle requirements show which common needs are covered and which are still open.',
+                'Map filters, mission search and sorting have accessible names. A dashed edge marks excluded mission filters in addition to color.',
+            ],
+            nl: [
+                'Het inzetvenster, de sluitknop en de alarmeringsbalk blijven bereikbaar als je het browservenster verkleint.',
+                'Vanaf 900 pixels binnenbreedte staan de uitrukvoorstellen en de voertuigenlijst naast elkaar. Met snelknoppen ga je ook via het toetsenbord naar beide onderdelen.',
+                'De voertuigenlijst is maximaal 480 pixels breed. Lange voertuig- en postnamen lopen door op de volgende regel.',
+                'Bij geplande inzetten valt de lopende afteltimer tot de start beter op in de inzetkop.',
+                'In de Duitse spelversie zie je welke veelvoorkomende voertuigvereisten zijn gedekt en welke nog openstaan.',
+                'Kaartfilters, de zoekfunctie en de sortering hebben toegankelijke namen. Een gestreepte rand markeert uitgeschakelde inzetfilters ook zonder kleur.',
+            ],
+        },
+        {
+            version: '1.8.6',
+            de: ['Die Einsatzfilter bleiben kompakt und behalten unabhängig vom Zählerstand gleich breite Buttons.', 'Einheitliche Farben für Übersicht und Einsatzfenster folgen dem Hell-, Dunkel- oder Automatikmodus des Spiels.', 'Ansichtsmodus und Seitenleistenbreite werden zwischen offenen Übersichten derselben Spieladresse synchronisiert.'],
+            en: ['Mission filters stay compact with equal button widths independent of their counters.', 'Consistent overview and mission colors follow the game’s Light, Dark or Automatic theme.', 'Display mode and sidebar width stay synchronized between open overviews on the same game site.'],
+            nl: ['Inzetfilters blijven compact met even brede knoppen, onafhankelijk van de tellerstand.', 'Gelijke kleuren voor overzicht en inzetvensters volgen het lichte, donkere of automatische spelthema.', 'Weergavemodus en zijbalkbreedte blijven gelijk tussen geopende overzichten op hetzelfde speladres.'],
+        },
+        {
+            version: '1.8.5',
+            de: [
+                'Die Statusleiste steht bei vorgeplanten Einsätzen auf einer Höhe mit Countdown, Dauer und Credits.',
+                'Unter Ansicht kannst du Einsatzkarten, Spielbuttons, Eckdaten, Fahrzeugbedarf und Spalten einzeln umschalten.',
+            ],
+            en: [
+                'The status bar lines up with the countdown, duration and reward in scheduled missions.',
+                'View lets you toggle mission cards, game buttons, key details, vehicle requirements and columns individually.',
+            ],
+            nl: [
+                'De statusbalk staat op dezelfde hoogte als de afteltimer, duur en beloning van geplande inzetten.',
+                'Via Weergave kun je inzetkaarten, spelknoppen, kerngegevens, voertuigvereisten en kolommen apart schakelen.',
+            ],
+        },
+        {
+            version: '1.8.4',
+            de: [
+                'Countdown, Dauer und Verdienst stehen im Einsatzkopf beim Einsatznamen.',
+                'Die Übersicht erkennt das gemeinsame Format vorgeplanter Einsätze auch auf anderen Spielversionen.',
+            ],
+            en: [
+                'The countdown, duration and reward appear in the mission header beside the title.',
+                'Scheduled mission details are recognized in other game versions that use the same format.',
+            ],
+            nl: [
+                'De afteltimer, duur en beloning staan bij de titel in de inzetkop.',
+                'De gegevens van geplande inzetten worden ook herkend in andere spelversies met hetzelfde formaat.',
+            ],
+        },
+        {
+            version: '1.8.3',
+            de: [
+                'Vorgeplante Einsätze im deutschen Leitstellenspiel zeigen Countdown, Dauer und Verdienst direkt unter dem Einsatzkopf.',
+                'Der Fahrzeugbedarf lässt sich aufklappen. Lange Fahrzeugnamen können umbrechen.',
+            ],
+            en: [
+                'Scheduled missions in German Leitstellenspiel show the countdown, duration and reward just below the header.',
+                'Open the vehicle requirements to see counts and full vehicle names.',
+            ],
+            nl: [
+                'Geplande inzetten in het Duitse Leitstellenspiel tonen de afteltimer, duur en beloning direct onder de kop.',
+                'Klap de voertuigvereisten uit om de aantallen en volledige voertuignamen te zien.',
+            ],
+        },
+        {
+            version: '1.8.2',
+            de: [
+                'Unter Ansicht kannst du Layout-Updates direkt prüfen und die Spielseite mit der neuen Version laden.',
+                'Das Ansichtsmenü zeigt, ob das Layout von GitHub Pages stammt oder aus dem Installer geladen wurde.',
+            ],
+            en: [
+                'In View you can check for layout updates and reload the game with the new version.',
+                'The View menu shows where the layout came from.',
+            ],
+            nl: [
+                'Via Weergave kun je lay-outupdates zoeken en de spelpagina met de nieuwe versie laden.',
+                'Weergave toont waar de lay-out vandaan komt.',
+            ],
+        },
+        {
+            version: '1.8.1',
+            de: [
+                'Infohinweise und Fahrzeugdetails sind im Dunkelmodus kontrastreicher.',
+                'AAO und Fahrzeugliste stehen ab 1.080 Pixeln Fensterbreite nebeneinander.',
+            ],
+            en: [
+                'Info notices and vehicle details have higher contrast in dark mode.',
+                'Dispatch rules and the vehicle list sit side by side from a window width of 1,080 pixels.',
+            ],
+            nl: [
+                'Infomeldingen en voertuigdetails hebben meer contrast in de donkere modus.',
+                'Uitrukvoorstellen en de voertuiglijst staan naast elkaar vanaf 1.080 pixels vensterbreedte.',
+            ],
+        },
+        {
+            version: '1.8.0',
+            de: ['Neue Layout-Versionen werden nach einer Signaturprüfung von GitHub Pages geladen.'],
+            en: ['New layout versions load from GitHub Pages after signature verification.'],
+            nl: ['Nieuwe lay-outversies worden na controle van de handtekening geladen via GitHub Pages.'],
+        },
+        {
+            version: '1.7.4',
+            de: ['Die Spielübersicht meldet verfügbare Updates und bietet einen direkten Installationslink.'],
+            en: ['The game overview reports available updates and offers a direct installation link.'],
+            nl: ['Het speloverzicht meldt beschikbare updates en biedt een directe installatielink.'],
+        },
+        {
+            version: '1.7.3',
+            de: [
+                'Einsatzkarten und ihre Buttons haben mehr Innenabstand.',
+                'Die Layout-Version und die Installer-Version erscheinen getrennt unter Ansicht.',
+            ],
+            en: [
+                'Mission cards and their buttons have more padding.',
+                'View lists the layout version and installer version separately.',
+            ],
+            nl: [
+                'Inzetkaarten en hun knoppen hebben meer binnenruimte.',
+                'Weergave toont de lay-out- en installatieversie apart.',
+            ],
+        },
+        {
+            version: '1.7.2',
+            de: ['Das Ansichtsmenü zeigt die Layout- und Installer-Version getrennt an.'],
+            en: ['The View menu shows the layout and installer versions separately.'],
+            nl: ['Het menu Weergave toont de lay-out- en installatieversie apart.'],
+        },
+        {
+            version: '1.7.1',
+            de: [
+                'Das Layout folgt Hell, Dunkel und Automatisch aus den Spieleinstellungen.',
+                'Ein Farbwechsel berechnet das Kartenlayout nicht mehr neu.',
+            ],
+            en: [
+                'The layout follows Light, Dark and Automatic in the game settings.',
+                'Theme changes no longer recalculate the map layout.',
+            ],
+            nl: [
+                'De lay-out volgt Licht, Donker en Automatisch in de spelinstellingen.',
+                'Een themawisseling berekent de kaartindeling niet meer opnieuw.',
+            ],
+        },
+        {
+            version: '1.7.0',
+            de: ['Das Ansichtsmenü zeigt die geladene Layout-Version.'],
+            en: ['The View menu shows the layout version currently running.'],
+            nl: ['Het menu Weergave toont de actieve lay-outversie.'],
+        },
+        {
+            version: '1.6.0',
+            de: [
+                'Beim ersten Öffnen der Spielübersicht nach dem Update erscheint dieses Changelog.',
+                'Über das Ansichtsmenü kannst du es jederzeit wieder öffnen.',
+            ],
+            en: [
+                'The changelog appears the first time you open the game overview after an update.',
+                'You can reopen it from the View menu at any time.',
+            ],
+            nl: [
+                'Bij de eerste keer openen van het speloverzicht na een update verschijnen deze wijzigingen.',
+                'Je kunt ze altijd opnieuw bekijken via het menu Weergave.',
+            ],
+        },
+        {
+            version: '1.5.0',
+            de: [
+                'Ansichtsmodus, Seitenleistenbreite und Einsatzfenster-Optik werden je Spieladresse gespeichert.',
+                'Überarbeitete Buttons, breitere Fahrzeuglisten und besser lesbare Einsatzkarten im Dunkelmodus.',
+            ],
+            en: [
+                'Display mode, sidebar width and mission-window styling are saved separately for each game site.',
+                'Updated buttons, wider vehicle lists and more readable mission cards in dark mode.',
+            ],
+            nl: [
+                'Weergavemodus, zijbalkbreedte en de opmaak van inzetvensters worden per speladres opgeslagen.',
+                'Vernieuwde knoppen, bredere voertuiglijsten en beter leesbare inzetten in de donkere modus.',
+            ],
+        },
+    ];

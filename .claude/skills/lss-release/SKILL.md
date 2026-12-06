@@ -9,7 +9,7 @@ description: Prepare an LSS-Redesign layout or installer release by following do
 
 ## Decide what is released
 
-- **Layout:** `releaseVersion` in `src/kartenlayout.js`, the in-game notes and the Layout changelog.
+- **Layout:** `releaseVersion` in `src/layout/01-core.js`, the in-game notes in `src/layout/05-release-notes.js` and the Layout changelog; then `node scripts/build-layout.mjs`.
 - **Installer:** the version in `installer.user.js.in` and the Installer changelog. Choose a higher package `@version` so Tampermonkey offers the update.
 - **Both:** publish their generated files in the same update.
 

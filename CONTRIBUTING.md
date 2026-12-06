@@ -13,9 +13,12 @@ Player reports, translations, documentation, and code are welcome. Use the langu
 Use Git with full history and Node.js 24 LTS. The default checks have no package dependencies.
 
 ```sh
+node scripts/build-layout.mjs
 node scripts/check.mjs
 node scripts/build-dev.mjs
 ```
+
+The layout source is split into parts in `src/layout/`. They are consecutive sections of one function, so a part on its own is not a complete script. `node scripts/build-layout.mjs` joins them into `src/kartenlayout.js`, which is committed with every change.
 
 Open `.local/lss-redesign.dev.user.js` in Tampermonkey or paste it into a new userscript. Enable it in a test profile or temporarily pause the production script in that profile to avoid applying both layouts. The development build has a separate Tampermonkey namespace and uses the working copy directly. Rebuild and reinstall the dev script after editing. [Architecture and test scenarios](docs/architecture.md)
 
@@ -26,7 +29,7 @@ For a UI change, check the normal entry point, light and dark modes, and at leas
 ## Translate
 
 - Keep the existing keys. Use the terminology shown in your game edition, including the distinction between layout and installer versions.
-- The translation groups are in [the layout](src/kartenlayout.js). For a new View menu language, check the Tampermonkey menu labels and language selection in [the installer template](installer.user.js.in) too.
+- The translation groups are in [the layout translations](src/layout/04-translations.js). Run `node scripts/build-layout.mjs` after editing a part. For a new View menu language, check the Tampermonkey menu labels and language selection in [the installer template](installer.user.js.in) too.
 - Add a [translation issue](https://github.com/JanSuerth/LSS-Redesign/issues/new?template=translation.yml) with the locale, game hostname, and proposed wording. [German and Dutch user guides](docs/locales/) live alongside the English README.
 
 ## Review and release
