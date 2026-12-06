@@ -46,6 +46,13 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Layout 1.8.15
+
+- Restyle the building, vehicle and task windows.
+- Choose the interface language per game address; Automatic follows the game.
+- Keep mission vehicles on one row, make table links readable and align radio messages in columns.
+- Name controls, icons and progress bars for screen readers and keyboard use.
+
 ### Layout 1.8.14
 
 - Group mission filters, speed and alliance actions above search and sorting. Show totals directly and unattended counts in the filter tooltips.
