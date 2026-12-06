@@ -81,6 +81,37 @@
         selection.querySelector('span').textContent = words.selected;
         const counter = selection.querySelector('output');
         left.append(controls.querySelector('#mission-aao-group'));
+        if (query.has('aaoGrid')) {
+            // The game's dispatch-rule grid: six columns of small buttons with an availability mark. Names are synthetic.
+            const columns = [
+                [['AB', true], ['Ambulance', true], ['Command unit', false], ['Hazmat', true]],
+                [['Water rescue', false], ['Signalling', true], ['Helicopter', false], ['Engine', true]],
+                [['Ambulance', true, '#fae914'], ['Ladder', false], ['Rescue', true]],
+                [['Boat', true], ['Coastguard', false, '#d0000e', '#fff']],
+                [['Pump', true], ['Foam', false], ['Police unit', true, '#0e3b6e', '#fff']],
+                [['Tow truck', true], ['Specialist', false]],
+            ];
+            const grid = document.createElement('div');
+            grid.id = 'mission_aao_no_category';
+            grid.className = 'row';
+            for (const entries of columns) {
+                const column = document.createElement('div');
+                column.className = 'aao-tab active col-sm-2 col-xs-4';
+                for (const [name, available, background, color] of entries) {
+                    const button = document.createElement('a');
+                    button.href = '#';
+                    button.className = 'btn btn-xs btn-default aao aao_searchable aao_btn';
+                    button.dataset.nativeAction = '';
+                    if (background) button.style.cssText = `background-color: ${background}; color: ${color ?? '#000'};`;
+                    button.innerHTML = `<span class="label ${available ? 'label-success' : 'label-danger'}"><span class="glyphicon ${available ? 'glyphicon-ok' : 'glyphicon-remove'}"></span></span>`;
+                    button.append(` ${name}`);
+                    button.addEventListener('click', event => event.preventDefault());
+                    column.append(button, ' ');
+                }
+                grid.append(column);
+            }
+            document.getElementById('mission-aao-group').append(grid);
+        }
 
         const form = document.getElementById('mission-form');
         if (kind === 'alliance' || query.has('shared')) {
