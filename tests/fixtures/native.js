@@ -49,6 +49,24 @@
             if (event.target.closest('a.building_ajax')) event.preventDefault();
         });
     }
+    // Synthetic radio messages in the game's shape: status, locate icon, vehicle link, optional mission link, text.
+    const radioBody = document.getElementById('radio_panel_body');
+    if (radioBody && query.has('radioMessages')) {
+        const message = (status, title, vehicle, mission) => `<li class="radio_message">`
+            + `<span title="${title}" class="building_list_fms building_list_fms_${status}">${status}</span>`
+            + `<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="" class="vehicle_search">`
+            + `<a href="/vehicles/1" class="btn btn-xs btn-default btn-wrap lightbox-open" style="margin-right: 5px">${vehicle}</a>`
+            + (mission ? `<a href="/missions/1" class="btn btn-xs btn-default btn-wrap lightbox-open mission-radio-button" style="margin-right: 5px">To mission</a>` : '')
+            + ` ${title} </li>`;
+        radioBody.innerHTML = '<div id="radio_no_message" class="alert alert-info" style="display: none;">No radio messages.</div>'
+            + `<ul id="radio_messages_important">${message(5, 'Request to speak', 'Ambulance 1', true)}`
+            + '<li class="radio_message radio_message_alliance" style="display:none"><span class="building_list_fms building_list_fms_5">5</span></li></ul>'
+            + `<ul id="radio_messages">${message(3, 'En route', 'Engine 20/1', true)}`
+            + `${message(3, 'En route', 'Synthetic county tanker 3000 with a long name', true)}`
+            + `${message(4, 'On scene', 'Boat 7/1', true)}${message(1, 'Available via radio', 'Ladder 23-12', false)}</ul>`;
+        document.getElementById('radio_panel_heading').insertAdjacentHTML('beforeend',
+            '<a href="#" class="btn_alliance_radio btn btn-danger" id="alliance_radio_off">Alliance radio: off</a>');
+    }
     window.__mapResizes = 0;
     window.map = { getContainer: () => document.getElementById('map'), invalidateSize: () => window.__mapResizes++ };
     const left = document.getElementById('col_left');
@@ -57,21 +75,20 @@
         if (query.has('nativeLightbox')) document.getElementById('iframe-inside-container').style.width = '1193px';
         const words = language === 'de' ? {
             own: 'Übung im Gerätehaus', alliance: 'Verbandsübung am Trainingsplatz',
-            progress: 'Einsatzfortschritt', rules: 'Alarm- und Ausrückeordnung', aao: 'Übungsalarm',
+            rules: 'Alarm- und Ausrückeordnung', aao: 'Übungsalarm',
             selected: 'Ausgewählte Fahrzeuge', vehicle: 'Fahrzeug', select: 'Auswahl',
             engine: 'Übungs-Löschfahrzeug', dispatch: 'Alarmieren', close: 'Schließen',
-            reply: 'Nachricht zum Einsatz', send: 'Senden', message: 'Übungsleitung: Bereit zur Übung.',
+            reply: 'Antwort schreiben', chat: 'Im Verbandschat posten', send: 'Senden', message: 'Bereit zur Übung.',
         } : {
             own: 'Station training exercise', alliance: 'Alliance training exercise',
-            progress: 'Mission progress', rules: 'Alarm and response regulations', aao: 'Training response',
+            rules: 'Alarm and response regulations', aao: 'Training response',
             selected: 'Selected vehicles', vehicle: 'Vehicle', select: 'Select',
             engine: 'Training engine', dispatch: 'Dispatch', close: 'Close',
-            reply: 'Mission message', send: 'Send', message: 'Training coordinator: Ready for the exercise.',
+            reply: 'Write a reply', chat: 'Post in alliance chat', send: 'Send', message: 'Ready for the exercise.',
         };
         document.body.classList.add('fixture-active-mission');
         document.title = words[kind];
         document.getElementById('missionH1').textContent = words[kind];
-        document.querySelector('#mission_progress_info progress').setAttribute('aria-label', words.progress);
 
         const controls = document.getElementById('fixture-active-mission').content.cloneNode(true);
         const [rulesTab, response] = controls.querySelectorAll('button');
@@ -81,13 +98,47 @@
         selection.querySelector('span').textContent = words.selected;
         const counter = selection.querySelector('output');
         left.append(controls.querySelector('#mission-aao-group'));
+        if (query.has('aaoGrid')) {
+            // The game's dispatch-rule grid: six columns of small buttons with an availability mark. Names are synthetic.
+            const columns = [
+                [['AB', true], ['Ambulance', true], ['Command unit', false], ['Hazmat', true]],
+                [['Water rescue', false], ['Signalling', true], ['Helicopter', false], ['Engine', true]],
+                [['Ambulance', true, '#fae914'], ['Ladder', false], ['Rescue', true]],
+                [['Boat', true], ['Coastguard', false, '#d0000e', '#fff']],
+                [['Pump', true], ['Foam', false], ['Police unit', true, '#0e3b6e', '#fff']],
+                [['Tow truck', true], ['Specialist', false]],
+            ];
+            const grid = document.createElement('div');
+            grid.id = 'mission_aao_no_category';
+            grid.className = 'row';
+            for (const entries of columns) {
+                const column = document.createElement('div');
+                column.className = 'aao-tab active col-sm-2 col-xs-4';
+                for (const [name, available, background, color] of entries) {
+                    const button = document.createElement('a');
+                    button.href = '#';
+                    button.className = 'btn btn-xs btn-default aao aao_searchable aao_btn';
+                    button.dataset.nativeAction = '';
+                    if (background) button.style.cssText = `background-color: ${background}; color: ${color ?? '#000'};`;
+                    button.innerHTML = `<span class="label ${available ? 'label-success' : 'label-danger'}"><span class="glyphicon ${available ? 'glyphicon-ok' : 'glyphicon-remove'}"></span></span>`;
+                    button.append(` ${name}`);
+                    button.addEventListener('click', event => event.preventDefault());
+                    column.append(button, ' ');
+                }
+                grid.append(column);
+            }
+            document.getElementById('mission-aao-group').append(grid);
+        }
 
         const form = document.getElementById('mission-form');
         if (kind === 'alliance' || query.has('shared')) {
             const replies = document.getElementById('fixture-alliance-replies').content.cloneNode(true);
-            replies.querySelector('label').textContent = words.reply;
+            replies.querySelector('#h2_write_feedback').textContent = words.reply;
+            replies.querySelector('label.checkbox').append(words.chat);
             replies.querySelector('button').textContent = words.send;
-            replies.querySelector('p').textContent = words.message;
+            replies.querySelector('.fixture-reply-text').textContent = words.message;
+            // Sending stays a native action; the fixture never leaves the page.
+            replies.querySelector('form').addEventListener('submit', event => event.preventDefault());
             form.before(replies);
         }
         const table = document.getElementById('vehicle_show_table_all');
@@ -221,6 +272,49 @@
             cell.replaceChildren(input);
         }
     }
+    // The game's vehicle step: category tabs (any number, player-chosen names) and the five-column vehicle table.
+    if (left && query.has('vehicleTable')) {
+        const step = document.getElementById('vehicle_list_step');
+        const categories = ['All', 'Fire engines', 'Other fire', 'Ambulance', 'Police', 'Water rescue', 'Technical aid',
+            'Signalling', 'Recovery', 'Military police', 'Industrial fire fighting & hazardous materials', 'Railway incidents',
+            'Follow-up', 'Ourverylongcategorynamewithoutanyspacesforspecialunitsandreserves'];
+        const tabs = categories.map((name, index) => `<li role="presentation"${index ? '' : ' class="active"'}>`
+            + `<a href="#category_${index}" role="tab" data-toggle="tab" aria-controls="category_${index}">${name}</a></li>`).join('');
+        step.insertAdjacentHTML('afterbegin', `<ul class="nav nav-tabs" role="tablist" id="tabs">${tabs}</ul>`);
+        // Each tab controls a pane; the vehicle table sits in the first one, as in the game.
+        const panes = document.createElement('div');
+        panes.className = 'tab-content';
+        panes.innerHTML = categories.map((name, index) => `<div role="tabpanel" class="tab-pane${index ? '' : ' active'}" id="category_${index}"></div>`).join('');
+        step.querySelector('#tabs').after(panes);
+        panes.firstElementChild.append(document.getElementById('vehicle_show_table_all'));
+        step.querySelector('#tabs').addEventListener('click', event => {
+            const link = event.target.closest('a[role="tab"]');
+            if (!link) return;
+            event.preventDefault();
+            for (const item of link.closest('ul').children) item.classList.toggle('active', item.contains(link));
+            window.__categorySwitches = (window.__categorySwitches ?? 0) + 1;
+        });
+        // As in the game, only station names over 30 characters get the one-line shortening (short-name sn-30).
+        // Far vehicles show hours.
+        const vehicles = [['Engine 12-131', 'Fire station Sampletown Centre'], ['Patrol 41.08', 'Police team Sampletown South'],
+            ['Heavy rescue tanker 4x4 from the northern district', 'Fire station Exampleville North'],
+            ['Ambulance 17-104', 'Volunteer fire station Exampleville North industrial park'],
+            ['Patrol 41.27', 'Police team Sampletown South'], ['Rescue 12-191', 'Fire station Sampletown Centre'],
+            ['Officer 12-901', 'Fire station Exampleville North'], ['Patrol 41.16', 'Police team Sampletown South']];
+        const time = index => (index === 7 ? '01 hours 04 minutes 12 seconds' : `0${index} minutes ${10 + index * 5} seconds`);
+        const station = (name, index) => `<a class="mission_building_label${name.length > 30 ? ' short-name sn-30' : ''}" href="/buildings/${index + 1}">${name}</a>`;
+        const rows = vehicles.map(([vehicle, name], index) => `<tr><td class="text-center"><input type="checkbox" class="vehicle_checkbox" value="${index + 1}" id="vehicle_checkbox_${index + 1}" name="vehicle_ids[]"></td>`
+            + `<td><label for="vehicle_checkbox_${index + 1}"><span class="building_list_fms building_list_fms_2">2</span></label></td>`
+            + `<td><label for="vehicle_checkbox_${index + 1}" class="mission_vehicle_label">${vehicle}</label>`
+            + `<label for="vehicle_checkbox_${index + 1}" style="display: block; width: 100%"><small class="visible-xs">`
+            + `${station(name, index)}</small></label></td>`
+            + `<td class="alarm_distance_${index}_1">${time(index)}</td>`
+            + `<td class="hidden-xs">${station(name, index)}</td></tr>`).join('');
+        document.getElementById('vehicle_show_table_all').innerHTML = '<thead><tr><th style="width: 20px" aria-label="Select"></th>'
+            + '<th style="width: 20px" aria-label="Status"></th><th>Vehicle</th><th>Travel time</th><th class="hidden-xs">Station</th></tr>'
+            + '<tr><th colspan="5"><input type="text" class="mission_vehicle_search_input" aria-label="Search vehicles"></th></tr></thead>'
+            + `<tbody>${rows}</tbody>`;
+    }
     if (left && query.has('sticky')) {
         const header = document.querySelector('.mission_header_info');
         const spacer = document.createElement('div');
@@ -238,6 +332,59 @@
         // so the marker tells the test build when the simulated native page is complete.
         document.documentElement.dataset.fixtureReady = 'true';
         return;
+    }
+    // Building type filters, like the game: a click toggles between shown (success) and hidden (danger), and a
+    // double click shows only that type. Handlers sit on each link, so a replaced group needs them again.
+    window.__bindBuildingFilters = () => {
+        const filters = [...document.querySelectorAll('.building_selection')];
+        const show = (filter, shown) => {
+            filter.classList.toggle('btn-success', shown);
+            filter.classList.toggle('btn-danger', !shown);
+        };
+        for (const filter of filters) {
+            filter.addEventListener('click', event => {
+                event.preventDefault();
+                window.__buildingFilterClicks = (window.__buildingFilterClicks ?? 0) + 1;
+                show(filter, !filter.classList.contains('btn-success'));
+            });
+            filter.addEventListener('dblclick', event => {
+                event.preventDefault();
+                for (const other of filters) show(other, other === filter);
+            });
+        }
+    };
+    window.__bindBuildingFilters();
+    // The alliance chat, like the game: a heading with history and sound menu, then the message field and the log.
+    // Each name has two mouse-only icons: one adds "@name " to the field, the other starts a whisper "/w name ".
+    const chatBody = document.getElementById('chat_panel_body');
+    if (chatBody && query.has('chat')) {
+        document.getElementById('chat_panel_heading').insertAdjacentHTML('afterbegin', `
+            <div class="btn-group pull-right">
+                <a class="lightbox-open btn-xs btn-default btn" href="#chat-history"><span class="glyphicon glyphicon-book"></span> History</a>
+                <button type="button" class="btn btn-default dropdown-toggle btn-xs" aria-haspopup="true" aria-expanded="false">
+                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15'/%3E" style="width:15px;height:15px;">
+                </button>
+            </div>`);
+        const message = (id, time, name, text) => `
+            <li id="chat_message_${id}"><span class="mission_chat_message_username" title="5 December ${time}">[${time}] <img username="${name}" class="alliance_chat_copy_username" src="${icon('#4788c7')}"><a username="${name}" class="alliance_chat_private_username"> <img class="alliance_chat_private_username" src="${icon('#4788c7')}"></a> <a href="#profile-${id}" class="lightbox-open chat-username ">${name}:</a></span> <span class="chat-message-text">${text}</span></li>`;
+        const icon = color => `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect x='2' y='2' width='12' height='12' fill='none' stroke='${encodeURIComponent(color)}' stroke-width='2'/%3E%3C/svg%3E`;
+        chatBody.innerHTML = `
+            <div id="alliance_chat">
+                <div id="alliance_chat_header_info" class="alert alert-info">Welcome to the alliance chat.</div>
+                <form id="new_alliance_chat" action="#chat" data-native-action>
+                    <div class="input-group"><label class="input-group-addon" for="alliance_chat_message">Message</label><input class="form-control" type="text" id="alliance_chat_message"></div>
+                </form>
+                <ul id="mission_chat_messages">${message(2, '10:05', 'Dispatcher Two', 'Station 4 needs a second ambulance.')}${message(1, '09:58', 'Dispatcher One', 'Good morning everyone, the weekend event starts at noon.')}</ul>
+            </div>`;
+        const field = document.getElementById('alliance_chat_message');
+        chatBody.addEventListener('click', event => {
+            const mention = event.target.closest('.alliance_chat_copy_username');
+            const whisper = event.target.closest('a.alliance_chat_private_username');
+            if (mention) field.value += `@${mention.getAttribute('username')} `;
+            else if (whisper) field.value = `/w ${whisper.getAttribute('username')} `;
+            else return;
+            field.focus();
+        });
     }
     if (window.__fixtureStartsInstaller) return;
     const source = document.createElement('script');
