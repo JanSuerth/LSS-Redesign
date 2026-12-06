@@ -73,7 +73,15 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
             return style;
         };
         window.__menuCommands = new Map();
-        window.GM_registerMenuCommand = (label, action) => window.__menuCommands.set(label, action);
+        // Like Tampermonkey: returns an id, and an id in the options updates that entry in place.
+        const menuLabels = new Map();
+        window.GM_registerMenuCommand = (label, action, options) => {
+            const id = options?.id ?? menuLabels.size + 1;
+            window.__menuCommands.delete(menuLabels.get(id));
+            menuLabels.set(id, label);
+            window.__menuCommands.set(label, action);
+            return id;
+        };
         window.unsafeWindow = window;
         window.__testInstaller = bridge;
         window.__transportRequests = [];
