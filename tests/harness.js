@@ -130,6 +130,11 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
                     <script src="/installer.js"></script>
                     </body>`), 'text/html');
             }
+            if (/^\/(buildings|vehicles)\/1$/.test(url.pathname)) return fulfill(read('tests/fixtures/window.html'), 'text/html');
+            if (url.pathname === '/window-frame') {
+                const frameOrigin = url.searchParams.get('frameOrigin') ?? '';
+                return fulfill(`<!doctype html><html><title>Synthetic window host</title><link rel="stylesheet" href="/fixture/native.css"><iframe title="Building" src="${frameOrigin}/buildings/1${url.search}"></iframe></html>`, 'text/html');
+            }
             if (url.pathname === '/frame') return fulfill(`<!doctype html><html><title>Synthetic frame host</title><link rel="stylesheet" href="/fixture/native.css"><iframe title="Mission" src="/missions/1${url.search}"></iframe></html>`, 'text/html');
             if (url.pathname === '/layout.js') return fulfill(layout);
             if (url.pathname === '/installer.js') return fulfill(installer.replaceAll('__PACKAGE_VERSION__', packageVersion));

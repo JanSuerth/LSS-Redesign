@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synthetic building window</title>
+<link rel="stylesheet" href="/fixture/native.css">
+<script src="/fixture/native.js" defer></script>
+<!-- Structure and Bootstrap classes of the game's building and vehicle windows; names and numbers are synthetic. -->
+<body class="fixture-window">
+<main id="iframe-inside-container">
+    <button type="button" class="close" id="lightbox_close_inside" aria-label="Close"><span aria-hidden="true">×</span></button>
+    <ol class="breadcrumb"><li class="active">Training station</li></ol>
+    <div id="building-navigation-container" class="btn-group pull-right">
+        <a class="btn btn-xs btn-success" href="#previous">Previous building</a>
+        <a class="btn btn-default btn-xs" href="#dispatch">Dispatch centre</a>
+        <a class="btn btn-xs btn-success" href="#next">Next building</a>
+    </div>
+    <div class="building-title"><h1>Training station</h1></div>
+    <dl class="dl-horizontal">
+        <dt><strong>Level:</strong></dt>
+        <dd>5 <a class="btn btn-default btn-xs" href="#expand" data-native-action>Expand</a></dd>
+        <dt><strong>Availability:</strong></dt>
+        <dd><span class="label label-success">Available</span> <a class="btn btn-default btn-xs" href="#switch" data-native-action>Switch</a></dd>
+        <dt><strong>Staff:</strong></dt>
+        <dd>30 staff <div class="btn-group"><a class="btn btn-default btn-xs" href="#staff">View</a><a class="btn btn-default btn-xs" href="#hire" data-native-action>Hire staff</a></div></dd>
+    </dl>
+    <ul id="tabs" class="nav nav-tabs">
+        <li class="active"><a href="#vehicle">Vehicles</a></li>
+        <li><a href="#extensions">Extensions</a></li>
+    </ul>
+    <table class="table" id="vehicle_table">
+        <thead><tr><th scope="col">Name</th><th scope="col">Edit</th><th scope="col">Status</th></tr></thead>
+        <tbody><tr>
+            <td><a href="#vehicle-1">Training engine</a></td>
+            <td><a class="btn btn-default btn-xs" href="#edit-vehicle" aria-label="Edit vehicle">✎</a></td>
+            <td><span class="building_list_fms building_list_fms_2">2</span></td>
+        </tr></tbody>
+    </table>
+    <p class="fixture-labels">
+        <span class="label label-info">Parking spaces</span>
+        <span class="label label-default">Hazardous materials</span>
+        <span class="label label-primary">Primary</span>
+        <span class="label label-warning">Under construction</span>
+        <span class="label label-danger">Out of service</span>
+    </p>
+    <p class="fixture-badges">
+        <span class="badge badge-blue">Parking spaces</span>
+        <span class="badge badge-grey">Hazardous materials</span>
+        <span class="badge badge-polizei">Police</span>
+        <span class="badge badge-rettungsdienst">Ambulance</span>
+        <span class="badge badge-feuerwehr">Fire</span>
+        <span class="badge badge-thw">Technical relief</span>
+    </p>
+    <div class="form-actions">
+        <a class="btn btn-default" href="#edit">Edit</a>
+        <a class="btn btn-primary" href="#primary">Primary</a>
+        <a class="btn btn-info" href="#info">Info</a>
+        <a class="btn btn-warning" href="#warning">Warning</a>
+        <a class="btn btn-danger" href="#delete" data-native-action>Delete</a>
+    </div>
+</main>
+</body>

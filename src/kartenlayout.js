@@ -37,7 +37,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
     // Shared palette: only the game decides the effective theme, including Automatic.
     const themeStyles = `
-        body.lssw-tone, body.lssw-mission, .lssw-settings-dock, .lssw-changelog {
+        body.lssw-tone, body.lssw-mission, body.lssw-window, .lssw-settings-dock, .lssw-changelog {
             --lssw-surface: #fff;
             --lssw-soft: #f1f5f9;
             --lssw-raised: #eaf0f6;
@@ -68,7 +68,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
             /* The game's bright status colours get a dark rim on light surfaces. */
             --lssw-status-icon: drop-shadow(0 0 0.6px #000d) drop-shadow(0 0 0.6px #000d) drop-shadow(0 0 0.3px #000);
         }
-        body.lssw-tone${nativeDark}, body.lssw-mission${nativeDark}, body${nativeDark} :is(.lssw-settings-dock, .lssw-changelog) {
+        body.lssw-tone${nativeDark}, body.lssw-mission${nativeDark}, body.lssw-window${nativeDark},
+        body${nativeDark} :is(.lssw-settings-dock, .lssw-changelog) {
             --lssw-surface: #242c37;
             --lssw-soft: #1c222b;
             --lssw-text: #e9edf3;
@@ -112,9 +113,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
     // Spielnavigation und Kartensteuerung verwenden ihre eigenen Button-Stile.
     const gameButton = `:is(
         body.lssw-tone.lssw-game-buttons :where(#missions_outer, #buildings_outer, #chat_outer, #radio_outer),
-        body.lssw-mission.lssw-game-buttons :where(#iframe-inside-container, .mission_header_info, #col_left, #col_right, #container_navbar_alarm)
+        body.lssw-mission.lssw-game-buttons :where(#iframe-inside-container, .mission_header_info, #col_left, #col_right, #container_navbar_alarm),
+        body.lssw-window.lssw-game-buttons :where(#iframe-inside-container)
     ) .btn`;
     const filledButton = `${gameButton}:is(.btn-default, .btn-primary, .btn-success, .btn-info, .btn-warning, .btn-danger)`;
+    // White text on the game's grey status label is below 4.5:1; this grey keeps it readable.
+    const labelDefault = '#5b6472';
     const buttonColors = {
         primary: ['#245782', '#1b456b'],
         success: ['#236b50', '#19543e'],
@@ -167,6 +171,17 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
         }
         styleMissionWindow();
+        return;
+    }
+    if (/^\/(buildings|vehicles)\/\d+\/?$/.test(location.pathname)) {
+        if (inFrame) {
+            try {
+                if (window.top.location.origin !== location.origin) return;
+            } catch {
+                return;
+            }
+        }
+        styleGameWindow();
         return;
     }
     if (inFrame || location.pathname !== '/' || new URLSearchParams(location.search).has('mapview')) return;
@@ -2440,6 +2455,51 @@ function lssRedesignStart(installerVersion, updates, platform) {
         setPressed(settings.widthButtons, sidebarWidth);
     });
     applyMode();
+
+    // Building and vehicle windows stay native. With game button styling on, their buttons and status labels use
+    // the shared palette, small buttons reach the 24 px target size, and every control shows the shared focus ring.
+    function styleGameWindow() {
+        const container = document.getElementById('iframe-inside-container');
+        if (!container) return;
+        const scope = 'body.lssw-window.lssw-game-buttons #iframe-inside-container';
+        addStyle(`
+            ${buttonStyles}
+            ${themeStyles}
+            ${Object.entries({ ...buttonColors, default: labelDefault }).map(([variant, colors]) => `
+                ${scope} .label-${variant}:not(.building_list_vehicle_element .label, .btn .label) {
+                    background-color: ${Array.isArray(colors) ? colors[0] : colors};
+                    color: #fff;
+                }
+            `).join('')}
+            /* The game's own badges with white text below 4.5:1; the fire and THW badges already pass. */
+            ${Object.entries({
+                blue: buttonColors.primary[0], grey: labelDefault,
+                polizei: buttonColors.success[0], rettungsdienst: buttonColors.danger[0],
+            }).map(([variant, color]) => `
+                ${scope} .badge-${variant} {
+                    background-color: ${color};
+                    color: #fff;
+                }
+            `).join('')}
+            /* Bootstrap's extra small buttons are 22 px tall; two more pixels reach the WCAG 2.5.8 target size. */
+            ${scope} .btn-xs {
+                padding-block: 2px;
+            }
+            /* Buttons keep the shared ring inside, which no clipping container can hide; other controls get it outside. */
+            ${scope} :is(a, button, input, select, textarea, summary, [tabindex]):not(.btn):focus-visible {
+                outline: 2px solid var(--lssw-focus);
+                outline-offset: 2px;
+            }
+        `);
+        const sync = () => {
+            const enabled = getSetting(modeKey, 'layout') !== 'off';
+            documentBody.classList.toggle('lssw-window', enabled);
+            documentBody.classList.toggle('lssw-game-buttons', enabled && featureEnabled(gameButtonsKey));
+        };
+        addValueChangeListener(settingKey(modeKey), sync);
+        if (featureSettings) addValueChangeListener(settingKey(gameButtonsKey), sync);
+        sync();
+    }
 
     function styleMissionWindow() {
         const title = document.getElementById('missionH1');
