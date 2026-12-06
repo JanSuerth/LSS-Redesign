@@ -1471,6 +1471,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
             if (selected) activity?.read();
             if (selected && focus) button.focus();
         }
+        // The game loads the vehicle lists of visible buildings when its own window opens or the list scrolls.
+        // The tab bypasses that window, so a scroll event lets the game's loader fetch the rows now in view.
+        if (id === 'buildings') document.getElementById('building_panel_body')?.dispatchEvent(new Event('scroll'));
     }
 
     function watchTabActivity(id, panel, button) {
