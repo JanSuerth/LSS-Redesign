@@ -99,3 +99,10 @@ iframe { width: 100%; height: 850px; border: 0; }
 .fixture-window .glyphicon-arrow-right::before { content: '\2192'; }
 .fixture-window .glyphicon-pencil::before { content: '\270E'; }
 .fixture-window .glyphicon-trash::before { content: '\2716'; }
+/* Bootstrap's horizontal description list from 768 px: floated labels beside indented values, 20 px lines. */
+@media (min-width: 768px) {
+    .fixture-window .dl-horizontal dt { float: left; clear: left; width: 160px; overflow: hidden; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+    .fixture-window .dl-horizontal dd { margin-left: 180px; }
+}
+.fixture-window .dl-horizontal { line-height: 20px; }
+.fixture-window .btn-group { display: inline-block; vertical-align: middle; }

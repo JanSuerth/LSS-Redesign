@@ -324,3 +324,36 @@ test('vehicle window: only Bootstrap controls lose the mouse-click ring', async 
     await expect(page.locator('#probe')).toHaveCSS('outline-style', 'solid');
     expect(harness.errors).toEqual([]);
 });
+
+test('building window: facts rows and their actions get room', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('https://game.test/buildings/1?lang=en&theme=light');
+    await expect(page.locator('body')).toHaveClass(/lssw-window/);
+    const rects = await page.locator('.dl-horizontal dd > :is(.btn, .btn-group)').evaluateAll(nodes =>
+        nodes.map(node => node.getBoundingClientRect().toJSON()));
+    expect(rects).toHaveLength(3);
+    // Actions in consecutive rows no longer touch.
+    for (let index = 1; index < rects.length; index++) {
+        expect(rects[index].top - rects[index - 1].bottom).toBeGreaterThanOrEqual(4);
+    }
+    // Each action keeps a gap after its value, and its label lines up with it.
+    const gaps = await page.locator('.dl-horizontal dd').evaluateAll(rows => rows.map(row => {
+        const action = row.querySelector(':scope > :is(.btn, .btn-group)');
+        const range = document.createRange();
+        range.setStartBefore(row.firstChild);
+        range.setEndBefore(action);
+        const label = row.previousElementSibling.getBoundingClientRect();
+        const box = action.getBoundingClientRect();
+        return { gap: box.left - range.getBoundingClientRect().right, offset: Math.abs((label.top + label.bottom) / 2 - (box.top + box.bottom) / 2) };
+    }));
+    for (const { gap, offset } of gaps) {
+        // The measured range ends after the space before the action, so this is the added margin alone.
+        expect(gap).toBeGreaterThanOrEqual(4);
+        expect(offset).toBeLessThanOrEqual(2);
+    }
+    // The original view keeps the game's spacing.
+    await page.evaluate(() => window.GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
+    await expect(page.locator('.dl-horizontal dd').first()).toHaveCSS('margin-bottom', '0px');
+    expect(harness.errors).toEqual([]);
+});
