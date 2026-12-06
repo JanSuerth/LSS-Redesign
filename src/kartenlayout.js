@@ -2481,8 +2481,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     color: #fff;
                 }
             `).join('')}
-            /* Bootstrap's extra small buttons are 22 px tall; two more pixels reach the WCAG 2.5.8 target size. */
-            ${scope} .btn-xs {
+            /* Bootstrap's extra small buttons, alone or in a group like the vehicle's distance filter, are 22 px tall;
+               two more pixels reach the WCAG 2.5.8 target size. */
+            ${scope} :is(.btn-xs, .btn-group-xs > .btn) {
                 padding-block: 2px;
             }
             /* Buttons keep the shared ring inside, which no clipping container can hide; other controls get it outside. */
@@ -2490,11 +2491,71 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 outline: 2px solid var(--lssw-focus);
                 outline-offset: 2px;
             }
+            /* Bootstrap also rings tabs and buttons after a mouse click; keyboard focus keeps the ring above. */
+            ${scope} :focus:not(:focus-visible) {
+                outline: none;
+            }
+            /* The vehicle's status switch sits between two detail rows and is longer in some languages. */
+            ${scope} #vehicle_details #change_fms {
+                max-inline-size: 100%;
+                margin-block: 3px 6px;
+                white-space: normal;
+                text-align: start;
+            }
         `);
+        // The game marks the selected tab and distance only by colour, and its icon buttons have no usable name.
+        const { code } = missionResourceLabels();
+        const arrowNames = {
+            de: { vehicles: ['Vorheriges Fahrzeug', 'Nächstes Fahrzeug'], buildings: ['Vorheriges Gebäude', 'Nächstes Gebäude'] },
+            en: { vehicles: ['Previous vehicle', 'Next vehicle'], buildings: ['Previous building', 'Next building'] },
+            nl: { vehicles: ['Vorig voertuig', 'Volgend voertuig'], buildings: ['Vorig gebouw', 'Volgend gebouw'] },
+        };
+        const [previousName, nextName] = (arrowNames[code] ?? arrowNames.en)[location.pathname.split('/')[1]];
+        // Values the game set itself, even over ours, are left alone; ours are removed again in the original view.
+        const owned = new WeakMap();
+        const own = (element, name, value) => {
+            const mine = owned.get(element) ?? new Map();
+            owned.set(element, mine);
+            if (element.hasAttribute(name) && element.getAttribute(name) !== mine.get(name)) {
+                mine.delete(name);
+                return;
+            }
+            if (value === null) {
+                element.removeAttribute(name);
+                mine.delete(name);
+            } else if (mine.get(name) !== value) {
+                element.setAttribute(name, value);
+                mine.set(name, value);
+            }
+        };
+        let enabled = false;
+        const describe = () => {
+            for (const tab of container.querySelectorAll('[role="tablist"] > li > [role="tab"]')) {
+                own(tab, 'aria-selected', enabled ? String(tab.parentElement.classList.contains('active')) : null);
+            }
+            for (const filter of container.querySelectorAll('.btn-distance-filter')) {
+                own(filter, 'aria-current', enabled && filter.classList.contains('btn-success') ? 'true' : null);
+            }
+            // Icon-only buttons: the icon font's private-use character is no name; the game's tooltip or ours is.
+            for (const button of container.querySelectorAll(':is(a, button).btn:has(> .glyphicon:only-child)')) {
+                const icon = button.firstElementChild.classList;
+                const name = button.firstElementChild.title.trim()
+                    || (icon.contains('glyphicon-arrow-left') ? previousName : icon.contains('glyphicon-arrow-right') ? nextName : '');
+                own(button, 'aria-label', enabled && name && !button.textContent.trim() ? name : null);
+            }
+        };
+        let frame;
+        new MutationObserver(() => {
+            frame ??= requestAnimationFrame(() => {
+                frame = undefined;
+                describe();
+            });
+        }).observe(container, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
         const sync = () => {
-            const enabled = getSetting(modeKey, 'layout') !== 'off';
+            enabled = getSetting(modeKey, 'layout') !== 'off';
             documentBody.classList.toggle('lssw-window', enabled);
             documentBody.classList.toggle('lssw-game-buttons', enabled && featureEnabled(gameButtonsKey));
+            describe();
         };
         addValueChangeListener(settingKey(modeKey), sync);
         if (featureSettings) addValueChangeListener(settingKey(gameButtonsKey), sync);

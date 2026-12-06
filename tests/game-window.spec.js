@@ -22,7 +22,7 @@ const colours = page => page.locator('#iframe-inside-container :is(.btn, .label,
     height: node.getBoundingClientRect().height,
 })));
 
-for (const path of ['/buildings/1', '/vehicles/1']) for (const theme of ['light', 'dark']) {
+for (const path of ['/buildings/1', '/vehicles/1', '/vehicles/2']) for (const theme of ['light', 'dark']) {
     test(`game window ${path}, ${theme}: buttons and labels are readable and small buttons reach 24px`, async ({ context, page }) => {
         const harness = await prepare(context);
         await page.goto(`https://game.test${path}?lang=en&theme=${theme}`);
@@ -31,12 +31,12 @@ for (const path of ['/buildings/1', '/vehicles/1']) for (const theme of ['light'
         for (const { text, fg, bg } of await colours(page)) {
             expect(contrast(fg, bg), `${text}: ${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
         }
-        const small = await page.locator('#iframe-inside-container .btn-xs').evaluateAll(nodes =>
+        const small = await page.locator('#iframe-inside-container :is(.btn-xs, .btn-group-xs > .btn)').evaluateAll(nodes =>
             nodes.map(node => node.getBoundingClientRect().height));
         for (const height of small) expect(height).toBeGreaterThanOrEqual(24);
         // Status chips and badges that already pass keep the game's colours.
         await expect(page.locator('.building_list_fms_2')).toHaveCSS('background-color', 'rgb(248, 163, 91)');
-        await expect(page.locator('.badge-feuerwehr')).toHaveCSS('background-color', 'rgb(201, 48, 44)');
+        if (path !== '/vehicles/2') await expect(page.locator('.badge-feuerwehr')).toHaveCSS('background-color', 'rgb(201, 48, 44)');
         // Restyling acts on nothing: no game action was triggered.
         expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
         expect(harness.errors).toEqual([]);
@@ -161,11 +161,11 @@ test('game window: labels inside buttons keep their colours', async ({ context, 
     expect(harness.errors).toEqual([]);
 });
 
-for (const theme of ['light', 'dark']) for (const width of [390, 1280]) {
-    test(`axe: game window, ${theme}, ${width}px`, async ({ context, page }) => {
+for (const path of ['/buildings/1', '/vehicles/2']) for (const theme of ['light', 'dark']) for (const width of [390, 1280]) {
+    test(`axe: game window ${path}, ${theme}, ${width}px`, async ({ context, page }) => {
         const harness = await prepare(context);
         await page.setViewportSize({ width, height: 900 });
-        await page.goto(`https://game.test/buildings/1?lang=en&theme=${theme}`);
+        await page.goto(`https://game.test${path}?lang=en&theme=${theme}`);
         await expect(page.locator('body')).toHaveClass(/lssw-window/);
         const results = await new AxeBuilder({ page }).include('#iframe-inside-container')
             .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
@@ -173,3 +173,73 @@ for (const theme of ['light', 'dark']) for (const width of [390, 1280]) {
         expect(harness.errors).toEqual([]);
     });
 }
+
+test('vehicle window: icon buttons are named, and the selected tab and distance are exposed', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.goto('https://game.test/vehicles/2?lang=en&theme=light');
+    await expect(page.locator('body')).toHaveClass(/lssw-window/);
+    // The arrows get our names; the edit and delete icons get the game's own tooltip text.
+    for (const name of ['Previous vehicle', 'Next vehicle', 'Edit', 'Delete']) {
+        await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
+    }
+    await expect(page.getByRole('tab', { name: 'Own missions', selected: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Alliance missions', selected: false })).toBeVisible();
+    const current = page.locator('#iframe-inside-container [aria-current="true"]');
+    await expect(current).toHaveText('10 km');
+
+    // The game replaces the pane on every distance or tab click; the state follows.
+    await page.getByRole('link', { name: '50 km' }).click();
+    await expect(current).toHaveText('50 km');
+    await expect(current).toHaveCount(1);
+    await page.getByRole('tab', { name: 'Alliance missions' }).click();
+    await expect(page.getByRole('tab', { name: 'Alliance missions', selected: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Own missions', selected: false })).toBeVisible();
+    await expect(page.locator('#alliance_missions [aria-current="true"]')).toHaveText('50 km');
+
+    // A mouse click leaves no ring; keyboard focus gets the shared one.
+    const tab = page.locator('#nav_alliance_missions');
+    await expect(tab).toBeFocused();
+    await expect(tab).toHaveCSS('outline-style', 'none');
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(tab).toBeFocused();
+    await expect(tab).toHaveCSS('outline-style', 'solid');
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+
+    // The original view removes what the layout added and keeps what the game set.
+    await page.evaluate(() => window.GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
+    await expect(page.locator('body')).not.toHaveClass(/lssw-window/);
+    await expect(page.locator('#iframe-inside-container :is([aria-selected], [aria-current], a[aria-label])')).toHaveCount(0);
+    await expect(tab).toHaveAttribute('aria-expanded', 'true');
+    expect(harness.errors).toEqual([]);
+});
+
+test('vehicle window: names follow the game language and the game\'s own labels win', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.goto('https://game.test/vehicles/2?lang=de_DE&theme=light');
+    await expect(page.getByRole('link', { name: 'Vorheriges Fahrzeug' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Nächstes Fahrzeug' })).toBeVisible();
+    // A label the game supplies itself is never replaced or removed.
+    await page.locator('a[href="#stats"]').evaluate(link => link.setAttribute('aria-label', 'Vehicle statistics'));
+    const next = page.locator('a[href="#next-vehicle"]');
+    await next.evaluate(link => link.setAttribute('aria-label', 'Zum nächsten'));
+    await page.locator('#nav_own_missions').evaluate(tab => tab.parentElement.classList.add('marked'));
+    await expect(next).toHaveAttribute('aria-label', 'Zum nächsten');
+    await page.evaluate(() => window.GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
+    await expect(page.locator('body')).not.toHaveClass(/lssw-window/);
+    await expect(next).toHaveAttribute('aria-label', 'Zum nächsten');
+    await expect(page.locator('a[href="#stats"]')).toHaveAttribute('aria-label', 'Vehicle statistics');
+    expect(harness.errors).toEqual([]);
+});
+
+test('vehicle window: the status switch wraps inside the detail card', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('https://game.test/vehicles/2?lang=en&theme=light');
+    await expect(page.locator('body')).toHaveClass(/lssw-window/);
+    const [button, card] = await Promise.all(['#change_fms', '#vehicle_details'].map(selector =>
+        page.locator(selector).evaluate(node => node.getBoundingClientRect().toJSON())));
+    expect(button.right).toBeLessThanOrEqual(card.right);
+    expect(button.height).toBeGreaterThanOrEqual(24);
+    expect(harness.errors).toEqual([]);
+});
