@@ -853,17 +853,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
             color: var(--lssw-on-text);
             text-decoration: none;
         }
+        /* Excluded toggles strike their own label, so the state does not rely on color. The label keeps its
+           contrast, and the strike stays visible in forced colors, where backgrounds are dropped. */
         body.lssw-tone #missions_outer #missions-panel-head .mission_selection.btn-danger:not(.btn-success) {
             border: 1px solid var(--lssw-off-line);
             background: var(--lssw-off-surface);
             color: var(--lssw-off-text);
-            text-decoration: none;
-        }
-        /* Excluded toggles are struck through corner to corner, so the state does not rely on color. */
-        body.lssw-tone #missions_outer #missions-panel-head .mission_selection.btn-danger:not(.btn-success) {
-            background-image: linear-gradient(to top right, transparent calc(50% - 0.75px),
-                color-mix(in srgb, currentColor 70%, transparent) calc(50% - 0.75px),
-                color-mix(in srgb, currentColor 70%, transparent) calc(50% + 0.75px), transparent calc(50% + 0.75px));
+            text-decoration: line-through 1.5px;
         }
         /* Emoji symbols for the mission types and the first three state filters; "new" and "started" keep the
            game's symbols. The game's icon stays in the markup, and the emoji has no text alternative of its own. */
