@@ -73,6 +73,10 @@ iframe { width: 100%; height: 850px; border: 0; }
 #amount_of_people .label-success { background: #5cb85c; }
 :where(#mission_alarm_btn) { background: #5cb85c; color: #fff; }
 :where(#mission_alarm_btn) .badge { display: inline-block; padding: 3px 7px; font-size: 12px; font-weight: 700; line-height: 1; border-radius: 10px; background: #fff; color: #5cb85c; }
+/* Mission cards in the overview: a state picture beside a thin progress bar that shows the work left. */
+.mission_progress { height: 6px; overflow: hidden; background: #e5e5e5; }
+.mission_progress .progress-bar { height: 100%; background: #d9534f; }
+.mission_vehicle_state { width: 20px; height: 20px; }
 /* Bootstrap 3 rules the game ships for tabs, tables and the extra-small breakpoint. */
 .nav { margin-bottom: 0; padding-left: 0; list-style: none; }
 .nav::before, .nav::after { display: table; content: " "; }

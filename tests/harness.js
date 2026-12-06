@@ -144,6 +144,12 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
             if (url.pathname === '/fixture/native.js') return fulfill(read('tests/fixtures/native.js'));
             if (url.pathname === '/fixture/native.css') return fulfill(read('tests/fixtures/native.css'), 'text/css');
             if (url.pathname === '/favicon.ico') return route.fulfill({ status: 204 });
+            // Mission state pictures, named like the game's: a synthetic dot in the state's colour.
+            const state = /^\/images\/[A-Za-z]+_(rot|gelb|gruen)\.png$/.exec(url.pathname)?.[1];
+            if (state) {
+                const fill = { rot: '#c9302c', gelb: '#d9a00b', gruen: '#3c8d3c' }[state];
+                return fulfill(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="9" fill="${fill}"/></svg>`, 'image/svg+xml');
+            }
         }
         unexpected.push(route.request().url());
         return route.abort();
