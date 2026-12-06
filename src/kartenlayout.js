@@ -3412,19 +3412,31 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const iconSelector = 'img.mission_vehicle_state';
         const both = `${barSelector}, ${iconSelector}`;
         const written = ['alt', 'aria-label', 'aria-valuenow'];
+        // Each element's attributes the layout wrote, with the value it wrote.
         const owned = new Map();
         const pending = new Set(root.querySelectorAll(both));
         let frame;
+        let removed = false;
         const set = (element, attribute, value) => {
             const mine = owned.get(element);
             if (value === undefined) {
-                if (mine?.delete(attribute)) element.removeAttribute(attribute);
+                if (!mine?.has(attribute)) return;
+                mine.delete(attribute);
+                if (!mine.size) owned.delete(element);
+                element.removeAttribute(attribute);
                 return;
             }
             if (!mine?.has(attribute) && element.hasAttribute(attribute)) return;
             if (element.getAttribute(attribute) !== value) element.setAttribute(attribute, value);
-            if (mine) mine.add(attribute);
-            else owned.set(element, new Set([attribute]));
+            if (mine) mine.set(attribute, value);
+            else owned.set(element, new Map([[attribute, value]]));
+        };
+        // Removes what the layout wrote and still stands; a card that comes back is named again from its state then.
+        const strip = element => {
+            for (const [attribute, value] of owned.get(element) ?? []) {
+                if (element.getAttribute(attribute) === value) element.removeAttribute(attribute);
+            }
+            owned.delete(element);
         };
         const describe = (element, code) => {
             if (element.matches(barSelector)) {
@@ -3444,8 +3456,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
         };
         const handle = records => {
-            for (const { type, target, attributeName, addedNodes } of records) {
-                if (type === 'childList') {
+            for (const { type, target, attributeName, addedNodes, removedNodes } of records) {
+                if (target === document.documentElement && attributeName === 'lang') {
+                    // The game language changed: every name is said again.
+                    for (const element of root.querySelectorAll(both)) pending.add(element);
+                    for (const element of owned.keys()) pending.add(element);
+                } else if (type === 'childList') {
+                    if (removedNodes.length && owned.size) removed = true;
                     for (const node of addedNodes) {
                         if (node.nodeType !== Node.ELEMENT_NODE) continue;
                         if (node.matches(both)) pending.add(node);
@@ -3453,29 +3470,36 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     }
                 } else {
                     // Someone else wrote one of the layout's attributes: from now on it is theirs.
-                    if (written.includes(attributeName)) owned.get(target)?.delete(attributeName);
+                    if (written.includes(attributeName)) {
+                        const mine = owned.get(target);
+                        mine?.delete(attributeName);
+                        if (mine && !mine.size) owned.delete(target);
+                    }
                     if (target.matches(both) || owned.has(target)) pending.add(target);
                 }
             }
         };
-        const observe = () => observer.observe(root, {
-            subtree: true, childList: true, attributes: true,
-            attributeFilter: ['class', 'style', 'src', 'role', 'aria-valuemin', 'aria-valuemax', ...written],
-        });
+        const observe = () => {
+            observer.observe(root, {
+                subtree: true, childList: true, attributes: true,
+                attributeFilter: ['id', 'class', 'style', 'src', 'role', 'aria-valuemin', 'aria-valuemax', ...written],
+            });
+            observer.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+        };
         const flush = () => {
             frame = undefined;
             handle(observer.takeRecords());
             observer.disconnect();
-            const gameLanguage = document.documentElement.lang.toLowerCase().split(/[-_]/u)[0];
-            const code = ['de', 'en', 'nl'].includes(gameLanguage) ? gameLanguage : language;
+            const { code } = missionResourceLabels();
             for (const element of pending) if (element.isConnected) describe(element, code);
             pending.clear();
-            for (const element of owned.keys()) if (!element.isConnected) owned.delete(element);
+            removed = false;
+            for (const element of [...owned.keys()]) if (!element.isConnected) strip(element);
             observe();
         };
         const observer = new MutationObserver(records => {
             handle(records);
-            if (pending.size) frame ??= requestAnimationFrame(flush);
+            if (pending.size || removed) frame ??= requestAnimationFrame(flush);
         });
         flush();
         return () => {
@@ -3483,8 +3507,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
             observer.disconnect();
             if (frame !== undefined) cancelAnimationFrame(frame);
             frame = undefined;
-            for (const [element, attributes] of owned) for (const attribute of attributes) element.removeAttribute(attribute);
-            owned.clear();
+            for (const element of [...owned.keys()]) strip(element);
+            pending.clear();
         };
     }
 

@@ -65,6 +65,47 @@ test('mission cards: values of others are kept and the original view removes the
     expect(harness.errors).toEqual([]);
 });
 
+test('mission cards: a card that leaves is cleaned up and is named from its state when it comes back', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await openOverview(page);
+    const bar = page.locator('#mission_bar_1');
+    await bar.evaluate(node => { node.style.width = '80%'; });
+    await expect(bar).toHaveAttribute('aria-valuenow', '20');
+    // The game takes the card out; nothing else on the list changes.
+    await page.evaluate(() => {
+        window.__card = document.querySelector('.missionSideBarEntry');
+        window.__card.remove();
+    });
+    await expect.poll(() => page.evaluate(() => [...window.__card.querySelectorAll('[aria-label], [alt], [aria-valuenow]')]
+        .map(node => node.id))).toEqual([]);
+    // It comes back further along, with all units there.
+    await page.evaluate(() => {
+        window.__card.querySelector('.progress-bar').style.width = '10%';
+        window.__card.querySelector('img').setAttribute('src', '/images/fire_gruen.png');
+        document.querySelector('#missions-panel-body').append(window.__card);
+    });
+    await expect(bar).toHaveAttribute('aria-valuenow', '90');
+    await expect(bar).toHaveAttribute('aria-label', 'Mission progress');
+    await expect(page.locator('#mission_vehicle_state_1')).toHaveAttribute('alt', 'In progress, all requirements met');
+    expect(harness.errors).toEqual([]);
+});
+
+test('mission cards: names follow a language change and leave a bar that is no longer a mission bar', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await openOverview(page);
+    const bar = page.locator('#mission_bar_1');
+    await bar.evaluate(node => { node.style.width = '25%'; });
+    await expect(bar).toHaveAttribute('aria-valuenow', '75');
+    await page.evaluate(() => { document.documentElement.lang = 'nl-NL'; });
+    await expect(bar).toHaveAttribute('aria-label', 'Inzetvoortgang');
+    await expect(page.locator('#mission_vehicle_state_1')).toHaveAttribute('alt', 'Onverwerkt');
+    await bar.evaluate(node => { node.id = 'other_bar_1'; });
+    const renamed = page.locator('#other_bar_1');
+    await expect(renamed).not.toHaveAttribute('aria-label');
+    await expect(renamed).not.toHaveAttribute('aria-valuenow');
+    expect(harness.errors).toEqual([]);
+});
+
 test('mission cards: names follow the game language', async ({ context, page }) => {
     const harness = await prepare(context);
     await openOverview(page, 'nl');
