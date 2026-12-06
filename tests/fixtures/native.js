@@ -239,6 +239,15 @@
         document.documentElement.dataset.fixtureReady = 'true';
         return;
     }
+    // Building type filters: a click toggles between shown (success) and hidden (danger), like the game.
+    for (const filter of document.querySelectorAll('.building_selection')) {
+        filter.addEventListener('click', event => {
+            event.preventDefault();
+            const shown = filter.classList.contains('btn-success');
+            filter.classList.toggle('btn-success', !shown);
+            filter.classList.toggle('btn-danger', shown);
+        });
+    }
     if (window.__fixtureStartsInstaller) return;
     const source = document.createElement('script');
     source.src = '/layout.js';

@@ -296,3 +296,40 @@ test('filter state follows native changes and releases its attributes in Origina
     await expect(page.locator('#fixture-category-1')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.map-filters-btn')).toHaveAccessibleName('Map filters');
 });
+
+test('building type filters are separate toggles that say whether a type is shown', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.goto('https://game.test/?theme=light&lang=en');
+    const changelogClose = page.locator('.lssw-changelog-header button');
+    if (await changelogClose.isVisible()) await changelogClose.click();
+    await page.locator('#lssw-tab-buildings').click();
+    const fire = page.getByRole('button', { name: 'Fire', exact: true });
+    const ambulance = page.getByRole('button', { name: 'Ambulance', exact: true });
+    await expect(fire).toHaveAttribute('aria-pressed', 'true');
+    await expect(ambulance).toHaveAttribute('aria-pressed', 'false');
+    // Hidden types are struck through, so the state does not rely on red and green alone.
+    await expect(ambulance).toHaveCSS('background-image', /linear-gradient/u);
+    await expect(fire).toHaveCSS('background-image', 'none');
+    // Separate chips with a gap and 24 px targets.
+    const boxes = await page.locator('#btn-group-building-select > .btn').evaluateAll(nodes =>
+        nodes.map(node => node.getBoundingClientRect().toJSON()));
+    // Every item, the game's "show all" link included, is one 24 px line.
+    for (const box of boxes) expect(box.height).toBe(24);
+    expect(boxes[1].left - boxes[0].right).toBeGreaterThanOrEqual(4);
+    expect(await page.locator('#building-list-header-buttons > .btn').evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(24);
+
+    // Enter and Space toggle like a button, and the state follows the game's classes.
+    await fire.focus();
+    await page.keyboard.press('Space');
+    await expect(fire).toHaveAttribute('aria-pressed', 'false');
+    await page.keyboard.press('Enter');
+    await expect(fire).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+
+    // The original view restores the game's links.
+    await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
+    await expect(page.locator('#btn-group-building-select > [role], #btn-group-building-select > [aria-pressed]')).toHaveCount(0);
+    await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'layout'));
+    await expect(page.getByRole('button', { name: 'Police', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    expect(harness.errors).toEqual([]);
+});

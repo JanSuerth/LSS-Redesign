@@ -49,3 +49,6 @@ iframe { width: 100%; height: 850px; border: 0; }
     background: var(--fixture-surface);
 }
 @media (max-width: 1199px) { .col-lg-6 { width: 100%; } }
+/* The game's building type filters: extra small buttons, and its own 7 px gap under every item. */
+#buildings_outer .btn-xs { padding: 1px 5px; font-size: 12px; line-height: 1.5; }
+#btn-group-building-select > * { margin-bottom: 7px; }

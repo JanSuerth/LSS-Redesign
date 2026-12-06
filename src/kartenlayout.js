@@ -877,6 +877,46 @@ function lssRedesignStart(installerVersion, updates, platform) {
             border-color: currentColor;
         }
         body.lssw-tone #missions-panel-head .mission_selection > img.icon { width: 13px; height: 13px; filter: var(--lssw-toggle-icon); }
+        /* Building type filters: separate tinted toggles like the mission filters; hidden types are struck through. */
+        body.lssw-tone #buildings_outer #btn-group-building-select { gap: 4px; margin-block-end: 7px; }
+        /* The panel's "new building" and "new point of interest" buttons are 22 px; two more reach the target size. */
+        body.lssw-tone #buildings_outer #building-list-header-buttons > .btn-xs { padding-block: 2px; }
+        /* The game's 7 px gap under every item and its 22 px "show all" link; the row gap replaces the margin. */
+        body.lssw-tone #buildings_outer #btn-group-building-select > .btn:not(.building_selection) {
+            display: inline-flex;
+            align-self: center;
+            align-items: center;
+            min-height: 24px;
+            margin-block: 0;
+        }
+        body.lssw-tone #buildings_outer #btn-group-building-select > .building_selection:is(.btn-success, .btn-danger) {
+            display: inline-flex;
+            align-self: center;
+            align-items: center;
+            min-height: 24px;
+            margin: 0;
+            padding: 2px 8px;
+            border: 1px solid var(--lssw-on-line);
+            border-radius: 6px;
+            background: var(--lssw-on-surface);
+            color: var(--lssw-on-text);
+            font: 600 12px/1.3 system-ui, sans-serif;
+            text-decoration: none;
+        }
+        body.lssw-tone #buildings_outer #btn-group-building-select > .building_selection.btn-danger:not(.btn-success) {
+            border-color: var(--lssw-off-line);
+            background: var(--lssw-off-surface) linear-gradient(to top right, transparent calc(50% - 0.75px),
+                color-mix(in srgb, currentColor 70%, transparent) calc(50% - 0.75px),
+                color-mix(in srgb, currentColor 70%, transparent) calc(50% + 0.75px), transparent calc(50% + 0.75px));
+            color: var(--lssw-off-text);
+        }
+        body.lssw-tone #buildings_outer #btn-group-building-select > .building_selection:is(:hover, :focus-visible) {
+            border-color: currentColor;
+        }
+        body.lssw-tone #buildings_outer #btn-group-building-select > .building_selection:focus-visible {
+            outline: 2px solid var(--lssw-focus);
+            outline-offset: 1px;
+        }
         /* Same type as the tabs: semibold numbers, compact icons, a little air between them. */
         body.lssw-tone #missions_outer #missions-panel-head .mission_selection { gap: 5px; font-weight: 600; line-height: 1; }
         body.lssw-tone #missions-panel-head .mission_selection > .icon:not(img) { margin: 0; }
@@ -2061,7 +2101,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
         nl: ['Kaartfilters', 'Inzetten zoeken', 'Inzetten sorteren', 'Filters', '{enabled} van {total} actief', 'Teamacties', 'Onbehandeld'],
     };
     const missionsOuter = panels[0].node;
+    const buildingsOuter = panels.find(({ id }) => id === 'buildings')?.node;
     const filterSelector = '#missions-panel-head .mission_selection[role="button"]';
+    const buildingFilterSelector = '#btn-group-building-select > .building_selection[id^="building_selection_"]';
     const missionActionsSelector = '.alliance_events_buttons:has(> :is(#btn-alliance-new-mission, #btn-alliance-new-event))';
     let missionActions;
     let missionFilters;
@@ -2074,6 +2116,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 (!missionActions && [...addedNodes].some(node => node.nodeType === Node.ELEMENT_NODE &&
                     (node.matches(missionActionsSelector) || node.querySelector(missionActionsSelector))));
         })) syncOverviewAccessibility(true, records);
+    });
+
+    // Links that became buttons also answer the Space key.
+    buildingsOuter?.addEventListener('keydown', event => {
+        const control = event.key === ' ' && event.target.closest?.(buildingFilterSelector);
+        if (!control || !ownedOverviewAttributes.get(control)?.has('role')) return;
+        event.preventDefault();
+        if (!event.repeat) control.click();
     });
 
     function syncMissionActions(styled) {
@@ -2324,38 +2374,59 @@ function lssRedesignStart(installerVersion, updates, platform) {
         syncMissionCounts(styled, labels);
         for (const { target, attributeName } of records) {
             // External writes take ownership, even if they repeat the current value.
-            if (ownedOverviewAttributes.get(target) === attributeName) ownedOverviewAttributes.delete(target);
+            ownedOverviewAttributes.get(target)?.delete(attributeName);
         }
 
         const wanted = new Map();
+        const want = (control, attribute, value) => {
+            if (!wanted.has(control)) wanted.set(control, new Map());
+            wanted.get(control).set(attribute, value);
+        };
         if (styled) {
             overviewLabelSelectors.forEach((selector, index) => {
                 const root = index === 0 ? mapOuter : missionsOuter;
                 for (const control of root.querySelectorAll(selector)) {
                     if (control.matches('[aria-labelledby], [title]') || control.labels?.length ||
                         (index === 0 && (control.innerText?.trim() || control.querySelector('img[alt]:not([alt=""]), svg title')))) continue;
-                    wanted.set(control, ['aria-label', labels[index]]);
+                    want(control, 'aria-label', labels[index]);
                 }
             });
             for (const control of missionsOuter.querySelectorAll(filterSelector)) {
                 const included = control.classList.contains('btn-success');
                 const excluded = control.classList.contains('btn-danger');
-                if (included !== excluded) wanted.set(control, ['aria-pressed', String(included)]);
+                if (included !== excluded) want(control, 'aria-pressed', String(included));
+            }
+            // The building type filters are links that toggle; as buttons they can say whether a type is shown.
+            for (const control of buildingsOuter?.querySelectorAll(buildingFilterSelector) ?? []) {
+                const included = control.classList.contains('btn-success');
+                if (included === control.classList.contains('btn-danger')) continue;
+                const role = control.getAttribute('role');
+                if (role !== null && !ownedOverviewAttributes.get(control)?.has('role') && role !== 'button') continue;
+                want(control, 'role', 'button');
+                want(control, 'aria-pressed', String(included));
             }
         }
 
-        for (const [control, attribute] of ownedOverviewAttributes) {
-            if (wanted.get(control)?.[0] === attribute) continue;
-            control.removeAttribute(attribute);
-            ownedOverviewAttributes.delete(control);
+        for (const [control, attributes] of ownedOverviewAttributes) {
+            for (const attribute of attributes) {
+                if (wanted.get(control)?.has(attribute)) continue;
+                control.removeAttribute(attribute);
+                attributes.delete(attribute);
+            }
+            if (!attributes.size) ownedOverviewAttributes.delete(control);
         }
-        for (const [control, [attribute, value]] of wanted) {
-            if (ownedOverviewAttributes.get(control) !== attribute && control.hasAttribute(attribute)) continue;
-            if (control.getAttribute(attribute) !== value) control.setAttribute(attribute, value);
-            ownedOverviewAttributes.set(control, attribute);
+        for (const [control, attributes] of wanted) {
+            for (const [attribute, value] of attributes) {
+                const owned = ownedOverviewAttributes.get(control);
+                if (!owned?.has(attribute) && control.hasAttribute(attribute)) continue;
+                if (control.getAttribute(attribute) !== value) control.setAttribute(attribute, value);
+                if (owned) owned.add(attribute);
+                else ownedOverviewAttributes.set(control, new Set([attribute]));
+            }
         }
         if (!styled) return;
-        for (const root of [mapOuter, missionsOuter]) {
+        const buildingFilters = buildingsOuter?.querySelector('#btn-group-building-select');
+        for (const root of [mapOuter, missionsOuter, buildingFilters].filter(Boolean)) {
             overviewAccessibility.observe(root, {
                 subtree: true, childList: true, characterData: true,
                 attributes: true, attributeFilter: ['class', 'role', 'id', 'for', 'title', 'alt', 'aria-labelledby', 'aria-label', 'aria-pressed'],
