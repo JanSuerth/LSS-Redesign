@@ -63,3 +63,30 @@ iframe { width: 100%; height: 850px; border: 0; }
     background: var(--fixture-surface);
 }
 @media (max-width: 1199px) { .col-lg-6 { width: 100%; } }
+/* Bootstrap 3 rules the game ships for tabs, tables and the extra-small breakpoint. */
+.nav { margin-bottom: 0; padding-left: 0; list-style: none; }
+.nav::before, .nav::after { display: table; content: " "; }
+.nav::after { clear: both; }
+.nav > li { position: relative; display: block; }
+.nav > li > a { position: relative; display: block; padding: 10px 15px; }
+.nav > li > a:hover, .nav > li > a:focus { background-color: #eee; text-decoration: none; }
+.nav-tabs { border-bottom: 1px solid #ddd; }
+.nav-tabs > li { float: left; margin-bottom: -1px; }
+.nav-tabs > li > a { margin-right: 2px; border: 1px solid transparent; border-radius: 4px 4px 0 0; line-height: 1.42857143; }
+.nav-tabs > li.active > a, .nav-tabs > li.active > a:hover, .nav-tabs > li.active > a:focus {
+    border: 1px solid #ddd; border-bottom-color: transparent; background-color: #fff; color: #555; cursor: default;
+}
+/* The game's dark theme darkens the selected tab with the page. */
+body.dark:not(.bright) .nav-tabs > li.active > a { border-color: #445; border-bottom-color: transparent; background-color: #18202b; color: #eee; }
+#vehicle_show_table_all > :is(thead, tbody) > tr > :is(th, td) { padding: 8px; border-top: 1px solid #ddd; text-align: start; vertical-align: top; }
+@media (max-width: 767px) { .hidden-xs { display: none !important; } }
+.tab-content > .tab-pane { display: none; }
+.tab-content > .active { display: block; }
+.visible-xs { display: none !important; }
+@media (max-width: 767px) { .visible-xs { display: block !important; } }
+/* The game's Bootstrap font, so column widths match the game; and its station link shortening. */
+#vehicle_show_table_all { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.mission_building_label { display: block; width: fit-content; margin-bottom: 0; word-break: break-word; }
+.short-name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 10ch; }
+.sn-30 { max-width: 30ch; }
+@media (max-width: 767px) { .short-name { min-width: 6ch; } .sn-30 { max-width: 18ch; } }

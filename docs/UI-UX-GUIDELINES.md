@@ -37,7 +37,7 @@ These rules cover changes to layout, styles, text, semantics, interaction, and r
 
 - **MUST** keep critical controls and content reachable down to the accessibility reflow widths specified in [ACCESSIBILITY.md](ACCESSIBILITY.md). Prefer wrapping or stacking with one primary scroll direction. Where two-dimensional content needs local scrolling, keep its controls keyboard reachable and prevent page-wide overflow.
 - **MUST** check affected layout transitions from both sides, including resizing with a mission lightbox already open and opening it at the narrow width. Measure the host viewport, frame bounds and inner viewport independently when applicable.
-- **SHOULD** use layout breakpoints driven by available space. The overview currently mounts at 992 CSS px of window width and the affected AAO/vehicle split starts at 900 CSS px of mission width. Use these as regression boundaries for relevant changes and verify any intentional change to them.
+- **SHOULD** use layout breakpoints driven by available space. The overview currently mounts at 992 CSS px of window width and the game's AAO/vehicle split starts at 1200 CSS px of mission width (the mission window is 72 px narrower than the browser). Use these as regression boundaries for relevant changes and verify any intentional change to them.
 
 ## Feedback, dynamic content and performance
 
