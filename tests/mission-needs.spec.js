@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from '@playwright/test';
 import { prepare } from './harness.js';
 
@@ -70,7 +71,9 @@ test('active vehicle requirements follow native selection and responding units',
     const notice = page.locator('#missing_text');
     const source = notice.locator('[data-requirement-type="vehicles"]');
     const row = label => table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: label, exact: true }) });
-    await expect(notice).toHaveCSS('background-color', 'rgb(74, 41, 50)');
+    // The notice keeps only a status bar; the sections inside carry their own borders.
+    await expect(notice).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(notice).toHaveCSS('border-left-color', 'rgb(248, 131, 137)');
     await expect(source).toBeHidden();
     await expect(table.getByRole('columnheader', { name: 'Offen' })).toBeVisible();
     await expect(table.locator('caption')).toHaveText('Vorschau mit ausgewählten Fahrzeugen.');
@@ -106,7 +109,7 @@ test('active vehicle requirements follow native selection and responding units',
     // Unknown vehicle wording stays visible alongside the supported estimates.
     await source.evaluate(group => group.append(' 2 Sonderfahrzeuge.'));
     await expect(source).toBeHidden();
-    await expect(disclosure.getByRole('status')).toHaveText('Teilvorschau');
+    await expect(disclosure.getByRole('status')).toHaveText('3 offen · 1 ungeprüft');
     await expect(row('ELW 1').getByRole('cell')).toHaveText(['2', '0', '1', '1']);
     await expect(row('Sonderfahrzeuge').getByRole('cell')).toHaveText(['2', '–', '–', '–']);
     await page.evaluate(() => GM_setValue(`${location.origin}:einsatzFahrzeugbedarf`, false));
@@ -225,7 +228,7 @@ test('German Autobahnpolizei coverage uses the requested vehicle type', async ({
     await expect(notice.getByRole('status')).toHaveText('1 offen');
     await page.locator('#mission-form input.vehicle_checkbox').first().check();
     await expect(notice.getByRole('status')).toHaveText('0 offen');
-    await expect(notice).toHaveCSS('border-top-color', 'rgb(40, 115, 88)');
+    await expect(notice).toHaveCSS('border-left-color', 'rgb(40, 115, 88)');
     await page.locator('#mission_vehicle_driving [vehicle_type_id]').evaluate(cell => cell.setAttribute('vehicle_type_id', '32'));
     await expect(patrol.getByRole('cell')).toHaveText(['1', '0', '0', '1']);
     await expect(notice.getByRole('status')).toHaveText('1 offen');
@@ -314,9 +317,9 @@ test('a UK mission shows its own vehicle types in a narrow light and dark frame'
     await expect(row.getByRole('cell')).toHaveText(['2', '0', '1', '1']);
     await breakdown.press('Enter');
     await expect(row.getByRole('cell')).toHaveText(['2', '1']);
-    await expect(notice).not.toHaveCSS('background-color', 'rgb(74, 41, 50)');
+    await expect(notice).toHaveCSS('border-left-color', 'rgb(182, 56, 63)');
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect(notice).toHaveCSS('background-color', 'rgb(74, 41, 50)');
+    await expect(notice).toHaveCSS('border-left-color', 'rgb(248, 131, 137)');
     await expect(row).toBeVisible();
     expect(harness.errors).toEqual([]);
     expect(harness.unexpected).toEqual([]);
@@ -353,7 +356,8 @@ test('scheduled vehicle requirements fit a narrow dark mission frame', async ({ 
     await page.goto(`${germanGame}/frame?lang=de&theme=dark&sticky=fixed&vehicleNeeds`);
     const view = page.frameLocator('iframe');
     const disclosure = view.locator('.lssw-scheduled-mission summary');
-    await expect(disclosure.getByRole('status')).toHaveText('Teilvorschau');
+    // One row cannot be checked, so the verified total stays visible next to the unchecked count.
+    await expect(disclosure.getByRole('status')).toHaveText('1.001 offen · 1 ungeprüft');
     const table = view.getByRole('table', { name: 'Fahrzeugbedarf', exact: true });
     await expect(table.locator('caption')).toContainText('Fahrzeuge vor Ort sind eingerechnet.');
     const engines = table.getByRole('row').filter({ hasText: 'Löschfahrzeuge' });
@@ -497,41 +501,41 @@ test('Dutch remaining vehicle counts and the border follow checked and en-route 
     const remaining = vehicle.locator('tbody td:last-child');
     const [available, sameAsDriving] = await page.locator('#mission-form input.vehicle_checkbox').all();
     const green = 'rgb(121, 203, 168)';
-    const red = 'rgb(137, 81, 94)';
+    const red = 'rgb(248, 131, 137)';
     await expect(summary).toHaveText('1 nog nodig');
     await expect(remaining).toHaveText('1');
-    await expect(notice).toHaveCSS('border-top-color', red);
+    await expect(notice).toHaveCSS('border-left-color', red);
     await sameAsDriving.check();
     await expect(summary).toHaveText('1 nog nodig');
     await available.check();
     await expect(summary).toHaveText('0 nog nodig');
     await expect(vehicle.locator('tbody tr')).not.toHaveAttribute('data-open');
-    await expect(notice).toHaveCSS('border-top-color', green);
+    await expect(notice).toHaveCSS('border-left-color', green);
 
     await notice.evaluate(box => box.insertAdjacentHTML('beforeend',
         '<div data-requirement-type="personnel"><b>Missende personeel:</b> 2x Handcrew</div>'));
     await expect(vehicle).toHaveCSS('border-top-color', green);
-    await expect(notice).toHaveCSS('border-top-color', red);
+    await expect(notice).toHaveCSS('border-left-color', red);
     await notice.locator('[data-requirement-type="personnel"]').evaluate(group => group.remove());
-    await expect(notice).toHaveCSS('border-top-color', green);
+    await expect(notice).toHaveCSS('border-left-color', green);
     await notice.locator('[data-requirement-type="vehicles"]').evaluate(group => group.append(' 1 Onbekend voertuig.'));
-    await expect(summary).toHaveText('Deeloverzicht');
+    await expect(summary).toHaveText('0 nog nodig · 1 onbekend');
     await expect(remaining).toHaveText(['0', '–']);
-    await expect(notice).toHaveCSS('border-top-color', red);
+    await expect(notice).toHaveCSS('border-left-color', red);
     await notice.locator('[data-requirement-type="vehicles"]').evaluate(group => group.lastChild.remove());
-    await expect(notice).toHaveCSS('border-top-color', green);
+    await expect(notice).toHaveCSS('border-left-color', green);
 
     await available.uncheck();
     await expect(summary).toHaveText('1 nog nodig');
-    await expect(notice).toHaveCSS('border-top-color', red);
+    await expect(notice).toHaveCSS('border-left-color', red);
     await available.check();
-    await expect(notice).toHaveCSS('border-top-color', green);
+    await expect(notice).toHaveCSS('border-left-color', green);
     await page.locator('#mission_vehicle_driving tr').evaluate(row => {
         document.querySelectorAll('#mission-form input.vehicle_checkbox')[1].checked = false;
         row.remove();
     });
     await expect(summary).toHaveText('1 nog nodig');
-    await expect(notice).toHaveCSS('border-top-color', red);
+    await expect(notice).toHaveCSS('border-left-color', red);
     expect(harness.errors).toEqual([]);
     expect(harness.unexpected).toEqual([]);
 });
@@ -612,4 +616,45 @@ test('the mission sort control reorders each requirements section and restores g
     });
     await expect(mixed).toHaveText(['Schaummittel', 'Wasser']);
     expect(harness.errors).toEqual([]);
+});
+
+test('open vehicle needs stay in view at the top of the scrolled vehicle list', async ({ context, page }) => {
+    const harness = await prepare(context, { gameOrigin: germanGame });
+    await page.setViewportSize({ width: 1280, height: 400 });
+    await page.goto(`${germanGame}/missions/1?kind=own&lang=de&theme=dark&vehicleNeeds&vehicleTable`);
+    const strip = page.getByRole('group', { name: 'Noch offen' });
+    const summary = page.locator('.lssw-active-needs > summary');
+    await expect(summary).toBeVisible();
+    // A long list, as in the game: copies of the last row without their form controls.
+    await page.locator('#mission-form table[id^="vehicle_show_table_"] tbody').evaluate(body => {
+        for (let index = 0; index < 60; index++) {
+            const row = body.rows[body.rows.length - 1].cloneNode(true);
+            row.querySelectorAll('input').forEach(input => input.remove());
+            body.append(row);
+        }
+    });
+    await expect(strip).toBeHidden();
+    // Scrolling past the list's start shows the strip over rows that have scrolled away, without shifting them.
+    const form = page.locator('#mission-form');
+    const before = await form.evaluate(node => node.getBoundingClientRect().top + window.scrollY);
+    await form.evaluate(node => window.scrollTo(0, node.getBoundingClientRect().top + window.scrollY + 900));
+    await expect(strip).toBeVisible();
+    expect(await form.evaluate(node => node.getBoundingClientRect().top + window.scrollY)).toBe(before);
+    await expect(strip.getByRole('listitem').first()).toHaveText(/^\d+ \S/);
+    const scan = await new AxeBuilder({ page }).include('.lssw-open-strip')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(scan.violations.map(({ id }) => id)).toEqual([]);
+    expect(await strip.evaluate(node => node.getBoundingClientRect().top)).toBeGreaterThanOrEqual(-1);
+    const back = strip.getByRole('button', { name: 'Zum Bedarf' });
+    await back.focus();
+    await page.keyboard.press('Enter');
+    await expect(summary).toBeFocused();
+    await expect(strip).toBeHidden();
+    // The strip leaves with the requirements feature and restores the game's own scrolling container.
+    const frame = page.mainFrame();
+    await frame.evaluate(() => GM_setValue(`${location.origin}:einsatzFahrzeugbedarf`, false));
+    await expect(page.locator('.lssw-open-anchor')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.classList.contains('lssw-page-scroll'))).toBe(false);
+    expect(harness.errors).toEqual([]);
+    expect(harness.unexpected).toEqual([]);
 });
