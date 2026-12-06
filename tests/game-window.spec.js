@@ -243,3 +243,84 @@ test('vehicle window: the status switch wraps inside the detail card', async ({ 
     expect(button.height).toBeGreaterThanOrEqual(24);
     expect(harness.errors).toEqual([]);
 });
+
+test('vehicle window: a distance chosen by keyboard keeps focus after the game rebuilds the filter', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.goto('https://game.test/vehicles/2?lang=en&theme=light');
+    await expect(page.locator('body')).toHaveClass(/lssw-window/);
+    const filter = page.getByRole('link', { name: '50 km' });
+    await filter.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#own_missions [aria-current="true"]')).toHaveText('50 km');
+    await expect(filter).toBeFocused();
+    await expect(filter).toHaveCSS('outline-style', 'solid');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: '1 km' })).not.toBeFocused();
+    expect(harness.errors).toEqual([]);
+});
+
+test('vehicle window: added state follows the game and leaves its values alone', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.goto('https://game.test/vehicles/2?lang=en&theme=light');
+    const previous = page.locator('a[href="#previous-vehicle"]');
+    const next = page.locator('a[href="#next-vehicle"]');
+    await expect(previous).toHaveAttribute('aria-label', 'Previous vehicle');
+
+    // A changed tooltip renames its button.
+    await page.locator('a[href="#edit"] > .glyphicon').evaluate(icon => { icon.title = 'Rename'; });
+    await expect(page.getByRole('link', { name: 'Rename', exact: true })).toBeVisible();
+    // A button that is no longer an icon button loses the added name.
+    await previous.evaluate(link => link.classList.remove('btn'));
+    await expect(previous).not.toHaveAttribute('aria-label');
+    // The game writing the very value the layout chose makes it the game's.
+    await next.evaluate(link => link.setAttribute('aria-label', 'Next vehicle'));
+    // A tab the game detaches no longer carries added state, and gets it back when it returns.
+    const tab = await page.locator('#nav_alliance_missions').elementHandle();
+    await tab.evaluate(link => { window.__parked = link.parentElement; link.parentElement.remove(); });
+    await page.evaluate(() => window.GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
+    await expect(page.locator('body')).not.toHaveClass(/lssw-window/);
+    await expect(next).toHaveAttribute('aria-label', 'Next vehicle');
+    expect(await tab.evaluate(link => link.hasAttribute('aria-selected'))).toBe(false);
+    await page.evaluate(() => {
+        document.querySelector('#nav_container [role="tablist"]').append(window.__parked);
+        window.GM_setValue(`${location.origin}:ansichtsmodus`, 'layout');
+    });
+    await expect(page.locator('body')).toHaveClass(/lssw-window/);
+    await expect(page.getByRole('tab', { name: 'Alliance missions', selected: false })).toBeVisible();
+    expect(harness.errors).toEqual([]);
+});
+
+test('vehicle window: forced colours still show the selected tab and distance', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('https://game.test/vehicles/2?lang=en&theme=light');
+    await expect(page.locator('body')).toHaveClass(/lssw-window/);
+    const decoration = selector => page.locator(selector).first().evaluate(node => getComputedStyle(node).textDecorationLine);
+    expect(await decoration('#own_missions .btn-distance-filter[aria-current="true"]')).toBe('underline');
+    expect(await decoration('#own_missions .btn-distance-filter:not([aria-current])')).toBe('none');
+    expect(await decoration('#nav_own_missions')).toBe('underline');
+    expect(await decoration('#nav_alliance_missions')).toBe('none');
+    expect(harness.errors).toEqual([]);
+});
+
+test('vehicle window: only Bootstrap controls lose the mouse-click ring', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.goto('https://game.test/vehicles/2?lang=en&theme=light');
+    await expect(page.locator('body')).toHaveClass(/lssw-window/);
+    // A page-owned focus target with its own ring, focused by script after a mouse click.
+    await page.evaluate(() => {
+        const style = document.createElement('style');
+        style.textContent = '#probe:focus { outline: 3px solid rgb(200, 0, 0); }';
+        document.head.append(style);
+        const probe = document.createElement('h4');
+        probe.id = 'probe';
+        probe.tabIndex = -1;
+        probe.textContent = 'Status changed';
+        document.querySelector('#vehicle_details').append(probe);
+        document.querySelector('#nav_alliance_missions').addEventListener('click', () => probe.focus());
+    });
+    await page.locator('#nav_alliance_missions').click();
+    await expect(page.locator('#probe')).toBeFocused();
+    await expect(page.locator('#probe')).toHaveCSS('outline-style', 'solid');
+    expect(harness.errors).toEqual([]);
+});
