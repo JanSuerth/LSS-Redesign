@@ -97,6 +97,10 @@ export async function routeFixtures(context) {
                 return route.fulfill({ contentType, body: read(path) });
             }
             if (url.pathname === '/favicon.ico') return route.fulfill({ status: 204 });
+            // Mission state pictures, named like the game's.
+            if (/^\/images\/[A-Za-z]+_(rot|gelb|gruen)\.png$/.test(url.pathname)) {
+                return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"/>' });
+            }
         }
         blocked.push(url.href);
         return route.abort();

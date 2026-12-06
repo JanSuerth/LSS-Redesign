@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from '@playwright/test';
 import { prepare } from './harness.js';
 
@@ -103,9 +104,12 @@ test('alliance creation actions sit in a menu next to search and keep native del
     const play = page.locator('#mission_speed_play');
     await expect(play).toHaveAttribute('data-lssw-speed', 'fast');
     await expect(play).toHaveAttribute('title', 'Einsatz-Geschwindigkeit: 2x');
+    // The text is hidden behind the symbol, so the name follows it instead of the game's stale "0x".
+    await expect(play).toHaveAccessibleName('Einsatz-Geschwindigkeit, 2x');
     await expect(page.locator('#mission_speed_pause')).toHaveAttribute('data-lssw-speed', 'pause');
     await play.evaluate(node => { node.lastChild.textContent = ' 0.5x'; });
     await expect(play).toHaveAttribute('data-lssw-speed', 'slow');
+    await expect(play).toHaveAccessibleName('Einsatz-Geschwindigkeit, 0.5x');
     const [playSize, menuSize] = await Promise.all([play, menu].map(item => item.evaluate(node => [node.offsetWidth, node.offsetHeight])));
     expect(playSize).toEqual(menuSize);
     expect(playSize[0]).toBe(playSize[1]);
@@ -163,8 +167,17 @@ test('alliance creation actions sit in a menu next to search and keep native del
     await expect(page.locator('#lssw-tab-buildings')).toHaveAttribute('aria-selected', 'true');
     expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
     await expect(event).toBeHidden();
+    // The chosen action closes with the menu and shows the buildings tab, which takes the keyboard focus.
+    await expect(page.locator('#lssw-tab-buildings')).toBeFocused();
 
     await page.setViewportSize({ width: 390, height: 900 });
+    await menu.click();
+    await expect(group).toBeVisible();
+    // Without tabs the head stays in view, so focus returns from the chosen action to the toggle.
+    await mission.focus();
+    await page.keyboard.press('Enter');
+    await expect(mission).toBeHidden();
+    await expect(menu).toBeFocused();
     await menu.click();
     await expect(group).toBeVisible();
     await expect(page.locator('.lssw-workspace')).toHaveCount(0);
@@ -178,8 +191,19 @@ test('alliance creation actions sit in a menu next to search and keep native del
     expect(await group.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
     expect(await counter.evaluate(node => node === window.__allianceFixtureCounter)).toBe(true);
 
+    // A title the game writes while the layout runs becomes the new original.
+    await firstType.evaluate(node => { node.title = 'Neue Einsätze'; });
+    await expect(firstType).toHaveAttribute('title', 'Neue Einsätze: 2 · Unbearbeitet: 1');
+    await firstType.evaluate(node => { node.innerHTML = '<span class="icon">◆</span> 1/3'; });
+    await expect(firstType).toHaveClass(/lssw-count-changed/);
+
     await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
     await expect(group).toHaveCount(0);
+    // Switching off ends a running change mark at once and hands back the game's title and label.
+    await expect(firstType).not.toHaveClass(/lssw-count-changed/, { timeout: 500 });
+    await expect(firstType).not.toHaveAttribute('data-lssw-delta', { timeout: 500 });
+    await expect(firstType).toHaveAttribute('title', 'Neue Einsätze');
+    await expect(play).toHaveAttribute('aria-label', 'Einsatz-Geschwindigkeit, 0x');
     const restored = original.locator('.alliance_events_buttons');
     expect(await restored.evaluate(node => node === window.__allianceActionsGroup)).toBe(true);
     await expect(restored.locator('a')).toHaveText(['Verbands-Großeinsatz erstellen', 'Verbands-Event starten']);
@@ -296,3 +320,124 @@ test('filter state follows native changes and releases its attributes in Origina
     await expect(page.locator('#fixture-category-1')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.map-filters-btn')).toHaveAccessibleName('Map filters');
 });
+
+for (const count of [4, 6]) {
+    test(`mission head grid follows an edition with ${count} mission types`, async ({ context, page }) => {
+        const harness = await prepare(context, { gameOrigin: 'https://www.leitstellenspiel.de' });
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto('https://www.leitstellenspiel.de/?lang=de&theme=light&allianceActions');
+        const changelogClose = page.locator('.lssw-changelog-header button');
+        if (await changelogClose.isVisible()) await changelogClose.click();
+        const types = page.locator('#missions-panel-main > .mission_selection');
+        await expect(types).toHaveCount(5);
+        await page.evaluate(wanted => {
+            const all = [...document.querySelectorAll('#missions-panel-main > .mission_selection')];
+            if (wanted < all.length) all.at(-1).remove();
+            else all.at(-1).after(Object.assign(all.at(-1).cloneNode(true), { id: 'fixture-category-5' }));
+        }, count);
+        await expect(types).toHaveCount(count);
+        await expect(page.locator('#missions-panel-head')).toHaveAttribute('style', new RegExp(`--lssw-head-types: ${count}`));
+
+        // One row of types between the speed square and the menu, the filters below spanning the same width.
+        const boxes = await types.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
+        const menu = await page.locator('#missions-panel-head > .lssw-mission-menu').boundingBox();
+        const speed = await page.locator('#missions-panel-main > .dropdown').boundingBox();
+        const filters = await page.locator('#mission-filters-block').boundingBox();
+        expect(new Set(boxes.map(box => Math.round(box.top))).size).toBe(1);
+        expect(boxes[0].left).toBeGreaterThan(speed.x + speed.width);
+        expect(boxes.at(-1).right).toBeLessThan(menu.x);
+        expect(Math.abs(filters.x - boxes[0].left)).toBeLessThan(1);
+        expect(Math.abs(filters.x + filters.width - boxes.at(-1).right)).toBeLessThan(1);
+        expect(harness.errors).toEqual([]);
+    });
+}
+
+test('building type filters are separate toggles that say whether a type is shown', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.goto('https://game.test/?theme=light&lang=en');
+    const changelogClose = page.locator('.lssw-changelog-header button');
+    if (await changelogClose.isVisible()) await changelogClose.click();
+    await page.locator('#lssw-tab-buildings').click();
+    const fire = page.getByRole('button', { name: 'Fire', exact: true });
+    const ambulance = page.getByRole('button', { name: 'Ambulance', exact: true });
+    const police = page.getByRole('button', { name: 'Police', exact: true });
+    await expect(fire).toHaveAttribute('aria-pressed', 'true');
+    await expect(ambulance).toHaveAttribute('aria-pressed', 'false');
+    // Hidden types are struck through like excluded mission filters, so the state does not rely on red and green alone.
+    await expect(ambulance).toHaveCSS('background-image', /linear-gradient/u);
+    await expect(fire).toHaveCSS('background-image', 'none');
+    await expect(ambulance).toHaveCSS('text-decoration-line', 'none');
+    // Separate chips with a gap and 24 px targets.
+    const boxes = await page.locator('#btn-group-building-select > .btn').evaluateAll(nodes =>
+        nodes.map(node => node.getBoundingClientRect().toJSON()));
+    // Every item, the game's "show all" link included, is one 24 px line.
+    for (const box of boxes) expect(box.height).toBe(24);
+    expect(boxes[1].left - boxes[0].right).toBeGreaterThanOrEqual(4);
+    expect(await page.locator('#building-list-header-buttons > .btn').evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(24);
+    // Hover shows the outline in both states.
+    for (const chip of [fire, ambulance]) {
+        const color = await chip.evaluate(node => getComputedStyle(node).color);
+        await chip.hover();
+        await expect(chip).toHaveCSS('border-top-color', color);
+    }
+
+    // Enter and Space toggle like a button; a held Space toggles once; the page does not scroll.
+    await fire.focus();
+    await page.keyboard.press('Space');
+    await expect(fire).toHaveAttribute('aria-pressed', 'false');
+    await page.keyboard.press('Enter');
+    await expect(fire).toHaveAttribute('aria-pressed', 'true');
+    const clicks = await page.evaluate(() => window.__buildingFilterClicks);
+    await page.keyboard.down('Space');
+    await page.keyboard.down('Space');
+    await page.keyboard.up('Space');
+    expect(await page.evaluate(() => window.__buildingFilterClicks)).toBe(clicks + 1);
+    await expect(fire).toHaveAttribute('aria-pressed', 'false');
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    // The game's double click shows only that type; every state follows.
+    await police.dblclick();
+    await expect(police).toHaveAttribute('aria-pressed', 'true');
+    await expect(fire).toHaveAttribute('aria-pressed', 'false');
+    await expect(ambulance).toHaveAttribute('aria-pressed', 'false');
+
+    // A role the game writes, even the same one, stays the game's; Space keeps working while it is a button.
+    await fire.evaluate(node => node.setAttribute('role', 'button'));
+    await fire.focus();
+    await page.keyboard.press('Space');
+    await expect(fire).toHaveAttribute('aria-pressed', 'true');
+    // A group the game replaces is enhanced again.
+    await page.evaluate(() => {
+        const group = document.querySelector('#btn-group-building-select');
+        const fresh = group.cloneNode(true);
+        for (const filter of fresh.children) for (const name of ['role', 'aria-pressed']) filter.removeAttribute(name);
+        group.replaceWith(fresh);
+        window.__bindBuildingFilters();
+    });
+    await expect(page.getByRole('button', { name: 'Ambulance', exact: true })).toHaveAttribute('aria-pressed', 'false');
+    await page.getByRole('button', { name: 'Ambulance', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Ambulance', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+    // The original view restores the game's links.
+    await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
+    await expect(page.locator('#btn-group-building-select > [aria-pressed]')).toHaveCount(0);
+    await expect(page.locator('#btn-group-building-select > [role]')).toHaveCount(0);
+    await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'layout'));
+    await expect(page.getByRole('button', { name: 'Police', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    expect(harness.errors).toEqual([]);
+});
+
+for (const theme of ['light', 'dark']) {
+    test(`axe: buildings tab filters, ${theme}`, async ({ context, page }) => {
+        const harness = await prepare(context);
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto(`https://game.test/?theme=${theme}&lang=en`);
+        const changelogClose = page.locator('.lssw-changelog-header button');
+        if (await changelogClose.isVisible()) await changelogClose.click();
+        await page.locator('#lssw-tab-buildings').click();
+        await expect(page.locator('#btn-group-building-select')).toBeVisible();
+        const results = await new AxeBuilder({ page }).include('#buildings_outer')
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+        expect(results.violations.flatMap(violation => violation.nodes.map(node => `${violation.id}: ${node.target.join(' ')}`))).toEqual([]);
+        expect(harness.errors).toEqual([]);
+    });
+}
