@@ -370,7 +370,8 @@ test('building window: a quiet header, segmented tabs and compact vehicle rows',
         const boxes = await page.locator(`${group} > .btn`).evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
         expect(boxes.length).toBeGreaterThan(1);
         for (let index = 1; index < boxes.length; index++) {
-            expect(boxes[index].left - boxes[index - 1].right).toBeGreaterThanOrEqual(4);
+            // Firefox lays out on subpixels.
+            expect(boxes[index].left - boxes[index - 1].right).toBeGreaterThanOrEqual(3.99);
         }
     }
     // The active tab is a raised segment; the others stay transparent.
