@@ -79,6 +79,8 @@ if (options.headless || options.screenshot) {
 // A request file may contain a JSON array of steps:
 //   {"goto": "/missions/123"}  same-origin path, GET only
 //   {"click": "css", "frame": true}  tabs, disclosures and navigation links only
+//   {"openMission": 0}  opens the nth mission window from the overview; its link is labelled "Alarm" but only opens
+//                       the window (a GET link with class lightbox-open, never a dispatch). Allowed by the player.
 //   {"colorScheme": "dark"}  OS scheme emulation
 //   {"scroll": "css", "y": 600}  {"wait": 500}  {"read": "js expression without side effects"}
 async function runSteps(page, steps) {
@@ -92,6 +94,15 @@ async function runSteps(page, steps) {
             if (url.origin !== origin || unsafe.test(url.pathname)) throw new Error(`Refused navigation to ${url.pathname}`);
             await page.goto(url.href);
             results.push({ goto: url.pathname });
+        } else if (step.openMission !== undefined) {
+            const links = page.locator('#missions a.lightbox-open.mission-alarm-button[href^="/missions/"]:visible');
+            const target = links.nth(Number(step.openMission) || 0);
+            const safe = await target.evaluate(node => /^\/missions\/\d+(?:[?#]|$)/u.test(node.getAttribute('href')) &&
+                !node.matches('[data-method], [data-remote], [onclick]') && !node.closest('form'));
+            if (!safe) throw new Error('Refused: not a mission window link.');
+            await target.click();
+            await page.waitForTimeout(1500);
+            results.push({ openMission: step.openMission });
         } else if (step.click) {
             const target = scope(step).locator(step.click).first();
             const verdict = await target.evaluate(node => {

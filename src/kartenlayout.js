@@ -3486,6 +3486,20 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     max-width: clamp(min(14ch, 100px), 50vw - 34em, 30ch);
                 }
             }
+            /* A shortened station name shows in full while it has keyboard focus; the pointer gets a tooltip. */
+            ${nativeVehicleTable} > tbody > tr > td > a.mission_building_label:focus-visible {
+                overflow: visible;
+                white-space: normal;
+                overflow-wrap: anywhere;
+            }
+            /* Small native controls get at least 24px targets; vehicle checkboxes are drawn larger. */
+            .lssw-mission :is(#col_left, #col_right) .btn-xs { min-block-size: 24px; }
+            .lssw-mission #mission-form input.vehicle_checkbox {
+                inline-size: 18px;
+                block-size: 18px;
+                margin: 0;
+                vertical-align: middle;
+            }
             /* Arrival times stay on one line so each vehicle keeps a single row. */
             ${vehicleTable} > tbody > tr > td:is([class^="alarm_distance"], [class*=" alarm_distance"]) {
                 white-space: nowrap;
@@ -3494,7 +3508,15 @@ function lssRedesignStart(installerVersion, updates, platform) {
             /* Keep long dispatch-rule labels inside their native column instead of covering the next one. */
             .lssw-mission #mission-aao-group .row:has(> [class*="col-"] > .aao_btn) { margin-inline: -2px; }
             .lssw-mission #mission-aao-group .row > [class*="col-"]:has(> .aao_btn) { padding-inline: 2px; }
+            /* Each column keeps the player's own grouping; its entries share the column width and line up. */
+            .lssw-mission #mission-aao-group .row > [class*="col-"]:has(> .aao_btn) > br { display: none; }
             .lssw-mission #mission-aao-group .row > [class*="col-"] > .aao_btn {
+                display: flex;
+                align-items: center;
+                gap: 4px;
+                width: 100%;
+                min-height: 24px;
+                margin-block-end: 3px;
                 max-width: 100%;
                 padding-inline: 4px;
                 white-space: normal;
@@ -3648,8 +3670,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 --lssw-need-number: 72px;
                 --lssw-need-numbers: 4;
                 display: grid;
-                /* Capped columns keep the numbers close to the vehicle name in wide windows. */
-                grid-template-columns: repeat(var(--lssw-need-columns, 1), minmax(0, 500px));
+                /* Columns share the full width, like the personnel and other-resource lists below. */
+                grid-template-columns: repeat(var(--lssw-need-columns, 1), minmax(0, 1fr));
                 column-gap: 20px;
                 width: 100%;
                 margin-block: 4px 8px;
@@ -3660,18 +3682,20 @@ function lssRedesignStart(installerVersion, updates, platform) {
             .lssw-active-needs .lssw-mission-needs { margin-block: 0; }
             .lssw-mission-needs > caption { display: block; grid-column: 1 / -1; }
             .lssw-mission-needs > :is(thead, tbody) { display: contents; }
+            /* Rows side by side share a height, so the line sits on the row and the cells stretch to it. */
             .lssw-mission-needs tr {
                 display: grid;
                 grid-template-columns: minmax(0, 1fr) repeat(var(--lssw-need-numbers), var(--lssw-need-number));
-                align-items: center;
+                border-bottom: 1px solid var(--lssw-window-line);
             }
-            .lssw-mission-needs thead tr { align-items: end; background: var(--lssw-window-raised); }
+            .lssw-mission-needs thead tr { background: var(--lssw-window-raised); }
+            .lssw-mission-needs thead :is(th, td) { align-content: end; }
             .lssw-mission-needs tr.lssw-need-head-copy { display: none; }
-            @container (min-width: 780px) {
+            @container (min-width: 960px) {
                 .lssw-mission-needs:is([data-columns="2"], [data-columns="3"]) { --lssw-need-columns: 2; }
                 .lssw-mission-needs:is([data-columns="2"], [data-columns="3"]) tr.lssw-need-head-copy:nth-child(2) { display: grid; }
             }
-            @container (min-width: 1180px) {
+            @container (min-width: 1440px) {
                 .lssw-mission-needs[data-columns="3"] { --lssw-need-columns: 3; }
                 .lssw-mission-needs[data-columns="3"] tr.lssw-need-head-copy { display: grid; }
             }
@@ -3683,8 +3707,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 font-size: 12px;
             }
             .lssw-mission-needs :is(th, td) {
+                display: grid;
+                align-content: center;
                 padding: var(--lssw-need-cell-block) var(--lssw-need-cell-inline);
-                border-bottom: 1px solid var(--lssw-window-line);
                 overflow-wrap: anywhere;
                 text-align: center;
             }
@@ -3779,10 +3804,107 @@ function lssRedesignStart(installerVersion, updates, platform) {
             .lssw-mission .lssw-active-needs:has(> summary > .lssw-summary-badge[data-open="false"]:not([hidden])) {
                 border-color: var(--lssw-green);
             }
+            /* With our sections inside, the game's red notice becomes a plain container with a status bar at its
+               start: red while anything is open, green once only vehicles were needed and all are covered. The
+               full red box around sections that carry their own borders only repeated that status. */
+            body.lssw-mission #missing_text.alert-danger:has(> .lssw-needs-section),
+            body.lssw-mission${nativeDark} #missing_text.alert-danger:has(> .lssw-needs-section) {
+                padding: 0 0 0 8px;
+                background: transparent;
+                border: 0 solid transparent;
+                border-inline-start: 4px solid var(--lssw-red);
+                border-radius: 0;
+                box-shadow: none;
+            }
             body.lssw-mission #missing_text.alert-danger.lssw-vehicle-only:has(> .lssw-active-needs > summary > .lssw-summary-badge[data-open="false"]:not([hidden])) {
-                background: var(--lssw-success-surface);
-                border-color: var(--lssw-green);
+                border-inline-start-color: var(--lssw-green);
+            }
+            body.lssw-mission #missing_text:has(> .lssw-needs-section) > [data-requirement-type]:not(.lssw-mission-needs-source) {
+                padding: 4px 8px;
+            }
+            /* The game's care notice (responders to look after, care staff on scene) as a card like the needs above. */
+            body.lssw-mission .alert-danger:has(> .col-md-1 > #tooltip-affected_people) {
+                position: relative;
+                margin-block: 0 10px;
+                padding: 6px 36px 6px 8px;
+                background: var(--lssw-window-surface);
+                border: 1px solid var(--lssw-window-line);
+                border-inline-start: 4px solid var(--lssw-red);
+                border-radius: 8px;
                 color: var(--lssw-window-text);
+            }
+            body.lssw-mission .alert-danger:has(> .col-md-1 > #tooltip-affected_people) > .col-md-11 {
+                float: none;
+                width: auto;
+                padding: 0;
+            }
+            body.lssw-mission .alert-danger:has(> .col-md-1 > #tooltip-affected_people) > .col-md-11 > div:first-child {
+                font-weight: 600;
+            }
+            body.lssw-mission .alert-danger:has(> .col-md-1 > #tooltip-affected_people) > .col-md-1 {
+                position: absolute;
+                inset: 6px 8px auto auto;
+                width: auto;
+                padding: 0;
+            }
+            body.lssw-mission .alert-danger:has(> .col-md-1 > #tooltip-affected_people) #tooltip-affected_people {
+                position: static;
+            }
+            html.lssw-page-scroll body.lssw-mission #iframe-inside-container:has(.lssw-open-anchor) { overflow: visible; }
+            .lssw-open-anchor {
+                position: sticky;
+                top: var(--lssw-mission-jump-offset, 0px);
+                z-index: 4;
+                height: 0;
+            }
+            .lssw-open-strip {
+                position: absolute;
+                inset: 0 0 auto;
+                display: flex;
+                flex-wrap: wrap;
+                align-items: start;
+                gap: 2px 10px;
+                max-block-size: calc(4 * 1.45em + 12px);
+                overflow: auto;
+                /* The game's fixed close button sits at the same top corner. */
+                padding: 5px 36px 5px 8px;
+                font-size: .92em;
+                line-height: 1.45;
+                background: var(--lssw-window-surface);
+                border: 1px solid var(--lssw-red);
+                border-radius: 0 0 8px 8px;
+                box-shadow: 0 4px 10px var(--lssw-window-shadow);
+                color: var(--lssw-window-text);
+                font-variant-numeric: tabular-nums;
+            }
+            .lssw-open-strip[hidden] { display: none; }
+            .lssw-open-strip[data-done] { border-color: var(--lssw-green); background: var(--lssw-success-surface); }
+            .lssw-open-strip > ul {
+                display: flex;
+                flex: 1 1 0;
+                flex-wrap: wrap;
+                gap: 0 12px;
+                min-inline-size: 0;
+                margin: 0;
+                padding: 0;
+                list-style: none;
+            }
+            .lssw-open-strip > button {
+                min-block-size: 24px;
+                padding: 2px 8px;
+                border: 1px solid var(--lssw-control-line);
+                border-radius: 5px;
+                background: var(--lssw-window-surface);
+                color: var(--lssw-link);
+                font-weight: 600;
+            }
+            .lssw-open-strip > button:focus-visible {
+                outline: 2px solid var(--lssw-window-focus);
+                outline-offset: 2px;
+            }
+            /* Keyboard focus in the vehicle column scrolls clear of the strip. */
+            .lssw-mission #col_right :is(a, button, input, select, textarea, summary) {
+                scroll-margin-block-start: calc(var(--lssw-open-strip-height, 0px) + var(--lssw-mission-jump-offset, 0px) + 8px);
             }
             body.lssw-mission${nativeDark} :is(#col_left, #col_right) .alert-info {
                 background: #183746;
@@ -3947,6 +4069,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         let removePatients;
         let removeNames;
         let removeReplyName;
+        let removeStationTitles;
         let showFacts;
         let showNeeds;
         const syncStyle = () => {
@@ -3966,9 +4089,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
             if (enabled) {
                 removeReplyName ??= mountReplyName();
+                removeStationTitles ??= mountStationTitles();
             } else {
                 removeReplyName?.();
                 removeReplyName = undefined;
+                removeStationTitles?.();
+                removeStationTitles = undefined;
             }
             const nextFacts = enabled && featureEnabled(missionFactsKey);
             const nextNeeds = enabled && featureEnabled(missionNeedsKey);
@@ -4163,6 +4289,22 @@ function lssRedesignStart(installerVersion, updates, platform) {
             observer.disconnect();
             if (refreshFrame !== undefined) cancelAnimationFrame(refreshFrame);
             detach();
+        };
+    }
+
+    // Station names in the vehicle list are cut with an ellipsis; a pointer gets the full name as a tooltip.
+    function mountStationTitles() {
+        const titled = new Set();
+        const onPointer = event => {
+            const link = event.target.closest?.('#mission-form a.mission_building_label');
+            if (!link || link.hasAttribute('title') || link.scrollWidth <= link.clientWidth) return;
+            link.title = link.textContent.trim();
+            titled.add(link);
+        };
+        documentBody.addEventListener('pointerover', onPointer);
+        return () => {
+            documentBody.removeEventListener('pointerover', onPointer);
+            for (const link of titled) link.removeAttribute('title');
         };
     }
 
@@ -4948,6 +5090,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 [['Ambulance', 'Ambulances'], [16, 52, 57, 63]],
                 [['Verzorgingseenheid', 'Verzorgingseenheden'], [120, 121]],
                 [['Natuurbrandbestrijding Vrachtwagen of Haakarmbak', 'Natuurbrandbestrijding Vrachtwagens of Haakarmbakken'], [88, 89]],
+                [['DB-PC-LOG'], [124]],
+                [['DB-TDV'], [129]],
+                [['Voorlichter', 'Voorlichters'], [56]],
+                // RC-BU-BRB has no known type id yet, so this row is listed without a count check.
+                [['DB-BRB, RC-BU-BRB of BMH-BRB'], null],
             ],
             'www.missionchief.co.uk': [
                 [['Fire engine', 'Fire engines'], [0, 1, 16, 17, 26, 37, 38, 47]],
@@ -4997,9 +5144,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 [['Innsatsstøttebil', 'Innsatsstøttebiler'], [17]],
             ],
         };
+        // Labels with a comma are trusted as one need only when listed here, with or without known types.
+        const knownLabels = new Set();
         for (const [labels, types] of editionTypes[location.hostname] ?? []) {
-            const uniqueTypes = [...new Set(types)];
-            for (const label of labels) typesByLabel.set(normalize(label), uniqueTypes);
+            for (const label of labels) {
+                knownLabels.add(normalize(label));
+                if (types) typesByLabel.set(normalize(label), [...new Set(types)]);
+            }
         }
         // Only grant a second slot when the edition documents simultaneous service.
         // https://wiki.leitstellenspiel.de/index.php?title=ELW
@@ -5042,7 +5193,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const activeSummary = document.createElement('summary');
         const activeTitle = document.createElement('span');
         activeSummary.append(activeTitle);
-        const active = createMissionVehicleNeedsTable(false, activeSummary);
+        const openStrip = createOpenNeedsStrip(activeDetails, activeSummary);
+        const active = createMissionVehicleNeedsTable(false, activeSummary, openStrip.update);
         activeTitle.textContent = active.title;
         activeDetails.append(activeSummary, active.breakdown, active.table);
         const personnel = createNativeNeedsList();
@@ -5128,7 +5280,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
             const activeEntries = entries.filter(requirement => requirement?.types);
             const partialActive = activeEntries.length < entries.length;
-            const showAll = completeList(entries) && entries.every(entry => entry.types || !entry.label.includes(','));
+            const showAll = completeList(entries) && entries.every(entry => entry.types || knownLabels.has(entry.key) || !entry.label.includes(','));
             const hideSource = showAll && isStatic(source);
             const showActive = activeEntries.length || hideSource;
             if (planned?.details) planned.details.hidden = Boolean(enhanced || source);
@@ -5145,6 +5297,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 vehicleOnlyNotice = onlyVehicles;
             }
             if (!showActive) activeDetails.remove();
+            openStrip.toggle(Boolean(showActive));
             const sortableNotice = Math.max(showActive ? entries.length : 0, showPersonnel ? staffEntries.length : 0, supplyCount) > 1;
             const sortablePlan = Math.max(planned?.details?.hidden ? 0 : scheduledEntries.length,
                 planned?.personnel?.hidden ? 0 : plannedStaffEntries.length, planned?.supplies?.hidden ? 0 : plannedSupplyEntries.length) > 1;
@@ -5239,6 +5392,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             if (frame !== undefined) cancelAnimationFrame(frame);
             for (const type of ['change', 'click']) documentBody.removeEventListener(type, onSelection, true);
             showOriginal();
+            openStrip.destroy();
             vehicleOnlyNotice?.classList.remove('lssw-vehicle-only');
             supplies.restore();
             sorting.remove();
@@ -5248,7 +5402,115 @@ function lssRedesignStart(installerVersion, updates, platform) {
         };
     }
 
-    function createMissionVehicleNeedsTable(scheduled, summary) {
+    // While the player scrolls the vehicle list, a compact copy of the open vehicle needs stays at the top of the
+    // list. It appears only once the needs table has left the view and the list has reached the top, so it covers
+    // only rows that have scrolled away. It overlays instead of shifting the list and is not a live region: the
+    // table's own status already announces changes.
+    function createOpenNeedsStrip(details, summary) {
+        const { code } = missionResourceLabels();
+        const [title, done, back, unknownMark] = {
+            de: ['Noch offen', 'Alle Fahrzeuge abgedeckt', 'Zum Bedarf', '?'],
+            nl: ['Nog nodig', 'Alle voertuigen gedekt', 'Naar behoeften', '?'],
+        }[code] ?? ['Still needed', 'All vehicles covered', 'To requirements', '?'];
+        const anchor = document.createElement('div');
+        anchor.className = 'lssw-open-anchor';
+        const strip = document.createElement('div');
+        strip.className = 'lssw-open-strip';
+        strip.setAttribute('role', 'group');
+        strip.setAttribute('aria-label', title);
+        strip.hidden = true;
+        const heading = document.createElement('strong');
+        heading.textContent = title;
+        const list = document.createElement('ul');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = back;
+        button.addEventListener('click', () => {
+            details.open = true;
+            summary.focus({ preventScroll: true });
+            details.scrollIntoView({ block: 'start', behavior: 'instant' });
+        });
+        strip.append(heading, list, button);
+        anchor.append(strip);
+        let column;
+        let enabled = false;
+        let passed = false;
+        let hasItems = false;
+        const stuck = () => anchor.isConnected &&
+            anchor.getBoundingClientRect().top <= (parseFloat(getComputedStyle(anchor).top) || 0) + 1;
+        const render = () => {
+            const show = enabled && passed && hasItems && stuck();
+            if (strip.hidden === !show) return;
+            // Focus inside the strip moves back to the summary instead of disappearing with it.
+            if (!show && strip.contains(document.activeElement)) summary.focus({ preventScroll: true });
+            strip.hidden = !show;
+            column?.style.setProperty('--lssw-open-strip-height', show ? `${strip.offsetHeight}px` : '0px');
+        };
+        const observer = new IntersectionObserver(([entry]) => {
+            passed = !entry.isIntersecting && entry.boundingClientRect.bottom < (entry.rootBounds?.top ?? 0) + 1;
+            render();
+        });
+        let scrollFrame;
+        const onScroll = () => {
+            if (scrollFrame !== undefined || !passed) return;
+            scrollFrame = requestAnimationFrame(() => {
+                scrollFrame = undefined;
+                render();
+            });
+        };
+        return {
+            toggle(on) {
+                const next = on && document.getElementById('col_right');
+                // A standalone mission page scrolls the document, but the game's container keeps overflow: auto,
+                // which would hold the sticky strip in place. In a frame that container is the scroller itself.
+                document.documentElement.classList.toggle('lssw-page-scroll', Boolean(next) && !inFrame);
+                const list = next && next.querySelector('#mission-form');
+                if (next && column !== next) {
+                    column = next;
+                    if (list) list.before(anchor);
+                    else column.prepend(anchor);
+                    window.addEventListener('scroll', onScroll, { capture: true, passive: true });
+                } else if (!next) {
+                    window.removeEventListener('scroll', onScroll, { capture: true });
+                    anchor.remove();
+                    column?.style.removeProperty('--lssw-open-strip-height');
+                    column = undefined;
+                }
+                enabled = Boolean(next);
+                if (enabled) observer.observe(details);
+                else observer.disconnect();
+                render();
+            },
+            update(values) {
+                const open = values.filter(row => row.open === null || row.open > 0);
+                hasItems = values.length > 0;
+                strip.toggleAttribute('data-done', !open.length);
+                list.replaceChildren(...(open.length ? open : [{ label: done }]).map(row => {
+                    const item = document.createElement('li');
+                    if ('open' in row) {
+                        const count = document.createElement('b');
+                        count.textContent = row.open === null ? unknownMark : String(row.open);
+                        item.append(count, ' ', row.label);
+                    } else {
+                        item.textContent = row.label;
+                    }
+                    return item;
+                }));
+                if (!strip.hidden) column?.style.setProperty('--lssw-open-strip-height', `${strip.offsetHeight}px`);
+                render();
+            },
+            destroy() {
+                observer.disconnect();
+                window.removeEventListener('scroll', onScroll, { capture: true });
+                if (scrollFrame !== undefined) cancelAnimationFrame(scrollFrame);
+                document.documentElement.classList.remove('lssw-page-scroll');
+                anchor.remove();
+                column?.style.removeProperty('--lssw-open-strip-height');
+            },
+        };
+    }
+
+    function createMissionVehicleNeedsTable(scheduled, summary, onValues) {
         const { code, labels: [title] } = missionResourceLabels();
         const german = code === 'de';
         const dutch = code === 'nl';
@@ -5336,10 +5598,16 @@ function lssRedesignStart(installerVersion, updates, platform) {
             const signature = JSON.stringify([values, partial]);
             if (signature === previous) return;
             previous = signature;
+            onValues?.(values, partial);
             const open = values.reduce((total, row) => total + (row.open ?? 0), 0);
-            const isPartial = partial || values.some(row => row.open === null) || !Number.isSafeInteger(open);
-            const statusText = isPartial ? (german ? 'Teilvorschau' : dutch ? 'Deeloverzicht' : 'Partial preview')
-                : `${open.toLocaleString(locale)} ${german ? 'offen' : dutch ? 'nog nodig' : 'still needed'}`;
+            const unknown = values.filter(row => row.open === null).length;
+            const isPartial = partial || unknown > 0 || !Number.isSafeInteger(open);
+            const openText = `${Number.isSafeInteger(open) ? open.toLocaleString(locale) : '?'} ${german ? 'offen' : dutch ? 'nog nodig' : 'still needed'}`;
+            // A row without a count check keeps the verified total visible and names how many rows are unchecked.
+            const statusText = partial || !Number.isSafeInteger(open)
+                ? (german ? 'Teilvorschau' : dutch ? 'Deeloverzicht' : 'Partial preview')
+                : unknown ? `${openText} · ${unknown.toLocaleString(locale)} ${german ? 'ungeprüft' : dutch ? 'onbekend' : 'unchecked'}`
+                    : openText;
             if (status.textContent !== statusText) status.textContent = statusText;
             status.dataset.open = String(isPartial || open > 0);
             const preview = german ? 'Vorschau mit ausgewählten Fahrzeugen.'
