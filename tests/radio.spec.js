@@ -1,0 +1,45 @@
+import { test, expect } from '@playwright/test';
+import { prepare } from './harness.js';
+
+test('radio messages line up in fixed columns with requests to speak first', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('https://game.test/?theme=light&radioMessages');
+    const changelogClose = page.locator('.lssw-changelog-header button');
+    if (await changelogClose.isVisible()) await changelogClose.click();
+    await page.locator('#lssw-tab-radio').click();
+    const rows = page.locator('#radio_panel_body li.radio_message:visible');
+    await expect(rows).toHaveCount(5);
+
+    // Status, vehicle and mission link share their columns across rows, whatever the vehicle name's length.
+    const columns = await rows.evaluateAll(items => items.map(item => {
+        const box = node => node?.getBoundingClientRect();
+        const status = box(item.querySelector('.building_list_fms'));
+        const vehicle = box(item.querySelector('a'));
+        const mission = box(item.querySelector('a ~ a'));
+        const text = [...item.childNodes].find(node => node.nodeType === 3 && node.textContent.trim());
+        const range = document.createRange(); range.selectNodeContents(text);
+        return { status: Math.round(status.left), vehicle: Math.round(vehicle.left), text: Math.round(range.getBoundingClientRect().left), mission: mission && Math.round(mission.right), height: status.height };
+    }));
+    expect(new Set(columns.map(column => column.status)).size).toBe(1);
+    expect(new Set(columns.map(column => column.vehicle)).size).toBe(1);
+    expect(new Set(columns.map(column => column.text)).size).toBe(1);
+    expect(new Set(columns.filter(column => column.mission).map(column => column.mission)).size).toBe(1);
+    expect(columns.every(column => column.height === 22)).toBe(true);
+    // A long vehicle name is cut with an ellipsis instead of pushing the other columns.
+    const long = rows.nth(2).locator('a').first();
+    expect(await long.evaluate(node => node.scrollWidth > node.clientWidth && getComputedStyle(node).textOverflow)).toBe('ellipsis');
+
+    // Requests to speak come first with their own heading; an empty list takes no room.
+    const important = page.locator('#radio_messages_important');
+    expect(await important.evaluate(node => getComputedStyle(node, '::before').content)).toBe('"Requests to speak"');
+    expect(await page.locator('#radio_messages').evaluate(node => getComputedStyle(node, '::before').content)).toBe('"Messages"');
+    await important.locator('li:visible').evaluate(node => node.remove());
+    await expect(important).toBeHidden();
+    expect(await page.locator('#radio_messages').evaluate(node => getComputedStyle(node, '::before').content)).toBe('none');
+
+    // The alliance radio switch uses the soft off style.
+    await expect(page.locator('#alliance_radio_off')).toHaveCSS('background-color', 'rgb(251, 233, 236)');
+    expect(harness.errors).toEqual([]);
+    expect(harness.unexpected).toEqual([]);
+});

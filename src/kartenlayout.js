@@ -540,6 +540,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
     })).filter(({ node }) => documentBody.contains(node));
     if (panels[0]?.id !== 'missions' || panels.length < 2) return;
 
+    // Section names in the radio list: requests to speak first, then other messages.
+    const radioLabels = { de: ['Sprechwünsche', 'Meldungen'], en: ['Requests to speak', 'Messages'], nl: ['Spraakaanvragen', 'Meldingen'] }[language]
+        ?? ['Requests to speak', 'Messages'];
+
     // Emoji symbols by the game's control ids; "new" and "started" keep the game's own symbols.
     const missionEmoji = {
         mission_select_emergency: '🚨',
@@ -876,6 +880,91 @@ function lssRedesignStart(installerVersion, updates, platform) {
         body.lssw-tone :is(#missions-panel-head, .lssw-mission-search) :focus-visible {
             outline: 2px solid var(--lssw-focus);
             outline-offset: -2px;
+        }
+
+        /* Radio messages: fixed columns (status, locate, vehicle, status text, mission) so every row reads the same.
+           The game's markup stays; the status text is its own text node and fills the free column. */
+        body.lssw-tone #radio_panel_body :is(#radio_messages, #radio_messages_important) { margin: 0; padding: 0; list-style: none; }
+        body.lssw-tone #radio_messages_important:not(:has(> li:not([style*="none"]))) { display: none; }
+        body.lssw-tone #radio_panel_body :is(#radio_messages, #radio_messages_important):has(> li:not([style*="none"]))::before {
+            display: block;
+            padding: 6px 4px 2px;
+            color: var(--lssw-muted);
+            font: 700 11px/1.2 system-ui, sans-serif;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+        body.lssw-tone #radio_messages_important::before { content: "${radioLabels[0]}"; color: var(--lssw-off-text) !important; }
+        body.lssw-tone #radio_messages_important:has(> li:not([style*="none"])) ~ #radio_messages::before { content: "${radioLabels[1]}"; }
+        body.lssw-tone #radio_panel_body li.radio_message:not([style*="none"]) {
+            display: grid;
+            grid-template-columns: 22px 16px minmax(0, 1fr) minmax(0, 150px) 100px;
+            grid-auto-flow: dense;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 4px;
+            border-bottom: 1px solid var(--lssw-line);
+            border-radius: 6px;
+            color: var(--lssw-muted);
+            font: 12px/1.3 system-ui, sans-serif;
+        }
+        body.lssw-tone #radio_messages_important > li {
+            border-bottom-color: transparent;
+            background: var(--lssw-off-surface);
+        }
+        body.lssw-tone #radio_panel_body li.radio_message > .building_list_fms {
+            grid-column: 1;
+            display: grid;
+            place-items: center;
+            width: 22px;
+            height: 22px;
+            margin: 0;
+            padding: 0;
+            border-radius: 5px;
+            font: 700 12px/1 system-ui, sans-serif;
+        }
+        body.lssw-tone #radio_panel_body li.radio_message > img.vehicle_search { grid-column: 2; width: 16px; height: 16px; margin: 0; }
+        body.lssw-tone #radio_panel_body li.radio_message > a:first-of-type {
+            grid-column: 3;
+            justify-self: start;
+            max-width: 100%;
+            margin: 0 !important;
+            padding: 0;
+            overflow: hidden;
+            border: 0;
+            background: none;
+            color: var(--lssw-text);
+            font: 600 13px/1.3 system-ui, sans-serif;
+            text-align: start;
+            text-decoration: none;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        body.lssw-tone #radio_panel_body li.radio_message > a:first-of-type:is(:hover, :focus-visible) { text-decoration: underline; }
+        body.lssw-tone #radio_panel_body li.radio_message > a ~ a {
+            grid-column: 5;
+            justify-self: end;
+            margin: 0 !important;
+            padding: 5px 9px;
+            border-radius: 6px;
+            font: 600 12px/1 system-ui, sans-serif;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        body.lssw-tone #radio_panel_heading .btn_alliance_radio {
+            margin-inline-start: 8px;
+            padding: 5px 9px;
+            text-decoration: none;
+            border: 1px solid var(--lssw-on-line);
+            border-radius: 6px;
+            background: var(--lssw-on-surface);
+            color: var(--lssw-on-text);
+            font: 600 12px/1 system-ui, sans-serif;
+        }
+        body.lssw-tone #radio_panel_heading .btn_alliance_radio.btn-danger {
+            border-color: var(--lssw-off-line);
+            background: var(--lssw-off-surface);
+            color: var(--lssw-off-text);
         }
 
         body.lssw-tone.lssw-mission-cards #missions_outer .mission_panel_red { border-left: 4px solid var(--lssw-red) !important; }
