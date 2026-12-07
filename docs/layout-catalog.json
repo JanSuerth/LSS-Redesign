@@ -3,6 +3,12 @@
   "releases": [
     {
       "schema": 1,
+      "version": "1.8.20",
+      "sha256": "7646f59f2b00dc5b6e50eab22296758010d3b6347b299f866778e140e41c6e6a",
+      "signature": "+AQvnyqtwJM+kkdX6DL9KGZaHGYK5YTaLtO3xSBwIBZ34g3X7uz63STzfabgmPoLgZPessayusagMWLZl0ddiQ=="
+    },
+    {
+      "schema": 1,
       "version": "1.8.19",
       "sha256": "547b9016eb1cc04cb54022d8a13c8347f3829e798d7e87b779256c9ef3831614",
       "signature": "R8Z1bRzyJjm+0LU+ZQdD5eqaR8Op1bPKK5QpYU1QkK62DKVjVCbnpimIfAj9nceAY5jnPJWMJymWCcIq7GjqPQ=="
