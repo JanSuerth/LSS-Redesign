@@ -3755,7 +3755,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
             /* The arrival time column is only as wide as its longest time (its heading may wrap), so spare width
                goes to the vehicle names. Only when the fourth column is the game's arrival time. */
-            ${timedVehicleTable} > thead > tr:first-child > th:nth-child(4) { width: 1%; }
+            /* Short times leave the column narrower than a one-word heading ("Entfernung"), which then keeps its
+               word whole instead of breaking between letters. Several words still wrap at their spaces. */
+            ${timedVehicleTable} > thead > tr:first-child > th:nth-child(4) { width: 1%; overflow-wrap: normal; }
             /* Station names stay on one line, cut with an ellipsis at 30ch like the game's own .short-name.
                From 1200px the game puts the vehicle list in the right half of the mission window, which is 72px
                narrower than the browser, so on a 1280px laptop the list is only about 580px wide. There station

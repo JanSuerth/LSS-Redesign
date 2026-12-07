@@ -193,8 +193,40 @@ test('a column added by another script lets station names wrap so vehicle names 
 test('a long arrival time heading wraps instead of taking the vehicle names\' room', async ({ context, page }) => {
     const harness = await open(context, page, { width: 1208 });
     const table = page.locator('#vehicle_show_table_all');
-    await table.evaluate(node => { node.tHead.rows[0].cells[3].textContent = 'Estimated arrival time for dispatched vehicle'; });
-    expectCompactRows(await table.evaluate(measureTable));
+    const heading = table.locator('thead > tr:first-child > th:nth-child(4)');
+    await heading.evaluate(node => { node.textContent = 'Estimated arrival time for dispatched vehicle'; });
+    // The heading wraps at its spaces; the column is at most as wide as its longest word or time.
+    const lines = await heading.evaluate(node => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size;
+    });
+    expect(lines).toBeGreaterThan(1);
+    const word = await heading.evaluate(node => {
+        const probe = document.createElement('span');
+        probe.style.cssText = 'position: absolute; white-space: nowrap; font: inherit;';
+        probe.textContent = 'dispatched';
+        node.append(probe);
+        const width = probe.getBoundingClientRect().width;
+        probe.remove();
+        return width;
+    });
+    const metrics = await table.evaluate(measureTable);
+    expect(metrics.time).toBeLessThanOrEqual(Math.max(metrics.widest, word) + metrics.padding + 2);
+    expectCompactRows({ ...metrics, time: Math.min(metrics.time, metrics.widest + metrics.padding) });
+    expect(harness.errors).toEqual([]);
+});
+
+test('a one-word arrival time heading stays whole above short times', async ({ context, page }) => {
+    const harness = await open(context, page, { width: 1280 });
+    const heading = page.locator('#vehicle_show_table_all > thead > tr:first-child > th:nth-child(4)');
+    await heading.evaluate(node => { node.textContent = 'Entfernung'; });
+    const fits = await heading.evaluate(node => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return range.getClientRects().length;
+    });
+    expect(fits).toBe(1);
     expect(harness.errors).toEqual([]);
 });
 
