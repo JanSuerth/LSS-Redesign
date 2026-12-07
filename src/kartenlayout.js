@@ -1,7 +1,7 @@
 function lssRedesignStart(installerVersion, updates, platform) {
     'use strict';
 
-    const releaseVersion = '1.8.16';
+    const releaseVersion = '1.8.17';
     const {
         getValue = (key, fallback) => GM_getValue(key, fallback),
         setValue = (key, value) => GM_setValue(key, value),
@@ -380,6 +380,27 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const releases = [
         {
             version: releaseVersion,
+            de: [
+                'Fahrzeugliste im Einsatzfenster: Der Status ist eine große Kachel in der Farbe des Spiels, und die Anfahrt steht kurz und rechtsbündig da, zum Beispiel 2:14.',
+                'Ausgewählte Fahrzeuge sind in der Liste markiert und stehen als Chips in der Alarmleiste. Ein Klick auf einen Chip wählt das Fahrzeug wieder ab.',
+                '„Noch offen“ steht jetzt in der Alarmleiste neben Alarmieren und verdeckt nicht mehr den Anfang der Liste.',
+                'Fahrzeugfenster: Aktionen stehen in einer Reihe, die Pfeile sind eigene Knöpfe und die Einsatz-Tabs sind ruhiger.',
+            ],
+            en: [
+                'Mission vehicle list: the status is a large tile in the game\'s colour, and the arrival time is short and right-aligned, for example 2:14.',
+                'Picked vehicles are marked in the list and appear as chips in the dispatch bar. Clicking a chip deselects the vehicle.',
+                '"Still needed" now sits in the dispatch bar next to the dispatch buttons instead of covering the top of the list.',
+                'Vehicle window: actions form one row, the arrows are separate buttons and the mission tabs are quieter.',
+            ],
+            nl: [
+                'Voertuiglijst in het inzetvenster: de status is een grote tegel in de kleur van het spel, en de rijtijd staat kort en rechts uitgelijnd, bijvoorbeeld 2:14.',
+                'Geselecteerde voertuigen zijn gemarkeerd in de lijst en staan als chips in de alarmbalk. Een klik op een chip deselecteert het voertuig.',
+                '"Nog nodig" staat nu in de alarmbalk naast Alarmeren en bedekt niet meer het begin van de lijst.',
+                'Voertuigvenster: acties staan op één rij, de pijlen zijn losse knoppen en de inzettabbladen zijn rustiger.',
+            ],
+        },
+        {
+            version: '1.8.16',
             de: [
                 'Im Einsatzfenster füllt der Fahrzeugbedarf die ganze Breite. Fahrzeuge erscheinen darunter nicht mehr doppelt, und eine Leiste zeigt beim Auswählen, was noch fehlt.',
                 'Sprungknöpfe führen zur AAO und zur Fahrzeugliste. Hinweise, AAO-Schaltflächen und kleine Knöpfe sind besser lesbar und leichter zu treffen.',
@@ -4153,48 +4174,44 @@ function lssRedesignStart(installerVersion, updates, platform) {
             body.lssw-mission .alert-danger:has(> .col-md-1 > #tooltip-affected_people) #tooltip-affected_people {
                 position: static;
             }
-            html.lssw-page-scroll body.lssw-mission #iframe-inside-container:has(.lssw-open-anchor) { overflow: visible; }
-            .lssw-open-anchor {
-                position: sticky;
-                top: var(--lssw-mission-jump-offset, 0px);
-                z-index: 4;
-                height: 0;
-            }
-            .lssw-open-strip {
-                position: absolute;
-                inset: 0 0 auto;
+            /* The open vehicle needs at the start of the dispatch bar, as one row that scrolls sideways when long. */
+            #container_navbar_alarm > .lssw-open-strip {
                 display: flex;
-                flex-wrap: wrap;
-                align-items: start;
+                flex: 1 0 100%;
+                align-items: center;
                 gap: 2px 10px;
-                max-block-size: calc(4 * 1.45em + 12px);
-                overflow: auto;
-                /* The game's fixed close button sits at the same top corner. */
-                padding: 5px 36px 5px 8px;
-                font-size: .92em;
+                box-sizing: border-box;
+                min-width: 0;
+                max-width: 100%;
+                margin-block-end: 6px;
+                padding: 4px 4px 4px 8px;
+                font-size: 13px;
                 line-height: 1.45;
-                background: var(--lssw-window-surface);
+                background: var(--lssw-window-raised, var(--lssw-raised));
                 border: 1px solid var(--lssw-red);
-                border-radius: 0 0 8px 8px;
-                box-shadow: 0 4px 10px var(--lssw-window-shadow);
-                color: var(--lssw-window-text);
+                border-inline-start-width: 4px;
+                border-radius: 6px;
+                color: var(--lssw-window-text, var(--lssw-text));
                 font-variant-numeric: tabular-nums;
+                white-space: nowrap;
             }
-            .lssw-open-strip[hidden] { display: none; }
-            .lssw-open-strip[data-done] { border-color: var(--lssw-green); background: var(--lssw-success-surface); }
+            #container_navbar_alarm > .lssw-open-strip[hidden] { display: none; }
+            #container_navbar_alarm:has(> .container-fluid) > .lssw-open-strip { margin-inline: 10px; max-width: calc(100% - 20px); }
+            #container_navbar_alarm > .lssw-open-strip[data-done] { border-color: var(--lssw-green); background: var(--lssw-success-surface); }
             .lssw-open-strip > ul {
                 display: flex;
                 flex: 1 1 0;
-                flex-wrap: wrap;
                 gap: 0 12px;
                 min-inline-size: 0;
                 margin: 0;
                 padding: 0;
+                overflow-x: auto;
+                scrollbar-width: thin;
                 list-style: none;
             }
-            /* Keyboard focus in the vehicle column scrolls clear of the strip. */
+            /* Keyboard focus in the vehicle column scrolls clear of a sticky mission header. */
             .lssw-mission #col_right :is(a, button, input, select, textarea, summary) {
-                scroll-margin-block-start: calc(var(--lssw-open-strip-height, 0px) + var(--lssw-mission-jump-offset, 0px) + 8px);
+                scroll-margin-block-start: calc(var(--lssw-mission-jump-offset, 0px) + 8px);
             }
             body.lssw-mission${nativeDark} :is(#col_left, #col_right) .alert-info {
                 background: #183746;
@@ -5760,18 +5777,15 @@ function lssRedesignStart(installerVersion, updates, platform) {
         };
     }
 
-    // While the player scrolls the vehicle list, a compact copy of the open vehicle needs stays at the top of the
-    // list. It appears only once the needs table has left the view and the list has reached the top, so it covers
-    // only rows that have scrolled away. It overlays instead of shifting the list and is not a live region: the
-    // table's own status already announces changes.
+    // Once the player has scrolled past the needs table, a compact copy of the open vehicle needs sits at the start
+    // of the dispatch bar, next to the dispatch buttons. The bar is fixed, so the copy never shifts the list. It is
+    // not a live region: the table's own status already announces changes.
     function createOpenNeedsStrip(details, summary) {
         const { code } = missionResourceLabels();
         const [title, done, back, unknownMark] = {
             de: ['Noch offen', 'Alle Fahrzeuge abgedeckt', 'Zum Bedarf', '?'],
             nl: ['Nog nodig', 'Alle voertuigen gedekt', 'Naar behoeften', '?'],
         }[code] ?? ['Still needed', 'All vehicles covered', 'To requirements', '?'];
-        const anchor = document.createElement('div');
-        anchor.className = 'lssw-open-anchor';
         const strip = document.createElement('div');
         strip.className = 'lssw-open-strip';
         strip.setAttribute('role', 'group');
@@ -5787,52 +5801,26 @@ function lssRedesignStart(installerVersion, updates, platform) {
             details.scrollIntoView({ block: 'start', behavior: 'instant' });
         });
         strip.append(heading, list, button);
-        anchor.append(strip);
-        let column;
         let enabled = false;
         let passed = false;
         let hasItems = false;
-        const stuck = () => anchor.isConnected &&
-            anchor.getBoundingClientRect().top <= (parseFloat(getComputedStyle(anchor).top) || 0) + 1;
         const render = () => {
-            const show = enabled && passed && hasItems && stuck();
+            const show = enabled && passed && hasItems && strip.isConnected;
             if (strip.hidden === !show) return;
             // Focus inside the strip moves back to the summary instead of disappearing with it.
             if (!show && strip.contains(document.activeElement)) summary.focus({ preventScroll: true });
             strip.hidden = !show;
-            column?.style.setProperty('--lssw-open-strip-height', show ? `${strip.offsetHeight}px` : '0px');
         };
         const observer = new IntersectionObserver(([entry]) => {
             passed = !entry.isIntersecting && entry.boundingClientRect.bottom < (entry.rootBounds?.top ?? 0) + 1;
             render();
         });
-        let scrollFrame;
-        const onScroll = () => {
-            if (scrollFrame !== undefined || !passed) return;
-            scrollFrame = requestAnimationFrame(() => {
-                scrollFrame = undefined;
-                render();
-            });
-        };
         return {
             toggle(on) {
-                const next = on && document.getElementById('col_right');
-                // A standalone mission page scrolls the document, but the game's container keeps overflow: auto,
-                // which would hold the sticky strip in place. In a frame that container is the scroller itself.
-                document.documentElement.classList.toggle('lssw-page-scroll', Boolean(next) && !inFrame);
-                const list = next && next.querySelector('#mission-form');
-                if (next && column !== next) {
-                    column = next;
-                    if (list) list.before(anchor);
-                    else column.prepend(anchor);
-                    window.addEventListener('scroll', onScroll, { capture: true, passive: true });
-                } else if (!next) {
-                    window.removeEventListener('scroll', onScroll, { capture: true });
-                    anchor.remove();
-                    column?.style.removeProperty('--lssw-open-strip-height');
-                    column = undefined;
-                }
-                enabled = Boolean(next);
+                const bar = on ? document.getElementById('container_navbar_alarm') : null;
+                if (bar && strip.parentElement !== bar) bar.prepend(strip);
+                else if (!bar) strip.remove();
+                enabled = Boolean(bar);
                 if (enabled) observer.observe(details);
                 else observer.disconnect();
                 render();
@@ -5852,16 +5840,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     }
                     return item;
                 }));
-                if (!strip.hidden) column?.style.setProperty('--lssw-open-strip-height', `${strip.offsetHeight}px`);
                 render();
             },
             destroy() {
                 observer.disconnect();
-                window.removeEventListener('scroll', onScroll, { capture: true });
-                if (scrollFrame !== undefined) cancelAnimationFrame(scrollFrame);
-                document.documentElement.classList.remove('lssw-page-scroll');
-                anchor.remove();
-                column?.style.removeProperty('--lssw-open-strip-height');
+                strip.remove();
             },
         };
     }
@@ -6187,7 +6170,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
         group.setAttribute('role', 'group');
         group.setAttribute('aria-label', title);
         group.hidden = true;
-        bar.prepend(group);
+        // Below the open needs, when they are shown, and above the game's buttons.
+        const needs = bar.querySelector(':scope > .lssw-open-strip');
+        if (needs) needs.after(group);
+        else bar.prepend(group);
         const chips = new Map();
         const vehicleName = checkbox => {
             const row = checkbox.closest('tr');

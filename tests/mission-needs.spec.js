@@ -618,7 +618,7 @@ test('the mission sort control reorders each requirements section and restores g
     expect(harness.errors).toEqual([]);
 });
 
-test('open vehicle needs stay in view at the top of the scrolled vehicle list', async ({ context, page }) => {
+test('open vehicle needs stay in view in the dispatch bar while the vehicle list scrolls', async ({ context, page }) => {
     const harness = await prepare(context, { gameOrigin: germanGame });
     await page.setViewportSize({ width: 1280, height: 400 });
     await page.goto(`${germanGame}/missions/1?kind=own&lang=de&theme=dark&vehicleNeeds&vehicleTable`);
@@ -634,27 +634,35 @@ test('open vehicle needs stay in view at the top of the scrolled vehicle list', 
         }
     });
     await expect(strip).toBeHidden();
-    // Scrolling past the list's start shows the strip over rows that have scrolled away, without shifting them.
+    // Scrolling past the needs table shows the strip at the start of the fixed dispatch bar, without shifting the list.
     const form = page.locator('#mission-form');
     const before = await form.evaluate(node => node.getBoundingClientRect().top + window.scrollY);
     await form.evaluate(node => window.scrollTo(0, node.getBoundingClientRect().top + window.scrollY + 900));
     await expect(strip).toBeVisible();
     expect(await form.evaluate(node => node.getBoundingClientRect().top + window.scrollY)).toBe(before);
     await expect(strip.getByRole('listitem').first()).toHaveText(/^\d+ \S/);
+    await expect(page.locator('#container_navbar_alarm > .lssw-open-strip')).toBeVisible();
+    const barBox = await page.locator('#container_navbar_alarm').boundingBox();
+    const stripBox = await strip.boundingBox();
+    expect(stripBox.y).toBeGreaterThanOrEqual(barBox.y);
+    expect(stripBox.y + stripBox.height).toBeLessThanOrEqual(barBox.y + barBox.height + 0.5);
+    // Picked vehicles follow below it, above the game's buttons.
+    await page.locator('#vehicle_checkbox_1').evaluate(box => box.click());
+    await expect(page.locator('.lssw-picked')).toBeVisible();
+    expect(await page.locator('#container_navbar_alarm').evaluate(bar => [...bar.children].slice(0, 2).map(node => node.className)))
+        .toEqual(['lssw-open-strip', 'lssw-picked']);
     const scan = await new AxeBuilder({ page }).include('.lssw-open-strip')
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
     expect(scan.violations.map(({ id }) => id)).toEqual([]);
-    expect(await strip.evaluate(node => node.getBoundingClientRect().top)).toBeGreaterThanOrEqual(-1);
     const back = strip.getByRole('button', { name: 'Zum Bedarf' });
     await back.focus();
     await page.keyboard.press('Enter');
     await expect(summary).toBeFocused();
     await expect(strip).toBeHidden();
-    // The strip leaves with the requirements feature and restores the game's own scrolling container.
+    // The strip leaves with the requirements feature.
     const frame = page.mainFrame();
     await frame.evaluate(() => GM_setValue(`${location.origin}:einsatzFahrzeugbedarf`, false));
-    await expect(page.locator('.lssw-open-anchor')).toHaveCount(0);
-    expect(await page.evaluate(() => document.documentElement.classList.contains('lssw-page-scroll'))).toBe(false);
+    await expect(page.locator('.lssw-open-strip')).toHaveCount(0);
     expect(harness.errors).toEqual([]);
     expect(harness.unexpected).toEqual([]);
 });

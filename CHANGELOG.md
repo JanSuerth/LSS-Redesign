@@ -2,6 +2,13 @@
 
 ## Layout
 
+### 1.8.17
+
+- Mission vehicle list: the status is a full-height tile in the game's colour; arrival times read `m:ss` or `h:mm:ss`, aligned to the end, with the game's text kept for screen readers and sorting; a one-word time heading stays whole and clear of the game's sort mark.
+- Picked vehicles: marked rows and a row of chips at the start of the dispatch bar; each chip deselects its vehicle and moves focus on.
+- The open vehicle needs strip moved from the top of the scrolled list into the dispatch bar.
+- Vehicle window: actions form one row, the previous and next arrows are separate buttons, and the mission tabs and distance choice use the segmented style.
+
 ### 1.8.16
 
 - Mission window: the vehicle needs table fills the width and no longer repeats the game's vehicle list below it; a strip keeps the open needs in view while choosing vehicles; jump buttons lead to the dispatch rules and the vehicle list; notices, the care alert, dispatch-rule buttons and small buttons are easier to read and reach 24 px.
