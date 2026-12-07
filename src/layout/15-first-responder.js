@@ -42,24 +42,37 @@
 
         const visible = element => element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
 
+        // One press may cause one native action. The game loads a new page after it, so further presses on this
+        // page are ignored until then; otherwise quick repeated presses select and dispatch several vehicles.
+        let acted = false;
+        const onPageShow = event => { if (event.persisted) acted = false; };
+        window.addEventListener('pageshow', onPageShow);
+
         function dispatch(wantsShare) {
+            if (acted) return;
             const state = shareState();
             if (wantsShare && state === 'unavailable') return;
 
             const types = firstResponderVehicleTypes();
             const vehicle = document.querySelector('#missionH1 .glyphicon-user') ? undefined
                 : [...document.querySelectorAll('input.vehicle_checkbox[vehicle_type_id]:enabled:not(:checked)')]
-                    .find(node => {
+                    // As in FirstResponderReloaded, a vehicle hidden by the category tab or the search still counts.
+                .find(node => {
                         const id = node.getAttribute('vehicle_type_id');
-                        return /^\d+$/u.test(id) && types.has(Number(id)) && visible(node);
+                        return /^\d+$/u.test(id) && types.has(Number(id));
                     });
             if (!(vehicle instanceof HTMLInputElement)) {
-                document.getElementById('mission_next_mission_btn')?.click();
+                const next = document.getElementById('mission_next_mission_btn');
+                if (next) {
+                    acted = true;
+                    next.click();
+                }
                 return;
             }
 
             const selector = wantsShare && state === 'available' ? '.alert_next_alliance'
                 : getSetting(firstResponderModeKey, 'alarmNext') === 'alarm' ? '#alert_btn' : '.alert_next';
+            acted = true;
             vehicle.click();
             // The game's checkbox handler updates the selection and may enable its dispatch controls.
             if (!vehicle.checked) return;
@@ -82,6 +95,7 @@
         document.addEventListener('keydown', onKey);
         return () => {
             document.removeEventListener('keydown', onKey);
+            window.removeEventListener('pageshow', onPageShow);
             actions.remove();
         };
     }

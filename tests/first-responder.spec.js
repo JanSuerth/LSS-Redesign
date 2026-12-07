@@ -22,7 +22,7 @@ async function openSettings(page) {
     return page.getByRole('group', { name: 'First Responder' });
 }
 
-test('FR selects the first visible eligible vehicle and invokes the first visible next control', async ({ context, page }) => {
+test('FR selects the first eligible vehicle, even in a hidden row, and invokes the first visible next control', async ({ context, page }) => {
     const harness = await prepare(context);
     harness.saved[key('VehicleTypes')] = [0, 1];
     await page.goto(origin + mission());
@@ -32,25 +32,46 @@ test('FR selects the first visible eligible vehicle and invokes the first visibl
     await page.locator('[data-fr-action="second-next"]').evaluate(control => { control.style.display = ''; });
     await expect.poll(() => trace(page)).toEqual([]);
     await alarm(page).click();
-    expect(await trace(page)).toEqual(['select:5', 'alarmNext']);
+    expect(await trace(page)).toEqual(['select:3', 'alarmNext']);
     await expect(page.locator('#vehicle_checkbox_4')).toBeChecked();
-    await expect(page.locator('#vehicle_checkbox_5')).toBeChecked();
+    await expect(page.locator('#vehicle_checkbox_3')).toBeChecked();
     await expect(page.locator('#vehicle_amount')).toHaveText('2');
     expect(harness.errors).toEqual([]);
     expect(harness.unexpected).toEqual([]);
 });
 
-test('FR uses the configured dispatch mode and respects current vehicle filtering', async ({ context, page }) => {
+test('FR ignores further presses until the game loads the next page', async ({ context, page }) => {
+    const harness = await prepare(context);
+    harness.saved[key('VehicleTypes')] = [0, 1];
+    harness.saved[key('Hotkey')] = 'j';
+    await page.goto(origin + mission());
+    await expect(alarm(page)).toBeVisible();
+    await alarm(page).click();
+    await alarm(page).click();
+    await share(page).click();
+    await page.keyboard.press('j');
+    await page.keyboard.press('j');
+    expect(await trace(page)).toEqual(['select:3', 'alarmNext']);
+    await expect(page.locator('#vehicle_checkbox_6')).not.toBeChecked();
+    await page.goto(origin + mission());
+    await expect(alarm(page)).toBeVisible();
+    await page.keyboard.press('j');
+    expect(await trace(page)).toEqual(['select:3', 'alarmNext']);
+    expect(harness.unexpected).toEqual([]);
+});
+
+test('FR uses the configured dispatch mode and ignores current vehicle filtering', async ({ context, page }) => {
     const harness = await prepare(context);
     harness.saved[key('VehicleTypes')] = [0, 1];
     harness.saved[key('Mode')] = 'alarm';
     await page.goto(origin + mission());
     await expect(alarm(page)).toBeVisible();
-    await page.locator('#vehicle_checkbox_5').evaluate(box => { box.closest('tr').style.visibility = 'hidden'; });
+    // As in FirstResponderReloaded, a category tab or search that hides a row does not exclude its vehicle.
+    await page.locator('#vehicle_checkbox_3').evaluate(box => { box.closest('tr').style.visibility = 'hidden'; });
     await page.setViewportSize({ width: 390, height: 900 });
     expect(await trace(page)).toEqual([]);
     await alarm(page).press('Enter');
-    expect(await trace(page)).toEqual(['select:6', 'alarm']);
+    expect(await trace(page)).toEqual(['select:3', 'alarm']);
 });
 
 test('FR share invokes the native combined control without activating the share link', async ({ context, page }) => {
@@ -59,7 +80,7 @@ test('FR share invokes the native combined control without activating the share 
     harness.saved[key('Mode')] = 'alarm';
     await page.goto(origin + mission());
     await share(page).click();
-    expect(await trace(page)).toEqual(['select:6', 'alliance']);
+    expect(await trace(page)).toEqual(['select:3', 'alliance']);
     expect(harness.unexpected).toEqual([]);
 });
 
@@ -82,7 +103,7 @@ test('FR share marks a shared mission and uses the configured regular dispatch',
     await expect(share(page).getByText('✓')).toBeVisible();
     await expect(share(page)).toHaveAttribute('data-shared', '');
     await share(page).click();
-    expect(await trace(page)).toEqual(['select:6', 'alarm']);
+    expect(await trace(page)).toEqual(['select:3', 'alarm']);
     expect(harness.unexpected).toEqual([]);
 });
 
@@ -92,8 +113,10 @@ for (const scenario of ['involved', 'own']) {
         harness.saved[key('VehicleTypes')] = scenario === 'involved' ? [0] : [99];
         await page.goto(origin + mission(scenario));
         await alarm(page).click();
+        expect(await trace(page)).toEqual(['next']);
+        await page.goto(origin + mission(scenario));
         await share(page).click();
-        expect(await trace(page)).toEqual(['next', 'next']);
+        expect(await trace(page)).toEqual(['next']);
         await page.goto(origin + mission(scenario, '&noNext'));
         await alarm(page).click();
         expect(await trace(page)).toEqual([]);
@@ -132,15 +155,15 @@ test('FR hotkey ignores inputs, modifiers, prevented and repeated events and sto
     await page.keyboard.down('j');
     await page.keyboard.down('j');
     await page.keyboard.up('j');
-    expect(await trace(page)).toEqual(['select:6', 'alarmNext']);
+    expect(await trace(page)).toEqual(['select:3', 'alarmNext']);
     await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
     await expect(page.locator(fr)).toHaveCount(0);
     await expect(page.locator('#alert_btn')).toBeVisible();
     await page.keyboard.press('j');
-    expect(await trace(page)).toEqual(['select:6', 'alarmNext']);
+    expect(await trace(page)).toEqual(['select:3', 'alarmNext']);
     await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'layout'));
     await expect(page.locator(fr).getByRole('button')).toHaveCount(2);
-    expect(await trace(page)).toEqual(['select:6', 'alarmNext']);
+    expect(await trace(page)).toEqual(['select:3', 'alarmNext']);
 });
 
 for (const [language, normal, shared, mode, choice] of [
@@ -216,7 +239,7 @@ test('FR settings load the owned types once on opening and persist per origin th
     await page.goto(origin + mission());
     await expect(alarm(page)).toBeVisible();
     await page.keyboard.press('j');
-    expect(await trace(page)).toEqual(['select:6', 'alarm']);
+    expect(await trace(page)).toEqual(['select:3', 'alarm']);
     await other.goto(otherOrigin + mission());
     await expect(alarm(other)).toBeVisible();
     await other.keyboard.press('j');
