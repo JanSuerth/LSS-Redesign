@@ -783,10 +783,19 @@
             button.setAttribute('role', 'tab');
             button.setAttribute('aria-controls', `lssw-pane-${id}`);
             const symbol = document.createElement('span');
-            symbol.className = `glyphicon glyphicon-${icon}`;
             symbol.setAttribute('aria-hidden', 'true');
+            if (id === 'view') {
+                // Our own tab: a project mark sets it apart from the game's panels.
+                symbol.className = 'lssw-brand-mark';
+                button.title = 'LSS-Redesign';
+            } else symbol.className = `glyphicon glyphicon-${icon}`;
             const name = document.createTextNode('');
-            button.append(symbol, name);
+            if (id === 'view') {
+                const label = document.createElement('span');
+                label.className = 'lssw-tab-label';
+                label.append(name);
+                button.append(symbol, label);
+            } else button.append(symbol, name);
             button.addEventListener('click', () => selectPanel(id));
             tablist.append(button);
 

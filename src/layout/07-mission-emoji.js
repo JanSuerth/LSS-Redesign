@@ -778,6 +778,29 @@
             content: '';
         }
         .lssw-tab:hover { color: var(--lssw-text); }
+        #lssw-tab-view { margin-inline-start: auto; }
+        .lssw-toolbar { container-type: inline-size; }
+        @container (max-width: 400px) {
+            /* Too little room for five labels: the mark alone keeps the row on one line. */
+            #lssw-tab-view .lssw-tab-label {
+                position: absolute;
+                inline-size: 1px;
+                block-size: 1px;
+                overflow: hidden;
+                clip-path: inset(50%);
+                white-space: nowrap;
+            }
+        }
+        .lssw-brand-mark {
+            padding: 1px 4px;
+            border-radius: 4px;
+            background: var(--lssw-focus);
+            color: var(--lssw-surface);
+            font: 700 10px/1.3 system-ui, sans-serif;
+            letter-spacing: 0.04em;
+            text-decoration: none;
+        }
+        .lssw-brand-mark::before { content: 'LR' / ''; }
         .lssw-tab[aria-selected="true"] {
             text-decoration: underline 2px;
             text-underline-offset: 3px;
