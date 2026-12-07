@@ -52,8 +52,14 @@ test('overview layout runs in Tampermonkey and survives a reload', async () => {
     const page = await context.newPage();
     await page.goto('https://game.test/?lang=en&loader=extension');
     await expect(page.locator('.lssw-workspace')).toBeVisible();
+    const view = page.getByRole('tab', { name: 'View', exact: true });
+    const pane = page.getByRole('tabpanel', { name: 'View', exact: true });
+    await view.click();
+    await expect(pane.getByRole('button', { name: 'Map layout' })).toBeVisible();
+    await pane.getByRole('tab', { name: "What's new", exact: true }).click();
+    await expect(pane.locator('.lssw-changelog-header')).toBeVisible();
     await page.reload();
-    await expect(page.locator('.lssw-workspace')).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Missions', selected: true })).toBeVisible();
     expect(await page.evaluate(() => window.__nativeActions ?? 0)).toBe(0);
     await page.close();
 });

@@ -778,7 +778,32 @@
             content: '';
         }
         .lssw-tab:hover { color: var(--lssw-text); }
+        #lssw-tab-view { margin-inline-start: auto; }
+        .lssw-toolbar { container-type: inline-size; }
+        @container (max-width: 400px) {
+            /* Too little room for five labels: the mark alone keeps the row on one line. */
+            #lssw-tab-view .lssw-tab-label {
+                position: absolute;
+                inline-size: 1px;
+                block-size: 1px;
+                overflow: hidden;
+                clip-path: inset(50%);
+                white-space: nowrap;
+            }
+        }
+        .lssw-brand-mark {
+            padding: 1px 4px;
+            border-radius: 4px;
+            background: var(--lssw-focus);
+            color: var(--lssw-surface);
+            font: 700 10px/1.3 system-ui, sans-serif;
+            letter-spacing: 0.04em;
+            text-decoration: none;
+        }
+        .lssw-brand-mark::before { content: 'LR' / ''; }
         .lssw-tab[aria-selected="true"] {
+            text-decoration: underline 2px;
+            text-underline-offset: 3px;
             background: var(--lssw-selected);
             border-color: var(--lssw-line);
             color: var(--lssw-text);
@@ -805,11 +830,6 @@
             background: var(--lssw-surface);
             box-shadow: var(--lssw-shadow);
         }
-        .lssw-settings-dock .lssw-choices {
-            inset-block-end: calc(100% + 5px);
-            max-block-size: calc(100dvh - 120px);
-            margin-top: 0;
-        }
         .lssw-view summary {
             display: flex;
             align-items: center;
@@ -833,21 +853,54 @@
         .lssw-view > summary { border-color: var(--lssw-line); }
         .lssw-view summary:hover, .lssw-view details[open] > summary,
         .lssw-view[open] > summary { background: var(--lssw-soft); color: var(--lssw-text); }
-        .lssw-choices {
+        .lssw-choices { overflow-wrap: anywhere; }
+        .lssw-settings-dock .lssw-choices {
             position: absolute;
             inset-inline-end: 0;
+            inset-block-end: calc(100% + 5px);
             z-index: 20;
             inline-size: clamp(235px, 28vw, 320px);
-            max-block-size: max(100px, calc(100dvh - var(--lssw-top, 75px) - 62px));
+            max-block-size: calc(100dvh - 120px);
             overflow-y: auto;
             overscroll-behavior-y: contain;
-            margin-top: 5px;
             padding: 5px;
             background: var(--lssw-surface);
             border: 1px solid var(--lssw-line);
             border-radius: 8px;
-            box-shadow: 0 9px 24px #18181b26;
+            box-shadow: var(--lssw-shadow);
         }
+        #lssw-pane-view .lssw-view > summary { display: none; }
+        #lssw-pane-view .lssw-choices { max-inline-size: 40rem; }
+        .lssw-subnav { display: none; }
+        #lssw-pane-view .lssw-subnav {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 2px;
+            max-inline-size: 40rem;
+            margin: 2px 3px 8px;
+            padding: 2px;
+            border-radius: 7px;
+            background: var(--lssw-soft);
+        }
+        #lssw-pane-view .lssw-subnav button { padding: 6px 4px; text-align: center; overflow-wrap: anywhere; }
+        #lssw-pane-view .lssw-subnav button[aria-selected="true"] {
+            background: var(--lssw-selected);
+            border-color: var(--lssw-line);
+            color: var(--lssw-text);
+            box-shadow: var(--lssw-shadow);
+        }
+        #lssw-pane-view .lssw-choices[data-section="settings"] > :not(#lssw-view-settings),
+        #lssw-pane-view .lssw-choices[data-section="news"] > :not(#lssw-view-news),
+        #lssw-pane-view .lssw-choices[data-section="info"] > :not(#lssw-view-info):not(#lssw-version-picker),
+        #lssw-pane-view .lssw-choices:not([data-section="info"]) > #lssw-version-picker,
+        #lssw-pane-view .lssw-changelog-open { display: none; }
+        .lssw-settings-dock .lssw-view-section + .lssw-view-section:not(:empty) {
+            margin-block-start: 3px;
+            padding-block-start: 3px;
+            border-top: 1px solid var(--lssw-line);
+        }
+        #lssw-pane-view .lssw-game-links, #lssw-pane-view .lssw-versions { border-top: 0; }
+        #lssw-pane-view .lssw-changelog.lssw-embedded .lssw-changelog-header > button { display: none; }
         .lssw-view button { display: block; width: 100%; padding: 8px; text-align: start; }
         .lssw-view button:hover { background: var(--lssw-soft); color: var(--lssw-text); }
         .lssw-setting-group {
@@ -957,6 +1010,15 @@
             box-shadow: 0 9px 24px #0004;
             font: 14px/1.5 system-ui, sans-serif;
         }
+        #lssw-pane-view .lssw-changelog {
+            position: static;
+            inline-size: auto;
+            max-inline-size: 40rem;
+            max-block-size: none;
+            margin: 0 3px;
+            box-shadow: none;
+        }
+        #lssw-pane-view .lssw-changelog-notes { overflow: visible; }
         .lssw-changelog[hidden] { display: none; }
         @media (max-width: 767px) {
             .lssw-changelog { --lssw-changelog-bottom: 114px; }

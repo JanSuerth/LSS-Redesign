@@ -12,7 +12,7 @@ test('UI inventory distinguishes the overview above and below the sidebar breakp
     expect(await page.evaluate(inspect)).toMatchObject({
         page: 'overview',
         viewport: { width: 992 },
-        overview: { restyled: true, sidebarTabs: 4, selectedSidebarTabs: 1 },
+        overview: { restyled: true, sidebarTabs: 5, selectedSidebarTabs: 1 },
     });
 
     await page.setViewportSize({ width: 991, height: 800 });

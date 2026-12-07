@@ -188,6 +188,9 @@ test('marks only new chat messages and important radio requests in background ta
         list.insertAdjacentHTML('afterbegin', '<li class="radio_message_vehicle_1">Another request</li>'));
     await expect(radio).toHaveAttribute('data-unread', '');
     await chat.press('End');
+    await expect(page.getByRole('tab', { name: 'View', exact: true })).toBeFocused();
+    await expect(radio).toHaveAttribute('data-unread', '');
+    await page.keyboard.press('ArrowLeft');
     await expect(radio).toBeFocused();
     await expect(radio).not.toHaveAttribute('data-unread');
 

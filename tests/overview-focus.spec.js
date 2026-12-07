@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { prepare } from './harness.js';
+import { prepare, version } from './harness.js';
 
 for (const theme of ['light', 'dark']) {
     test(`overview keeps native control focus when its sidebar changes at narrow widths (${theme})`, async ({ context, page }) => {
@@ -31,3 +31,57 @@ for (const theme of ['light', 'dark']) {
         expect(harness.unexpected).toEqual([]);
     });
 }
+
+test('View shares sidebar keyboard navigation, opens notes inline and returns focus on resize', async ({ context, page }) => {
+    const harness = await prepare(context);
+    harness.saved['https://game.test:changelogVersion'] = version;
+    await page.goto('https://game.test/?theme=auto');
+    const missions = page.getByRole('tab', { name: 'Missions' });
+    const view = page.getByRole('tab', { name: 'View', exact: true });
+    const pane = page.getByRole('tabpanel', { name: 'View', exact: true });
+    const fallback = page.locator('.lssw-settings-dock > .lssw-view > summary');
+
+    await missions.focus();
+    await page.keyboard.press('End');
+    await expect(view).toBeFocused();
+    await expect(view).toHaveAttribute('aria-selected', 'true');
+    await expect(missions).toHaveAttribute('aria-selected', 'false');
+    await page.keyboard.press('Tab');
+    await expect(pane).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(view).toBeFocused();
+
+    await expect(pane.getByRole('button', { name: 'Map layout' })).toHaveAttribute('aria-pressed', 'true');
+    const news = pane.getByRole('tab', { name: "What's new", exact: true });
+    await pane.getByRole('tab', { name: 'Settings', exact: true }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(news).toBeFocused();
+    await expect(news).toHaveAttribute('aria-selected', 'true');
+    await expect(pane.getByRole('button', { name: 'Map layout' })).toBeHidden();
+    await expect(pane.getByRole('heading', { name: version, exact: true })).toBeInViewport();
+    await expect(pane.getByRole('button', { name: 'Close', exact: true })).toBeHidden();
+    await page.keyboard.press('End');
+    await expect(pane.getByRole('tab', { name: 'About', exact: true })).toBeFocused();
+    await expect(pane.locator('.lssw-versions')).toBeVisible();
+    await page.keyboard.press('ArrowLeft');
+
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.setViewportSize({ width: 992, height: 900 });
+    await expect(news).toBeFocused();
+    await page.setViewportSize({ width: 991, height: 900 });
+    await expect(view).toHaveCount(0);
+    await expect(fallback).toBeFocused();
+    await page.setViewportSize({ width: 992, height: 900 });
+    await expect(view).toBeFocused();
+    await expect(pane).toBeVisible();
+
+    await pane.getByRole('button', { name: 'Original view', exact: true }).click();
+    await expect(fallback).toBeFocused();
+    await fallback.press('Enter');
+    await page.getByRole('button', { name: 'Map layout', exact: true }).click();
+    await expect(view).toBeFocused();
+    await page.keyboard.press('Home');
+    await expect(missions).toBeFocused();
+    await expect(pane).toBeHidden();
+    expect(harness.errors).toEqual([]);
+});

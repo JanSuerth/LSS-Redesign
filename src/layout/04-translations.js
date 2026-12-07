@@ -23,7 +23,8 @@
             missionFacts: 'Eckdaten in den Einsatzkopf', missionNeeds: 'Fahrzeugbedarf einklappbar',
             featureSettingsUpdate: 'Für einzelne Schalter ist ein Installer-Update nötig.',
             language: 'Sprache', languageAuto: 'Automatisch',
-            changelog: 'Changelog', close: 'Schließen', olderReleases: 'Frühere Versionen',
+            changelog: 'Changelog', close: 'Schließen',
+            viewSettings: 'Einstellungen', viewNews: 'Neuigkeiten', viewInfo: 'Info', viewSections: 'Bereiche der Ansicht', olderReleases: 'Frühere Versionen',
             layoutVersion: 'Layout-Version', installerVersion: 'Installer-Version',
             layoutSource: 'Layout-Quelle', bundled: 'Mitgelieferte Fassung',
             update: {
@@ -64,7 +65,8 @@
             missionFacts: 'Show key details in the header', missionNeeds: 'Collapsible vehicle requirements',
             featureSettingsUpdate: 'Update the installer to use individual switches.',
             language: 'Language', languageAuto: 'Automatic',
-            changelog: 'Changelog', close: 'Close', olderReleases: 'Previous versions',
+            changelog: 'Changelog', close: 'Close',
+            viewSettings: 'Settings', viewNews: "What's new", viewInfo: 'About', viewSections: 'View sections', olderReleases: 'Previous versions',
             layoutVersion: 'Layout version', installerVersion: 'Installer version',
             layoutSource: 'Layout source', bundled: 'Bundled version',
             update: {
@@ -105,7 +107,8 @@
             missionFacts: 'Kerngegevens in de inzetkop', missionNeeds: 'Inklapbare voertuigvereisten',
             featureSettingsUpdate: 'Werk de installer bij voor afzonderlijke schakelaars.',
             language: 'Taal', languageAuto: 'Automatisch',
-            changelog: 'Wijzigingen', close: 'Sluiten', olderReleases: 'Eerdere versies',
+            changelog: 'Wijzigingen', close: 'Sluiten',
+            viewSettings: 'Instellingen', viewNews: 'Nieuw', viewInfo: 'Info', viewSections: 'Onderdelen van weergave', olderReleases: 'Eerdere versies',
             layoutVersion: 'Lay-outversie', installerVersion: 'Installatieversie',
             layoutSource: 'Lay-outbron', bundled: 'Meegeleverde versie',
             update: {

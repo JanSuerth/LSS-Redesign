@@ -315,7 +315,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
             missionFacts: 'Eckdaten in den Einsatzkopf', missionNeeds: 'Fahrzeugbedarf einklappbar',
             featureSettingsUpdate: 'Für einzelne Schalter ist ein Installer-Update nötig.',
             language: 'Sprache', languageAuto: 'Automatisch',
-            changelog: 'Changelog', close: 'Schließen', olderReleases: 'Frühere Versionen',
+            changelog: 'Changelog', close: 'Schließen',
+            viewSettings: 'Einstellungen', viewNews: 'Neuigkeiten', viewInfo: 'Info', viewSections: 'Bereiche der Ansicht', olderReleases: 'Frühere Versionen',
             layoutVersion: 'Layout-Version', installerVersion: 'Installer-Version',
             layoutSource: 'Layout-Quelle', bundled: 'Mitgelieferte Fassung',
             update: {
@@ -356,7 +357,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
             missionFacts: 'Show key details in the header', missionNeeds: 'Collapsible vehicle requirements',
             featureSettingsUpdate: 'Update the installer to use individual switches.',
             language: 'Language', languageAuto: 'Automatic',
-            changelog: 'Changelog', close: 'Close', olderReleases: 'Previous versions',
+            changelog: 'Changelog', close: 'Close',
+            viewSettings: 'Settings', viewNews: "What's new", viewInfo: 'About', viewSections: 'View sections', olderReleases: 'Previous versions',
             layoutVersion: 'Layout version', installerVersion: 'Installer version',
             layoutSource: 'Layout source', bundled: 'Bundled version',
             update: {
@@ -397,7 +399,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
             missionFacts: 'Kerngegevens in de inzetkop', missionNeeds: 'Inklapbare voertuigvereisten',
             featureSettingsUpdate: 'Werk de installer bij voor afzonderlijke schakelaars.',
             language: 'Taal', languageAuto: 'Automatisch',
-            changelog: 'Wijzigingen', close: 'Sluiten', olderReleases: 'Eerdere versies',
+            changelog: 'Wijzigingen', close: 'Sluiten',
+            viewSettings: 'Instellingen', viewNews: 'Nieuw', viewInfo: 'Info', viewSections: 'Onderdelen van weergave', olderReleases: 'Eerdere versies',
             layoutVersion: 'Lay-outversie', installerVersion: 'Installatieversie',
             layoutSource: 'Lay-outbron', bundled: 'Meegeleverde versie',
             update: {
@@ -1641,7 +1644,32 @@ function lssRedesignStart(installerVersion, updates, platform) {
             content: '';
         }
         .lssw-tab:hover { color: var(--lssw-text); }
+        #lssw-tab-view { margin-inline-start: auto; }
+        .lssw-toolbar { container-type: inline-size; }
+        @container (max-width: 400px) {
+            /* Too little room for five labels: the mark alone keeps the row on one line. */
+            #lssw-tab-view .lssw-tab-label {
+                position: absolute;
+                inline-size: 1px;
+                block-size: 1px;
+                overflow: hidden;
+                clip-path: inset(50%);
+                white-space: nowrap;
+            }
+        }
+        .lssw-brand-mark {
+            padding: 1px 4px;
+            border-radius: 4px;
+            background: var(--lssw-focus);
+            color: var(--lssw-surface);
+            font: 700 10px/1.3 system-ui, sans-serif;
+            letter-spacing: 0.04em;
+            text-decoration: none;
+        }
+        .lssw-brand-mark::before { content: 'LR' / ''; }
         .lssw-tab[aria-selected="true"] {
+            text-decoration: underline 2px;
+            text-underline-offset: 3px;
             background: var(--lssw-selected);
             border-color: var(--lssw-line);
             color: var(--lssw-text);
@@ -1668,11 +1696,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
             background: var(--lssw-surface);
             box-shadow: var(--lssw-shadow);
         }
-        .lssw-settings-dock .lssw-choices {
-            inset-block-end: calc(100% + 5px);
-            max-block-size: calc(100dvh - 120px);
-            margin-top: 0;
-        }
         .lssw-view summary {
             display: flex;
             align-items: center;
@@ -1696,21 +1719,54 @@ function lssRedesignStart(installerVersion, updates, platform) {
         .lssw-view > summary { border-color: var(--lssw-line); }
         .lssw-view summary:hover, .lssw-view details[open] > summary,
         .lssw-view[open] > summary { background: var(--lssw-soft); color: var(--lssw-text); }
-        .lssw-choices {
+        .lssw-choices { overflow-wrap: anywhere; }
+        .lssw-settings-dock .lssw-choices {
             position: absolute;
             inset-inline-end: 0;
+            inset-block-end: calc(100% + 5px);
             z-index: 20;
             inline-size: clamp(235px, 28vw, 320px);
-            max-block-size: max(100px, calc(100dvh - var(--lssw-top, 75px) - 62px));
+            max-block-size: calc(100dvh - 120px);
             overflow-y: auto;
             overscroll-behavior-y: contain;
-            margin-top: 5px;
             padding: 5px;
             background: var(--lssw-surface);
             border: 1px solid var(--lssw-line);
             border-radius: 8px;
-            box-shadow: 0 9px 24px #18181b26;
+            box-shadow: var(--lssw-shadow);
         }
+        #lssw-pane-view .lssw-view > summary { display: none; }
+        #lssw-pane-view .lssw-choices { max-inline-size: 40rem; }
+        .lssw-subnav { display: none; }
+        #lssw-pane-view .lssw-subnav {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 2px;
+            max-inline-size: 40rem;
+            margin: 2px 3px 8px;
+            padding: 2px;
+            border-radius: 7px;
+            background: var(--lssw-soft);
+        }
+        #lssw-pane-view .lssw-subnav button { padding: 6px 4px; text-align: center; overflow-wrap: anywhere; }
+        #lssw-pane-view .lssw-subnav button[aria-selected="true"] {
+            background: var(--lssw-selected);
+            border-color: var(--lssw-line);
+            color: var(--lssw-text);
+            box-shadow: var(--lssw-shadow);
+        }
+        #lssw-pane-view .lssw-choices[data-section="settings"] > :not(#lssw-view-settings),
+        #lssw-pane-view .lssw-choices[data-section="news"] > :not(#lssw-view-news),
+        #lssw-pane-view .lssw-choices[data-section="info"] > :not(#lssw-view-info):not(#lssw-version-picker),
+        #lssw-pane-view .lssw-choices:not([data-section="info"]) > #lssw-version-picker,
+        #lssw-pane-view .lssw-changelog-open { display: none; }
+        .lssw-settings-dock .lssw-view-section + .lssw-view-section:not(:empty) {
+            margin-block-start: 3px;
+            padding-block-start: 3px;
+            border-top: 1px solid var(--lssw-line);
+        }
+        #lssw-pane-view .lssw-game-links, #lssw-pane-view .lssw-versions { border-top: 0; }
+        #lssw-pane-view .lssw-changelog.lssw-embedded .lssw-changelog-header > button { display: none; }
         .lssw-view button { display: block; width: 100%; padding: 8px; text-align: start; }
         .lssw-view button:hover { background: var(--lssw-soft); color: var(--lssw-text); }
         .lssw-setting-group {
@@ -1820,6 +1876,15 @@ function lssRedesignStart(installerVersion, updates, platform) {
             box-shadow: 0 9px 24px #0004;
             font: 14px/1.5 system-ui, sans-serif;
         }
+        #lssw-pane-view .lssw-changelog {
+            position: static;
+            inline-size: auto;
+            max-inline-size: 40rem;
+            max-block-size: none;
+            margin: 0 3px;
+            box-shadow: none;
+        }
+        #lssw-pane-view .lssw-changelog-notes { overflow: visible; }
         .lssw-changelog[hidden] { display: none; }
         @media (max-width: 767px) {
             .lssw-changelog { --lssw-changelog-bottom: 114px; }
@@ -2056,6 +2121,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
     function selectPanel(id, focus = false) {
         if (!workspace?.tabs.has(id)) return;
         active = id;
+        settings.view.open = id === 'view';
+        if (id === 'view') settings.syncSection();
         for (const [key, { button, pane, activity }] of workspace.tabs) {
             const selected = id === key;
             button.setAttribute('aria-selected', String(selected));
@@ -2134,12 +2201,63 @@ function lssRedesignStart(installerVersion, updates, platform) {
         view.className = 'lssw-view';
         const label = document.createElement('summary');
         localize(() => {
-            // The menu moves out of the dock in the map layout, so it carries its own language too.
+            // Settings carry their language in both the sidebar and the fallback dock.
             dock.lang = view.lang = language;
             label.textContent = strings.view;
         });
         const choices = document.createElement('div');
         choices.className = 'lssw-choices';
+        // In the sidebar tab the view splits into sections; the dock menu keeps them as one list.
+        const subnav = document.createElement('div');
+        subnav.className = 'lssw-subnav';
+        subnav.setAttribute('role', 'tablist');
+        localize(() => { subnav.setAttribute('aria-label', strings.viewSections); });
+        const sections = new Map();
+        for (const [name, text] of [['settings', 'viewSettings'], ['news', 'viewNews'], ['info', 'viewInfo']]) {
+            const tab = document.createElement('button');
+            tab.type = 'button';
+            tab.id = `lssw-view-tab-${name}`;
+            tab.setAttribute('role', 'tab');
+            tab.setAttribute('aria-controls', `lssw-view-${name}`);
+            localize(() => { tab.textContent = strings[text]; });
+            tab.addEventListener('click', () => showSection(name));
+            subnav.append(tab);
+            const panel = document.createElement('div');
+            panel.id = `lssw-view-${name}`;
+            panel.className = 'lssw-view-section';
+            panel.setAttribute('role', 'tabpanel');
+            panel.setAttribute('aria-labelledby', tab.id);
+            choices.append(panel);
+            sections.set(name, { tab, panel });
+        }
+        const settingsSection = sections.get('settings').panel;
+        const newsSection = sections.get('news').panel;
+        const infoSection = sections.get('info').panel;
+        let section = 'settings';
+        function showSection(name, focus = false) {
+            section = name;
+            choices.dataset.section = name;
+            for (const [key, { tab }] of sections) {
+                const selected = key === name;
+                tab.setAttribute('aria-selected', String(selected));
+                tab.tabIndex = selected ? 0 : -1;
+                if (selected && focus) tab.focus();
+            }
+            changelog?.embed(name === 'news' && workspace ? newsSection : null);
+        }
+        subnav.addEventListener('keydown', event => {
+            const names = [...sections.keys()];
+            const index = names.indexOf(section);
+            const next = {
+                ArrowLeft: names[(index + names.length - 1) % names.length],
+                ArrowRight: names[(index + 1) % names.length],
+                Home: names[0],
+                End: names.at(-1),
+            }[event.key];
+            if (!next) return;
+            event.preventDefault();
+            showSection(next, true);
+        });
 
         function addGroup(title, options, onSelect, layout = '', name = option => strings[option]) {
             const group = document.createElement('fieldset');
@@ -2158,19 +2276,24 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 buttons.set(option, button);
             }
             group.append(legend, controls);
-            choices.append(group);
+            settingsSection.append(group);
             return buttons;
         }
 
         const modeButtons = addGroup('display', modes, option => {
-            view.open = false;
+            const fromDock = !workspace;
             setMode(option);
-            label.focus({ preventScroll: true });
+            if (!workspace) {
+                view.open = false;
+                label.focus({ preventScroll: true });
+            } else if (fromDock) {
+                selectPanel('view', true);
+            }
         });
         const hint = document.createElement('p');
         hint.className = 'lssw-view-hint';
         hint.hidden = true;
-        choices.append(hint);
+        settingsSection.append(hint);
 
         const widthButtons = addGroup('width', widths, width => {
             sidebarWidth = width;
@@ -2202,7 +2325,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 group.append(control);
                 toggles.set(key, toggle);
             }
-            choices.append(group);
+            settingsSection.append(group);
             return toggles;
         }
 
@@ -2220,9 +2343,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
             const updateHint = document.createElement('p');
             updateHint.className = 'lssw-view-hint';
             localize(() => { updateHint.textContent = strings.featureSettingsUpdate; });
-            choices.append(updateHint);
+            settingsSection.append(updateHint);
         }
-        if (firstResponderSettings) choices.append(createFirstResponderSettings());
+        if (firstResponderSettings) settingsSection.append(createFirstResponderSettings());
         // Language names stay in their own language, so a player can always find theirs.
         const languageNames = { de: 'Deutsch', en: 'English', nl: 'Nederlands' };
         const languageButtons = languageSetting ? addGroup('language', ['auto', ...uiLanguages], choice => {
@@ -2238,16 +2361,17 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const linksLabel = document.createElement('summary');
         localize(() => { linksLabel.textContent = strings.gameLinks; });
         gameLinks.append(linksLabel);
-        choices.append(gameLinks);
+        infoSection.append(gameLinks);
 
         const changelogButton = document.createElement('button');
         changelogButton.type = 'button';
         localize(() => { changelogButton.textContent = strings.changelog; });
-        choices.append(changelogButton);
+        changelogButton.className = 'lssw-changelog-open';
+        newsSection.append(changelogButton);
         const updateButton = updates && document.createElement('button');
         if (updateButton) {
             updateButton.type = 'button';
-            choices.append(updateButton);
+            newsSection.append(updateButton);
         }
         const versions = document.createElement('dl');
         versions.className = 'lssw-versions';
@@ -2270,11 +2394,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
             });
             versions.append(term, value);
         }
-        choices.append(versions);
+        infoSection.append(versions);
 
-        view.append(label, choices);
+        view.append(label, subnav, choices);
         view.addEventListener('keydown', event => {
-            if (event.key !== 'Escape' || !view.open) return;
+            if (workspace || event.key !== 'Escape' || !view.open) return;
             event.preventDefault();
             event.stopPropagation();
             view.open = false;
@@ -2282,8 +2406,18 @@ function lssRedesignStart(installerVersion, updates, platform) {
         });
         dock.append(view);
         documentBody.append(dock);
-        setupChangelog(changelogButton, view, label, updateButton);
-        return { dock, view, label, modeButtons, widthButtons, languageButtons, hint, gameLinks, appearanceToggles, missionToggles };
+        const changelog = setupChangelog(changelogButton, view, label, updateButton, manual => showSection('news', manual));
+        showSection('settings');
+        const restoreChangelog = () => {
+            changelog.restore();
+            showSection('settings');
+        };
+        const syncSection = () => showSection(section);
+        const revealSection = node => {
+            const part = node.closest('.lssw-view-section');
+            if (part) showSection(part.id.replace('lssw-view-', ''));
+        };
+        return { dock, view, label, syncSection, revealSection, modeButtons, widthButtons, languageButtons, hint, gameLinks, appearanceToggles, missionToggles, restoreChangelog };
     }
 
     function createFirstResponderSettings() {
@@ -2394,7 +2528,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         return group;
     }
 
-    function setupChangelog(trigger, view, viewLabel, updateButton) {
+    function setupChangelog(trigger, view, viewLabel, updateButton, showNews) {
         const panel = document.createElement('aside');
         panel.id = 'lssw-changelog';
         panel.className = 'lssw-changelog';
@@ -2447,23 +2581,49 @@ function lssRedesignStart(installerVersion, updates, platform) {
             trigger.setAttribute('aria-expanded', String(open));
         }
 
+        function openChangelog(manual) {
+            if (workspace && active === 'view') {
+                showNews(manual);
+                return;
+            }
+            if (panel.parentElement !== documentBody) documentBody.append(panel);
+            panel.classList.remove('lssw-embedded');
+            if (!workspace) view.open = false;
+            setOpen(true);
+            if (manual) close.focus({ preventScroll: true });
+        }
+
+        // The news section of the sidebar tab shows the notes in place, without a close button.
+        function embed(target) {
+            if (target) {
+                if (panel.parentElement !== target) target.append(panel);
+                panel.classList.add('lssw-embedded');
+                setOpen(true);
+            } else if (panel.parentElement !== documentBody) {
+                setOpen(false);
+                panel.classList.remove('lssw-embedded');
+                documentBody.append(panel);
+            }
+        }
+
         function dismiss() {
             const restoreFocus = panel.contains(document.activeElement);
             setOpen(false);
-            if (restoreFocus) viewLabel.focus({ preventScroll: true });
+            if (restoreFocus) {
+                const opener = panel.parentElement === documentBody
+                    ? workspace?.tabs.get('view').button ?? viewLabel
+                    : trigger;
+                opener.focus();
+            }
         }
 
-        trigger.addEventListener('click', () => {
-            view.open = false;
-            setOpen(true);
-            close.focus({ preventScroll: true });
-        });
+        trigger.addEventListener('click', () => openChangelog(true));
         view.addEventListener('toggle', () => {
-            if (view.open) setOpen(false);
+            if (view.open && panel.parentElement === documentBody) setOpen(false);
         });
         close.addEventListener('click', dismiss);
         panel.addEventListener('keydown', event => {
-            if (event.key !== 'Escape') return;
+            if (event.key !== 'Escape' || panel.classList.contains('lssw-embedded')) return;
             event.preventDefault();
             event.stopPropagation();
             dismiss();
@@ -2478,12 +2638,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
             updateButton.setAttribute('aria-controls', panel.id);
             setupUpdateNotice(updateButton, notes, manual => {
                 if (!manual && view.open) return false;
-                view.open = false;
-                setOpen(true);
-                if (manual) close.focus({ preventScroll: true });
+                openChangelog(manual);
                 return true;
             });
         }
+        return { embed, restore: () => embed(null) };
     }
 
     function setupUpdateNotice(button, notes, openNotice) {
@@ -2657,15 +2816,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
         checkWhenVisible();
     }
 
-    function placeSettings(target) {
-        const focused = settings.view.contains(document.activeElement);
-        target.append(settings.view);
-        settings.dock.hidden = target !== settings.dock;
-        if (focused) settings.label.focus({ preventScroll: true });
-    }
-
     function mount() {
         const focused = /** @type {HTMLElement | null} */ (document.activeElement);
+        const settingsFocused = settings.view.contains(focused);
         const focusedPanel = panels.find(({ node }) => node.contains(focused));
         const shell = document.createElement('div');
         shell.className = 'lssw-workspace';
@@ -2697,7 +2850,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         let anchor = mapOuter;
         while (anchor.parentElement !== parent) anchor = anchor.parentElement;
         parent.insertBefore(shell, anchor);
-        placeSettings(toolbar);
+        settings.dock.hidden = true;
 
         const moved = [];
         const marked = [];
@@ -2722,7 +2875,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
             tag(element, 'lssw-map-fill', marked);
         }
 
-        for (const { id, scrollId, icon, node } of panels) {
+        const viewPanel = { id: 'view', scrollId: '', icon: 'cog', node: settings.view };
+        for (const { id, scrollId, icon, node } of [...panels, viewPanel]) {
             const button = document.createElement('button');
             button.id = `lssw-tab-${id}`;
             button.className = 'lssw-tab';
@@ -2730,10 +2884,19 @@ function lssRedesignStart(installerVersion, updates, platform) {
             button.setAttribute('role', 'tab');
             button.setAttribute('aria-controls', `lssw-pane-${id}`);
             const symbol = document.createElement('span');
-            symbol.className = `glyphicon glyphicon-${icon}`;
             symbol.setAttribute('aria-hidden', 'true');
+            if (id === 'view') {
+                // Our own tab: a project mark sets it apart from the game's panels.
+                symbol.className = 'lssw-brand-mark';
+                button.title = 'LSS-Redesign';
+            } else symbol.className = `glyphicon glyphicon-${icon}`;
             const name = document.createTextNode('');
-            button.append(symbol, name);
+            if (id === 'view') {
+                const label = document.createElement('span');
+                label.className = 'lssw-tab-label';
+                label.append(name);
+                button.append(symbol, label);
+            } else button.append(symbol, name);
             button.addEventListener('click', () => selectPanel(id));
             tablist.append(button);
 
@@ -2745,7 +2908,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             pane.tabIndex = 0;
             sidebar.append(pane);
             move(node, pane);
-            tag(node, 'lssw-outer', marked);
+            if (id !== 'view') tag(node, 'lssw-outer', marked);
 
             const scroll = document.getElementById(scrollId);
             if (scroll && node.contains(scroll)) {
@@ -2775,8 +2938,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
         workspace = { shell, tablist, tabs, moved, marked };
         localizeTabs(workspace);
-        selectPanel(focusedPanel?.id ?? active);
-        if (focusedPanel || mapOuter.contains(focused)) focused.focus({ preventScroll: true });
+        // A control inside the settings keeps focus; only the dock's own toggle hands it to the tab.
+        const settingControl = settingsFocused && focused !== settings.label;
+        selectPanel(settingsFocused ? 'view' : focusedPanel?.id ?? active, settingsFocused && !settingControl);
+        if (settingControl) settings.revealSection(focused);
+        if (settingControl || focusedPanel || mapOuter.contains(focused)) focused.focus({ preventScroll: true });
         dimensions.observe(mapElement);
         if (navbar) dimensions.observe(navbar);
         for (const node of [mapOuter, mapElement]) {
@@ -2788,7 +2954,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
     function unmount() {
         if (!workspace) return;
         const focused = /** @type {HTMLElement | null} */ (document.activeElement);
+        const viewPane = workspace.tabs.get('view').pane;
+        const settingsFocused = viewPane.contains(focused) || workspace.tabs.get('view').button === focused;
         const restoreFocus = mapOuter.contains(focused) || panels.some(({ node }) => node.contains(focused));
+        // A player working in a setting keeps the dock open with focus where it was.
+        // The section tabs and the inline notes are not part of the dock.
+        const keepFocus = settingsFocused && Boolean(focused.closest('.lssw-choices')) && !focused.closest('.lssw-changelog');
         dimensions.disconnect();
         popout.disconnect();
         for (const { activity } of workspace.tabs.values()) activity?.disconnect();
@@ -2796,10 +2967,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
         for (const [element, name] of workspace.marked) element.classList.remove(name);
         settings.gameLinks.hidden = true;
         settings.gameLinks.open = false;
-        placeSettings(settings.dock);
+        settings.restoreChangelog();
+        settings.view.open = keepFocus;
+        settings.dock.hidden = false;
         workspace.shell.remove();
         workspace = undefined;
         if (restoreFocus) focused.focus({ preventScroll: true });
+        if (keepFocus) focused.focus({ preventScroll: true });
+        else if (settingsFocused) settings.label.focus({ preventScroll: true });
         scheduleDimensions();
     }
 
@@ -3451,7 +3626,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
     document.addEventListener('click', event => {
         if (!(event.target instanceof Element)) return;
         const { view } = settings;
-        if (view.open && !view.contains(event.target)) view.open = false;
+        if (!workspace && view.open && !view.contains(event.target)) view.open = false;
         // Normale Klicks auf die vorhandenen Verbandsfunktionen dürfen das passende Panel zeigen.
         // Hatte die Aktion den Fokus, wandert er auf den Gebäude-Tab, statt mit dem Menü zu verschwinden.
         const allianceAction = event.target.closest('#btn-alliance-new-mission, #btn-alliance-new-event');

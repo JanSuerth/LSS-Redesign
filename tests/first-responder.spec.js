@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { prepare } from './harness.js';
+import { openView, prepare } from './harness.js';
 
 const origin = 'https://game.test';
 const key = name => `${origin}:firstResponder${name}`;
@@ -17,7 +17,7 @@ const fleet = [
 async function openSettings(page) {
     const close = page.locator('.lssw-changelog-header button');
     if (await close.isVisible()) await close.click();
-    await page.locator('.lssw-view > summary').click();
+    await openView(page, 'settings');
     return page.getByRole('group', { name: 'First Responder' });
 }
 

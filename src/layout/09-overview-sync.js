@@ -646,7 +646,7 @@
     document.addEventListener('click', event => {
         if (!(event.target instanceof Element)) return;
         const { view } = settings;
-        if (view.open && !view.contains(event.target)) view.open = false;
+        if (!workspace && view.open && !view.contains(event.target)) view.open = false;
         // Normale Klicks auf die vorhandenen Verbandsfunktionen dürfen das passende Panel zeigen.
         // Hatte die Aktion den Fokus, wandert er auf den Gebäude-Tab, statt mit dem Menü zu verschwinden.
         const allianceAction = event.target.closest('#btn-alliance-new-mission, #btn-alliance-new-event');

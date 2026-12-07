@@ -92,6 +92,8 @@
     function selectPanel(id, focus = false) {
         if (!workspace?.tabs.has(id)) return;
         active = id;
+        settings.view.open = id === 'view';
+        if (id === 'view') settings.syncSection();
         for (const [key, { button, pane, activity }] of workspace.tabs) {
             const selected = id === key;
             button.setAttribute('aria-selected', String(selected));
@@ -170,12 +172,63 @@
         view.className = 'lssw-view';
         const label = document.createElement('summary');
         localize(() => {
-            // The menu moves out of the dock in the map layout, so it carries its own language too.
+            // Settings carry their language in both the sidebar and the fallback dock.
             dock.lang = view.lang = language;
             label.textContent = strings.view;
         });
         const choices = document.createElement('div');
         choices.className = 'lssw-choices';
+        // In the sidebar tab the view splits into sections; the dock menu keeps them as one list.
+        const subnav = document.createElement('div');
+        subnav.className = 'lssw-subnav';
+        subnav.setAttribute('role', 'tablist');
+        localize(() => { subnav.setAttribute('aria-label', strings.viewSections); });
+        const sections = new Map();
+        for (const [name, text] of [['settings', 'viewSettings'], ['news', 'viewNews'], ['info', 'viewInfo']]) {
+            const tab = document.createElement('button');
+            tab.type = 'button';
+            tab.id = `lssw-view-tab-${name}`;
+            tab.setAttribute('role', 'tab');
+            tab.setAttribute('aria-controls', `lssw-view-${name}`);
+            localize(() => { tab.textContent = strings[text]; });
+            tab.addEventListener('click', () => showSection(name));
+            subnav.append(tab);
+            const panel = document.createElement('div');
+            panel.id = `lssw-view-${name}`;
+            panel.className = 'lssw-view-section';
+            panel.setAttribute('role', 'tabpanel');
+            panel.setAttribute('aria-labelledby', tab.id);
+            choices.append(panel);
+            sections.set(name, { tab, panel });
+        }
+        const settingsSection = sections.get('settings').panel;
+        const newsSection = sections.get('news').panel;
+        const infoSection = sections.get('info').panel;
+        let section = 'settings';
+        function showSection(name, focus = false) {
+            section = name;
+            choices.dataset.section = name;
+            for (const [key, { tab }] of sections) {
+                const selected = key === name;
+                tab.setAttribute('aria-selected', String(selected));
+                tab.tabIndex = selected ? 0 : -1;
+                if (selected && focus) tab.focus();
+            }
+            changelog?.embed(name === 'news' && workspace ? newsSection : null);
+        }
+        subnav.addEventListener('keydown', event => {
+            const names = [...sections.keys()];
+            const index = names.indexOf(section);
+            const next = {
+                ArrowLeft: names[(index + names.length - 1) % names.length],
+                ArrowRight: names[(index + 1) % names.length],
+                Home: names[0],
+                End: names.at(-1),
+            }[event.key];
+            if (!next) return;
+            event.preventDefault();
+            showSection(next, true);
+        });
 
         function addGroup(title, options, onSelect, layout = '', name = option => strings[option]) {
             const group = document.createElement('fieldset');
@@ -194,19 +247,24 @@
                 buttons.set(option, button);
             }
             group.append(legend, controls);
-            choices.append(group);
+            settingsSection.append(group);
             return buttons;
         }
 
         const modeButtons = addGroup('display', modes, option => {
-            view.open = false;
+            const fromDock = !workspace;
             setMode(option);
-            label.focus({ preventScroll: true });
+            if (!workspace) {
+                view.open = false;
+                label.focus({ preventScroll: true });
+            } else if (fromDock) {
+                selectPanel('view', true);
+            }
         });
         const hint = document.createElement('p');
         hint.className = 'lssw-view-hint';
         hint.hidden = true;
-        choices.append(hint);
+        settingsSection.append(hint);
 
         const widthButtons = addGroup('width', widths, width => {
             sidebarWidth = width;
@@ -238,7 +296,7 @@
                 group.append(control);
                 toggles.set(key, toggle);
             }
-            choices.append(group);
+            settingsSection.append(group);
             return toggles;
         }
 
@@ -256,9 +314,9 @@
             const updateHint = document.createElement('p');
             updateHint.className = 'lssw-view-hint';
             localize(() => { updateHint.textContent = strings.featureSettingsUpdate; });
-            choices.append(updateHint);
+            settingsSection.append(updateHint);
         }
-        if (firstResponderSettings) choices.append(createFirstResponderSettings());
+        if (firstResponderSettings) settingsSection.append(createFirstResponderSettings());
         // Language names stay in their own language, so a player can always find theirs.
         const languageNames = { de: 'Deutsch', en: 'English', nl: 'Nederlands' };
         const languageButtons = languageSetting ? addGroup('language', ['auto', ...uiLanguages], choice => {
@@ -274,16 +332,17 @@
         const linksLabel = document.createElement('summary');
         localize(() => { linksLabel.textContent = strings.gameLinks; });
         gameLinks.append(linksLabel);
-        choices.append(gameLinks);
+        infoSection.append(gameLinks);
 
         const changelogButton = document.createElement('button');
         changelogButton.type = 'button';
         localize(() => { changelogButton.textContent = strings.changelog; });
-        choices.append(changelogButton);
+        changelogButton.className = 'lssw-changelog-open';
+        newsSection.append(changelogButton);
         const updateButton = updates && document.createElement('button');
         if (updateButton) {
             updateButton.type = 'button';
-            choices.append(updateButton);
+            newsSection.append(updateButton);
         }
         const versions = document.createElement('dl');
         versions.className = 'lssw-versions';
@@ -306,11 +365,11 @@
             });
             versions.append(term, value);
         }
-        choices.append(versions);
+        infoSection.append(versions);
 
-        view.append(label, choices);
+        view.append(label, subnav, choices);
         view.addEventListener('keydown', event => {
-            if (event.key !== 'Escape' || !view.open) return;
+            if (workspace || event.key !== 'Escape' || !view.open) return;
             event.preventDefault();
             event.stopPropagation();
             view.open = false;
@@ -318,8 +377,18 @@
         });
         dock.append(view);
         documentBody.append(dock);
-        setupChangelog(changelogButton, view, label, updateButton);
-        return { dock, view, label, modeButtons, widthButtons, languageButtons, hint, gameLinks, appearanceToggles, missionToggles };
+        const changelog = setupChangelog(changelogButton, view, label, updateButton, manual => showSection('news', manual));
+        showSection('settings');
+        const restoreChangelog = () => {
+            changelog.restore();
+            showSection('settings');
+        };
+        const syncSection = () => showSection(section);
+        const revealSection = node => {
+            const part = node.closest('.lssw-view-section');
+            if (part) showSection(part.id.replace('lssw-view-', ''));
+        };
+        return { dock, view, label, syncSection, revealSection, modeButtons, widthButtons, languageButtons, hint, gameLinks, appearanceToggles, missionToggles, restoreChangelog };
     }
 
     function createFirstResponderSettings() {
@@ -430,7 +499,7 @@
         return group;
     }
 
-    function setupChangelog(trigger, view, viewLabel, updateButton) {
+    function setupChangelog(trigger, view, viewLabel, updateButton, showNews) {
         const panel = document.createElement('aside');
         panel.id = 'lssw-changelog';
         panel.className = 'lssw-changelog';
@@ -483,23 +552,49 @@
             trigger.setAttribute('aria-expanded', String(open));
         }
 
+        function openChangelog(manual) {
+            if (workspace && active === 'view') {
+                showNews(manual);
+                return;
+            }
+            if (panel.parentElement !== documentBody) documentBody.append(panel);
+            panel.classList.remove('lssw-embedded');
+            if (!workspace) view.open = false;
+            setOpen(true);
+            if (manual) close.focus({ preventScroll: true });
+        }
+
+        // The news section of the sidebar tab shows the notes in place, without a close button.
+        function embed(target) {
+            if (target) {
+                if (panel.parentElement !== target) target.append(panel);
+                panel.classList.add('lssw-embedded');
+                setOpen(true);
+            } else if (panel.parentElement !== documentBody) {
+                setOpen(false);
+                panel.classList.remove('lssw-embedded');
+                documentBody.append(panel);
+            }
+        }
+
         function dismiss() {
             const restoreFocus = panel.contains(document.activeElement);
             setOpen(false);
-            if (restoreFocus) viewLabel.focus({ preventScroll: true });
+            if (restoreFocus) {
+                const opener = panel.parentElement === documentBody
+                    ? workspace?.tabs.get('view').button ?? viewLabel
+                    : trigger;
+                opener.focus();
+            }
         }
 
-        trigger.addEventListener('click', () => {
-            view.open = false;
-            setOpen(true);
-            close.focus({ preventScroll: true });
-        });
+        trigger.addEventListener('click', () => openChangelog(true));
         view.addEventListener('toggle', () => {
-            if (view.open) setOpen(false);
+            if (view.open && panel.parentElement === documentBody) setOpen(false);
         });
         close.addEventListener('click', dismiss);
         panel.addEventListener('keydown', event => {
-            if (event.key !== 'Escape') return;
+            if (event.key !== 'Escape' || panel.classList.contains('lssw-embedded')) return;
             event.preventDefault();
             event.stopPropagation();
             dismiss();
@@ -514,12 +609,11 @@
             updateButton.setAttribute('aria-controls', panel.id);
             setupUpdateNotice(updateButton, notes, manual => {
                 if (!manual && view.open) return false;
-                view.open = false;
-                setOpen(true);
-                if (manual) close.focus({ preventScroll: true });
+                openChangelog(manual);
                 return true;
             });
         }
+        return { embed, restore: () => embed(null) };
     }
 
     function setupUpdateNotice(button, notes, openNotice) {
@@ -693,15 +787,9 @@
         checkWhenVisible();
     }
 
-    function placeSettings(target) {
-        const focused = settings.view.contains(document.activeElement);
-        target.append(settings.view);
-        settings.dock.hidden = target !== settings.dock;
-        if (focused) settings.label.focus({ preventScroll: true });
-    }
-
     function mount() {
         const focused = /** @type {HTMLElement | null} */ (document.activeElement);
+        const settingsFocused = settings.view.contains(focused);
         const focusedPanel = panels.find(({ node }) => node.contains(focused));
         const shell = document.createElement('div');
         shell.className = 'lssw-workspace';
@@ -733,7 +821,7 @@
         let anchor = mapOuter;
         while (anchor.parentElement !== parent) anchor = anchor.parentElement;
         parent.insertBefore(shell, anchor);
-        placeSettings(toolbar);
+        settings.dock.hidden = true;
 
         const moved = [];
         const marked = [];
@@ -758,7 +846,8 @@
             tag(element, 'lssw-map-fill', marked);
         }
 
-        for (const { id, scrollId, icon, node } of panels) {
+        const viewPanel = { id: 'view', scrollId: '', icon: 'cog', node: settings.view };
+        for (const { id, scrollId, icon, node } of [...panels, viewPanel]) {
             const button = document.createElement('button');
             button.id = `lssw-tab-${id}`;
             button.className = 'lssw-tab';
@@ -766,10 +855,19 @@
             button.setAttribute('role', 'tab');
             button.setAttribute('aria-controls', `lssw-pane-${id}`);
             const symbol = document.createElement('span');
-            symbol.className = `glyphicon glyphicon-${icon}`;
             symbol.setAttribute('aria-hidden', 'true');
+            if (id === 'view') {
+                // Our own tab: a project mark sets it apart from the game's panels.
+                symbol.className = 'lssw-brand-mark';
+                button.title = 'LSS-Redesign';
+            } else symbol.className = `glyphicon glyphicon-${icon}`;
             const name = document.createTextNode('');
-            button.append(symbol, name);
+            if (id === 'view') {
+                const label = document.createElement('span');
+                label.className = 'lssw-tab-label';
+                label.append(name);
+                button.append(symbol, label);
+            } else button.append(symbol, name);
             button.addEventListener('click', () => selectPanel(id));
             tablist.append(button);
 
@@ -781,7 +879,7 @@
             pane.tabIndex = 0;
             sidebar.append(pane);
             move(node, pane);
-            tag(node, 'lssw-outer', marked);
+            if (id !== 'view') tag(node, 'lssw-outer', marked);
 
             const scroll = document.getElementById(scrollId);
             if (scroll && node.contains(scroll)) {
@@ -811,8 +909,11 @@
 
         workspace = { shell, tablist, tabs, moved, marked };
         localizeTabs(workspace);
-        selectPanel(focusedPanel?.id ?? active);
-        if (focusedPanel || mapOuter.contains(focused)) focused.focus({ preventScroll: true });
+        // A control inside the settings keeps focus; only the dock's own toggle hands it to the tab.
+        const settingControl = settingsFocused && focused !== settings.label;
+        selectPanel(settingsFocused ? 'view' : focusedPanel?.id ?? active, settingsFocused && !settingControl);
+        if (settingControl) settings.revealSection(focused);
+        if (settingControl || focusedPanel || mapOuter.contains(focused)) focused.focus({ preventScroll: true });
         dimensions.observe(mapElement);
         if (navbar) dimensions.observe(navbar);
         for (const node of [mapOuter, mapElement]) {
@@ -824,7 +925,12 @@
     function unmount() {
         if (!workspace) return;
         const focused = /** @type {HTMLElement | null} */ (document.activeElement);
+        const viewPane = workspace.tabs.get('view').pane;
+        const settingsFocused = viewPane.contains(focused) || workspace.tabs.get('view').button === focused;
         const restoreFocus = mapOuter.contains(focused) || panels.some(({ node }) => node.contains(focused));
+        // A player working in a setting keeps the dock open with focus where it was.
+        // The section tabs and the inline notes are not part of the dock.
+        const keepFocus = settingsFocused && Boolean(focused.closest('.lssw-choices')) && !focused.closest('.lssw-changelog');
         dimensions.disconnect();
         popout.disconnect();
         for (const { activity } of workspace.tabs.values()) activity?.disconnect();
@@ -832,10 +938,14 @@
         for (const [element, name] of workspace.marked) element.classList.remove(name);
         settings.gameLinks.hidden = true;
         settings.gameLinks.open = false;
-        placeSettings(settings.dock);
+        settings.restoreChangelog();
+        settings.view.open = keepFocus;
+        settings.dock.hidden = false;
         workspace.shell.remove();
         workspace = undefined;
         if (restoreFocus) focused.focus({ preventScroll: true });
+        if (keepFocus) focused.focus({ preventScroll: true });
+        else if (settingsFocused) settings.label.focus({ preventScroll: true });
         scheduleDimensions();
     }
 
