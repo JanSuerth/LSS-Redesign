@@ -13,10 +13,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
         getMap = () => unsafeWindow.map,
         featureSettings = true,
         languageSetting = true,
+        firstResponderSettings = platform == null,
     } = platform ?? {};
     // Layout-Referenzen: LSSM v3 Layout 01 und Redesign 01 (LSS-Manager/lss-manager-v3).
     // Richtlinie: https://forum.leitstellenspiel.de/index.php?thread/30427-skript-vs-bot-was-ist-erlaubt-was-nicht/
-    // Das Skript arbeitet mit vorhandenen Seitenelementen und speichert nur Ansichtsoptionen.
+    // Spielaktionen erfolgen nur nach einem bewussten Klick oder Tastendruck.
     const documentBody = document.body;
     const modeKey = 'ansichtsmodus';
     const widthKey = 'seitenleistenbreite';
@@ -24,6 +25,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const missionFactsKey = 'einsatzEckdaten';
     const missionNeedsKey = 'einsatzFahrzeugbedarf';
     const missionCardsKey = 'einsatzkartenOptik';
+    const firstResponderTypesKey = 'firstResponderVehicleTypes';
+    const firstResponderModeKey = 'firstResponderMode';
+    const firstResponderHotkeyKey = 'firstResponderHotkey';
     const gameButtonsKey = 'spielbuttonsOptik';
     const settingKey = name => `${location.origin}:${name}`;
     const getSetting = (name, fallback) => getValue(settingKey(name), getValue(name, fallback));
@@ -372,6 +376,30 @@ function lssRedesignStart(installerVersion, updates, platform) {
         },
     };
     let strings = translations[language];
+
+    // Mission buttons use the game's language, even when the View menu uses a different language.
+    function firstResponderLabels(locale) {
+        return {
+            de: {
+                alarm: 'FR alarmieren',
+                share: 'FR alarmieren + teilen',
+                shared: 'Bereits im Verband geteilt',
+                unavailable: 'Dieser Einsatz kann nicht im Verband geteilt werden.',
+            },
+            en: {
+                alarm: 'FR dispatch',
+                share: 'FR dispatch + share',
+                shared: 'Already shared with the alliance',
+                unavailable: 'This mission cannot be shared with the alliance.',
+            },
+            nl: {
+                alarm: 'FR alarmeren',
+                share: 'FR alarmeren + delen',
+                shared: 'Al gedeeld met het team',
+                unavailable: 'Deze inzet kan niet met het team worden gedeeld.',
+            },
+        }[locale];
+    }
     // Neueste Version zuerst. Die Versionsnummer bestimmt, ob der Hinweis erneut erscheint.
     const releases = [
         {
@@ -4603,6 +4631,33 @@ function lssRedesignStart(installerVersion, updates, platform) {
             .lssw-mission table[id^="vehicle_show_table_"] > tbody > tr:has(input.vehicle_checkbox:checked) > td:first-child {
                 box-shadow: inset 4px 0 0 var(--lssw-on-text);
             }
+            .lssw-mission #container_navbar_alarm > .lssw-first-responder {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 4px 8px;
+                min-inline-size: 0;
+            }
+            .lssw-mission #container_navbar_alarm:has(> .container-fluid) > .lssw-first-responder {
+                margin: 0 10px 6px;
+            }
+            .lssw-first-responder > button {
+                max-inline-size: 100%;
+                white-space: normal;
+                overflow-wrap: anywhere;
+            }
+            .lssw-first-responder > button[data-shared] {
+                border-color: var(--lssw-green);
+                background: var(--lssw-success-surface);
+                color: var(--lssw-on-text);
+            }
+            .lssw-first-responder > button[data-shared]:hover { background: var(--lssw-on-surface); }
+            .lssw-first-responder > button:disabled {
+                background: var(--lssw-soft);
+                color: var(--lssw-muted);
+                cursor: default;
+            }
+            .lssw-first-responder > span { color: var(--lssw-muted); }
             /* The picked vehicles as one row of chips at the start of the dispatch bar. The row scrolls sideways
                instead of growing, so the bar keeps its height however many vehicles are picked. */
             .lssw-mission #container_navbar_alarm > .lssw-picked {
@@ -4771,6 +4826,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         let removeStationTitles;
         let removeTravelTimes;
         let removePicked;
+        let removeFirstResponder;
         let removePanes;
         let removeDistance;
         let removeBriefing;
@@ -4794,6 +4850,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 removeStationTitles ??= mountStationTitles();
                 removeTravelTimes ??= mountTravelTimes();
                 removePicked ??= mountPickedVehicles();
+                if (firstResponderSettings) removeFirstResponder ??= mountFirstResponder();
                 removePanes ??= mountMissionPanes(columns);
                 removeDistance ??= mountDistanceMenu();
             } else {
@@ -4811,6 +4868,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 removeTravelTimes = undefined;
                 removePicked?.();
                 removePicked = undefined;
+                removeFirstResponder?.();
+                removeFirstResponder = undefined;
             }
             const nextFacts = enabled && featureEnabled(missionFactsKey);
             const nextNeeds = enabled && featureEnabled(missionNeedsKey);
@@ -6565,6 +6624,94 @@ function lssRedesignStart(installerVersion, updates, platform) {
             group.remove();
         };
     }
+    function firstResponderVehicleTypes() {
+        const types = getSetting(firstResponderTypesKey, []);
+        return new Set(Array.isArray(types) ? types.filter(id => Number.isSafeInteger(id) && id >= 0) : []);
+    }
+
+    function firstResponderHotkey() {
+        const key = getSetting(firstResponderHotkeyKey, '');
+        return typeof key === 'string' && /^[a-z0-9]$/u.test(key) ? key : '';
+    }
+
+    function mountFirstResponder() {
+        const bar = document.getElementById('container_navbar_alarm');
+        if (!bar || !document.querySelector('#alert_btn, .alert_next, .alert_next_alliance, #mission_next_mission_btn')) return;
+
+        const labels = firstResponderLabels(gameTextLanguage());
+        const actions = document.createElement('div');
+        actions.className = 'lssw-first-responder';
+        const alarm = createButton(labels.alarm);
+        const share = createButton(labels.share);
+        const status = document.createElement('span');
+        status.id = 'lssw-first-responder-status';
+        const sharedMark = document.createElement('span');
+        sharedMark.textContent = '✓ ';
+        sharedMark.setAttribute('aria-hidden', 'true');
+        share.prepend(sharedMark);
+        share.setAttribute('aria-describedby', status.id);
+        actions.append(alarm, share, status);
+        bar.append(actions);
+
+        const shareState = () => document.getElementById('new_mission_reply') ? 'shared'
+            : document.querySelector('#mission_alliance_share_btn, .alert_next_alliance') ? 'available' : 'unavailable';
+        const renderShare = () => {
+            const state = shareState();
+            share.disabled = state === 'unavailable';
+            sharedMark.hidden = state !== 'shared';
+            share.toggleAttribute('data-shared', state === 'shared');
+            status.textContent = state === 'shared' ? labels.shared : state === 'unavailable' ? labels.unavailable : '';
+            // The check mark carries the visible state. Keep its description available to screen readers.
+            status.hidden = state !== 'unavailable';
+        };
+        renderShare();
+
+        const visible = element => element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+
+        function dispatch(wantsShare) {
+            const state = shareState();
+            if (wantsShare && state === 'unavailable') return;
+
+            const types = firstResponderVehicleTypes();
+            const vehicle = document.querySelector('#missionH1 .glyphicon-user') ? undefined
+                : [...document.querySelectorAll('input.vehicle_checkbox[vehicle_type_id]:enabled:not(:checked)')]
+                    .find(node => {
+                        const id = node.getAttribute('vehicle_type_id');
+                        return /^\d+$/u.test(id) && types.has(Number(id)) && visible(node);
+                    });
+            if (!(vehicle instanceof HTMLInputElement)) {
+                document.getElementById('mission_next_mission_btn')?.click();
+                return;
+            }
+
+            const selector = wantsShare && state === 'available' ? '.alert_next_alliance'
+                : getSetting(firstResponderModeKey, 'alarmNext') === 'alarm' ? '#alert_btn' : '.alert_next';
+            vehicle.click();
+            // The game's checkbox handler updates the selection and may enable its dispatch controls.
+            if (!vehicle.checked) return;
+            const control = [...document.querySelectorAll(selector)].find(node =>
+                !node.matches(':disabled, .disabled, [aria-disabled="true"]') && visible(node));
+            if (control instanceof HTMLElement) control.click();
+        }
+
+        alarm.addEventListener('click', event => { if (event.isTrusted && !event.defaultPrevented) dispatch(false); });
+        share.addEventListener('click', event => { if (event.isTrusted && !event.defaultPrevented) dispatch(true); });
+        const onKey = event => {
+            if (!event.isTrusted || event.defaultPrevented || event.repeat || event.isComposing ||
+                event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            if (event.target instanceof Element && (event.target.closest('input, textarea, select') ||
+                event.target instanceof HTMLElement && event.target.isContentEditable)) return;
+            if (event.key.toLowerCase() !== firstResponderHotkey() || !visible(alarm)) return;
+            event.preventDefault();
+            dispatch(false);
+        };
+        document.addEventListener('keydown', onKey);
+        return () => {
+            document.removeEventListener('keydown', onKey);
+            actions.remove();
+        };
+    }
+
     // From 1200px of mission width the game puts the dispatch rules and the vehicle list side by side. There the
     // window itself stops scrolling, so the mission header stays in view; instead each list scrolls in its own area:
     // on the left the dispatch rules in a box of their own under the facts, and below them the vehicles en route and

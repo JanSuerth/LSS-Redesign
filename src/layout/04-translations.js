@@ -88,3 +88,27 @@
         },
     };
     let strings = translations[language];
+
+    // Mission buttons use the game's language, even when the View menu uses a different language.
+    function firstResponderLabels(locale) {
+        return {
+            de: {
+                alarm: 'FR alarmieren',
+                share: 'FR alarmieren + teilen',
+                shared: 'Bereits im Verband geteilt',
+                unavailable: 'Dieser Einsatz kann nicht im Verband geteilt werden.',
+            },
+            en: {
+                alarm: 'FR dispatch',
+                share: 'FR dispatch + share',
+                shared: 'Already shared with the alliance',
+                unavailable: 'This mission cannot be shared with the alliance.',
+            },
+            nl: {
+                alarm: 'FR alarmeren',
+                share: 'FR alarmeren + delen',
+                shared: 'Al gedeeld met het team',
+                unavailable: 'Deze inzet kan niet met het team worden gedeeld.',
+            },
+        }[locale];
+    }
