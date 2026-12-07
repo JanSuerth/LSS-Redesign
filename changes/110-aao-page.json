@@ -1,0 +1,9 @@
+{
+  "component": "layout",
+  "changelog": [
+    "The dispatch rules page lists each column's rules with a small gap, every rule and its menu toggle are 24 px targets, and rules without their own colour stay readable in dark mode. ([#110](https://github.com/JanSuerth/LSS-Redesign/issues/110))"
+  ],
+  "readme": [
+    "The dispatch rules page gets larger, evenly spaced rule buttons that stay readable in dark mode."
+  ]
+}

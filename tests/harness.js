@@ -146,6 +146,7 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
             if (url.pathname === '/vehicles/2') return fulfill(read('tests/fixtures/vehicle.html'), 'text/html');
             if (url.pathname === '/buildings/3') return fulfill(read('tests/fixtures/school.html'), 'text/html');
             if (url.pathname === '/tasks/index') return fulfill(read('tests/fixtures/tasks.html'), 'text/html');
+            if (url.pathname === '/aaos') return fulfill(read('tests/fixtures/aaos.html'), 'text/html');
             if (url.pathname === '/window-frame') {
                 const frameOrigin = url.searchParams.get('frameOrigin') ?? '';
                 const framePath = url.searchParams.get('framePath') === '/tasks/index' ? '/tasks/index' : '/buildings/1';

@@ -168,8 +168,8 @@
     'use strict';
 
     const missionPage = /^\/missions\/\d+\/?$/.test(location.pathname);
-    // Building, vehicle and task windows: the layout restyles their controls. They open as same-origin frames.
-    const windowPage = /^\/(?:(?:buildings|vehicles)\/\d+|tasks\/index)\/?$/.test(location.pathname);
+    // Building, vehicle, task and dispatch rule windows: the layout restyles their controls. They open as same-origin frames.
+    const windowPage = /^\/(?:(?:buildings|vehicles)\/\d+|tasks\/index|aaos)\/?$/.test(location.pathname);
     const homePage = !missionPage && !windowPage;
     if (!homePage) {
         try {

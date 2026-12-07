@@ -1,0 +1,9 @@
+{
+  "component": "installer",
+  "changelog": [
+    "Load the layout on the dispatch rules page (/aaos). ([#110](https://github.com/JanSuerth/LSS-Redesign/issues/110))"
+  ],
+  "readme": [
+    "The layout also runs on the dispatch rules page."
+  ]
+}
