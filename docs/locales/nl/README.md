@@ -14,12 +14,6 @@ Een Tampermonkey-userscript voor de kaart, de inzetlijst en inzetvensters in Mel
 
 Ondertekende lay-outupdates komen via GitHub Pages. Kies **Spelpagina met de nieuwe lay-out laden** wanneer de knop verschijnt. Tampermonkey werkt het installatiescript afzonderlijk bij. In het [wijzigingsoverzicht](../../../CHANGELOG.md) hebben beide onderdelen een eigen geschiedenis.
 
-## Lay-outversie kiezen
-
-Kies via **Weergave → Lay-outversie** voor **Automatisch – nieuwste versie** of een gecontroleerde oudere versie. **Toepassen en herladen** bewaart de keuze per speladres, ook na installerupdates. Aanvankelijk zijn 1.8.4 en 1.8.5 beschikbaar.
-
-Het menu toont de opgeslagen keuze en de werkelijk actieve versie. Als laden mislukt, wordt de meegeleverde versie gebruikt. Via **Tampermonkey → LSS-Redesign · Lay-outversie** kun je ook zonder het weergavemenu terug naar Automatisch. Open inzetvensters wisselen pas bij de volgende paginalading. [Details en herstel (Engels)](../../version-selection.md)
-
 ## Bijdragen
 
 - [Meld een probleem of stel een wijziging voor](https://github.com/JanSuerth/LSS-Redesign/issues/new/choose). Nederlands en andere talen zijn welkom. Een korte Engelse samenvatting helpt als dat lukt.

@@ -19,11 +19,8 @@ const historical = JSON.parse(read('docs/layout-catalog.json')).releases.map(rel
     signature: sign('sha256', Buffer.from(JSON.stringify([1, release.version, release.sha256])),
         { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64'),
 }));
-const catalog = { schema: 1, releases: [manifest, ...historical.filter(release => release.version !== version)] };
 const packageUrl = 'https://updates.test/installer.user.js';
 const installer = read('installer.user.js.in')
-    .replace('__VERSION_PICKER_SOURCE__', () => read('src/version-picker.js'))
-    .replace('__LAYOUT_CATALOG__', () => JSON.stringify({ schema: 1, releases: historical }))
     .replaceAll('__INSTALLER_URL__', packageUrl)
     .replaceAll('__PAGES_BASE__', 'https://updates.test')
     .replaceAll('__PAGES_PUBLIC_KEY__', JSON.stringify(publicKey.export({ format: 'jwk' })))
@@ -40,12 +37,11 @@ export async function openView(page, section) {
 }
 
 export async function prepare(context, { bridge = false, holdFirstUpdate = false, badModule = false,
-    catalogFailure = false, tamperCatalog = false, initialSelection, badPinnedModule = false, invalidSelection = false,
+    initialSelection,
     packageAvailable = false, packageVersion = '1.8.7', pagesReleaseVersion = version, earlyMissionStart = false,
     gameOrigin, moduleDelay = 0, recentAutomaticFailure = false, beforeFirstResponder = false } = {}) {
     const saved = { 'lssw-pages-release-v1': manifest, 'lssw-pages-checked-v1': Date.now() };
     if (initialSelection) saved['https://game.test:lssw-layout-selection-v1'] = historical.find(release => release.version === initialSelection);
-    if (invalidSelection) saved['https://game.test:lssw-layout-selection-v1'] = { ...manifest, version: '1.8.4' };
     if (recentAutomaticFailure) saved[`lssw-pages-load-failure-v1:${gameOrigin ?? 'https://game.test'}`] = { version, at: Date.now() };
     const requests = [];
     const errors = [];
@@ -121,16 +117,12 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
                 const channelRelease = [manifest, ...historical].find(release => release.version === pagesReleaseVersion);
                 return fulfill(JSON.stringify(channelRelease ?? manifest), 'application/json');
             }
-            if (url.pathname === '/layout-catalog.json') {
-                if (catalogFailure) return route.fulfill({ status: 503, body: 'Unavailable' });
-                return fulfill(JSON.stringify(tamperCatalog ? { schema: 1, releases: [{ ...manifest, version: '9.9.9' }] } : catalog), 'application/json');
-            }
             if (url.pathname === `/layouts/${version}-${sha256}.js`) {
                 if (moduleDelay) await new Promise(resolve => setTimeout(resolve, moduleDelay));
                 return fulfill(badModule ? '/* corrupted */' : moduleSource);
             }
             const old = historical.find(release => url.pathname === `/layouts/${release.version}-${release.sha256}.js`);
-            if (old) return fulfill(badPinnedModule ? '/* corrupted */' : read(`docs/layouts/${old.version}-${old.sha256}.js`));
+            if (old) return fulfill(read(`docs/layouts/${old.version}-${old.sha256}.js`));
         }
         if (['https://game.test', 'https://other-game.test', gameOrigin].includes(url.origin)) {
             if (url.pathname === '/') return fulfill(read('tests/fixtures/overview.html'), 'text/html');

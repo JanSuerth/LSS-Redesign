@@ -164,8 +164,6 @@
 // @require      __SOURCE_URL__#sha256=__SOURCE_SHA256__
 // ==/UserScript==
 
-__VERSION_PICKER_SOURCE__
-
 (() => {
     'use strict';
 
@@ -192,21 +190,16 @@ __VERSION_PICKER_SOURCE__
     const updateUrl = '__INSTALLER_URL__';
     const releaseKey = 'lssw-pages-release-v1';
     const checkedKey = 'lssw-pages-checked-v1';
-    const failedKey = `lssw-pages-load-failure-v1:${location.origin}`;
-    const selectionKey = `${location.origin}:lssw-layout-selection-v1`;
-    const catalogKey = 'lssw-layout-catalog-v1';
-    const bundledCatalog = __LAYOUT_CATALOG__;
-    const minimumSelectableVersion = '1.8.4';
+    // Installers up to 1.8.10 offered a per-origin layout version choice. Automatic is now the only mode.
+    const retiredKeys = [`lssw-pages-load-failure-v1:${location.origin}`, `${location.origin}:lssw-layout-selection-v1`,
+        'lssw-layout-catalog-v1'];
+    // The oldest signed release a check may record. Loading still requires the bundled version or newer.
+    const oldestSignedVersion = '1.8.4';
     const updateNoticeKey = 'lssw-update-notice-v1';
     const languageKey = `${location.origin}:oberflaechenSprache`;
     const languages = ['de', 'en', 'nl'];
     // Older signed layouts use this key without an origin. Share the package check, but scope dismissal.
     const layoutStorageKey = key => key === updateNoticeKey ? `${location.origin}:${key}` : key;
-    let pinnedRelease = null;
-    let activeVersion = null;
-    let activeSource = null;
-    let loadFailed = false;
-    let picker;
     const interval = 5 * 60 * 1000;
     const revealDelay = 650;
     const moduleTimeout = 4500;
@@ -260,34 +253,6 @@ __VERSION_PICKER_SOURCE__
         } catch {
             return null;
         }
-    }
-
-    async function verifiedCatalog(value) {
-        if (value?.schema !== 1 || !Array.isArray(value.releases) || value.releases.length > 100) return [];
-        const releases = await Promise.all(value.releases.map(release => verify(release, minimumSelectableVersion)));
-        return releases.filter(Boolean);
-    }
-
-    let catalogRequest;
-    function loadCatalog() {
-        if (catalogRequest) return catalogRequest;
-        catalogRequest = (async () => {
-            const local = [...await verifiedCatalog(bundledCatalog), ...await verifiedCatalog(GM_getValue(catalogKey, null))];
-            const response = await new Promise(resolve => requestText(`${pages}/layout-catalog.json`, 32768, resolve));
-            let remote = [];
-            try { remote = await verifiedCatalog(JSON.parse(response?.responseText)); } catch { /* use verified local entries */ }
-            if (remote.length) GM_setValue(catalogKey, { schema: 1, releases: remote });
-            const latest = await verify(GM_getValue(releaseKey, null), minimumSelectableVersion);
-            const selected = await verify(GM_getValue(selectionKey, null), minimumSelectableVersion);
-            const entries = [...local, ...remote, latest, selected].filter(Boolean);
-            const byVersion = new Map();
-            for (const entry of entries) {
-                const previous = byVersion.get(entry.version);
-                if (!previous || previous.sha256 === entry.sha256) byVersion.set(entry.version, entry);
-            }
-            return { releases: [...byVersion.values()].sort((a, b) => compare(b.version, a.version)), offline: !remote.length };
-        })().finally(() => { catalogRequest = null; });
-        return catalogRequest;
     }
 
     function requestText(url, maxLength, done) {
@@ -344,7 +309,7 @@ __VERSION_PICKER_SOURCE__
             if (!response) return null;
             let release;
             try {
-                release = await verify(JSON.parse(response.responseText), minimumSelectableVersion);
+                release = await verify(JSON.parse(response.responseText), oldestSignedVersion);
             } catch {
                 return null;
             }
@@ -354,7 +319,7 @@ __VERSION_PICKER_SOURCE__
                 GM_setValue(releaseKey, release);
                 if (!manual) {
                     announcedVersion = release.version;
-                    if (!pinnedRelease) for (const listener of releaseListeners) listener(announcedVersion);
+                    for (const listener of releaseListeners) listener(announcedVersion);
                 }
             }
             return saved && compare(saved.version, release.version) > 0 ? saved : release;
@@ -364,20 +329,17 @@ __VERSION_PICKER_SOURCE__
 
     function onLayoutRelease(listener) {
         releaseListeners.add(listener);
-        if (announcedVersion && !pinnedRelease) listener(announcedVersion);
+        if (announcedVersion) listener(announcedVersion);
     }
 
     function checkUpdates(manual, done) {
         const layout = manual ? checkForRelease(true) : Promise.resolve(null);
         return requestText(updateUrl, 65536, response => {
-            layout.then(release => done({ ...response, layoutVersion: pinnedRelease?.version ?? release?.version ?? null }));
+            layout.then(release => done({ ...response, layoutVersion: release?.version ?? null }));
         });
     }
 
     function startFallback() {
-        activeVersion = fallbackVersion;
-        activeSource = 'bundled';
-        picker?.refresh();
         document.documentElement.dataset.lsswRuntime = 'bundled';
         try {
             lssRedesignStart(installerVersion, {
@@ -464,9 +426,6 @@ __VERSION_PICKER_SOURCE__
             clearTimeout(timer);
             script.removeEventListener('lssw-pages-request', serve);
             script.remove();
-            // A failure in a building or vehicle window must not change which layout opens elsewhere.
-            if (pinnedRelease && !windowPage) GM_setValue(failedKey, { version: release.version, at: Date.now() });
-            loadFailed = true;
             startFallback();
         }
 
@@ -485,9 +444,6 @@ __VERSION_PICKER_SOURCE__
                 clearTimeout(timer);
                 delete script.dataset.lsswConfig;
                 document.documentElement.dataset.lsswRuntime = 'pages';
-                activeVersion = release.version;
-                activeSource = 'pages';
-                picker?.refresh();
                 // The module applies the layout synchronously once the handshake returns.
                 queueMicrotask(revealMission);
                 reply(true);
@@ -537,18 +493,12 @@ __VERSION_PICKER_SOURCE__
             await domReady;
             if (!document.querySelector('#map_outer #map')) return;
         }
-        const selected = GM_getValue(selectionKey, null);
-        if (selected) pinnedRelease = await verify(selected, minimumSelectableVersion);
-        const release = selected ? pinnedRelease : await verify(GM_getValue(releaseKey, null));
-        // Layouts older than the bundled one know nothing about these windows. The selection applies, so they stay native.
-        if (windowPage && pinnedRelease && compare(pinnedRelease.version, fallbackVersion) < 0) return;
-        const failure = GM_getValue(failedKey, null);
-        const elapsed = Date.now() - failure?.at;
-        const retryLater = Boolean(pinnedRelease) && failure?.version === release.version && elapsed >= 0 && elapsed < interval;
-        loadFailed = Boolean(selected && !pinnedRelease || retryLater);
+        // A saved choice from an older installer returns to Automatic; nothing of it stays behind.
+        if (homePage) for (const key of retiredKeys) if (GM_getValue(key, null) !== null) GM_setValue(key, null);
+        const release = await verify(GM_getValue(releaseKey, null));
         let source;
         let preload;
-        if (release && !retryLater) {
+        if (release) {
             const digest = String.fromCharCode(...release.sha256.match(/.{2}/g).map(byte => Number.parseInt(byte, 16)));
             source = { url: `${pages}/layouts/${release.version}-${release.sha256}.js`, integrity: 'sha256-' + btoa(digest) };
             if (missionPage && document.readyState === 'loading' && document.head) {
@@ -571,32 +521,10 @@ __VERSION_PICKER_SOURCE__
             revealMission();
             return;
         }
-        // Building, vehicle and task windows only restyle; version choice stays in the overview and mission windows.
-        if (windowPage) {
-            if (source) startModule(release, source);
-            else startFallback();
-            return;
-        }
-        picker = lssRedesignVersionPicker({
-            language: uiLanguage(),
-            getState() {
-                const selection = GM_getValue(selectionKey, null);
-                const selected = versionPattern.test(selection?.version ?? '') ? selection.version : selection ? 'invalid' : 'auto';
-                return { selected, activeVersion, activeSource, loadFailed, pinned: Boolean(pinnedRelease) };
-            },
-            loadCatalog,
-            async apply(release) {
-                const valid = release === null ? null : await verify(release, minimumSelectableVersion);
-                if (release !== null && !valid) throw new Error('Invalid release');
-                GM_setValue(selectionKey, valid);
-                GM_setValue(failedKey, null);
-                location.reload();
-            },
-        });
-        GM_addValueChangeListener(selectionKey, () => picker.refresh());
-        GM_addValueChangeListener(layoutStorageKey(languageKey), () => picker.setLanguage(uiLanguage()));
         if (source) startModule(release, source);
         else startFallback();
+        // Building, vehicle and task windows only restyle and leave release checks to the overview and missions.
+        if (windowPage) return;
         preload?.remove();
         checkForRelease();
         document.addEventListener('visibilitychange', () => checkForRelease());

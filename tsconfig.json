@@ -13,7 +13,6 @@
     "files": [
         ".local/typecheck/kartenlayout.js",
         "src/pages-runtime.js",
-        "src/version-picker.js",
         "types/game.d.ts"
     ]
 }
