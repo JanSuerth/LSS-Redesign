@@ -163,6 +163,7 @@ test('marks only new chat messages and important radio requests in background ta
     const marked = page.locator('.lssw-tab[data-unread]');
     await expect(radio).toBeVisible();
     await expect(marked).toHaveCount(0);
+    const radioWidth = await radio.evaluate(tab => tab.getBoundingClientRect().width);
     await page.locator('#radio_messages').evaluate(list => list.append(document.createElement('li')));
     await page.locator('#fixture-chat-1').evaluate(row => row.replaceWith(row.cloneNode(true)));
     await expect(marked).toHaveCount(0);
@@ -175,7 +176,18 @@ test('marks only new chat messages and important radio requests in background ta
         list.insertAdjacentHTML('afterbegin', '<li class="radio_message_vehicle_1">New request</li>'));
     await expect(radio).toHaveAttribute('aria-description', 'New radio requests');
     await expect(marked).toHaveCount(2);
-    expect(await radio.evaluate(tab => getComputedStyle(tab, '::after').width)).toBe('7px');
+    expect(await radio.evaluate(tab => getComputedStyle(tab, '::after').width)).toBe('8px');
+    // The dot sits in room the tab keeps for it: clear of the label, and the tab does not grow (issue #21).
+    expect(await radio.evaluate(tab => tab.getBoundingClientRect().width)).toBe(radioWidth);
+    const gap = await radio.evaluate(tab => {
+        const range = document.createRange();
+        range.selectNodeContents(tab);
+        const label = [...range.getClientRects()].reduce((right, rect) => Math.max(right, rect.right), 0);
+        const style = getComputedStyle(tab, '::after');
+        const dot = tab.getBoundingClientRect().right - parseFloat(style.insetInlineEnd || style.right) - parseFloat(style.width);
+        return dot - label;
+    });
+    expect(gap).toBeGreaterThanOrEqual(2);
 
     await chat.click();
     await expect(chat).not.toHaveAttribute('aria-description');
