@@ -1248,6 +1248,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
             outline: 2px solid var(--lssw-focus);
             outline-offset: 0;
         }
+        /* Names and links in chat messages (issue #26). The game keeps Bootstrap's link blue, which is dark grey-blue
+           on the dark surface, and blue on the red of a message that mentions the player. Ordinary messages use the
+           link token; a mention keeps the game's white text, underlined so the link stays recognisable. */
+        body.lssw-tone #chat_outer #mission_chat_messages > li a:not([role="button"]) { color: var(--lssw-link); }
+        body.lssw-tone #chat_outer #mission_chat_messages > li.chatToSelf a:not([role="button"]) { color: #fff; }
+        body.lssw-tone #chat_outer #mission_chat_messages > li.chatToSelf .chat-message-text a { text-decoration: underline; }
         /* The game's 7 px gap under every item and its 22 px "show all" link; the row gap replaces the margin. */
         body.lssw-tone #buildings_outer #btn-group-building-select > .btn:not(.building_selection) {
             display: inline-flex;
@@ -5133,6 +5139,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 color: ${buttonColors.success[0]};
             }
             /* Reply form: the heading and the alliance chat switch share one row above the field. */
+            /* Names and mission links in the replies keep 4.5:1 on the mission surface in both themes (issue #26). */
+            .lssw-mission #mission_replies a:not(.btn, [role="button"]) { color: var(--lssw-link); }
             .lssw-mission #new_mission_reply {
                 display: flex;
                 flex-wrap: wrap;
@@ -6706,11 +6714,15 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 name.setAttribute('role', 'rowheader');
                 name.textContent = label;
                 row.append(name);
-                for (const amount of [...amounts, open ?? '–']) {
+                // An unchecked row shows "?" as its remaining count, as the dispatch bar does, so it never reads as
+                // nothing open; the tooltip names why (issue #17). Counts that cannot be made stay "–".
+                for (const amount of [...amounts, open ?? '?']) {
                     const cell = row.insertCell();
                     cell.setAttribute('role', 'cell');
                     cell.textContent = amount;
                 }
+                if (open === null) row.cells[row.cells.length - 1].title = german ? 'Ungeprüft: Fahrzeugtyp unbekannt'
+                    : dutch ? 'Onbekend: voertuigtype niet bekend' : 'Unchecked: vehicle type unknown';
                 return row;
             }));
         } };
