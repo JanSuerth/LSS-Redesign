@@ -124,7 +124,7 @@
         };
         // Labels with a comma are trusted as one need only when listed here, with or without known types.
         const knownLabels = new Set();
-        for (const [labels, types] of editionTypes[location.hostname] ?? []) {
+        for (const [labels, types] of editionTypes[editionHost] ?? []) {
             for (const label of labels) {
                 knownLabels.add(normalize(label));
                 if (types) typesByLabel.set(normalize(label), [...new Set(types)]);
@@ -153,7 +153,7 @@
             ],
         };
         const extraRolesByType = new Map();
-        for (const [types, labels] of concurrentRoles[location.hostname] ?? []) {
+        for (const [types, labels] of concurrentRoles[editionHost] ?? []) {
             const roles = new Set(labels.map(normalize));
             for (const type of types) extraRolesByType.set(type, roles);
         }

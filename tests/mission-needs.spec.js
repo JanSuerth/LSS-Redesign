@@ -212,9 +212,10 @@ test('only independent vehicle requirements get rows in the preview', async ({ c
     expect(harness.unexpected).toEqual([]);
 });
 
-test('German Autobahnpolizei coverage uses the requested vehicle type', async ({ context, page }) => {
-    const harness = await prepare(context, { gameOrigin: germanGame });
-    await page.goto(`${germanGame}/missions/1?kind=own&lang=de&theme=light&vehicleNeeds`);
+// The Police hostname is the same game and uses the main edition's vehicle types (issue #16).
+for (const origin of [germanGame, 'https://polizei.leitstellenspiel.de']) test(`German Autobahnpolizei coverage uses the requested vehicle type on ${new URL(origin).hostname}`, async ({ context, page }) => {
+    const harness = await prepare(context, { gameOrigin: origin });
+    await page.goto(`${origin}/missions/1?kind=own&lang=de&theme=light&vehicleNeeds`);
     const notice = page.locator('#missing_text');
     await notice.evaluate(box => {
         box.innerHTML = '<div data-requirement-type="vehicles"><b>Fehlende Fahrzeuge:</b> 1 ELW 1, 1 FuStW (AP)</div>';
