@@ -67,16 +67,16 @@ const quietWorkers = new WeakMap();
 /**
  * Starts Chromium with Tampermonkey. Without userDataDir, the profile is temporary and removed on close, and host
  * name resolution is disabled from start-up so nothing reaches the network. A visible browser opens in the
- * background: use openPage() for further tabs.
+ * background: use openPage() for further tabs. `extensions` lists further unpacked extensions, such as a theme.
  */
-export async function launchWithTampermonkey({ headless = true, userDataDir, viewport = { width: 1280, height: 900 } } = {}) {
+export async function launchWithTampermonkey({ headless = true, userDataDir, viewport = { width: 1280, height: 900 }, extensions = [] } = {}) {
     if (missingExtension) throw new Error(setupHint);
     const isolated = !userDataDir;
     const temporary = !headless && isolated ? mkdtempSync(join(tmpdir(), 'lss-extension-')) : undefined;
     const profile = userDataDir ?? temporary ?? '';
     const args = [
-        `--disable-extensions-except=${extensionPath}`,
-        `--load-extension=${extensionPath}`,
+        `--disable-extensions-except=${[extensionPath, ...extensions].join(',')}`,
+        `--load-extension=${[extensionPath, ...extensions].join(',')}`,
         ...isolated ? ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] : [],
     ];
     const context = await chromium.launchPersistentContext(profile, {

@@ -18,12 +18,21 @@
 //                                                  `.local/live/attention` ({"message": "...", "focus": false}) asks the
 //                                                  player to act: the Dock icon bounces and a notification appears;
 //                                                  "focus": true brings the window to the front.
-import { execFile, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+//   npm run extension:open -- --session two --detach --url https://www.leitstellenspiel.de/ --watch
+//                                                  a second, independent session (own profile and watch directory)
+//   npm run extension:open -- --list               lists the open sessions with their PIDs
+//   npm run extension:open -- --session two --stop stops exactly that session
+//
+// Sessions: every run that stays open belongs to a session, `default` unless --session names another. The default
+// session keeps `.local/extension-profile/` and `.local/live/`; a named session uses `.local/sessions/<name>/profile/`
+// and `.local/sessions/<name>/live/`. `.local/sessions/<name>.json` records the launcher's PID while the session
+// runs, so a second start of the same session stops with a message, and --stop ends exactly that process.
+// The launcher's process title is `lss-extension-browser <name>`. --detach starts the session in the background with
+// its output in `.local/sessions/<name>.log`, so it keeps running after the agent's turn or shell ends.
+import { execFile, execFileSync, spawn } from 'node:child_process';
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { developmentScript, installUserScript, launchWithTampermonkey, openPage, requestAttention, routeFixtures, testOrigins }
-    from '../tests/extension/userscript-manager.js';
 
 const { values: options } = parseArgs({ options: {
     url: { type: 'string', default: 'https://game.test/missions/1?lang=en&theme=auto' },
@@ -32,20 +41,157 @@ const { values: options } = parseArgs({ options: {
     width: { type: 'string', default: '1280' },
     watch: { type: 'boolean', default: false },
     'allow-sleep': { type: 'boolean', default: false },
+    session: { type: 'string', default: 'default' },
+    detach: { type: 'boolean', default: false },
+    stop: { type: 'boolean', default: false },
+    list: { type: 'boolean', default: false },
 } });
+
+// Expected problems end with a plain message instead of a stack trace.
+const fail = message => {
+    console.error(message);
+    process.exit(1);
+};
+const local = path => fileURLToPath(new URL(`../.local/${path}`, import.meta.url));
+const sessionName = options.session;
+if (!/^[a-z0-9][a-z0-9-]{0,31}$/u.test(sessionName)) {
+    fail('A session name uses 1 to 32 lowercase letters, digits and hyphens, for example --session review.');
+}
+const sessionsDir = local('sessions/');
+const sessionFile = name => `${sessionsDir}${name}.json`;
+const processTitle = name => `lss-extension-browser ${name}`;
+// Every visible session gets a colored window frame and tab strip, so the player can tell the browsers apart and an
+// agent can name the browser by its color. Frame, inactive frame and toolbar as RGB.
+const frameColors = {
+    red: [[196, 43, 43], [150, 70, 70], [255, 222, 222]],
+    blue: [[33, 97, 196], [70, 100, 150], [220, 232, 255]],
+    green: [[30, 135, 60], [70, 120, 85], [220, 245, 225]],
+    purple: [[128, 52, 180], [110, 80, 140], [238, 224, 250]],
+    orange: [[212, 110, 20], [160, 105, 60], [255, 234, 212]],
+    teal: [[10, 128, 128], [60, 115, 115], [215, 242, 242]],
+};
+
+// The recorded session, or null when no launcher of that session runs (a stale record is removed).
+function runningSession(name) {
+    let record;
+    try { record = JSON.parse(readFileSync(sessionFile(name), 'utf8')); } catch { return null; }
+    let command = '';
+    try { command = execFileSync('ps', ['-p', String(record.pid), '-o', 'command='], { encoding: 'utf8' }); } catch {}
+    // A reused PID belongs to another program: only a process with this session's title counts.
+    if (command.trim() === processTitle(name)) return record;
+    rmSync(sessionFile(name), { force: true });
+    return null;
+}
+
+if (options.list) {
+    const names = existsSync(sessionsDir) ? readdirSync(sessionsDir).filter(file => file.endsWith('.json')).map(file => file.slice(0, -5)) : [];
+    const open = names.map(name => runningSession(name)).filter(Boolean);
+    if (!open.length) console.log('No test browser session is open.');
+    for (const record of open) {
+        console.log(`${record.name}\tPID ${record.pid}\t${record.color ? `${record.color} frame` : 'no window'}\t${record.origin}${record.watch ? '\twatch' : ''}${record.headless ? '\theadless' : ''}\tsince ${record.started}`);
+    }
+    process.exit(0);
+}
+
+if (options.stop) {
+    const record = runningSession(sessionName);
+    if (!record) {
+        console.log(`Session "${sessionName}" is not open.`);
+        process.exit(0);
+    }
+    process.kill(record.pid, 'SIGTERM');
+    const deadline = Date.now() + 15000;
+    while (runningSession(sessionName) && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 200));
+    if (runningSession(sessionName)) fail(`Session "${sessionName}" (PID ${record.pid}) did not stop within 15 seconds.`);
+    console.log(`Stopped session "${sessionName}" (PID ${record.pid}).`);
+    process.exit(0);
+}
+
+const alreadyOpen = record => `Session "${sessionName}" is already open (PID ${record.pid}, ${record.origin}). `
+    + `Use it, stop it with \`npm run extension:open -- --session ${sessionName} --stop\`, or start another with --session <name>.`;
+
+if (options.detach) {
+    const open = runningSession(sessionName);
+    if (open) fail(alreadyOpen(open));
+    mkdirSync(sessionsDir, { recursive: true });
+    const logPath = `${sessionsDir}${sessionName}.log`;
+    const log = openSync(logPath, 'w');
+    const args = process.argv.slice(1).filter(arg => arg !== '--detach');
+    if (!args.includes('--session') && !args.some(arg => arg.startsWith('--session='))) args.push('--session', sessionName);
+    const child = spawn(process.execPath, args, { detached: true, stdio: ['ignore', log, log] });
+    closeSync(log);
+    let exited = null;
+    child.on('exit', code => { exited = code ?? 1; });
+    const deadline = Date.now() + 90000;
+    while (exited === null && !runningSession(sessionName)?.ready && Date.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, 250));
+    }
+    const record = runningSession(sessionName);
+    if (exited !== null || !record?.ready) {
+        console.error(readFileSync(logPath, 'utf8').trim().split('\n').slice(-15).join('\n'));
+        throw new Error(`Session "${sessionName}" did not start${exited !== null ? ` (exit code ${exited})` : ' within 90 seconds'}. Log: ${logPath}`);
+    }
+    child.unref();
+    console.log(`Session "${sessionName}" runs in the background (PID ${record.pid}${record.color ? `, ${record.color} window frame` : ''}). Log: ${logPath}`);
+    console.log(`Stop it with \`npm run extension:open -- --session ${sessionName} --stop\`.`);
+    process.exit(0);
+}
+
+const { developmentScript, installUserScript, launchWithTampermonkey, openPage, requestAttention, routeFixtures, testOrigins }
+    = await import('../tests/extension/userscript-manager.js');
 const target = new URL(options.url);
 const synthetic = testOrigins.includes(target.origin);
 if (!synthetic && (options.screenshot || options.headless)) {
     throw new Error('Screenshots and headless runs are limited to the synthetic fixtures. Open the real game visibly instead.');
 }
+if (options.screenshot && options.watch) throw new Error('Use either --screenshot or --watch.');
 if (synthetic) target.searchParams.set('loader', 'extension');
 
-// Real game sessions keep their sign-in in an ignored local profile. Fixture sessions use a temporary one.
-const profile = fileURLToPath(new URL('../.local/extension-profile/', import.meta.url));
+// A run that stays open (visible, or headless with --watch) holds its session until it ends.
+const staysOpen = !options.screenshot && (!options.headless || options.watch);
+const named = sessionName !== 'default';
+const liveDir = named ? local(`sessions/${sessionName}/live/`) : local('live/');
+// Real game sessions keep their sign-in in an ignored local profile per session. Fixture sessions use a temporary one.
+const profile = named ? local(`sessions/${sessionName}/profile/`) : local('extension-profile/');
+const themeDir = local(`sessions/${sessionName}/theme/`);
+const record = { name: sessionName, pid: process.pid, origin: target.origin, watch: options.watch,
+    headless: options.headless, started: new Date().toISOString(), ready: false };
+const saveRecord = flag => writeFileSync(sessionFile(sessionName), JSON.stringify(record, null, 2), { flag });
+let stopping = () => process.exit(0);
+if (staysOpen) {
+    mkdirSync(sessionsDir, { recursive: true });
+    process.title = processTitle(sessionName);
+    try {
+        saveRecord('wx');
+    } catch (error) {
+        if (error.code !== 'EEXIST') throw error;
+        const open = runningSession(sessionName);
+        if (open) fail(alreadyOpen(open));
+        saveRecord('wx');
+    }
+    if (!options.headless) {
+        // The first color that no other open session uses.
+        const taken = new Set(readdirSync(sessionsDir).filter(file => file.endsWith('.json') && file !== `${sessionName}.json`)
+            .map(file => runningSession(file.slice(0, -5))?.color));
+        const names = Object.keys(frameColors);
+        record.color = names.find(color => !taken.has(color)) ?? names[sessionName.length % names.length];
+        const [frame, inactive, toolbar] = frameColors[record.color];
+        mkdirSync(themeDir, { recursive: true });
+        writeFileSync(`${themeDir}manifest.json`, JSON.stringify({ manifest_version: 3, name: `LSS test session ${sessionName}`,
+            version: '1', theme: { colors: { frame, frame_inactive: inactive, toolbar, tab_background_text: [255, 255, 255] } } }, null, 2));
+        saveRecord('w');
+    }
+    process.on('exit', () => {
+        try { if (JSON.parse(readFileSync(sessionFile(sessionName), 'utf8')).pid === process.pid) rmSync(sessionFile(sessionName)); } catch {}
+    });
+    // --stop sends SIGTERM: close the browser of this session only, then end.
+    for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(signal, () => stopping());
+}
 if (!synthetic) mkdirSync(profile, { recursive: true });
 const { context, extensionId } = await launchWithTampermonkey({
     headless: options.headless,
     userDataDir: synthetic ? undefined : profile,
+    extensions: record.color ? [themeDir] : [],
     viewport: { width: Number(options.width), height: 900 },
 });
 if (synthetic) await routeFixtures(context);
@@ -88,14 +234,20 @@ if (options.screenshot) {
     });
     console.log(`Saved ${options.screenshot}.`);
 }
-if (options.headless || options.screenshot) {
+if (!staysOpen) {
     await context.close();
 } else {
-    console.log('Chromium with Tampermonkey is open behind your other windows. Close its window to finish.');
     const closed = new Promise(resolve => context.on('close', resolve));
+    stopping = () => context.close().catch(() => {}).finally(() => process.exit(0));
+    record.ready = true;
+    saveRecord('w');
+    console.log(options.headless ? `Headless session "${sessionName}" is open (PID ${process.pid}).`
+        : `Chromium with Tampermonkey is open behind your other windows (session "${sessionName}", PID ${process.pid}, `
+            + `${record.color} window frame). `
+            + 'Close its window to finish.');
     // macOS draws no window while the screen is locked, so screenshots and clicks would fail. While a visible session
     // runs, keep the display awake so that the screen does not lock itself. --allow-sleep turns this off.
-    if (process.platform === 'darwin' && !options['allow-sleep']) {
+    if (process.platform === 'darwin' && !options.headless && !options['allow-sleep']) {
         const awake = spawn('caffeinate', ['-d', '-i', '-w', String(process.pid)], { stdio: 'ignore' });
         awake.on('error', () => console.log('Could not keep the display awake; the screen may lock.'));
         closed.then(() => awake.kill());
@@ -180,7 +332,7 @@ async function runSteps(page, steps) {
 
 // Observation on request: optional navigation steps, then a screenshot and scripts/inspect-ui.js of the focused tab.
 function watchRequests(closed) {
-    const dir = fileURLToPath(new URL('../.local/live/', import.meta.url));
+    const dir = liveDir;
     mkdirSync(dir, { recursive: true });
     const request = `${dir}request`;
     const inspect = readFileSync(new URL('./inspect-ui.js', import.meta.url), 'utf8');
@@ -201,9 +353,14 @@ function watchRequests(closed) {
                 try { ask = text ? JSON.parse(text) : {}; } catch { ask = { message: text }; }
                 const message = String(ask.message ?? 'Please take a look at the test browser.').slice(0, 200);
                 const pages = context.pages().filter(other => !other.url().startsWith('chrome'));
+                if (options.headless) {
+                    console.log(`No window to show in a headless session: ${message}`);
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                    continue;
+                }
                 if (pages.length) await requestAttention(context, pages.at(-1), { focus: ask.focus === true }).catch(() => {});
-                execFile('osascript', ['-e', 'on run argv', '-e', 'display notification (item 1 of argv) with title "LSS-Redesign test browser"',
-                    '-e', 'end run', message], () => {});
+                execFile('osascript', ['-e', 'on run argv', '-e', 'display notification (item 1 of argv) with title (item 2 of argv)',
+                    '-e', 'end run', message, `LSS-Redesign test browser: ${record.color} (${sessionName})`], () => {});
                 console.log(`Asked the player: ${message}${ask.focus === true ? ' (window brought to the front)' : ''}`);
             }
             if (existsSync(request)) {
