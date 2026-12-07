@@ -14,6 +14,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         featureSettings = true,
         languageSetting = true,
         firstResponderSettings = platform == null,
+        missionLayoutSetting = platform == null,
     } = platform ?? {};
     // Layout-Referenzen: LSSM v3 Layout 01 und Redesign 01 (LSS-Manager/lss-manager-v3).
     // Richtlinie: https://forum.leitstellenspiel.de/index.php?thread/30427-skript-vs-bot-was-ist-erlaubt-was-nicht/
@@ -29,9 +30,17 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const firstResponderModeKey = 'firstResponderMode';
     const firstResponderHotkeyKey = 'firstResponderHotkey';
     const gameButtonsKey = 'spielbuttonsOptik';
+    // Which mission window the player sees (issue #131): the restyled game window or the SimModus window. Installers
+    // that cannot store the choice always get the standard window.
+    const missionLayoutKey = 'einsatzfensterModus';
+    const missionLayouts = ['standard', 'sim'];
     const settingKey = name => `${location.origin}:${name}`;
     const getSetting = (name, fallback) => getValue(settingKey(name), getValue(name, fallback));
     const setSetting = (name, value) => setValue(settingKey(name), value);
+    const missionLayout = () => {
+        const saved = missionLayoutSetting ? getSetting(missionLayoutKey, 'standard') : 'standard';
+        return missionLayouts.includes(saved) ? saved : 'standard';
+    };
     const featureEnabled = key => key === missionStyleKey ? getSetting(key, true) !== false
         : !featureSettings || getValue(settingKey(key), true) !== false;
     // Our own interface (sidebar tabs, view menu, changelog) follows the player's choice for this game address,
@@ -62,7 +71,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
     // Shared palette: only the game decides the effective theme, including Automatic.
     const themeStyles = `
-        body.lssw-tone, body.lssw-mission, body.lssw-window, .lssw-settings-dock, .lssw-changelog {
+        body.lssw-tone, body.lssw-mission, body.lssw-sim, body.lssw-window, .lssw-settings-dock, .lssw-changelog {
             --lssw-surface: #fff;
             --lssw-soft: #f1f5f9;
             --lssw-raised: #eaf0f6;
@@ -93,7 +102,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             /* The game's bright status colours get a dark rim on light surfaces. */
             --lssw-status-icon: drop-shadow(0 0 0.6px #000d) drop-shadow(0 0 0.6px #000d) drop-shadow(0 0 0.3px #000);
         }
-        body.lssw-tone${nativeDark}, body.lssw-mission${nativeDark}, body.lssw-window${nativeDark},
+        body.lssw-tone${nativeDark}, body.lssw-mission${nativeDark}, body.lssw-sim${nativeDark}, body.lssw-window${nativeDark},
         body${nativeDark} :is(.lssw-settings-dock, .lssw-changelog) {
             --lssw-surface: #242c37;
             --lssw-soft: #1c222b;
@@ -330,6 +339,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             appearanceOptions: 'Optik', missionOptions: 'Einsatzfenster',
             missionCards: 'Einsatzkarten gestalten', gameButtons: 'Spielbuttons gestalten',
             missionFacts: 'Eckdaten in den Einsatzkopf', missionNeeds: 'Fahrzeugbedarf einklappbar',
+            missionLayout: 'Einsatzfenster-Ansicht', missionLayoutStandard: 'Standard', missionLayoutSim: 'SimModus (Vorschau)',
             featureSettingsUpdate: 'Für einzelne Schalter ist ein Installer-Update nötig.',
             language: 'Sprache', languageAuto: 'Automatisch',
             changelog: 'Changelog', close: 'Schließen',
@@ -389,6 +399,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             appearanceOptions: 'Appearance', missionOptions: 'Mission windows',
             missionCards: 'Restyle mission cards', gameButtons: 'Restyle game buttons',
             missionFacts: 'Show key details in the header', missionNeeds: 'Collapsible vehicle requirements',
+            missionLayout: 'Mission window view', missionLayoutStandard: 'Standard', missionLayoutSim: 'Sim mode (preview)',
             featureSettingsUpdate: 'Update the installer to use individual switches.',
             language: 'Language', languageAuto: 'Automatic',
             changelog: 'Changelog', close: 'Close',
@@ -448,6 +459,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             appearanceOptions: 'Vormgeving', missionOptions: 'Inzetvensters',
             missionCards: 'Inzetkaarten opmaken', gameButtons: 'Spelknoppen opmaken',
             missionFacts: 'Kerngegevens in de inzetkop', missionNeeds: 'Inklapbare voertuigvereisten',
+            missionLayout: 'Weergave inzetvenster', missionLayoutStandard: 'Standaard', missionLayoutSim: 'SimModus (voorbeeld)',
             featureSettingsUpdate: 'Werk de installer bij voor afzonderlijke schakelaars.',
             language: 'Taal', languageAuto: 'Automatisch',
             changelog: 'Wijzigingen', close: 'Sluiten',
@@ -1980,8 +1992,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
         .lssw-feature-toggle input { margin: 0; flex: 0 0 auto; accent-color: var(--lssw-focus); }
         .lssw-feature-toggle:hover { background: var(--lssw-soft); border-radius: 6px; }
         .lssw-mission-options .lssw-feature-toggle ~ .lssw-feature-toggle { padding-inline-start: 18px; }
-        .lssw-feature-toggle:has(input:disabled) { opacity: 0.65; cursor: default; }
-        .lssw-first-responder-select {
+        .lssw-feature-toggle:has(input:disabled), .lssw-setting-select:has(select:disabled) { opacity: 0.65; cursor: default; }
+        .lssw-mission-options .lssw-setting-select { padding-inline-start: 18px; }
+        :is(.lssw-first-responder-select, .lssw-setting-select) {
             display: grid;
             grid-template-columns: minmax(0, 1fr);
             gap: 4px;
@@ -1989,7 +2002,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             font-weight: 400;
             overflow-wrap: anywhere;
         }
-        .lssw-first-responder-select > select {
+        :is(.lssw-first-responder-select, .lssw-setting-select) > select {
             min-block-size: 24px;
             inline-size: 100%;
             min-inline-size: 0;
@@ -2499,6 +2512,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
             [missionNeedsKey, 'missionNeeds'],
         );
         const missionToggles = addToggles('missionOptions', missionOptions, 'lssw-mission-options');
+        // The SimModus window (issue #131) replaces the restyled window, so it sits under the same group.
+        const missionLayoutSelect = missionLayoutSetting ? createSelectField('lssw-setting-select', () => strings.missionLayout,
+            missionLayouts, missionLayout(), value => strings[value === 'sim' ? 'missionLayoutSim' : 'missionLayoutStandard'], value => {
+                setSetting(missionLayoutKey, value);
+                syncFeatures();
+            }) : undefined;
+        if (missionLayoutSelect) settingsSection.querySelector('.lssw-mission-options')?.append(missionLayoutSelect.label);
         if (!featureSettings) {
             const updateHint = document.createElement('p');
             updateHint.className = 'lssw-view-hint';
@@ -2578,7 +2598,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
             const part = node.closest('.lssw-view-section');
             if (part) showSection(part.id.replace('lssw-view-', ''));
         };
-        return { dock, view, label, syncSection, revealSection, modeButtons, widthButtons, languageButtons, hint, gameLinks, appearanceToggles, missionToggles, restoreChangelog };
+        return { dock, view, label, syncSection, revealSection, modeButtons, widthButtons, languageButtons, hint, gameLinks, appearanceToggles, missionToggles,
+            missionLayoutSelect: missionLayoutSelect?.select, restoreChangelog };
     }
 
     // Type names come from the LSS-Manager vehicle catalog of the edition (#120). /api/vehicles names only the player's own
@@ -2605,6 +2626,27 @@ function lssRedesignStart(installerVersion, updates, platform) {
         }
     }
 
+    /** A labelled select in the view menu. Its texts follow the interface language. */
+    function createSelectField(className, title, values, selected, optionName, onChange) {
+        const label = document.createElement('label');
+        label.className = className;
+        const name = document.createTextNode('');
+        const select = document.createElement('select');
+        for (const value of values) {
+            const option = document.createElement('option');
+            option.value = value;
+            select.append(option);
+        }
+        localize(() => {
+            name.data = title();
+            for (const option of select.options) option.textContent = optionName(option.value);
+        });
+        select.value = selected;
+        select.addEventListener('change', () => onChange(select.value));
+        label.append(name, select);
+        return { label, select };
+    }
+
     function createFirstResponderSettings() {
         const group = document.createElement('fieldset');
         group.className = 'lssw-setting-group';
@@ -2613,23 +2655,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
         group.append(legend);
 
         function addSelect(key, title, values, selected, optionName) {
-            const label = document.createElement('label');
-            label.className = 'lssw-first-responder-select';
-            const name = document.createTextNode('');
-            const select = document.createElement('select');
-            for (const value of values) {
-                const option = document.createElement('option');
-                option.value = value;
-                select.append(option);
-            }
-            localize(() => {
-                name.data = strings.firstResponder[title];
-                for (const option of select.options) option.textContent = optionName(option.value);
-            });
-            select.value = selected;
-            select.addEventListener('change', () => setSetting(key, select.value));
-            label.append(name, select);
-            group.append(label);
+            group.append(createSelectField('lssw-first-responder-select', () => strings.firstResponder[title], values, selected,
+                optionName, value => setSetting(key, value)).label);
         }
 
         const mode = getSetting(firstResponderModeKey, 'alarmNext');
@@ -3681,9 +3708,15 @@ function lssRedesignStart(installerVersion, updates, platform) {
             toggle.checked = featureEnabled(key);
             toggle.disabled = key === gameButtonsKey ? mode === 'off' || (!styled && !missionStyled) : !styled;
         }
+        // Key details and the collapsible requirements belong to the standard window.
+        const simWindow = missionLayout() === 'sim';
         for (const [key, toggle] of settings.missionToggles) {
             toggle.checked = featureEnabled(key);
-            toggle.disabled = mode === 'off' || (key !== missionStyleKey && !missionStyled);
+            toggle.disabled = mode === 'off' || (key !== missionStyleKey && (!missionStyled || simWindow));
+        }
+        if (settings.missionLayoutSelect) {
+            settings.missionLayoutSelect.value = missionLayout();
+            settings.missionLayoutSelect.disabled = mode === 'off' || !missionStyled;
         }
         const cards = styled && featureEnabled(missionCardsKey);
         documentBody.classList.toggle('lssw-mission-cards', cards);
@@ -3842,6 +3875,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
     for (const key of [...settings.appearanceToggles.keys(), ...settings.missionToggles.keys()]) {
         addValueChangeListener(settingKey(key), syncFeatures);
     }
+    if (missionLayoutSetting) addValueChangeListener(settingKey(missionLayoutKey), syncFeatures);
     addValueChangeListener(settingKey(modeKey), () => {
         const saved = getSetting(modeKey, 'layout');
         mode = modes.includes(saved) ? saved : 'layout';
@@ -4382,6 +4416,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         addStyle(`
             ${buttonStyles}
             ${uiStyles}
+            ${simMissionStyles()}
             body.lssw-mission {
                 color-scheme: light;
                 --lssw-window-surface: var(--lssw-surface);
@@ -5547,8 +5582,17 @@ function lssRedesignStart(installerVersion, updates, platform) {
         let removeBriefing;
         let showFacts;
         let showNeeds;
+        let removeSim;
         const syncStyle = () => {
-            const enabled = getSetting(modeKey, 'layout') !== 'off' && featureEnabled(missionStyleKey);
+            const styled = getSetting(modeKey, 'layout') !== 'off' && featureEnabled(missionStyleKey);
+            // One window at a time: the SimModus window leaves before the standard one mounts, and arrives after it left.
+            const sim = styled && missionLayout() === 'sim';
+            const enabled = styled && !sim;
+            if (!sim) {
+                removeSim?.();
+                removeSim = undefined;
+            }
+            documentBody.classList.toggle('lssw-sim', sim);
             documentBody.classList.toggle('lssw-mission', enabled);
             documentBody.classList.toggle('lssw-game-buttons', enabled && featureEnabled(gameButtonsKey));
             if (enabled) {
@@ -5604,8 +5648,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
             if (enabled) headerSize?.observe(header);
             else headerSize?.disconnect();
             refreshStickyHeader();
+            if (sim) removeSim ??= mountSimMission(() => {
+                setSetting(missionLayoutKey, 'standard');
+                syncStyle();
+            });
         };
         const watchKeys = [modeKey, missionStyleKey];
+        if (missionLayoutSetting) watchKeys.push(missionLayoutKey);
         if (featureSettings) watchKeys.push(missionFactsKey, missionNeedsKey, gameButtonsKey);
         for (const key of watchKeys) {
             addValueChangeListener(settingKey(key), syncStyle);
@@ -7865,6 +7914,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             [modeKey, 'layout', value => modes.includes(value), true],
             [widthKey, 'standard', value => widths.includes(value), true],
             [missionStyleKey, true, isBoolean, true],
+            [missionLayoutKey, 'standard', value => missionLayouts.includes(value), missionLayoutSetting],
             ...[missionCardsKey, gameButtonsKey, missionFactsKey, missionNeedsKey]
                 .map(key => /** @type {[string, unknown, (value: any) => boolean, boolean]} */ ([key, true, isBoolean, featureSettings])),
             [languageKey, 'auto', value => value === 'auto' || uiLanguages.includes(value), languageSetting],
@@ -8053,5 +8103,78 @@ function lssRedesignStart(installerVersion, updates, platform) {
             next.focus({ preventScroll: true });
         });
         return group;
+    }
+
+    // SimModus mission window (issue #131). It runs instead of the restyled window, never next to it, so the two
+    // layouts never move the same native nodes. Step 1 only provides the switch: the game's original window stays
+    // in place, with a notice and a way back. styleMissionWindow() runs before the translations part, so this part
+    // uses function declarations and its own texts, never `strings`. The notice belongs to our interface and
+    // follows the player's interface language.
+    function simMissionTexts() {
+        const english = {
+            notice: 'Sim mode preview: the new mission window is still being built. Until then, this is the game’s original window.',
+            back: 'Back to the standard mission window',
+        };
+        return {
+            de: {
+                notice: 'SimModus-Vorschau: Das neue Einsatzfenster entsteht gerade. Bis dahin siehst du hier das Originalfenster des Spiels.',
+                back: 'Zurück zum Standard-Einsatzfenster',
+            },
+            en: english,
+            nl: {
+                notice: 'Voorbeeld SimModus: het nieuwe inzetvenster wordt nog gebouwd. Tot die tijd zie je hier het originele venster van het spel.',
+                back: 'Terug naar het standaard inzetvenster',
+            },
+        }[language] ?? english;
+    }
+
+    /** Styles of the SimModus window, added once with the mission styles and scoped to body.lssw-sim. */
+    function simMissionStyles() {
+        return `
+            body.lssw-sim { color-scheme: light; }
+            body.lssw-sim${nativeDark} { color-scheme: dark; }
+            body.lssw-sim .lssw-sim-notice {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px 12px;
+                margin: 8px;
+                padding: 8px 12px;
+                border: 1px solid var(--lssw-line);
+                border-inline-start: 4px solid var(--lssw-focus);
+                border-radius: 6px;
+                background: var(--lssw-surface);
+                color: var(--lssw-text);
+                font: 13px/1.4 system-ui, sans-serif;
+            }
+            body.lssw-sim .lssw-sim-notice > p { flex: 1 1 280px; margin: 0; }
+        `;
+    }
+
+    /**
+     * Mounts the SimModus window and returns its teardown.
+     * @param {() => void} leave switches the player back to the standard window
+     */
+    function mountSimMission(leave) {
+        const texts = simMissionTexts();
+        const notice = document.createElement('div');
+        notice.className = 'lssw-sim-notice';
+        notice.lang = language;
+        const text = document.createElement('p');
+        text.textContent = texts.notice;
+        const back = createButton(texts.back);
+        back.addEventListener('click', () => {
+            const title = document.getElementById('missionH1');
+            leave();
+            // The notice is gone now. Keep the keyboard in the mission instead of at the page start.
+            if (title && !title.hasAttribute('tabindex')) {
+                title.tabIndex = -1;
+                title.addEventListener('blur', () => title.removeAttribute('tabindex'), { once: true });
+            }
+            title?.focus({ preventScroll: true });
+        });
+        notice.append(text, back);
+        (document.getElementById('iframe-inside-container') ?? documentBody).prepend(notice);
+        return () => notice.remove();
     }
 }

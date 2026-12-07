@@ -27,6 +27,7 @@
             [modeKey, 'layout', value => modes.includes(value), true],
             [widthKey, 'standard', value => widths.includes(value), true],
             [missionStyleKey, true, isBoolean, true],
+            [missionLayoutKey, 'standard', value => missionLayouts.includes(value), missionLayoutSetting],
             ...[missionCardsKey, gameButtonsKey, missionFactsKey, missionNeedsKey]
                 .map(key => /** @type {[string, unknown, (value: any) => boolean, boolean]} */ ([key, true, isBoolean, featureSettings])),
             [languageKey, 'auto', value => value === 'auto' || uiLanguages.includes(value), languageSetting],

@@ -13,6 +13,7 @@
         featureSettings = true,
         languageSetting = true,
         firstResponderSettings = platform == null,
+        missionLayoutSetting = platform == null,
     } = platform ?? {};
     // Layout-Referenzen: LSSM v3 Layout 01 und Redesign 01 (LSS-Manager/lss-manager-v3).
     // Richtlinie: https://forum.leitstellenspiel.de/index.php?thread/30427-skript-vs-bot-was-ist-erlaubt-was-nicht/
@@ -28,9 +29,17 @@
     const firstResponderModeKey = 'firstResponderMode';
     const firstResponderHotkeyKey = 'firstResponderHotkey';
     const gameButtonsKey = 'spielbuttonsOptik';
+    // Which mission window the player sees (issue #131): the restyled game window or the SimModus window. Installers
+    // that cannot store the choice always get the standard window.
+    const missionLayoutKey = 'einsatzfensterModus';
+    const missionLayouts = ['standard', 'sim'];
     const settingKey = name => `${location.origin}:${name}`;
     const getSetting = (name, fallback) => getValue(settingKey(name), getValue(name, fallback));
     const setSetting = (name, value) => setValue(settingKey(name), value);
+    const missionLayout = () => {
+        const saved = missionLayoutSetting ? getSetting(missionLayoutKey, 'standard') : 'standard';
+        return missionLayouts.includes(saved) ? saved : 'standard';
+    };
     const featureEnabled = key => key === missionStyleKey ? getSetting(key, true) !== false
         : !featureSettings || getValue(settingKey(key), true) !== false;
     // Our own interface (sidebar tabs, view menu, changelog) follows the player's choice for this game address,

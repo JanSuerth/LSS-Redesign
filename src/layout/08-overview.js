@@ -310,6 +310,13 @@
             [missionNeedsKey, 'missionNeeds'],
         );
         const missionToggles = addToggles('missionOptions', missionOptions, 'lssw-mission-options');
+        // The SimModus window (issue #131) replaces the restyled window, so it sits under the same group.
+        const missionLayoutSelect = missionLayoutSetting ? createSelectField('lssw-setting-select', () => strings.missionLayout,
+            missionLayouts, missionLayout(), value => strings[value === 'sim' ? 'missionLayoutSim' : 'missionLayoutStandard'], value => {
+                setSetting(missionLayoutKey, value);
+                syncFeatures();
+            }) : undefined;
+        if (missionLayoutSelect) settingsSection.querySelector('.lssw-mission-options')?.append(missionLayoutSelect.label);
         if (!featureSettings) {
             const updateHint = document.createElement('p');
             updateHint.className = 'lssw-view-hint';
@@ -389,7 +396,8 @@
             const part = node.closest('.lssw-view-section');
             if (part) showSection(part.id.replace('lssw-view-', ''));
         };
-        return { dock, view, label, syncSection, revealSection, modeButtons, widthButtons, languageButtons, hint, gameLinks, appearanceToggles, missionToggles, restoreChangelog };
+        return { dock, view, label, syncSection, revealSection, modeButtons, widthButtons, languageButtons, hint, gameLinks, appearanceToggles, missionToggles,
+            missionLayoutSelect: missionLayoutSelect?.select, restoreChangelog };
     }
 
     // Type names come from the LSS-Manager vehicle catalog of the edition (#120). /api/vehicles names only the player's own
@@ -416,6 +424,27 @@
         }
     }
 
+    /** A labelled select in the view menu. Its texts follow the interface language. */
+    function createSelectField(className, title, values, selected, optionName, onChange) {
+        const label = document.createElement('label');
+        label.className = className;
+        const name = document.createTextNode('');
+        const select = document.createElement('select');
+        for (const value of values) {
+            const option = document.createElement('option');
+            option.value = value;
+            select.append(option);
+        }
+        localize(() => {
+            name.data = title();
+            for (const option of select.options) option.textContent = optionName(option.value);
+        });
+        select.value = selected;
+        select.addEventListener('change', () => onChange(select.value));
+        label.append(name, select);
+        return { label, select };
+    }
+
     function createFirstResponderSettings() {
         const group = document.createElement('fieldset');
         group.className = 'lssw-setting-group';
@@ -424,23 +453,8 @@
         group.append(legend);
 
         function addSelect(key, title, values, selected, optionName) {
-            const label = document.createElement('label');
-            label.className = 'lssw-first-responder-select';
-            const name = document.createTextNode('');
-            const select = document.createElement('select');
-            for (const value of values) {
-                const option = document.createElement('option');
-                option.value = value;
-                select.append(option);
-            }
-            localize(() => {
-                name.data = strings.firstResponder[title];
-                for (const option of select.options) option.textContent = optionName(option.value);
-            });
-            select.value = selected;
-            select.addEventListener('change', () => setSetting(key, select.value));
-            label.append(name, select);
-            group.append(label);
+            group.append(createSelectField('lssw-first-responder-select', () => strings.firstResponder[title], values, selected,
+                optionName, value => setSetting(key, value)).label);
         }
 
         const mode = getSetting(firstResponderModeKey, 'alarmNext');

@@ -17,6 +17,7 @@
         addStyle(`
             ${buttonStyles}
             ${uiStyles}
+            ${simMissionStyles()}
             body.lssw-mission {
                 color-scheme: light;
                 --lssw-window-surface: var(--lssw-surface);
@@ -1182,8 +1183,17 @@
         let removeBriefing;
         let showFacts;
         let showNeeds;
+        let removeSim;
         const syncStyle = () => {
-            const enabled = getSetting(modeKey, 'layout') !== 'off' && featureEnabled(missionStyleKey);
+            const styled = getSetting(modeKey, 'layout') !== 'off' && featureEnabled(missionStyleKey);
+            // One window at a time: the SimModus window leaves before the standard one mounts, and arrives after it left.
+            const sim = styled && missionLayout() === 'sim';
+            const enabled = styled && !sim;
+            if (!sim) {
+                removeSim?.();
+                removeSim = undefined;
+            }
+            documentBody.classList.toggle('lssw-sim', sim);
             documentBody.classList.toggle('lssw-mission', enabled);
             documentBody.classList.toggle('lssw-game-buttons', enabled && featureEnabled(gameButtonsKey));
             if (enabled) {
@@ -1239,8 +1249,13 @@
             if (enabled) headerSize?.observe(header);
             else headerSize?.disconnect();
             refreshStickyHeader();
+            if (sim) removeSim ??= mountSimMission(() => {
+                setSetting(missionLayoutKey, 'standard');
+                syncStyle();
+            });
         };
         const watchKeys = [modeKey, missionStyleKey];
+        if (missionLayoutSetting) watchKeys.push(missionLayoutKey);
         if (featureSettings) watchKeys.push(missionFactsKey, missionNeedsKey, gameButtonsKey);
         for (const key of watchKeys) {
             addValueChangeListener(settingKey(key), syncStyle);

@@ -1,0 +1,5 @@
+{
+  "component": "installer",
+  "changelog": ["The installer stores the mission window choice (standard or SimModus) per game address and passes it to the layout (#131)."],
+  "readme": ["Installer: stores the mission window choice for the SimModus preview."]
+}

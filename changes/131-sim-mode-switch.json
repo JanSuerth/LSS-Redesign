@@ -1,0 +1,11 @@
+{
+  "component": "layout",
+  "bump": "minor",
+  "changelog": ["Mission window: a choice between the standard window and the coming SimModus window in the view menu (#131). The SimModus choice is a preview for now: it shows the game's original window with a notice and a button back to the standard window. Only one of the two windows runs at a time, and switching restores the game's own window first."],
+  "readme": ["Mission window: choose the standard window or the SimModus preview in the view menu."],
+  "notes": {
+    "de": ["Neu in der Ansicht: „Einsatzfenster-Ansicht“ mit Standard und SimModus (Vorschau). Der SimModus entsteht gerade; bis dahin zeigt er das Originalfenster des Spiels mit einem Knopf zurück zum Standard."],
+    "en": ["New in the view menu: “Mission window view” with Standard and Sim mode (preview). Sim mode is still being built; until then it shows the game's original window with a button back to Standard."],
+    "nl": ["Nieuw in de weergave: „Weergave inzetvenster” met Standaard en SimModus (voorbeeld). SimModus wordt nog gebouwd; tot die tijd toont het het originele venster van het spel met een knop terug naar Standaard."]
+  }
+}

@@ -505,9 +505,15 @@
             toggle.checked = featureEnabled(key);
             toggle.disabled = key === gameButtonsKey ? mode === 'off' || (!styled && !missionStyled) : !styled;
         }
+        // Key details and the collapsible requirements belong to the standard window.
+        const simWindow = missionLayout() === 'sim';
         for (const [key, toggle] of settings.missionToggles) {
             toggle.checked = featureEnabled(key);
-            toggle.disabled = mode === 'off' || (key !== missionStyleKey && !missionStyled);
+            toggle.disabled = mode === 'off' || (key !== missionStyleKey && (!missionStyled || simWindow));
+        }
+        if (settings.missionLayoutSelect) {
+            settings.missionLayoutSelect.value = missionLayout();
+            settings.missionLayoutSelect.disabled = mode === 'off' || !missionStyled;
         }
         const cards = styled && featureEnabled(missionCardsKey);
         documentBody.classList.toggle('lssw-mission-cards', cards);
@@ -666,6 +672,7 @@
     for (const key of [...settings.appearanceToggles.keys(), ...settings.missionToggles.keys()]) {
         addValueChangeListener(settingKey(key), syncFeatures);
     }
+    if (missionLayoutSetting) addValueChangeListener(settingKey(missionLayoutKey), syncFeatures);
     addValueChangeListener(settingKey(modeKey), () => {
         const saved = getSetting(modeKey, 'layout');
         mode = modes.includes(saved) ? saved : 'layout';
