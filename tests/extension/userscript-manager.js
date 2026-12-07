@@ -128,6 +128,23 @@ export async function openPage(context) {
     return page;
 }
 
+/**
+ * Asks the player to look at the browser. By default the Dock icon bounces and the player keeps the focus; with
+ * focus, the window comes to the front, which may interrupt typing in another program.
+ */
+export async function requestAttention(context, page, { focus = false } = {}) {
+    const worker = quietWorkers.get(context);
+    const raise = async focused => worker?.evaluate(async focusWindow => {
+        const [window] = await chrome.windows.getAll({ windowTypes: ['normal'] });
+        if (window) await chrome.windows.update(window.id, focusWindow ? { focused: true } : { drawAttention: true });
+        return Boolean(window);
+    }, focused).catch(() => false);
+    if (!focus) return raise(false);
+    await page.bringToFront();
+    await raise(true);
+    return true;
+}
+
 /** MV3 userscript managers need Chrome's per-extension "Allow user scripts" switch. */
 async function allowUserScripts(context, extensionId) {
     const page = await openPage(context);
