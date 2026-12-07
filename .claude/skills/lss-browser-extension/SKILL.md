@@ -42,6 +42,12 @@ Opens a visible browser with a persistent profile in `.local/extension-profile/`
 
 With the player's consent, add `--watch`: the player navigates, and the agent requests a read-only capture by creating `.local/live/request`. The launcher saves `shot-N.png` and the `inspect-ui.js` report of the focused tab to `.local/live/` (ignored). The agent may open a mission window from the overview with the `{"openMission": n}` step, which only follows the mission's window link (labelled "Alarm" in the overview) and never dispatches. Otherwise the agent never clicks, types or evaluates other code in a live page, keeps captures local and redacts player, mission and location details from anything shared.
 
+## Focus and the player's other work
+
+A visible browser opens behind the active app and never takes the keyboard focus: it starts without a start-up window, opens its window and tabs through Tampermonkey's tabs API, and sets itself up with DOM clicks. The player can keep working in other programs while an agent drives it. In `--watch`, a click on a link that opens a new tab or window is followed in the same tab instead. A page that opens a popup itself can still bring the browser to the front.
+
+macOS does not draw any window while the screen is locked or asleep. Setup, navigation and reads still work then, but screenshots and Playwright clicks fail with a clear message. When the player is away, use `--headless` for fixtures; leave real-game captures for when the screen is unlocked.
+
 ## Limits
 
 - Chromium only. The suite does not load LSSM v4.
