@@ -64,6 +64,18 @@ for (const theme of ['light', 'dark']) {
 const measureTable = node => {
     const time = node.tHead.rows[0].cells[3];
     const widest = Math.max(...[...node.tBodies[0].rows].map(row => {
+        // A short arrival time is generated content: measure the text that is shown.
+        const short = row.cells[3].dataset.lsswTime;
+        if (short) {
+            const style = getComputedStyle(row.cells[3], '::after');
+            const probe = document.createElement('span');
+            Object.assign(probe.style, { position: 'absolute', font: style.font, fontVariantNumeric: style.fontVariantNumeric });
+            probe.textContent = short;
+            document.body.append(probe);
+            const width = probe.getBoundingClientRect().width;
+            probe.remove();
+            return width;
+        }
         const range = document.createRange();
         range.selectNodeContents(row.cells[3]);
         return range.getBoundingClientRect().width;
@@ -181,8 +193,48 @@ test('a column added by another script lets station names wrap so vehicle names 
 test('a long arrival time heading wraps instead of taking the vehicle names\' room', async ({ context, page }) => {
     const harness = await open(context, page, { width: 1208 });
     const table = page.locator('#vehicle_show_table_all');
-    await table.evaluate(node => { node.tHead.rows[0].cells[3].textContent = 'Estimated arrival time for dispatched vehicle'; });
-    expectCompactRows(await table.evaluate(measureTable));
+    const heading = table.locator('thead > tr:first-child > th:nth-child(4)');
+    await heading.evaluate(node => { node.textContent = 'Estimated arrival time for dispatched vehicle'; });
+    // The heading wraps at its spaces; the column is at most as wide as its longest word or time.
+    const lines = await heading.evaluate(node => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size;
+    });
+    expect(lines).toBeGreaterThan(1);
+    const word = await heading.evaluate(node => {
+        const probe = document.createElement('span');
+        probe.style.cssText = 'position: absolute; white-space: nowrap; font: inherit;';
+        probe.textContent = 'dispatched';
+        node.append(probe);
+        const width = probe.getBoundingClientRect().width;
+        probe.remove();
+        return width;
+    });
+    const metrics = await table.evaluate(measureTable);
+    expect(metrics.time).toBeLessThanOrEqual(Math.max(metrics.widest, word) + metrics.padding + 2);
+    expectCompactRows({ ...metrics, time: Math.min(metrics.time, metrics.widest + metrics.padding) });
+    expect(harness.errors).toEqual([]);
+});
+
+test('a one-word arrival time heading stays whole above short times', async ({ context, page }) => {
+    const harness = await open(context, page, { width: 1280 });
+    const heading = page.locator('#vehicle_show_table_all > thead > tr:first-child > th:nth-child(4)');
+    await heading.evaluate(node => { node.textContent = 'Entfernung'; });
+    const fits = await heading.evaluate(node => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return range.getClientRects().length;
+    });
+    expect(fits).toBe(1);
+    // The game's sort mark sits in the heading's last 20px; the text stays clear of it.
+    await heading.evaluate(node => node.classList.add('tablesorter-header', 'tablesorter-headerUnSorted'));
+    const gap = await heading.evaluate(node => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return node.getBoundingClientRect().right - range.getBoundingClientRect().right;
+    });
+    expect(gap).toBeGreaterThanOrEqual(20);
     expect(harness.errors).toEqual([]);
 });
 
@@ -215,6 +267,102 @@ for (const width of [390, 1280]) {
     });
 }
 
+test('arrival times read short and line up at the end, while the game\'s text stays for assistive technology', async ({ context, page }) => {
+    const harness = await open(context, page, { width: 1280 });
+    const cells = page.locator('#vehicle_show_table_all tbody td[class*="alarm_distance"]');
+    const shown = () => cells.evaluateAll(list => list.map(cell => getComputedStyle(cell, '::after').content));
+    await expect.poll(shown).toEqual(['"0:10" / ""', '"1:15" / ""', '"2:20" / ""', '"3:25" / ""', '"4:30" / ""',
+        '"5:35" / ""', '"6:40" / ""', '"1:04:12" / ""']);
+    // The game's words stay in the cell: the accessible text and the sorting text are unchanged.
+    await expect(cells.first()).toHaveText('00 minutes 10 seconds');
+    await expect(cells.first()).toHaveCSS('text-align', 'end');
+    const sizes = await cells.first().evaluate(cell => [getComputedStyle(cell, '::after').fontSize,
+        getComputedStyle(cell.closest('table')).fontSize]);
+    expect(sizes[0]).toBe(sizes[1]);
+    // German and Dutch wording, and a time the game updates later.
+    await cells.first().evaluate(cell => { cell.textContent = '02 Min. 14 Sek.'; });
+    await expect.poll(() => cells.first().evaluate(cell => cell.dataset.lsswTime)).toBe('2:14');
+    await cells.nth(1).evaluate(cell => { cell.textContent = '00 minuten 34 seconden'; });
+    await expect.poll(() => cells.nth(1).evaluate(cell => cell.dataset.lsswTime)).toBe('0:34');
+    // Anything else keeps the game's text visible.
+    await cells.nth(2).evaluate(cell => { cell.textContent = 'unterwegs'; });
+    await expect.poll(() => cells.nth(2).evaluate(cell => cell.hasAttribute('data-lssw-time'))).toBe(false);
+    await expect(cells.nth(2)).not.toHaveCSS('font-size', '0px');
+    // Switching the style off returns every cell to the game's text.
+    await page.evaluate(() => GM_setValue(`${location.origin}:einsatzfensterOptik`, false));
+    await expect(page.locator('[data-lssw-time]')).toHaveCount(0);
+    await expect(cells.first()).not.toHaveCSS('font-size', '0px');
+    expect(harness.errors).toEqual([]);
+});
+
+for (const width of [390, 1280]) {
+    test(`picked vehicles are marked in the list and stay in view as chips in the dispatch bar (${width}px window)`, async ({ context, page }) => {
+        const harness = await open(context, page, { width });
+        const chips = page.locator('#container_navbar_alarm > .lssw-picked > button');
+        await expect(page.locator('.lssw-picked')).toBeHidden();
+        for (const index of [6, 1, 3]) await page.locator(`#vehicle_checkbox_${index}`).check();
+        // Chips follow the list order, name the vehicle and say what they do.
+        await expect(chips).toHaveText(['2Deselect Engine 12-131✕', '2Deselect Heavy rescue tanker 4x4 from the northern district✕', '2Deselect Rescue 12-191✕']);
+        await expect(chips.first()).toHaveAccessibleName('Deselect Engine 12-131');
+        await expect(page.locator('.lssw-picked')).toHaveAttribute('aria-label', 'Selected vehicles');
+        // The chips keep one line, however many are picked; the row scrolls sideways.
+        for (const index of [2, 4, 5, 7, 8]) await page.locator(`#vehicle_checkbox_${index}`).check();
+        await expect(chips).toHaveCount(8);
+        const tops = await chips.evaluateAll(list => new Set(list.map(chip => Math.round(chip.getBoundingClientRect().top))).size);
+        expect(tops).toBe(1);
+        expect(await chips.evaluateAll(list => list.every(chip => chip.getBoundingClientRect().height >= 24))).toBe(true);
+        for (const index of [2, 4, 5, 7, 8]) await page.locator(`#vehicle_checkbox_${index}`).uncheck();
+        // A picked row gets the tint and a bar at its start that does not depend on colour.
+        const row = page.locator('#vehicle_show_table_all tbody tr').first();
+        const other = page.locator('#vehicle_show_table_all tbody tr').nth(1);
+        const tint = await page.evaluate(() => {
+            const probe = document.createElement('i');
+            probe.style.color = getComputedStyle(document.body).getPropertyValue('--lssw-on-surface');
+            document.body.append(probe);
+            const color = getComputedStyle(probe).color;
+            probe.remove();
+            return color;
+        });
+        await expect(row.locator('td').nth(2)).toHaveCSS('background-color', tint);
+        await expect(other.locator('td').nth(2)).not.toHaveCSS('background-color', tint);
+        await expect(row.locator('td').first()).toHaveCSS('box-shadow', /inset/);
+        // The keyboard clears a vehicle from its chip; focus moves to the next chip, then back, then to dispatch.
+        await chips.nth(1).focus();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('#vehicle_checkbox_3')).not.toBeChecked();
+        await expect(page.locator('#vehicle_amount')).toHaveText('2');
+        await expect(chips).toHaveText(['2Deselect Engine 12-131✕', '2Deselect Rescue 12-191✕']);
+        await expect(chips.nth(1)).toBeFocused();
+        await page.keyboard.press('Space');
+        await expect(chips).toHaveText(['2Deselect Engine 12-131✕']);
+        await expect(chips.first()).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('.lssw-picked')).toBeHidden();
+        await expect(page.locator('#vehicle_show_table_all input:checked')).toHaveCount(0);
+        await expect(page.locator('#container_navbar_alarm button:focus')).toHaveCount(1);
+        // A selection the game makes itself, without an event, shows once its counter changes.
+        await page.evaluate(() => {
+            document.getElementById('vehicle_checkbox_2').checked = true;
+            document.getElementById('vehicle_amount').value = '1';
+        });
+        await expect(chips).toHaveText(['2Deselect Patrol 41.08✕']);
+        // Switching the style off removes the chips and the marks.
+        await page.evaluate(() => GM_setValue(`${location.origin}:einsatzfensterOptik`, false));
+        await expect(page.locator('.lssw-picked')).toHaveCount(0);
+        await expect(other.locator('td').nth(2)).not.toHaveCSS('background-color', tint);
+        expect(harness.errors).toEqual([]);
+    });
+}
+
+test('picked vehicle chips use the game\'s language', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.goto('https://game.test/missions/1?kind=own&lang=de&vehicleTable');
+    await page.locator('#vehicle_checkbox_1').check();
+    await expect(page.locator('.lssw-picked')).toHaveAttribute('aria-label', 'Ausgewählte Fahrzeuge');
+    await expect(page.locator('.lssw-picked > button')).toHaveAccessibleName('Engine 12-131 abwählen');
+    expect(harness.errors).toEqual([]);
+});
+
 test('switching the mission window style off returns the native tabs', async ({ context, page }) => {
     const harness = await open(context, page);
     await expect(page.locator('#tabs')).toHaveCSS('display', 'flex');
@@ -228,7 +376,10 @@ test('switching the mission window style off returns the native tabs', async ({ 
 for (const theme of ['light', 'dark']) for (const width of [390, 1280]) {
     test(`axe: mission vehicle step, ${theme}, ${width}px has no WCAG A/AA violations`, async ({ context, page }) => {
         const harness = await open(context, page, { theme, width });
-        const results = await new AxeBuilder({ page }).include('#vehicle_list_step')
+        // With picked vehicles, so the marked rows and the chips are checked too.
+        for (const index of [1, 3]) await page.locator(`#vehicle_checkbox_${index}`).check();
+        await expect(page.locator('.lssw-picked > button')).toHaveCount(2);
+        const results = await new AxeBuilder({ page }).include('#vehicle_list_step').include('#container_navbar_alarm')
             .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
         expect(results.violations.flatMap(violation => violation.nodes.map(node => `${violation.id}: ${node.target.join(' ')}`))).toEqual([]);
         expect(harness.errors).toEqual([]);

@@ -138,9 +138,13 @@
             ${vehicleTable} > :is(thead, tbody, tfoot) > tr > :is(th, td) {
                 padding: 4px 6px;
             }
+            /* The game's sort mark is a background image at the end of the heading, about 20px wide. */
+            ${vehicleTable} > thead > tr > th.tablesorter-header:not(.sorter-false) { padding-inline-end: 22px; }
             /* The arrival time column is only as wide as its longest time (its heading may wrap), so spare width
                goes to the vehicle names. Only when the fourth column is the game's arrival time. */
-            ${timedVehicleTable} > thead > tr:first-child > th:nth-child(4) { width: 1%; }
+            /* Short times leave the column narrower than a one-word heading ("Entfernung"), which then keeps its
+               word whole instead of breaking between letters. Several words still wrap at their spaces. */
+            ${timedVehicleTable} > thead > tr:first-child > th:nth-child(4) { width: 1%; overflow-wrap: normal; }
             /* Station names stay on one line, cut with an ellipsis at 30ch like the game's own .short-name.
                From 1200px the game puts the vehicle list in the right half of the mission window, which is 72px
                narrower than the browser, so on a 1280px laptop the list is only about 580px wide. There station
@@ -216,6 +220,21 @@
             ${vehicleTable} > tbody > tr > td:is([class^="alarm_distance"], [class*=" alarm_distance"]) {
                 white-space: nowrap;
                 overflow-wrap: normal;
+            }
+            /* Arrival times in short form, at the inline end with even digits. The game's text stays in the cell
+               for screen readers and sorting; the short form has an empty alternative text. Without support for
+               that syntax the game's text shows unchanged. */
+            @supports (content: "a" / "") {
+                ${timedVehicleTable} > thead > tr:first-child > th:nth-child(4) { text-align: end; }
+                ${vehicleTable} > tbody > tr > td[data-lssw-time] {
+                    font-size: 0;
+                    text-align: end;
+                }
+                ${vehicleTable} > tbody > tr > td[data-lssw-time]::after {
+                    content: attr(data-lssw-time) / "";
+                    font-size: var(--lssw-time-size, 14px);
+                    font-variant-numeric: tabular-nums;
+                }
             }
             /* Keep long dispatch-rule labels inside their native column instead of covering the next one. */
             .lssw-mission #mission-aao-group .row:has(> [class*="col-"] > .aao_btn) { margin-inline: -2px; }
@@ -630,6 +649,79 @@
                 box-shadow: 0 -3px 12px var(--lssw-window-shadow);
             }
             .lssw-mission.lssw-game-buttons #lightbox_close_inside { border-radius: 7px; }
+            /* Picked vehicles: the row gets the soft "on" tint and a bar at its start, which also shows without colour. */
+            .lssw-mission table[id^="vehicle_show_table_"] > tbody > tr:has(input.vehicle_checkbox:checked) > td {
+                background-color: var(--lssw-on-surface);
+            }
+            .lssw-mission table[id^="vehicle_show_table_"] > tbody > tr:has(input.vehicle_checkbox:checked) > td:first-child {
+                box-shadow: inset 4px 0 0 var(--lssw-on-text);
+            }
+            /* The picked vehicles as one row of chips at the start of the dispatch bar. The row scrolls sideways
+               instead of growing, so the bar keeps its height however many vehicles are picked. */
+            .lssw-mission #container_navbar_alarm > .lssw-picked {
+                display: flex;
+                flex: 1 0 100%;
+                gap: 6px;
+                min-width: 0;
+                max-width: 100%;
+                margin-block-end: 6px;
+                padding-block: 2px;
+                overflow-x: auto;
+                overscroll-behavior-x: contain;
+                scrollbar-width: thin;
+            }
+            .lssw-mission #container_navbar_alarm > .lssw-picked[hidden] { display: none; }
+            /* The game's bar has no padding of its own; its buttons sit 10px in. */
+            .lssw-mission #container_navbar_alarm:has(> .container-fluid) > .lssw-picked { margin-inline: 10px; }
+            .lssw-mission .lssw-picked-chip {
+                position: relative;
+                display: inline-flex;
+                flex: none;
+                align-items: center;
+                gap: 6px;
+                min-height: 28px;
+                max-width: 22em;
+                margin: 0;
+                padding: 2px 8px 2px 2px;
+                border: 1px solid var(--lssw-on-line);
+                border-radius: 6px;
+                background: var(--lssw-on-surface);
+                color: var(--lssw-on-text);
+                font: inherit;
+                font-size: 13px;
+                line-height: 1.2;
+                white-space: nowrap;
+                cursor: pointer;
+            }
+            .lssw-mission .lssw-picked-chip:not(:has(> .lssw-picked-status:not([hidden]))) { padding-inline-start: 8px; }
+            .lssw-mission .lssw-picked-chip > .lssw-picked-status {
+                display: inline-grid;
+                place-items: center;
+                min-width: 22px;
+                min-height: 22px;
+                margin: 0;
+                padding: 0 4px;
+                border-radius: 4px;
+                font-weight: 700;
+                font-variant-numeric: tabular-nums;
+            }
+            .lssw-mission .lssw-picked-chip > .lssw-picked-status[hidden] { display: none; }
+            .lssw-mission .lssw-picked-name {
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .lssw-mission .lssw-picked-remove { font-size: 11px; opacity: .8; }
+            .lssw-mission .lssw-picked-action:empty { display: none; }
+            .lssw-mission .lssw-picked-action {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+                clip-path: inset(50%);
+                white-space: nowrap;
+            }
+            .lssw-mission .lssw-picked-chip:hover { border-color: currentColor; }
+            .lssw-mission .lssw-picked-chip:hover > .lssw-picked-remove { opacity: 1; }
             /* The head's personnel counts and the dispatch button's vehicle count: white on the game's orange and
                green, or green on white, is below 3:1. The shared button colours keep each hue. */
             ${['danger', 'warning', 'success', 'info', 'primary'].map(variant => `
@@ -726,6 +818,8 @@
         let removeNames;
         let removeReplyName;
         let removeStationTitles;
+        let removeTravelTimes;
+        let removePicked;
         let showFacts;
         let showNeeds;
         const syncStyle = () => {
@@ -746,11 +840,17 @@
             if (enabled) {
                 removeReplyName ??= mountReplyName();
                 removeStationTitles ??= mountStationTitles();
+                removeTravelTimes ??= mountTravelTimes();
+                removePicked ??= mountPickedVehicles();
             } else {
                 removeReplyName?.();
                 removeReplyName = undefined;
                 removeStationTitles?.();
                 removeStationTitles = undefined;
+                removeTravelTimes?.();
+                removeTravelTimes = undefined;
+                removePicked?.();
+                removePicked = undefined;
             }
             const nextFacts = enabled && featureEnabled(missionFactsKey);
             const nextNeeds = enabled && featureEnabled(missionNeedsKey);
