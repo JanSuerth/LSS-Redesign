@@ -303,6 +303,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 empty: 'Du besitzt noch keine Fahrzeuge.',
                 error: 'Die Fahrzeugtypen konnten nicht geladen werden.',
                 retry: 'Erneut versuchen',
+                typeNumber: 'Fahrzeugtyp {id}',
+                namesMissing: 'Die Namen der Fahrzeugtypen sind gerade nicht verfügbar.',
             },
             missions: 'Einsätze', buildings: 'Gebäude', chat: 'Chat', radio: 'Funk',
             unreadChat: 'Neue Chatnachrichten', unreadRadio: 'Neue Sprechwünsche',
@@ -345,6 +347,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 empty: 'You don’t own any vehicles yet.',
                 error: 'Could not load vehicle types.',
                 retry: 'Try again',
+                typeNumber: 'Vehicle type {id}',
+                namesMissing: 'Vehicle type names are not available right now.',
             },
             missions: 'Missions', buildings: 'Buildings', chat: 'Chat', radio: 'Radio',
             unreadChat: 'New chat messages', unreadRadio: 'New radio requests',
@@ -387,6 +391,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 empty: 'Je bezit nog geen voertuigen.',
                 error: 'De voertuigtypen konden niet worden geladen.',
                 retry: 'Opnieuw proberen',
+                typeNumber: 'Voertuigtype {id}',
+                namesMissing: 'De namen van de voertuigtypen zijn nu niet beschikbaar.',
             },
             missions: 'Inzetten', buildings: 'Gebouwen', chat: 'Chat', radio: 'Radio',
             unreadChat: 'Nieuwe chatberichten', unreadRadio: 'Nieuwe spreekwensen',
@@ -2495,6 +2501,30 @@ function lssRedesignStart(installerVersion, updates, platform) {
         return { dock, view, label, syncSection, revealSection, modeButtons, widthButtons, languageButtons, hint, gameLinks, appearanceToggles, missionToggles, restoreChangelog };
     }
 
+    // Type names come from the LSS-Manager vehicle catalog of the edition (#120). /api/vehicles names only the player's own
+    // vehicle classes. LSSM has no catalog for the other editions, which then show numbered types.
+    const vehicleCatalogLocale = {
+        'www.operacni-stredisko.cz': 'cs_CZ', 'www.leitstellenspiel.de': 'de_DE',
+        'www.missionchief-australia.com': 'en_AU', 'www.missionchief.co.uk': 'en_GB', 'www.missionchief.com': 'en_US',
+        'www.centro-de-mando.es': 'es_ES', 'www.hatakeskuspeli.com': 'fi_FI', 'www.operateur112.fr': 'fr_FR',
+        'www.operatore112.it': 'it_IT', 'www.nodsentralspillet.com': 'nb_NO', 'www.meldkamerspel.com': 'nl_NL',
+        'www.operatorratunkowy.pl': 'pl_PL', 'www.jogo-operador112.com': 'pt_PT', 'www.larmcentralen-spelet.se': 'sv_SE',
+    }[editionHost];
+
+    async function vehicleTypeCatalog() {
+        if (!vehicleCatalogLocale) return undefined;
+        try {
+            const response = await fetch(`https://api.lss-manager.de/${vehicleCatalogLocale}/vehicles`, {
+                mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error',
+                signal: AbortSignal.timeout(10000),
+            });
+            const catalog = response.ok ? await response.json() : undefined;
+            return catalog && typeof catalog === 'object' && !Array.isArray(catalog) ? catalog : undefined;
+        } catch {
+            return undefined;
+        }
+    }
+
     function createFirstResponderSettings() {
         const group = document.createElement('fieldset');
         group.className = 'lssw-setting-group';
@@ -2541,7 +2571,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
         group.append(types);
 
         let state = 'idle';
-        const renderStatus = () => { status.textContent = strings.firstResponder[state] ?? ''; };
+        let namesMissing = false;
+        const renderStatus = () => {
+            status.textContent = strings.firstResponder[state === 'ready' && namesMissing ? 'namesMissing' : state] ?? '';
+        };
         localize(() => {
             summary.textContent = strings.firstResponder.types;
             retry.textContent = strings.firstResponder.retry;
@@ -2550,22 +2583,30 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
         async function loadTypes() {
             state = 'loading';
+            namesMissing = false;
             retry.hidden = true;
             renderStatus();
             try {
-                const response = await fetch('/api/vehicles', { mode: 'same-origin', redirect: 'error' });
+                const [response, catalog] = await Promise.all([
+                    fetch('/api/vehicles', { mode: 'same-origin', redirect: 'error' }),
+                    vehicleTypeCatalog(),
+                ]);
                 if (!response.ok) throw new Error();
                 const fleet = await response.json();
                 if (!Array.isArray(fleet)) throw new Error();
+                // vehicle_type_caption is the player's own vehicle class, not the type name, and mostly null (#120).
                 const captions = new Map();
                 for (const vehicle of fleet) {
                     const id = vehicle?.vehicle_type;
-                    const caption = vehicle?.vehicle_type_caption;
-                    if (Number.isSafeInteger(id) && id >= 0 && typeof caption === 'string' && caption.trim() && !captions.has(id)) {
-                        captions.set(id, caption.trim());
-                    }
+                    if (!Number.isSafeInteger(id) || id < 0 || captions.has(id)) continue;
+                    const caption = catalog && Object.hasOwn(catalog, id) ? catalog[id]?.caption : undefined;
+                    captions.set(id, typeof caption === 'string' && caption.trim() ? caption.trim() : '');
                 }
                 if (fleet.length && !captions.size) throw new Error();
+                namesMissing = [...captions.values()].some(caption => !caption);
+                for (const [id, caption] of captions) {
+                    if (!caption) captions.set(id, strings.firstResponder.typeNumber.replace('{id}', id));
+                }
 
                 const byName = new Intl.Collator(gameTextLanguage(), { numeric: true, sensitivity: 'base' });
                 const options = [...captions].sort((a, b) => byName.compare(a[1], b[1]));
