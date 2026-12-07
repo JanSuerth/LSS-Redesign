@@ -208,3 +208,8 @@ body.dark:not(.bright) .nav-tabs > li.active > a { border-color: #445; border-bo
 :is(#mission_vehicle_driving, #mission_vehicle_at_mission) .building_list_fms_3 { background: #f2d24b; color: #000; }
 :is(#mission_vehicle_driving, #mission_vehicle_at_mission) .building_list_fms_4 { background: #f48a59; color: #000; }
 :is(#mission_vehicle_driving, #mission_vehicle_at_mission) .building_list_fms_5 { background: #40b0ff; color: #000; }
+/* The game's highlight for a chat message that mentions the player (live game, December 2026). */
+#mission_chat_messages > li.chatToSelf { background-color: #c9302c; color: #fff; }
+#mission_chat_messages > li.chatToSelf .chat-username { color: #ececec; }
+/* Bootstrap's link blue stays in the game's dark theme for chat and reply links. */
+:is(#mission_chat_messages, #mission_replies) a { color: #337ab7; }
