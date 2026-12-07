@@ -45,6 +45,11 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Layout 1.8.22 and installer 1.8.12
+
+- View is a tab of its own with Settings, What's new and About. The installer always loads the newest verified layout.
+- Mission window: Clear selection beside the picked-vehicle chips.
+
 ### Layout 1.8.21 and installer 1.8.11
 
 - Mission window: First Responder buttons that select the first matching vehicle and dispatch it, optionally sharing the mission with the alliance.

@@ -2,9 +2,10 @@
 
 ## Layout
 
-### Unreleased
+### 1.8.22
 
 - Open View as a right-aligned sidebar tab with the LSS-Redesign mark in the map layout. It splits into Settings, What's new (the changelog in place) and About (game links and versions). ([#82](https://github.com/JanSuerth/LSS-Redesign/issues/82))
+- Mission window: **Clear selection** beside the picked-vehicle chips unticks every picked vehicle through the game's own checkboxes and never dispatches. The chips scroll in their own strip with more space above them. ([#83](https://github.com/JanSuerth/LSS-Redesign/issues/83), [#84](https://github.com/JanSuerth/LSS-Redesign/issues/84))
 
 ### 1.8.21
 
@@ -181,9 +182,10 @@
 
 ## Tampermonkey installer
 
-### Unreleased
+### 1.8.12
 
 - Remove the layout version choice. The installer always loads the newest verified layout and clears a version pinned by an older installer. ([#82](https://github.com/JanSuerth/LSS-Redesign/issues/82))
+- Tampermonkey package 1.8.15 bundles layout 1.8.22 and reports installer version 1.8.12. It is the first package with the First Responder bridge from installer 1.8.11.
 
 ### 1.8.11
 
