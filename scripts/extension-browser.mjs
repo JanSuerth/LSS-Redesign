@@ -15,10 +15,14 @@
 //                                                  file runs optional navigation steps (see runSteps) and saves a
 //                                                  screenshot and a structural report of the focused tab in
 //                                                  .local/live/ (ignored, local only). Game actions are refused.
+//                                                  `.local/live/attention` ({"message": "...", "focus": false}) asks the
+//                                                  player to act: the Dock icon bounces and a notification appears;
+//                                                  "focus": true brings the window to the front.
+import { execFile, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { developmentScript, installUserScript, launchWithTampermonkey, openPage, routeFixtures, testOrigins }
+import { developmentScript, installUserScript, launchWithTampermonkey, openPage, requestAttention, routeFixtures, testOrigins }
     from '../tests/extension/userscript-manager.js';
 
 const { values: options } = parseArgs({ options: {
@@ -27,6 +31,7 @@ const { values: options } = parseArgs({ options: {
     screenshot: { type: 'string' },
     width: { type: 'string', default: '1280' },
     watch: { type: 'boolean', default: false },
+    'allow-sleep': { type: 'boolean', default: false },
 } });
 const target = new URL(options.url);
 const synthetic = testOrigins.includes(target.origin);
@@ -88,6 +93,14 @@ if (options.headless || options.screenshot) {
 } else {
     console.log('Chromium with Tampermonkey is open behind your other windows. Close its window to finish.');
     const closed = new Promise(resolve => context.on('close', resolve));
+    // macOS draws no window while the screen is locked, so screenshots and clicks would fail. While a visible session
+    // runs, keep the display awake so that the screen does not lock itself. --allow-sleep turns this off.
+    if (process.platform === 'darwin' && !options['allow-sleep']) {
+        const awake = spawn('caffeinate', ['-d', '-i', '-w', String(process.pid)], { stdio: 'ignore' });
+        awake.on('error', () => console.log('Could not keep the display awake; the screen may lock.'));
+        closed.then(() => awake.kill());
+        console.log('Keeping the display awake while the browser is open (--allow-sleep to turn off).');
+    }
     // On macOS the browser keeps running without windows, so the last closed tab ends the session.
     const closeWhenEmpty = () => setTimeout(() => { if (!context.pages().length) context.close().catch(() => {}); }, 500);
     for (const open of context.pages()) open.on('close', closeWhenEmpty);
@@ -174,9 +187,25 @@ function watchRequests(closed) {
     let count = 0;
     let open = true;
     closed.then(() => { open = false; });
-    console.log(`Watching for ${request}.`);
+    const attention = `${dir}attention`;
+    console.log(`Watching for ${request} and ${attention}.`);
     (async () => {
         while (open) {
+            if (existsSync(attention)) {
+                // The agent asks the player to act in the browser: {"message": "...", "focus": false}.
+                // By default the Dock icon bounces and a notification names the task; the focus stays with the player.
+                // "focus": true brings the window to the front for a step that cannot wait.
+                const text = readFileSync(attention, 'utf8').trim();
+                rmSync(attention, { force: true });
+                let ask = {};
+                try { ask = text ? JSON.parse(text) : {}; } catch { ask = { message: text }; }
+                const message = String(ask.message ?? 'Please take a look at the test browser.').slice(0, 200);
+                const pages = context.pages().filter(other => !other.url().startsWith('chrome'));
+                if (pages.length) await requestAttention(context, pages.at(-1), { focus: ask.focus === true }).catch(() => {});
+                execFile('osascript', ['-e', 'on run argv', '-e', 'display notification (item 1 of argv) with title "LSS-Redesign test browser"',
+                    '-e', 'end run', message], () => {});
+                console.log(`Asked the player: ${message}${ask.focus === true ? ' (window brought to the front)' : ''}`);
+            }
             if (existsSync(request)) {
                 const steps = readFileSync(request, 'utf8').trim();
                 rmSync(request, { force: true });

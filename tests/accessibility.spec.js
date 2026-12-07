@@ -64,12 +64,14 @@ for (const theme of ['light', 'dark']) {
     });
 
     test(`axe: First Responder settings with a long vehicle type, ${theme}`, async ({ context, page }) => {
-        const harness = await prepare(context);
-        await context.route('**/api/vehicles', route => route.fulfill({ json: [
-            { vehicle_type: 0, vehicle_type_caption: 'Überörtliches Einsatzfahrzeug für technische Hilfeleistung' },
-        ] }));
+        const harness = await prepare(context, { gameOrigin: 'https://www.leitstellenspiel.de' });
+        await context.route('**/api/vehicles', route => route.fulfill({ json: [{ vehicle_type: 0, vehicle_type_caption: null }] }));
+        await context.route('https://api.lss-manager.de/**', route => route.fulfill({
+            json: { 0: { caption: 'Überörtliches Einsatzfahrzeug für technische Hilfeleistung' } },
+            headers: { 'access-control-allow-origin': '*' },
+        }));
         await page.setViewportSize({ width: 390, height: 900 });
-        await page.goto(`https://game.test/?lang=de&theme=${theme}`);
+        await page.goto(`https://www.leitstellenspiel.de/?lang=de&theme=${theme}`);
         const close = page.locator('.lssw-changelog-header button');
         if (await close.isVisible()) await close.click();
         await page.locator('.lssw-view > summary').click();

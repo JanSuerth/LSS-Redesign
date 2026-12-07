@@ -46,7 +46,9 @@ With the player's consent, add `--watch`: the player navigates, and the agent re
 
 A visible browser opens behind the active app and never takes the keyboard focus: it starts without a start-up window, opens its window and tabs through Tampermonkey's tabs API, and sets itself up with DOM clicks. The player can keep working in other programs while an agent drives it. In `--watch`, a click on a link that opens a new tab or window is followed in the same tab instead. A page that opens a popup itself can still bring the browser to the front.
 
-macOS does not draw any window while the screen is locked or asleep. Setup, navigation and reads still work then, but screenshots and Playwright clicks fail with a clear message. When the player is away, use `--headless` for fixtures; leave real-game captures for when the screen is unlocked.
+To ask the player to act in the browser (sign in, confirm something), write `.local/live/attention` during `--watch`, for example `{"message": "Please sign in."}`. The Dock icon bounces and a macOS notification shows the message, while the player keeps the focus. Add `"focus": true` only for a step that cannot wait: the window then comes to the front. Keep player, mission and location details out of the message.
+
+macOS does not draw any window while the screen is locked or asleep, and no Chromium flag changes that (tested 2026-12-07): screenshots and Playwright clicks then fail with a clear message. A visible session therefore runs `caffeinate -d -i` until it ends, so the screen does not lock itself while the player is away (the player approved this; `--allow-sleep` turns it off). A screen the player locks by hand still stops drawing: use `--headless` for fixtures then.
 
 ## Limits
 
