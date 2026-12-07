@@ -1,0 +1,9 @@
+{
+  "component": "installer",
+  "changelog": [
+    "Remove the layout version choice. The installer always loads the newest verified layout and clears a version pinned by an older installer. ([#82](https://github.com/JanSuerth/LSS-Redesign/issues/82))"
+  ],
+  "readme": [
+    "The installer always loads the newest verified layout; the layout version choice is gone."
+  ]
+}
