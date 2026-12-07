@@ -1,7 +1,7 @@
 function lssRedesignStart(installerVersion, updates, platform) {
     'use strict';
 
-    const releaseVersion = '1.8.16';
+    const releaseVersion = '1.8.17';
     const {
         getValue = (key, fallback) => GM_getValue(key, fallback),
         setValue = (key, value) => GM_setValue(key, value),
@@ -380,6 +380,27 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const releases = [
         {
             version: releaseVersion,
+            de: [
+                'Fahrzeugliste im Einsatzfenster: Der Status ist eine große Kachel in der Farbe des Spiels, und die Anfahrt steht kurz und rechtsbündig da, zum Beispiel 2:14.',
+                'Ausgewählte Fahrzeuge sind in der Liste markiert und stehen als Chips in der Alarmleiste. Ein Klick auf einen Chip wählt das Fahrzeug wieder ab.',
+                '„Noch offen“ steht jetzt in der Alarmleiste neben Alarmieren und verdeckt nicht mehr den Anfang der Liste.',
+                'Fahrzeugfenster: Aktionen stehen in einer Reihe, die Pfeile sind eigene Knöpfe und die Einsatz-Tabs sind ruhiger.',
+            ],
+            en: [
+                'Mission vehicle list: the status is a large tile in the game\'s colour, and the arrival time is short and right-aligned, for example 2:14.',
+                'Picked vehicles are marked in the list and appear as chips in the dispatch bar. Clicking a chip deselects the vehicle.',
+                '"Still needed" now sits in the dispatch bar next to the dispatch buttons instead of covering the top of the list.',
+                'Vehicle window: actions form one row, the arrows are separate buttons and the mission tabs are quieter.',
+            ],
+            nl: [
+                'Voertuiglijst in het inzetvenster: de status is een grote tegel in de kleur van het spel, en de rijtijd staat kort en rechts uitgelijnd, bijvoorbeeld 2:14.',
+                'Geselecteerde voertuigen zijn gemarkeerd in de lijst en staan als chips in de alarmbalk. Een klik op een chip deselecteert het voertuig.',
+                '"Nog nodig" staat nu in de alarmbalk naast Alarmeren en bedekt niet meer het begin van de lijst.',
+                'Voertuigvenster: acties staan op één rij, de pijlen zijn losse knoppen en de inzettabbladen zijn rustiger.',
+            ],
+        },
+        {
+            version: '1.8.16',
             de: [
                 'Im Einsatzfenster füllt der Fahrzeugbedarf die ganze Breite. Fahrzeuge erscheinen darunter nicht mehr doppelt, und eine Leiste zeigt beim Auswählen, was noch fehlt.',
                 'Sprungknöpfe führen zur AAO und zur Fahrzeugliste. Hinweise, AAO-Schaltflächen und kleine Knöpfe sind besser lesbar und leichter zu treffen.',

@@ -46,6 +46,11 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Layout 1.8.17
+
+- Mission vehicle list: status tiles, short arrival times, picked vehicles as chips in the dispatch bar, and "still needed" next to the dispatch buttons.
+- Vehicle window: one row of actions and separate arrow buttons.
+
 ### Layout 1.8.16
 
 - Mission window: full-width vehicle needs without duplicates, a strip with what is still needed while choosing, and jump buttons.
