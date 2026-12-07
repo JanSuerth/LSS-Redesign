@@ -213,3 +213,10 @@ body.dark:not(.bright) .nav-tabs > li.active > a { border-color: #445; border-bo
 #mission_chat_messages > li.chatToSelf .chat-username { color: #ececec; }
 /* Bootstrap's link blue stays in the game's dark theme for chat and reply links. */
 :is(#mission_chat_messages, #mission_replies) a { color: #337ab7; }
+/* The game's dark mission page (live game, December 2026): grey page, grey/black striped rows, a white reply field
+   and bright red patient notices. */
+body.dark:not(.bright):has([id="mission-form"]) { background: #505050; }
+body.dark:not(.bright) .table-striped > tbody > tr:nth-of-type(odd) { background-color: #505050; }
+body.dark:not(.bright) .table-striped > tbody > tr:nth-of-type(even) { background-color: #323232; }
+body.dark:not(.bright) #mission_reply_content { background-color: #fff; color: #000; }
+body.dark:not(.bright) .alert-danger.fixture-patient-need { background-color: #e74c3c; color: #fff; }
