@@ -1,7 +1,7 @@
 function lssRedesignStart(installerVersion, updates, platform) {
     'use strict';
 
-    const releaseVersion = '1.8.20';
+    const releaseVersion = '1.8.21';
     const {
         getValue = (key, fallback) => GM_getValue(key, fallback),
         setValue = (key, value) => GM_setValue(key, value),
@@ -440,6 +440,21 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const releases = [
         {
             version: releaseVersion,
+            de: [
+                'Neu: First Responder im Einsatzfenster. Unter Ansicht wählst du die Fahrzeugtypen. Ein Klick auf „FR alarmieren“ wählt das erste passende freie Fahrzeug und alarmiert es, auf Wunsch mit „weiter“.',
+                '„FR alarmieren + teilen“ gibt den Einsatz zusätzlich im Verband frei. Ist er schon geteilt, zeigt der Knopf ein Häkchen. Bist du schon beteiligt oder passt kein Fahrzeug, geht es zum nächsten Einsatz. Ein Tastenkürzel ist optional.',
+            ],
+            en: [
+                'New: First Responder in the mission window. Choose the vehicle types under View. "FR dispatch" picks the first matching free vehicle and dispatches it, optionally continuing to the next mission.',
+                '"FR dispatch + share" also shares the mission with the alliance and shows a check mark once it is shared. If you are already involved or no vehicle matches, it moves to the next mission. A keyboard shortcut is optional.',
+            ],
+            nl: [
+                'Nieuw: First Responder in het inzetvenster. Kies de voertuigtypen onder Weergave. „FR alarmeren” kiest het eerste passende vrije voertuig en alarmeert het, desgewenst met „volgende”.',
+                '„FR alarmeren + delen” deelt de inzet ook met het team en toont een vinkje zodra hij gedeeld is. Ben je al betrokken of past geen voertuig, dan gaat het naar de volgende inzet. Een sneltoets is optioneel.',
+            ],
+        },
+        {
+            version: '1.8.20',
             de: [
                 'Einsatzfenster: Die Fahrzeugliste reagiert schneller, wenn sich Fahrzeiten ändern. Das Aussehen bleibt gleich.',
             ],
