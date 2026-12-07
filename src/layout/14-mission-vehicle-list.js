@@ -10,13 +10,27 @@
         return [String(first), ...rest.map(part => String(part).padStart(2, '0'))].join(':');
     }
 
+    // The game's arrival countdown of vehicles en route ("00:07:55") reads as m:ss or h:mm:ss, like the times above.
+    function shortClock(text) {
+        const parts = /^(\d{1,3}):(\d{2}):(\d{2})$/u.exec(text)?.slice(1).map(Number);
+        if (!parts || parts[1] > 59 || parts[2] > 59) return undefined;
+        const [hours, minutes, seconds] = parts;
+        const pad = part => String(part).padStart(2, '0');
+        return hours ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${minutes}:${pad(seconds)}`;
+    }
+
     function mountTravelTimes() {
-        const cellSelector = 'td[class^="alarm_distance"], td[class*=" alarm_distance"]';
-        const root = document.getElementById('mission-form') ?? documentBody;
+        const timeCells = 'td[class^="alarm_distance"], td[class*=" alarm_distance"]';
+        const root = document.getElementById('iframe-inside-container') ?? documentBody;
         const tables = new Set();
+        /** @type {Array<[string, (text: string) => string | undefined]>} */
+        const sources = [
+            [`#mission-form table[id^="vehicle_show_table_"] > tbody > tr > :is(${timeCells})`, shortTravelTime],
+            ['#mission_vehicle_driving > tbody > tr > td[sortvalue][id]', shortClock],
+        ];
         const render = () => {
-            for (const cell of root.querySelectorAll(`table[id^="vehicle_show_table_"] > tbody > tr > :is(${cellSelector})`)) {
-                const short = shortTravelTime(cell.textContent.trim());
+            for (const [selector, shorten] of sources) for (const cell of root.querySelectorAll(selector)) {
+                const short = shorten(cell.textContent.trim());
                 if (short === undefined) cell.removeAttribute('data-lssw-time');
                 else if (cell.getAttribute('data-lssw-time') !== short) cell.setAttribute('data-lssw-time', short);
                 const table = cell.closest('table');

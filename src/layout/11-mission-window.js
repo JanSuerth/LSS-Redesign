@@ -11,6 +11,7 @@
         const timedVehicleTable = `${vehicleTable}:has(> tbody > tr:first-child > td:nth-child(4)[class*="alarm_distance"])`;
         const nativeVehicleTable = `${timedVehicleTable}:not(:has(> tbody > tr:first-child > :nth-child(6)))`;
         const vehicleLists = ':is(#mission_vehicle_at_mission, #mission_vehicle_driving, #mission-form table[id^="vehicle_show_table_"])';
+        const unitTables = '.lssw-mission :is(#mission_vehicle_driving, #mission_vehicle_at_mission)';
         const header = title.closest('.mission_header_info');
         const columns = document.querySelector(columnRow);
         addStyle(`
@@ -234,6 +235,59 @@
                     content: attr(data-lssw-time) / "";
                     font-size: var(--lssw-time-size, 14px);
                     font-variant-numeric: tabular-nums;
+                }
+            }
+            /* The mission's own vehicle tables (en route, at the mission) keep one line per vehicle: the status is a
+               tile like in the vehicle list, the countdown and crew sit at the end, and station and owner are cut
+               with an ellipsis instead of breaking between letters. Narrow windows hide those two, as the game does. */
+            ${unitTables} > :is(thead, tbody) > tr > :is(th, td) {
+                padding: 4px 6px;
+                vertical-align: middle;
+            }
+            ${unitTables} > thead > tr > th { overflow-wrap: normal; }
+            ${unitTables} > thead > tr > th.tablesorter-header:not(.sorter-false) { padding-inline-end: 22px; }
+            ${unitTables} > tbody > tr > td:has(> .building_list_fms:only-child) {
+                position: relative;
+                block-size: 30px;
+                inline-size: 34px;
+                padding: 0;
+            }
+            /* The game sizes the status to fit its digit and adds a 5px margin; the tile takes the cell instead. */
+            ${unitTables} > tbody > tr > td > .building_list_fms:only-child {
+                position: absolute;
+                inset: 0;
+                inline-size: auto;
+                block-size: auto;
+                margin: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 0 4px;
+                border-radius: 0;
+                font-size: 19px;
+                font-weight: 700;
+                line-height: 1;
+                font-variant-numeric: tabular-nums;
+            }
+            ${unitTables} > tbody > tr > td[sortvalue] {
+                white-space: nowrap;
+                overflow-wrap: normal;
+                text-align: end;
+                font-variant-numeric: tabular-nums;
+            }
+            ${unitTables} > tbody > tr > td.hidden-xs { white-space: nowrap; overflow-wrap: normal; }
+            ${unitTables} > tbody > tr > td.hidden-xs > :is(a, span) {
+                display: inline-block;
+                max-inline-size: 14ch;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                vertical-align: bottom;
+            }
+            @supports (content: "a" / "") {
+                ${unitTables} > tbody > tr > td[data-lssw-time] { font-size: 0; }
+                ${unitTables} > tbody > tr > td[data-lssw-time]::after {
+                    content: attr(data-lssw-time) / "";
+                    font-size: var(--lssw-time-size, 14px);
                 }
             }
             /* Keep long dispatch-rule labels inside their native column instead of covering the next one. */
