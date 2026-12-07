@@ -2,6 +2,11 @@
 
 ## Layout
 
+### 1.10.1
+
+- First Responder: repeated presses of the button or hotkey before the game loads the next page no longer select and dispatch further vehicles. One press dispatches one vehicle.
+- First Responder: like FirstResponderReloaded, it now also picks a matching vehicle whose row is hidden by the vehicle list's category tab or search. Before, such a mission was skipped to the next one.
+
 ### 1.10.0
 
 - Settings: export the LSS-Redesign settings of the current game edition to a file and import them again (#126). Files carry their edition and a schema version; older files keep importing, unknown or invalid entries are skipped, and nothing changes before the player confirms.

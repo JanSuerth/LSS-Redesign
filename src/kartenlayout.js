@@ -1,7 +1,7 @@
 function lssRedesignStart(installerVersion, updates, platform) {
     'use strict';
 
-    const releaseVersion = '1.10.0';
+    const releaseVersion = '1.10.1';
     const {
         getValue = (key, fallback) => GM_getValue(key, fallback),
         setValue = (key, value) => GM_setValue(key, value),
@@ -498,6 +498,21 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const releases = [
         {
             version: releaseVersion,
+            de: [
+                'Behoben: Mehrfaches Drücken von First Responder (Knopf oder Hotkey), bevor die Seite umspringt, alarmiert keine weiteren Fahrzeuge mehr. Ein Druck alarmiert genau ein Fahrzeug.',
+                'Geändert: First Responder nimmt jetzt wie FirstResponderReloaded auch passende Fahrzeuge, die durch einen Kategorie-Tab oder die Suche in der Fahrzeugliste ausgeblendet sind. Bisher sprang es dann zum nächsten Einsatz.',
+            ],
+            en: [
+                'Fixed: Pressing First Responder (button or hotkey) several times before the page changes no longer dispatches extra vehicles. One press dispatches exactly one vehicle.',
+                'Changed: like FirstResponderReloaded, First Responder now also picks matching vehicles hidden by a category tab or the search in the vehicle list. Before, it skipped to the next mission.',
+            ],
+            nl: [
+                'Opgelost: Meerdere keren op First Responder drukken (knop of sneltoets) voordat de pagina wisselt, alarmeert geen extra voertuigen meer. Eén druk alarmeert precies één voertuig.',
+                'Gewijzigd: net als FirstResponderReloaded kiest First Responder nu ook passende voertuigen die door een categorietab of de zoekfunctie in de voertuiglijst verborgen zijn. Voorheen ging het dan naar de volgende inzet.',
+            ],
+        },
+        {
+            version: '1.10.0',
             de: [
                 'Neu: In den Einstellungen von LSS-Redesign kannst du deine Einstellungen für diese Spielversion als Datei exportieren und später wieder importieren.',
             ],

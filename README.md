@@ -45,6 +45,11 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Layout 1.10.1
+
+- First Responder dispatches one vehicle per press, even when pressed repeatedly.
+- First Responder also picks vehicles hidden by the vehicle list's category tab or search.
+
 ### Layout 1.10.0
 
 - Back up and restore your settings per game edition with an export and import file.
