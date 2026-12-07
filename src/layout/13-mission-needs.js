@@ -569,11 +569,15 @@
                 name.setAttribute('role', 'rowheader');
                 name.textContent = label;
                 row.append(name);
-                for (const amount of [...amounts, open ?? '–']) {
+                // An unchecked row shows "?" as its remaining count, as the dispatch bar does, so it never reads as
+                // nothing open; the tooltip names why (issue #17). Counts that cannot be made stay "–".
+                for (const amount of [...amounts, open ?? '?']) {
                     const cell = row.insertCell();
                     cell.setAttribute('role', 'cell');
                     cell.textContent = amount;
                 }
+                if (open === null) row.cells[row.cells.length - 1].title = german ? 'Ungeprüft: Fahrzeugtyp unbekannt'
+                    : dutch ? 'Onbekend: voertuigtype niet bekend' : 'Unchecked: vehicle type unknown';
                 return row;
             }));
         } };

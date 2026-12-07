@@ -111,7 +111,8 @@ test('active vehicle requirements follow native selection and responding units',
     await expect(source).toBeHidden();
     await expect(disclosure.getByRole('status')).toHaveText('3 offen · 1 ungeprüft');
     await expect(row('ELW 1').getByRole('cell')).toHaveText(['2', '0', '1', '1']);
-    await expect(row('Sonderfahrzeuge').getByRole('cell')).toHaveText(['2', '–', '–', '–']);
+    await expect(row('Sonderfahrzeuge').getByRole('cell')).toHaveText(['2', '–', '–', '?']);
+    await expect(row('Sonderfahrzeuge').getByRole('cell').last()).toHaveAttribute('title', 'Ungeprüft: Fahrzeugtyp unbekannt');
     await page.evaluate(() => GM_setValue(`${location.origin}:einsatzFahrzeugbedarf`, false));
     await expect(table).toHaveCount(0);
     await expect(source).toBeVisible();
@@ -521,7 +522,7 @@ test('Dutch remaining vehicle counts and the border follow checked and en-route 
     await expect(notice).toHaveCSS('border-left-color', green);
     await notice.locator('[data-requirement-type="vehicles"]').evaluate(group => group.append(' 1 Onbekend voertuig.'));
     await expect(summary).toHaveText('0 nog nodig · 1 onbekend');
-    await expect(remaining).toHaveText(['0', '–']);
+    await expect(remaining).toHaveText(['0', '?']);
     await expect(notice).toHaveCSS('border-left-color', red);
     await notice.locator('[data-requirement-type="vehicles"]').evaluate(group => group.lastChild.remove());
     await expect(notice).toHaveCSS('border-left-color', green);
