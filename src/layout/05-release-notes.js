@@ -3,6 +3,30 @@
         {
             version: releaseVersion,
             de: [
+                'Auf der Polizei-Adresse zeigt die Bedarfstabelle jetzt dieselbe vollständige Vorschau. Links im Chat und in Rückmeldungen sind im Dunkelmodus und in Erwähnungen gut lesbar.',
+                'Einsatzfenster im Dunkelmodus: einheitliche Flächen, ruhigere Fahrzeugzeilen, ein dunkles Antwortfeld und gut lesbare Patientenhinweise.',
+                'Ansicht ist jetzt ein eigener Tab rechts neben Einsätze, Gebäude, Chat und Funk, erkennbar am Zeichen „LR“.',
+                'Der Tab hat drei Bereiche: Einstellungen, Neuigkeiten mit diesen Hinweisen und Info mit Spiellinks und Versionen.',
+                'Einsatzfenster: „Auswahl aufheben“ neben den gewählten Fahrzeugen wählt alle auf einmal ab. Die Fahrzeug-Chips haben oben mehr Abstand.',
+            ],
+            en: [
+                'On the Police address the requirements table now shows the same full preview. Links in the chat and mission replies are readable in dark mode and in mentions.',
+                'Mission window in dark mode: consistent surfaces, calmer vehicle rows, a dark reply field and readable patient notices.',
+                'View is now its own tab on the right of Missions, Buildings, Chat and Radio, marked "LR".',
+                'The tab has three sections: Settings, What\'s new with these notes, and About with game links and versions.',
+                'Mission window: "Clear selection" next to the picked vehicles unticks them all at once. The vehicle chips have more space above them.',
+            ],
+            nl: [
+                'Op het politie-adres toont de behoeftentabel nu hetzelfde volledige overzicht. Links in de chat en in reacties zijn goed leesbaar in donkere modus en bij vermeldingen.',
+                'Inzetvenster in donkere modus: consistente vlakken, rustigere voertuigrijen, een donker antwoordveld en goed leesbare patiëntmeldingen.',
+                'Weergave is nu een eigen tabblad rechts naast Inzetten, Gebouwen, Chat en Radio, herkenbaar aan het teken „LR”.',
+                'Het tabblad heeft drie onderdelen: Instellingen, Nieuw met deze notities en Info met spellinks en versies.',
+                'Inzetvenster: „Selectie wissen” naast de gekozen voertuigen maakt ze allemaal tegelijk ongedaan. De voertuigchips hebben meer ruimte erboven.',
+            ],
+        },
+        {
+            version: '1.8.21',
+            de: [
                 'Neu: First Responder im Einsatzfenster. Unter Ansicht wählst du die Fahrzeugtypen. Ein Klick auf „FR alarmieren“ wählt das erste passende freie Fahrzeug und alarmiert es, auf Wunsch mit „weiter“.',
                 '„FR alarmieren + teilen“ gibt den Einsatz zusätzlich im Verband frei. Ist er schon geteilt, zeigt der Knopf ein Häkchen. Bist du schon beteiligt oder passt kein Fahrzeug, geht es zum nächsten Einsatz. Ein Tastenkürzel ist optional.',
             ],

@@ -2,6 +2,16 @@
 
 ## Layout
 
+### 1.9.0
+
+- Police hostnames (for example polizei.leitstellenspiel.de, police.missionchief.com) use their main edition's vehicle types, crew roles and patient commander, so the requirements table shows a full preview there too. Preferences stay per address. ([#16](https://github.com/JanSuerth/LSS-Redesign/issues/16))
+- Chat and mission replies: names and mission links use the link colour in both themes; in a message that mentions the player they stay white and mission links are underlined. ([#26](https://github.com/JanSuerth/LSS-Redesign/issues/26))
+- Requirements table: a row whose vehicle type is unknown shows ? instead of – as its remaining count, with a tooltip. ([#17](https://github.com/JanSuerth/LSS-Redesign/issues/17))
+- Mission list: the filter toggle is named by its visible label for screen readers and speech input. ([#13](https://github.com/JanSuerth/LSS-Redesign/issues/13))
+- Mission window, dark mode: one family of surfaces. The page takes the soft surface instead of the game's #505050 grey, striped vehicle rows alternate with the box surface instead of grey and black, the reply field follows the field style instead of staying white, and red patient notices use the calm red state (the game's white on #e74c3c is 3.8:1). ([#23](https://github.com/JanSuerth/LSS-Redesign/issues/23))
+- Open View as a right-aligned sidebar tab with the LSS-Redesign mark in the map layout. It splits into Settings, What's new (the changelog in place) and About (game links and versions). A setting keeps focus when the sidebar appears or disappears on resize. ([#82](https://github.com/JanSuerth/LSS-Redesign/issues/82))
+- Mission window: **Clear selection** beside the picked-vehicle chips unticks every picked vehicle through the game's own checkboxes and never dispatches. The chips scroll in their own strip with more space above them. ([#83](https://github.com/JanSuerth/LSS-Redesign/issues/83), [#84](https://github.com/JanSuerth/LSS-Redesign/issues/84))
+
 ### 1.8.21
 
 - Mission window: First Responder buttons in the dispatch bar (#85). The vehicle types, the dispatch mode (Alarmieren or Alarmieren und weiter) and an optional shortcut are chosen per game address under View. One press picks the first enabled, unchecked vehicle of an allowed type in the game's list order and presses the game's own dispatch button. The share button uses the game's share-and-continue button, is disabled when the mission cannot be shared and shows a check mark once it is shared. When the player is already involved or no vehicle matches, both go to the next mission. Requires installer 1.8.11.

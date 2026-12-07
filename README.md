@@ -45,6 +45,13 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Layout 1.9.0
+
+- Police hostnames get the full requirements preview; readable chat links in mentions and dark mode.
+- Mission window: consistent dark mode surfaces.
+- View is a tab of its own with Settings, What's new and About.
+- Mission window: Clear selection beside the picked-vehicle chips.
+
 ### Layout 1.8.21 and installer 1.8.11
 
 - Mission window: First Responder buttons that select the first matching vehicle and dispatch it, optionally sharing the mission with the alliance.
