@@ -5039,18 +5039,34 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
             .lssw-first-responder > span { color: var(--lssw-muted); }
             /* The picked vehicles as one row of chips at the start of the dispatch bar. The row scrolls sideways
-               instead of growing, so the bar keeps its height however many vehicles are picked. */
+               instead of growing, so the bar keeps its height however many vehicles are picked. Clearing the
+               selection sits beside the row, outside the scrolling area. The top padding keeps the chips off the
+               bar's edge (issue #84). */
             .lssw-mission #container_navbar_alarm > .lssw-picked {
                 display: flex;
                 flex: 1 0 100%;
-                gap: 6px;
+                align-items: center;
+                gap: 8px;
                 min-width: 0;
                 max-width: 100%;
                 margin-block-end: 6px;
+                padding-block: 8px 2px;
+            }
+            .lssw-mission #container_navbar_alarm > .lssw-picked > .lssw-picked-list {
+                display: flex;
+                flex: 0 1 auto;
+                gap: 6px;
+                min-width: 0;
                 padding-block: 2px;
                 overflow-x: auto;
                 overscroll-behavior-x: contain;
                 scrollbar-width: thin;
+            }
+            .lssw-mission #container_navbar_alarm > .lssw-picked > .lssw-picked-clear {
+                flex: none;
+                min-height: 28px;
+                margin: 0;
+                white-space: nowrap;
             }
             .lssw-mission #container_navbar_alarm > .lssw-picked[hidden] { display: none; }
             /* The game's bar has no padding of its own; its buttons sit 10px in. */
@@ -6914,21 +6930,28 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const bar = document.getElementById('container_navbar_alarm');
         if (!bar) return () => {};
         const { code } = missionResourceLabels();
-        const [title, remove] = {
-            de: ['Ausgewählte Fahrzeuge', ['', ' abwählen']],
-            nl: ['Geselecteerde voertuigen', ['', ' deselecteren']],
-        }[code] ?? ['Selected vehicles', ['Deselect ', '']];
+        const [title, remove, clearText] = {
+            de: ['Ausgewählte Fahrzeuge', ['', ' abwählen'], 'Auswahl aufheben'],
+            nl: ['Geselecteerde voertuigen', ['', ' deselecteren'], 'Selectie wissen'],
+        }[code] ?? ['Selected vehicles', ['Deselect ', ''], 'Clear selection'];
         const selector = ':is(#mission-form, #occupied) input.vehicle_checkbox:checked:enabled';
         const group = document.createElement('div');
         group.className = 'lssw-picked';
         group.setAttribute('role', 'group');
         group.setAttribute('aria-label', title);
         group.hidden = true;
+        // The chips scroll sideways in their own strip; clearing stays beside it, outside the scrolling area.
+        const list = document.createElement('div');
+        list.className = 'lssw-picked-list';
+        const clear = createButton(clearText, 'lssw-picked-clear');
+        group.append(list, clear);
         // Below the open needs, when they are shown, and above the game's buttons.
         const needs = bar.querySelector(':scope > .lssw-open-strip');
         if (needs) needs.after(group);
         else bar.prepend(group);
         const chips = new Map();
+        // Where focus goes once the chips it was on are gone.
+        const dispatchTarget = '#mission_alarm_btn, [type="submit"], button:not(.lssw-picked-chip, .lssw-picked-clear)';
         const vehicleName = checkbox => {
             const row = checkbox.closest('tr');
             const label = row?.querySelector('.mission_vehicle_label') ?? row?.querySelector(`label[for="${CSS.escape(checkbox.id)}"]:not(:has(.building_list_fms))`);
@@ -6956,17 +6979,26 @@ function lssRedesignStart(installerVersion, updates, platform) {
             mark.textContent = '✕';
             chip.append(status, before, name, after, mark);
             chip.addEventListener('click', () => {
-                const items = [...group.children];
+                const items = [...list.children];
                 const index = items.indexOf(chip);
                 const next = items[index + 1] ?? items[index - 1];
                 if (checkbox.checked && !checkbox.disabled) checkbox.click();
                 render();
                 const target = /** @type {HTMLElement | null} */ (next?.isConnected ? next
-                    : bar.querySelector('#mission_alarm_btn, [type="submit"], button:not(.lssw-picked-chip)'));
+                    : bar.querySelector(dispatchTarget));
                 target?.focus();
             });
             return chip;
         };
+        // One deliberate click clears the selection through the game's own checkboxes, as each chip does; it never
+        // dispatches. Focus moves to the dispatch button once the chips are gone.
+        clear.addEventListener('click', () => {
+            for (const checkbox of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll(selector))) {
+                if (checkbox.checked && !checkbox.disabled) checkbox.click();
+            }
+            render();
+            /** @type {HTMLElement | null} */ (bar.querySelector(dispatchTarget))?.focus();
+        });
         const render = () => {
             const picked = [...document.querySelectorAll(selector)];
             const keep = new Set(picked);
@@ -6989,7 +7021,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 status.textContent = fms?.textContent.trim() ?? '';
                 status.hidden = !fms;
                 if (label.textContent !== name) label.textContent = name;
-                if (group.children[index] !== chip) group.insertBefore(chip, group.children[index] ?? null);
+                if (list.children[index] !== chip) list.insertBefore(chip, list.children[index] ?? null);
             });
             group.hidden = picked.length === 0;
         };
