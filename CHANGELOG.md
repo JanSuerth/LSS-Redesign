@@ -196,6 +196,12 @@
 
 ## Tampermonkey installer
 
+### 1.8.13
+
+- Load the layout on the dispatch rules page (/aaos). ([#110](https://github.com/JanSuerth/LSS-Redesign/issues/110))
+- Load the layout on the alliance pages: start, news, members, forum, messages, training, staging areas, treasury and buildings. ([#111](https://github.com/JanSuerth/LSS-Redesign/issues/111))
+- Load the layout on the settings page (/settings/index). ([#112](https://github.com/JanSuerth/LSS-Redesign/issues/112))
+
 ### 1.8.12
 
 - Remove the layout version choice. The installer always loads the newest verified layout and clears a version pinned by an older installer. ([#82](https://github.com/JanSuerth/LSS-Redesign/issues/82))

@@ -45,6 +45,12 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Installer 1.8.13
+
+- The layout also runs on the dispatch rules page.
+- The layout also runs on the alliance pages.
+- The layout also runs on the settings page.
+
 ### Layout 1.9.1
 
 - The dispatch rules page gets larger, evenly spaced rule buttons that stay readable in dark mode.
