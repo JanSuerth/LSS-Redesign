@@ -37,8 +37,8 @@ test('View shares sidebar keyboard navigation, opens notes inline and returns fo
     harness.saved['https://game.test:changelogVersion'] = version;
     await page.goto('https://game.test/?theme=auto');
     const missions = page.getByRole('tab', { name: 'Missions' });
-    const view = page.getByRole('tab', { name: 'View', exact: true });
-    const pane = page.getByRole('tabpanel', { name: 'View', exact: true });
+    const view = page.getByRole('tab', { name: 'LSSR', exact: true });
+    const pane = page.getByRole('tabpanel', { name: 'LSSR', exact: true });
     const fallback = page.locator('.lssw-settings-dock > .lssw-view > summary');
 
     await missions.focus();

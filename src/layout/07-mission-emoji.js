@@ -817,15 +817,8 @@
         #lssw-tab-view { margin-inline-start: auto; }
         .lssw-toolbar { container-type: inline-size; }
         @container (max-width: 400px) {
-            /* Too little room for five labels: the mark alone keeps the row on one line. */
-            #lssw-tab-view .lssw-tab-label {
-                position: absolute;
-                inline-size: 1px;
-                block-size: 1px;
-                overflow: hidden;
-                clip-path: inset(50%);
-                white-space: nowrap;
-            }
+            /* Tighter tabs keep the row on one line in a narrow sidebar; Chat and Radio keep their dot room. */
+            .lssw-tab { padding-inline: 4px; }
         }
         .lssw-brand-mark {
             padding: 1px 4px;
@@ -836,7 +829,6 @@
             letter-spacing: 0.04em;
             text-decoration: none;
         }
-        .lssw-brand-mark::before { content: 'LR' / ''; }
         .lssw-tab[aria-selected="true"] {
             text-decoration: underline 2px;
             text-underline-offset: 3px;
@@ -906,13 +898,11 @@
             box-shadow: var(--lssw-shadow);
         }
         #lssw-pane-view .lssw-view > summary { display: none; }
-        #lssw-pane-view .lssw-choices { max-inline-size: 40rem; }
         .lssw-subnav { display: none; }
         #lssw-pane-view .lssw-subnav {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 2px;
-            max-inline-size: 40rem;
             margin: 2px 3px 8px;
             padding: 2px;
             border-radius: 7px;
@@ -1049,7 +1039,6 @@
         #lssw-pane-view .lssw-changelog {
             position: static;
             inline-size: auto;
-            max-inline-size: 40rem;
             max-block-size: none;
             margin: 0 3px;
             box-shadow: none;

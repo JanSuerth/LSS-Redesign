@@ -1728,15 +1728,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
         #lssw-tab-view { margin-inline-start: auto; }
         .lssw-toolbar { container-type: inline-size; }
         @container (max-width: 400px) {
-            /* Too little room for five labels: the mark alone keeps the row on one line. */
-            #lssw-tab-view .lssw-tab-label {
-                position: absolute;
-                inline-size: 1px;
-                block-size: 1px;
-                overflow: hidden;
-                clip-path: inset(50%);
-                white-space: nowrap;
-            }
+            /* Tighter tabs keep the row on one line in a narrow sidebar; Chat and Radio keep their dot room. */
+            .lssw-tab { padding-inline: 4px; }
         }
         .lssw-brand-mark {
             padding: 1px 4px;
@@ -1747,7 +1740,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
             letter-spacing: 0.04em;
             text-decoration: none;
         }
-        .lssw-brand-mark::before { content: 'LR' / ''; }
         .lssw-tab[aria-selected="true"] {
             text-decoration: underline 2px;
             text-underline-offset: 3px;
@@ -1817,13 +1809,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
             box-shadow: var(--lssw-shadow);
         }
         #lssw-pane-view .lssw-view > summary { display: none; }
-        #lssw-pane-view .lssw-choices { max-inline-size: 40rem; }
         .lssw-subnav { display: none; }
         #lssw-pane-view .lssw-subnav {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 2px;
-            max-inline-size: 40rem;
             margin: 2px 3px 8px;
             padding: 2px;
             border-radius: 7px;
@@ -1960,7 +1950,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
         #lssw-pane-view .lssw-changelog {
             position: static;
             inline-size: auto;
-            max-inline-size: 40rem;
             max-block-size: none;
             margin: 0 3px;
             box-shadow: none;
@@ -3000,19 +2989,19 @@ function lssRedesignStart(installerVersion, updates, platform) {
             button.setAttribute('role', 'tab');
             button.setAttribute('aria-controls', `lssw-pane-${id}`);
             const symbol = document.createElement('span');
-            symbol.setAttribute('aria-hidden', 'true');
-            if (id === 'view') {
-                // Our own tab: a project mark sets it apart from the game's panels.
-                symbol.className = 'lssw-brand-mark';
-                button.title = 'LSS-Redesign';
-            } else symbol.className = `glyphicon glyphicon-${icon}`;
             const name = document.createTextNode('');
             if (id === 'view') {
-                const label = document.createElement('span');
-                label.className = 'lssw-tab-label';
-                label.append(name);
-                button.append(symbol, label);
-            } else button.append(symbol, name);
+                // Our own tab: the blue “LSSR” mark is its visible and accessible name in every language. The
+                // tooltip and description spell out the project name.
+                symbol.className = 'lssw-brand-mark';
+                symbol.textContent = 'LSSR';
+                button.title = 'LSS-Redesign';
+                button.append(symbol);
+            } else {
+                symbol.setAttribute('aria-hidden', 'true');
+                symbol.className = `glyphicon glyphicon-${icon}`;
+                button.append(symbol, name);
+            }
             button.addEventListener('click', () => selectPanel(id));
             tablist.append(button);
 
