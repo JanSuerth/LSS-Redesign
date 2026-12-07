@@ -46,6 +46,10 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Layout 1.8.19
+
+- Mission window: only the lists scroll on wide screens, collapsible dispatch rules and a coloured needs box, and the distance buttons behind a gear.
+
 ### Layout 1.8.18
 
 - Mission window: one-line rows for vehicles en route and at the mission, and a situation line with arrivals and radio requests.
