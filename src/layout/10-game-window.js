@@ -60,6 +60,45 @@
             ${scope} #mission-aao-group .aao_btn_group > .btn[style*="background-color:#;"] {
                 color: var(--lssw-text) !important;
             }
+            /* The settings page (/settings/index, issue #112): each checkbox row is a 24 px target with an 18 px box,
+               rows sit 8 px apart instead of behind blank lines, section headings are smaller, and the save button
+               floats at the bottom right instead of in a full-width coloured bar. Fields, values and the form stay
+               as the game sends them. */
+            ${scope} #form_settings .settings-tab-body > br { display: none; }
+            ${scope} #form_settings .check-box-label {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                inline-size: fit-content;
+                max-inline-size: 100%;
+                min-block-size: 24px;
+                margin-block: 8px;
+                font-weight: 400;
+            }
+            ${scope} #form_settings .check-box-label > input[type="checkbox"] {
+                flex: none;
+                inline-size: 18px;
+                block-size: 18px;
+                margin: 0;
+                accent-color: var(--lssw-link);
+            }
+            ${scope} #form_settings .select-container { margin-block-end: 12px; }
+            ${scope} #form_settings .settings-tab-body h2 { font-size: 22px; margin-block: 16px 8px; }
+            ${scope} #form_settings .settings-tab-body h3 { font-size: 18px; }
+            ${scope} #form_settings .settings-tab-body { padding-block-end: 72px; }
+            ${scope} #form_settings .navbar-fixed-bottom {
+                inset-inline: auto 0;
+                min-block-size: 0;
+                border: 0;
+                background: none;
+                box-shadow: none;
+                pointer-events: none;
+            }
+            ${scope} #form_settings .navbar-fixed-bottom .form-actions > [type="submit"] {
+                margin: 0 16px 16px 0;
+                box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+                pointer-events: auto;
+            }
             /* Buttons keep the shared ring inside, which no clipping container can hide; other controls get it outside. */
             ${scope} :is(a, button, input, select, textarea, summary, [tabindex]):not(.btn):focus-visible {
                 outline: 2px solid var(--lssw-focus);
