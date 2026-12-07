@@ -300,7 +300,7 @@ test('arrival times read short and line up at the end, while the game\'s text st
 for (const width of [390, 1280]) {
     test(`picked vehicles are marked in the list and stay in view as chips in the dispatch bar (${width}px window)`, async ({ context, page }) => {
         const harness = await open(context, page, { width });
-        const chips = page.locator('#container_navbar_alarm > .lssw-picked > button');
+        const chips = page.locator('#container_navbar_alarm > .lssw-picked > .lssw-picked-list > button');
         await expect(page.locator('.lssw-picked')).toBeHidden();
         for (const index of [6, 1, 3]) await page.locator(`#vehicle_checkbox_${index}`).check();
         // Chips follow the list order, name the vehicle and say what they do.
@@ -356,12 +356,37 @@ for (const width of [390, 1280]) {
     });
 }
 
+for (const theme of ['light', 'dark']) test(`clear selection deselects every picked vehicle without dispatching (${theme})`, async ({ context, page }) => {
+    const harness = await open(context, page, { theme });
+    const strip = page.locator('#container_navbar_alarm > .lssw-picked');
+    const clear = strip.getByRole('button', { name: 'Clear selection' });
+    for (const index of [1, 3, 5]) await page.locator(`#vehicle_checkbox_${index}`).check();
+    await expect(clear).toBeVisible();
+    // The chips sit clear of the bar's top edge (issue #84) and Clear stays outside the scrolling strip.
+    const gap = await strip.evaluate(node => node.querySelector('.lssw-picked-chip').getBoundingClientRect().top
+        - node.closest('#container_navbar_alarm').getBoundingClientRect().top);
+    expect(gap).toBeGreaterThanOrEqual(8);
+    for (const index of [2, 4, 6, 7, 8]) await page.locator(`#vehicle_checkbox_${index}`).check();
+    await strip.locator('.lssw-picked-list').evaluate(list => { list.scrollLeft = list.scrollWidth; });
+    await expect(clear).toBeInViewport();
+    expect(await clear.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(24);
+    const actions = await page.evaluate(() => window.__nativeActions ?? 0);
+    await clear.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#vehicle_show_table_all input:checked')).toHaveCount(0);
+    await expect(page.locator('#vehicle_amount')).toHaveText('0');
+    await expect(strip).toBeHidden();
+    await expect(page.locator('#container_navbar_alarm button:focus')).toHaveCount(1);
+    expect(await page.evaluate(() => window.__nativeActions ?? 0)).toBe(actions);
+    expect(harness.errors).toEqual([]);
+});
+
 test('picked vehicle chips use the game\'s language', async ({ context, page }) => {
     const harness = await prepare(context);
     await page.goto('https://game.test/missions/1?kind=own&lang=de&vehicleTable');
     await page.locator('#vehicle_checkbox_1').check();
     await expect(page.locator('.lssw-picked')).toHaveAttribute('aria-label', 'Ausgewählte Fahrzeuge');
-    await expect(page.locator('.lssw-picked > button')).toHaveAccessibleName('Engine 12-131 abwählen');
+    await expect(page.locator('.lssw-picked-list > button')).toHaveAccessibleName('Engine 12-131 abwählen');
     expect(harness.errors).toEqual([]);
 });
 
@@ -380,7 +405,7 @@ for (const theme of ['light', 'dark']) for (const width of [390, 1280]) {
         const harness = await open(context, page, { theme, width });
         // With picked vehicles, so the marked rows and the chips are checked too.
         for (const index of [1, 3]) await page.locator(`#vehicle_checkbox_${index}`).check();
-        await expect(page.locator('.lssw-picked > button')).toHaveCount(2);
+        await expect(page.locator('.lssw-picked-list > button')).toHaveCount(2);
         const results = await new AxeBuilder({ page }).include('#vehicle_list_step').include('#container_navbar_alarm')
             .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
         expect(results.violations.flatMap(violation => violation.nodes.map(node => `${violation.id}: ${node.target.join(' ')}`))).toEqual([]);
