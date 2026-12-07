@@ -799,12 +799,15 @@
             gap: 5px;
             padding: 7px 6px;
         }
+        /* Chat and Radio keep room for their unread dot, so it sits beside the label without touching it and the
+           tabs do not move when a message arrives (issue #21). */
+        :is(#lssw-tab-chat, #lssw-tab-radio).lssw-tab { padding-inline-end: 16px; }
         .lssw-tab[data-unread]::after {
             position: absolute;
-            inset-block-start: 2px;
-            inset-inline-end: 2px;
-            inline-size: 7px;
-            block-size: 7px;
+            inset-block-start: calc(50% - 4px);
+            inset-inline-end: 4px;
+            inline-size: 8px;
+            block-size: 8px;
             border-radius: 50%;
             background: var(--lssw-red);
             outline: 1px solid Canvas;

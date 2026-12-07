@@ -1,0 +1,5 @@
+{
+  "component": "layout",
+  "changelog": ["Sidebar: the unread dots on Chat and Radio are larger (8 px) and sit in room the tab keeps for them, beside the label instead of touching it. ([#21](https://github.com/JanSuerth/LSS-Redesign/issues/21))"],
+  "readme": ["Clearer unread dots on the Chat and Radio tabs."]
+}
