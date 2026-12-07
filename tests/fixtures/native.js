@@ -131,7 +131,7 @@
         }
 
         const form = document.getElementById('mission-form');
-        if (kind === 'alliance' || query.has('shared')) {
+        if (kind === 'alliance' || query.has('shared') || query.get('firstResponder') === 'shared') {
             const replies = document.getElementById('fixture-alliance-replies').content.cloneNode(true);
             replies.querySelector('#h2_write_feedback').textContent = words.reply;
             replies.querySelector('label.checkbox').append(words.chat);
@@ -363,6 +363,43 @@
             + '<th style="width: 20px" aria-label="Status"></th><th>Vehicle</th><th>Travel time</th><th class="hidden-xs">Station</th></tr>'
             + '<tr><th colspan="5"><input type="text" class="mission_vehicle_search_input" aria-label="Search vehicles"></th></tr></thead>'
             + `<tbody>${rows}</tbody>`;
+    }
+    if (left && query.has('firstResponder')) {
+        const scenario = query.get('firstResponder');
+        const bar = document.getElementById('container_navbar_alarm');
+        const form = document.getElementById('mission-form');
+        const actions = document.getElementById('fixture-first-responder').content.cloneNode(true);
+        if (scenario === 'shared' || scenario === 'unavailable') {
+            for (const action of actions.querySelectorAll('.alert_next_alliance, #mission_alliance_share_btn')) action.remove();
+        }
+        if (query.has('noNext')) actions.querySelector('#mission_next_mission_btn').remove();
+        if (scenario === 'involved') {
+            const icon = document.createElement('span');
+            icon.className = 'glyphicon glyphicon-user';
+            icon.setAttribute('aria-hidden', 'true');
+            document.getElementById('missionH1').prepend(icon);
+        }
+        const alarm = bar.querySelector('button[form="mission-form"]');
+        alarm.id = 'alert_btn';
+        alarm.dataset.frAction = 'alarm';
+        bar.append(actions);
+
+        const boxes = [...form.querySelectorAll('input.vehicle_checkbox')];
+        boxes.forEach((box, index) => box.setAttribute('vehicle_type_id', index === 0 ? '8' : index === 4 ? '1' : '0'));
+        boxes[1].disabled = true;
+        boxes[2].closest('tr').style.display = 'none';
+        boxes[3].checked = true;
+        form.dispatchEvent(new Event('change'));
+        window.__firstResponderActions = [];
+        form.addEventListener('click', event => {
+            if (event.target.matches('input.vehicle_checkbox')) window.__firstResponderActions.push(`select:${event.target.value}`);
+        });
+        bar.addEventListener('click', event => {
+            const action = event.target.closest('[data-fr-action]');
+            if (!action) return;
+            event.preventDefault();
+            window.__firstResponderActions.push(action.dataset.frAction);
+        });
     }
     if (left && query.has('distance')) {
         // The game's maximum distance choices: links that reload the mission, at the foot of the left column, with

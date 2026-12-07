@@ -46,3 +46,39 @@ for (const view of views) for (const theme of ['light', 'dark']) for (const widt
         expect(harness.errors).toEqual([]);
     });
 }
+
+
+for (const theme of ['light', 'dark']) {
+    test(`axe: First Responder dispatch states in a narrow mission frame, ${theme}`, async ({ context, page }) => {
+        const harness = await prepare(context);
+        await page.setViewportSize({ width: 390, height: 900 });
+        for (const state of ['own', 'shared', 'unavailable']) {
+            await page.goto(`https://game.test/frame?kind=own&vehicleTable&firstResponder=${state}&theme=${theme}`);
+            await expect(page.frameLocator('iframe').locator('.lssw-first-responder')).toBeVisible();
+            const results = await new AxeBuilder({ page }).withTags(wcag)
+                .include(['iframe', '.lssw-first-responder']).analyze();
+            expect(results.violations).toEqual([]);
+            expect(results.passes.some(result => result.nodes.some(node =>
+                node.target.some(target => target.includes('iframe'))))).toBe(true);
+        }
+        expect(harness.errors).toEqual([]);
+    });
+
+    test(`axe: First Responder settings with a long vehicle type, ${theme}`, async ({ context, page }) => {
+        const harness = await prepare(context);
+        await context.route('**/api/vehicles', route => route.fulfill({ json: [
+            { vehicle_type: 0, vehicle_type_caption: 'Überörtliches Einsatzfahrzeug für technische Hilfeleistung' },
+        ] }));
+        await page.setViewportSize({ width: 390, height: 900 });
+        await page.goto(`https://game.test/?lang=de&theme=${theme}`);
+        const close = page.locator('.lssw-changelog-header button');
+        if (await close.isVisible()) await close.click();
+        await page.locator('.lssw-view > summary').click();
+        const group = page.getByRole('group', { name: 'First Responder' });
+        await group.locator('summary').click();
+        await expect(group.getByRole('checkbox')).toBeVisible();
+        const results = await new AxeBuilder({ page }).withTags(wcag).include('.lssw-view').analyze();
+        expect(results.violations).toEqual([]);
+        expect(harness.errors).toEqual([]);
+    });
+}

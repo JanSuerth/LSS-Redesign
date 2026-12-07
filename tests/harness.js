@@ -32,7 +32,7 @@ const installer = read('installer.user.js.in')
 export async function prepare(context, { bridge = false, holdFirstUpdate = false, badModule = false,
     catalogFailure = false, tamperCatalog = false, initialSelection, badPinnedModule = false, invalidSelection = false,
     packageAvailable = false, packageVersion = '1.8.7', pagesReleaseVersion = version, earlyMissionStart = false,
-    gameOrigin, moduleDelay = 0, recentAutomaticFailure = false } = {}) {
+    gameOrigin, moduleDelay = 0, recentAutomaticFailure = false, beforeFirstResponder = false } = {}) {
     const saved = { 'lssw-pages-release-v1': manifest, 'lssw-pages-checked-v1': Date.now() };
     if (initialSelection) saved['https://game.test:lssw-layout-selection-v1'] = historical.find(release => release.version === initialSelection);
     if (invalidSelection) saved['https://game.test:lssw-layout-selection-v1'] = { ...manifest, version: '1.8.4' };
@@ -151,7 +151,10 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
             }
             if (url.pathname === '/frame') return fulfill(`<!doctype html><html><title>Synthetic frame host</title><link rel="stylesheet" href="/fixture/native.css"><iframe title="Mission" src="/missions/1${url.search}"></iframe></html>`, 'text/html');
             if (url.pathname === '/layout.js') return fulfill(layout);
-            if (url.pathname === '/installer.js') return fulfill(installer.replaceAll('__PACKAGE_VERSION__', packageVersion));
+            if (url.pathname === '/installer.js') {
+                const source = beforeFirstResponder ? installer.replace(', firstResponderSettings: true', '') : installer;
+                return fulfill(source.replaceAll('__PACKAGE_VERSION__', packageVersion));
+            }
             if (url.pathname === '/fixture/native.js') return fulfill(read('tests/fixtures/native.js'));
             if (url.pathname === '/fixture/native.css') return fulfill(read('tests/fixtures/native.css'), 'text/css');
             if (url.pathname === '/favicon.ico') return route.fulfill({ status: 204 });
