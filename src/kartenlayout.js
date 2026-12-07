@@ -288,6 +288,18 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
     const translations = {
         de: {
+            firstResponder: {
+                mode: 'Alarmierungsmodus',
+                alarm: 'Alarmieren',
+                alarmNext: 'Alarmieren und weiter',
+                hotkey: 'Tastenkürzel für FR alarmieren',
+                hotkeyOff: 'Aus',
+                types: 'Fahrzeugtypen auswählen',
+                loading: 'Fahrzeugtypen werden geladen …',
+                empty: 'Du besitzt noch keine Fahrzeuge.',
+                error: 'Die Fahrzeugtypen konnten nicht geladen werden.',
+                retry: 'Erneut versuchen',
+            },
             missions: 'Einsätze', buildings: 'Gebäude', chat: 'Chat', radio: 'Funk',
             unreadChat: 'Neue Chatnachrichten', unreadRadio: 'Neue Sprechwünsche',
             tabs: 'Seitenleiste', view: 'Ansicht', layout: 'Kartenlayout',
@@ -317,6 +329,18 @@ function lssRedesignStart(installerVersion, updates, platform) {
             legacyLayout: 'Für das Kartenlayout bitte „Layout 1“ und „Redesign 1“ in LSSM v3 deaktivieren.',
         },
         en: {
+            firstResponder: {
+                mode: 'Dispatch mode',
+                alarm: 'Dispatch',
+                alarmNext: 'Dispatch and continue',
+                hotkey: 'Shortcut for FR dispatch',
+                hotkeyOff: 'Off',
+                types: 'Choose vehicle types',
+                loading: 'Loading vehicle types …',
+                empty: 'You don’t own any vehicles yet.',
+                error: 'Could not load vehicle types.',
+                retry: 'Try again',
+            },
             missions: 'Missions', buildings: 'Buildings', chat: 'Chat', radio: 'Radio',
             unreadChat: 'New chat messages', unreadRadio: 'New radio requests',
             tabs: 'Sidebar', view: 'View', layout: 'Map layout',
@@ -346,6 +370,18 @@ function lssRedesignStart(installerVersion, updates, platform) {
             legacyLayout: 'Turn off Layout 1 and Redesign 1 in LSSM v3 to use the map layout.',
         },
         nl: {
+            firstResponder: {
+                mode: 'Alarmeringsmodus',
+                alarm: 'Alarmeren',
+                alarmNext: 'Alarmeren en verder',
+                hotkey: 'Sneltoets voor FR alarmeren',
+                hotkeyOff: 'Uit',
+                types: 'Voertuigtypen kiezen',
+                loading: 'Voertuigtypen laden …',
+                empty: 'Je bezit nog geen voertuigen.',
+                error: 'De voertuigtypen konden niet worden geladen.',
+                retry: 'Opnieuw proberen',
+            },
             missions: 'Inzetten', buildings: 'Gebouwen', chat: 'Chat', radio: 'Radio',
             unreadChat: 'Nieuwe chatberichten', unreadRadio: 'Nieuwe spreekwensen',
             tabs: 'Zijbalk', view: 'Weergave', layout: 'Kaartindeling',
@@ -1697,6 +1733,27 @@ function lssRedesignStart(installerVersion, updates, platform) {
         .lssw-feature-toggle:hover { background: var(--lssw-soft); border-radius: 6px; }
         .lssw-mission-options .lssw-feature-toggle ~ .lssw-feature-toggle { padding-inline-start: 18px; }
         .lssw-feature-toggle:has(input:disabled) { opacity: 0.65; cursor: default; }
+        .lssw-first-responder-select {
+            display: grid;
+            gap: 4px;
+            padding: 5px 8px;
+            font-weight: 400;
+        }
+        .lssw-first-responder-select > select {
+            min-block-size: 24px;
+            inline-size: 100%;
+            border: 1px solid var(--lssw-control-line);
+            border-radius: 6px;
+            background: var(--lssw-surface);
+            color: var(--lssw-text);
+            font: inherit;
+        }
+        .lssw-first-responder-types .lssw-feature-toggle {
+            min-block-size: 24px;
+            overflow-wrap: anywhere;
+        }
+        .lssw-first-responder-types > [role="status"]:empty { margin: 0; }
+        .lssw-first-responder-types > button[hidden] { display: none; }
         .lssw-game-links { margin: 3px 0 0; padding-top: 3px; border-top: 1px solid var(--lssw-line); }
         .lssw-versions {
             display: grid;
@@ -2129,6 +2186,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             localize(() => { updateHint.textContent = strings.featureSettingsUpdate; });
             choices.append(updateHint);
         }
+        if (firstResponderSettings) choices.append(createFirstResponderSettings());
         // Language names stay in their own language, so a player can always find theirs.
         const languageNames = { de: 'Deutsch', en: 'English', nl: 'Nederlands' };
         const languageButtons = languageSetting ? addGroup('language', ['auto', ...uiLanguages], choice => {
@@ -2190,6 +2248,114 @@ function lssRedesignStart(installerVersion, updates, platform) {
         documentBody.append(dock);
         setupChangelog(changelogButton, view, label, updateButton);
         return { dock, view, label, modeButtons, widthButtons, languageButtons, hint, gameLinks, appearanceToggles, missionToggles };
+    }
+
+    function createFirstResponderSettings() {
+        const group = document.createElement('fieldset');
+        group.className = 'lssw-setting-group';
+        const legend = document.createElement('legend');
+        legend.textContent = 'First Responder';
+        group.append(legend);
+
+        function addSelect(key, title, values, selected, optionName) {
+            const label = document.createElement('label');
+            label.className = 'lssw-first-responder-select';
+            const name = document.createTextNode('');
+            const select = document.createElement('select');
+            for (const value of values) {
+                const option = document.createElement('option');
+                option.value = value;
+                select.append(option);
+            }
+            localize(() => {
+                name.data = strings.firstResponder[title];
+                for (const option of select.options) option.textContent = optionName(option.value);
+            });
+            select.value = selected;
+            select.addEventListener('change', () => setSetting(key, select.value));
+            label.append(name, select);
+            group.append(label);
+        }
+
+        const mode = getSetting(firstResponderModeKey, 'alarmNext');
+        addSelect(firstResponderModeKey, 'mode', ['alarm', 'alarmNext'], mode === 'alarm' ? 'alarm' : 'alarmNext',
+            value => strings.firstResponder[value]);
+        addSelect(firstResponderHotkeyKey, 'hotkey', ['', ...'abcdefghijklmnopqrstuvwxyz0123456789'], firstResponderHotkey(),
+            value => value ? value.toUpperCase() : strings.firstResponder.hotkeyOff);
+
+        const types = document.createElement('details');
+        types.className = 'lssw-first-responder-types';
+        const summary = document.createElement('summary');
+        const status = document.createElement('p');
+        status.className = 'lssw-view-hint';
+        status.setAttribute('role', 'status');
+        const retry = createButton('');
+        retry.hidden = true;
+        const list = document.createElement('div');
+        types.append(summary, status, retry, list);
+        group.append(types);
+
+        let state = 'idle';
+        const renderStatus = () => { status.textContent = strings.firstResponder[state] ?? ''; };
+        localize(() => {
+            summary.textContent = strings.firstResponder.types;
+            retry.textContent = strings.firstResponder.retry;
+            renderStatus();
+        });
+
+        async function loadTypes() {
+            state = 'loading';
+            retry.hidden = true;
+            renderStatus();
+            try {
+                const response = await fetch('/api/vehicles', { mode: 'same-origin', redirect: 'error' });
+                if (!response.ok) throw new Error();
+                const fleet = await response.json();
+                if (!Array.isArray(fleet)) throw new Error();
+                const captions = new Map();
+                for (const vehicle of fleet) {
+                    const id = vehicle?.vehicle_type;
+                    const caption = vehicle?.vehicle_type_caption;
+                    if (Number.isSafeInteger(id) && id >= 0 && typeof caption === 'string' && caption.trim() && !captions.has(id)) {
+                        captions.set(id, caption.trim());
+                    }
+                }
+                if (fleet.length && !captions.size) throw new Error();
+
+                const byName = new Intl.Collator(gameTextLanguage(), { numeric: true, sensitivity: 'base' });
+                const options = [...captions].sort((a, b) => byName.compare(a[1], b[1]));
+                const selected = firstResponderVehicleTypes();
+                for (const [id, caption] of options) {
+                    const label = document.createElement('label');
+                    label.className = 'lssw-feature-toggle';
+                    const input = document.createElement('input');
+                    input.type = 'checkbox';
+                    input.checked = selected.has(id);
+                    input.addEventListener('change', () => {
+                        const choices = firstResponderVehicleTypes();
+                        if (input.checked) choices.add(id);
+                        else choices.delete(id);
+                        setSetting(firstResponderTypesKey, [...choices]);
+                    });
+                    label.append(input, caption);
+                    list.append(label);
+                }
+                state = options.length ? 'ready' : 'empty';
+            } catch {
+                state = 'error';
+                retry.hidden = false;
+            }
+            renderStatus();
+        }
+
+        types.addEventListener('toggle', () => {
+            if (types.open && state === 'idle') void loadTypes();
+        });
+        retry.addEventListener('click', () => {
+            summary.focus({ preventScroll: true });
+            void loadTypes();
+        });
+        return group;
     }
 
     function setupChangelog(trigger, view, viewLabel, updateButton) {
