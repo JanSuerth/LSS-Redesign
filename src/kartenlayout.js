@@ -4942,6 +4942,26 @@ function lssRedesignStart(installerVersion, updates, platform) {
             .lssw-mission #col_right :is(a, button, input, select, textarea, summary) {
                 scroll-margin-block-start: calc(var(--lssw-mission-header-offset, 0px) + 8px);
             }
+            /* Dark mode in one family of surfaces (issue #23). Live, the game's dark mission page is #505050 grey with
+               rows alternating #505050 and #323232, a white reply field and #e74c3c patient notices (white text,
+               3.8:1); our boxes are blue-grey. The page takes the soft surface, striped rows alternate with the box
+               surface, the reply field follows the field style, and red notices use the calm red state. */
+            html body.lssw-mission${nativeDark} { background-color: var(--lssw-soft); }
+            body.lssw-mission${nativeDark} :is(#col_left, #col_right) table.table-striped
+                > tbody > tr:not(.active, .success, .info, .warning, .danger) { background-color: transparent; }
+            body.lssw-mission${nativeDark} :is(#col_left, #col_right) table.table-striped
+                > tbody > tr:nth-of-type(odd):not(.active, .success, .info, .warning, .danger) { background-color: var(--lssw-surface); }
+            body.lssw-mission${nativeDark} #new_mission_reply #mission_reply_content {
+                border-color: var(--lssw-control-line);
+                background-color: var(--lssw-surface);
+                color: var(--lssw-text);
+            }
+            body.lssw-mission${nativeDark} #new_mission_reply #mission_reply_content::placeholder { color: var(--lssw-muted); }
+            body.lssw-mission${nativeDark} :is(#col_left, #col_right) .alert-danger:not(#missing_text, :has(> .col-md-1 > #tooltip-affected_people)) {
+                border-color: var(--lssw-off-line);
+                background: var(--lssw-off-surface);
+                color: var(--lssw-off-text);
+            }
             body.lssw-mission${nativeDark} :is(#col_left, #col_right) .alert-info {
                 background: #183746;
                 border-color: #437285;
