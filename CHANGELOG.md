@@ -2,6 +2,15 @@
 
 ## Layout
 
+### 1.9.1
+
+- The dispatch rules page lists each column's rules with a small gap, every rule and its menu toggle are 24 px targets, and rules without their own colour stay readable in dark mode. ([#110](https://github.com/JanSuerth/LSS-Redesign/issues/110))
+- Alliance pages show their sub-navigation as one compact row of 32 px links, and member names and forum threads in tables are 24 px targets. ([#111](https://github.com/JanSuerth/LSS-Redesign/issues/111))
+- The settings page has 24 px checkbox rows with larger boxes, smaller section headings, and a floating save button instead of a full-width coloured bar. ([#112](https://github.com/JanSuerth/LSS-Redesign/issues/112))
+- Mission list: the collapsed "Open needs" toggle sits beside the progress bar, and patient needs ("1x Wir benötigen: NEF") are compact pills that share a line instead of full-width blocks. Opened, the needs take the full width again; needs the layout does not group keep their box below the bar. ([#21](https://github.com/JanSuerth/LSS-Redesign/issues/21))
+- Sidebar: the unread dots on Chat and Radio are larger (8 px) and sit in room the tab keeps for them, beside the label instead of touching it. ([#21](https://github.com/JanSuerth/LSS-Redesign/issues/21))
+- Mission window: the title is set in mixed case at up to 19 px instead of the game's 22 px capitals, so long names usually fit one line and the first screen keeps more room for needs, dispatch rules and vehicles. ([#22](https://github.com/JanSuerth/LSS-Redesign/issues/22))
+
 ### 1.9.0
 
 - Police hostnames (for example polizei.leitstellenspiel.de, police.missionchief.com) use their main edition's vehicle types, crew roles and patient commander, so the requirements table shows a full preview there too. Preferences stay per address. ([#16](https://github.com/JanSuerth/LSS-Redesign/issues/16))

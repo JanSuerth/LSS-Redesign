@@ -1,9 +1,0 @@
-{
-  "component": "layout",
-  "changelog": [
-    "The settings page has 24 px checkbox rows with larger boxes, smaller section headings, and a floating save button instead of a full-width coloured bar. ([#112](https://github.com/JanSuerth/LSS-Redesign/issues/112))"
-  ],
-  "readme": [
-    "The settings page gets larger checkbox rows and a floating save button."
-  ]
-}

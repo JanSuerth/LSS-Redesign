@@ -1,9 +1,0 @@
-{
-  "component": "layout",
-  "changelog": [
-    "Alliance pages show their sub-navigation as one compact row of 32 px links, and member names and forum threads in tables are 24 px targets. ([#111](https://github.com/JanSuerth/LSS-Redesign/issues/111))"
-  ],
-  "readme": [
-    "Alliance pages get a compact sub-navigation and larger table links."
-  ]
-}

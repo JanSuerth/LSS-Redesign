@@ -45,6 +45,15 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Layout 1.9.1
+
+- The dispatch rules page gets larger, evenly spaced rule buttons that stay readable in dark mode.
+- Alliance pages get a compact sub-navigation and larger table links.
+- The settings page gets larger checkbox rows and a floating save button.
+- Mission list: denser cards with the needs toggle beside the progress bar.
+- Clearer unread dots on the Chat and Radio tabs.
+- Mission window: a calmer, one-line title.
+
 ### Installer 1.8.12
 
 - The installer always loads the newest verified layout; the layout version choice is gone.

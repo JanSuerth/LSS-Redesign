@@ -3,6 +3,21 @@
         {
             version: releaseVersion,
             de: [
+                'Einsatzliste: „Offener Bedarf“ steht neben dem Fortschrittsbalken, und Patientenbedarf erscheint als kompakte Hinweise in einer Zeile. So passen mehr Einsätze auf den Bildschirm.',
+                'Einsatzfenster: Der Titel steht in normaler Schreibweise und etwas kleiner und passt meist in eine Zeile.',
+            ],
+            en: [
+                'Mission list: "Outstanding requirements" sits beside the progress bar, and patient needs appear as compact tags on one line, so more missions fit on screen.',
+                'Mission window: the title uses normal case at a slightly smaller size and usually fits on one line.',
+            ],
+            nl: [
+                'Inzetlijst: „Openstaande behoeften” staat naast de voortgangsbalk en patiëntbehoeften verschijnen als compacte labels op één regel, zodat er meer inzetten op het scherm passen.',
+                'Inzetvenster: de titel staat in gewone hoofd- en kleine letters, iets kleiner, en past meestal op één regel.',
+            ],
+        },
+        {
+            version: '1.9.0',
+            de: [
                 'Auf der Polizei-Adresse zeigt die Bedarfstabelle jetzt dieselbe vollständige Vorschau. Links im Chat und in Rückmeldungen sind im Dunkelmodus und in Erwähnungen gut lesbar.',
                 'Einsatzfenster im Dunkelmodus: einheitliche Flächen, ruhigere Fahrzeugzeilen, ein dunkles Antwortfeld und gut lesbare Patientenhinweise.',
                 'Ansicht ist jetzt ein eigener Tab rechts neben Einsätze, Gebäude, Chat und Funk, erkennbar am Zeichen „LR“.',
