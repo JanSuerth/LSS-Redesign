@@ -45,6 +45,10 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Layout 1.10.0
+
+- Back up and restore your settings per game edition with an export and import file.
+
 ### Layout 1.9.2
 
 - First Responder settings list every owned vehicle type.

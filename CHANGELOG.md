@@ -2,6 +2,10 @@
 
 ## Layout
 
+### 1.10.0
+
+- Settings: export the LSS-Redesign settings of the current game edition to a file and import them again (#126). Files carry their edition and a schema version; older files keep importing, unknown or invalid entries are skipped, and nothing changes before the player confirms.
+
 ### 1.9.2
 
 - First Responder settings: list every vehicle type in the player's fleet, named from the LSS-Manager vehicle catalog of the edition. Before, only types with a custom vehicle class appeared (#120). Editions without a catalog show numbered types.

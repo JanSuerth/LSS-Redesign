@@ -1,7 +1,7 @@
 function lssRedesignStart(installerVersion, updates, platform) {
     'use strict';
 
-    const releaseVersion = '1.9.2';
+    const releaseVersion = '1.10.0';
     const {
         getValue = (key, fallback) => GM_getValue(key, fallback),
         setValue = (key, value) => GM_setValue(key, value),
@@ -498,6 +498,18 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const releases = [
         {
             version: releaseVersion,
+            de: [
+                'Neu: In den Einstellungen von LSS-Redesign kannst du deine Einstellungen für diese Spielversion als Datei exportieren und später wieder importieren.',
+            ],
+            en: [
+                'New: In the LSS-Redesign settings you can export your settings for this game edition to a file and import them again later.',
+            ],
+            nl: [
+                'Nieuw: In de instellingen van LSS-Redesign kun je je instellingen voor deze spelversie als bestand exporteren en later weer importeren.',
+            ],
+        },
+        {
+            version: '1.9.2',
             de: [
                 'Behoben: First Responder zeigt in den Einstellungen jetzt alle eigenen Fahrzeugtypen. Die Namen kommen aus dem Fahrzeugkatalog von LSS-Manager.',
                 'Der Tab „Ansicht“ heißt jetzt „LSSR“ und nutzt die ganze Breite der Seitenleiste.',

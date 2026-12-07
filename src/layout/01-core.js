@@ -1,6 +1,6 @@
     'use strict';
 
-    const releaseVersion = '1.9.2';
+    const releaseVersion = '1.10.0';
     const {
         getValue = (key, fallback) => GM_getValue(key, fallback),
         setValue = (key, value) => GM_setValue(key, value),
