@@ -60,6 +60,16 @@ if (!/^[a-z0-9][a-z0-9-]{0,31}$/u.test(sessionName)) {
 const sessionsDir = local('sessions/');
 const sessionFile = name => `${sessionsDir}${name}.json`;
 const processTitle = name => `lss-extension-browser ${name}`;
+// A visible named session gets a colored window frame and tab strip, so the player can tell the browsers apart.
+// The default session keeps Chromium's own colors. Frame, inactive frame and toolbar as RGB.
+const frameColors = {
+    red: [[196, 43, 43], [150, 70, 70], [255, 222, 222]],
+    blue: [[33, 97, 196], [70, 100, 150], [220, 232, 255]],
+    green: [[30, 135, 60], [70, 120, 85], [220, 245, 225]],
+    purple: [[128, 52, 180], [110, 80, 140], [238, 224, 250]],
+    orange: [[212, 110, 20], [160, 105, 60], [255, 234, 212]],
+    teal: [[10, 128, 128], [60, 115, 115], [215, 242, 242]],
+};
 
 // The recorded session, or null when no launcher of that session runs (a stale record is removed).
 function runningSession(name) {
@@ -78,7 +88,7 @@ if (options.list) {
     const open = names.map(name => runningSession(name)).filter(Boolean);
     if (!open.length) console.log('No test browser session is open.');
     for (const record of open) {
-        console.log(`${record.name}\tPID ${record.pid}\t${record.origin}${record.watch ? '\twatch' : ''}${record.headless ? '\theadless' : ''}\tsince ${record.started}`);
+        console.log(`${record.name}\tPID ${record.pid}\t${record.color ? `${record.color} frame` : 'native frame'}\t${record.origin}${record.watch ? '\twatch' : ''}${record.headless ? '\theadless' : ''}\tsince ${record.started}`);
     }
     process.exit(0);
 }
@@ -122,7 +132,7 @@ if (options.detach) {
         throw new Error(`Session "${sessionName}" did not start${exited !== null ? ` (exit code ${exited})` : ' within 90 seconds'}. Log: ${logPath}`);
     }
     child.unref();
-    console.log(`Session "${sessionName}" runs in the background (PID ${record.pid}). Log: ${logPath}`);
+    console.log(`Session "${sessionName}" runs in the background (PID ${record.pid}${record.color ? `, ${record.color} window frame` : ''}). Log: ${logPath}`);
     console.log(`Stop it with \`npm run extension:open -- --session ${sessionName} --stop\`.`);
     process.exit(0);
 }
@@ -143,6 +153,7 @@ const named = sessionName !== 'default';
 const liveDir = named ? local(`sessions/${sessionName}/live/`) : local('live/');
 // Real game sessions keep their sign-in in an ignored local profile per session. Fixture sessions use a temporary one.
 const profile = named ? local(`sessions/${sessionName}/profile/`) : local('extension-profile/');
+const themeDir = local(`sessions/${sessionName}/theme/`);
 const record = { name: sessionName, pid: process.pid, origin: target.origin, watch: options.watch,
     headless: options.headless, started: new Date().toISOString(), ready: false };
 const saveRecord = flag => writeFileSync(sessionFile(sessionName), JSON.stringify(record, null, 2), { flag });
@@ -158,6 +169,18 @@ if (staysOpen) {
         if (open) fail(alreadyOpen(open));
         saveRecord('wx');
     }
+    if (named && !options.headless) {
+        // The first color that no other open session uses.
+        const taken = new Set(readdirSync(sessionsDir).filter(file => file.endsWith('.json') && file !== `${sessionName}.json`)
+            .map(file => runningSession(file.slice(0, -5))?.color));
+        const names = Object.keys(frameColors);
+        record.color = names.find(color => !taken.has(color)) ?? names[sessionName.length % names.length];
+        const [frame, inactive, toolbar] = frameColors[record.color];
+        mkdirSync(themeDir, { recursive: true });
+        writeFileSync(`${themeDir}manifest.json`, JSON.stringify({ manifest_version: 3, name: `LSS test session ${sessionName}`,
+            version: '1', theme: { colors: { frame, frame_inactive: inactive, toolbar, tab_background_text: [255, 255, 255] } } }, null, 2));
+        saveRecord('w');
+    }
     process.on('exit', () => {
         try { if (JSON.parse(readFileSync(sessionFile(sessionName), 'utf8')).pid === process.pid) rmSync(sessionFile(sessionName)); } catch {}
     });
@@ -168,6 +191,7 @@ if (!synthetic) mkdirSync(profile, { recursive: true });
 const { context, extensionId } = await launchWithTampermonkey({
     headless: options.headless,
     userDataDir: synthetic ? undefined : profile,
+    extensions: record.color ? [themeDir] : [],
     viewport: { width: Number(options.width), height: 900 },
 });
 if (synthetic) await routeFixtures(context);
@@ -218,7 +242,8 @@ if (!staysOpen) {
     record.ready = true;
     saveRecord('w');
     console.log(options.headless ? `Headless session "${sessionName}" is open (PID ${process.pid}).`
-        : `Chromium with Tampermonkey is open behind your other windows (session "${sessionName}", PID ${process.pid}). `
+        : `Chromium with Tampermonkey is open behind your other windows (session "${sessionName}", PID ${process.pid}, `
+            + `${record.color ? `${record.color} window frame` : 'native window frame'}). `
             + 'Close its window to finish.');
     // macOS draws no window while the screen is locked, so screenshots and clicks would fail. While a visible session
     // runs, keep the display awake so that the screen does not lock itself. --allow-sleep turns this off.
@@ -334,8 +359,8 @@ function watchRequests(closed) {
                     continue;
                 }
                 if (pages.length) await requestAttention(context, pages.at(-1), { focus: ask.focus === true }).catch(() => {});
-                execFile('osascript', ['-e', 'on run argv', '-e', 'display notification (item 1 of argv) with title "LSS-Redesign test browser"',
-                    '-e', 'end run', message], () => {});
+                execFile('osascript', ['-e', 'on run argv', '-e', 'display notification (item 1 of argv) with title (item 2 of argv)',
+                    '-e', 'end run', message, `LSS-Redesign test browser${named ? ` ${sessionName}${record.color ? ` (${record.color} frame)` : ''}` : ''}`], () => {});
                 console.log(`Asked the player: ${message}${ask.focus === true ? ' (window brought to the front)' : ''}`);
             }
             if (existsSync(request)) {
