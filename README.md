@@ -45,6 +45,12 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Layout 1.9.2
+
+- First Responder settings list every owned vehicle type.
+- The View tab uses the full sidebar width.
+- The sidebar tab for the layout's own settings is the LSSR mark.
+
 ### Installer 1.8.13
 
 - The layout also runs on the dispatch rules page.

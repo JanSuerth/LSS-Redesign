@@ -3,6 +3,21 @@
         {
             version: releaseVersion,
             de: [
+                'Behoben: First Responder zeigt in den Einstellungen jetzt alle eigenen Fahrzeugtypen. Die Namen kommen aus dem Fahrzeugkatalog von LSS-Manager.',
+                'Der Tab „Ansicht“ heißt jetzt „LSSR“ und nutzt die ganze Breite der Seitenleiste.',
+            ],
+            en: [
+                'Fixed: First Responder settings now list all your vehicle types. The names come from the LSS-Manager vehicle catalog.',
+                'The View tab is now called “LSSR” and uses the full width of the sidebar.',
+            ],
+            nl: [
+                'Opgelost: First Responder toont in de instellingen nu al je voertuigtypen. De namen komen uit de voertuigcatalogus van LSS-Manager.',
+                'Het tabblad Weergave heet nu ‘LSSR’ en gebruikt de volledige breedte van de zijbalk.',
+            ],
+        },
+        {
+            version: '1.9.1',
+            de: [
                 'Einsatzliste: „Offener Bedarf“ steht neben dem Fortschrittsbalken, und Patientenbedarf erscheint als kompakte Hinweise in einer Zeile. So passen mehr Einsätze auf den Bildschirm.',
                 'Einsatzfenster: Der Titel steht in normaler Schreibweise und etwas kleiner und passt meist in eine Zeile.',
             ],

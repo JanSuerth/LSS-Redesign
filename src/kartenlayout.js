@@ -1,7 +1,7 @@
 function lssRedesignStart(installerVersion, updates, platform) {
     'use strict';
 
-    const releaseVersion = '1.9.1';
+    const releaseVersion = '1.9.2';
     const {
         getValue = (key, fallback) => GM_getValue(key, fallback),
         setValue = (key, value) => GM_setValue(key, value),
@@ -318,6 +318,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 empty: 'Du besitzt noch keine Fahrzeuge.',
                 error: 'Die Fahrzeugtypen konnten nicht geladen werden.',
                 retry: 'Erneut versuchen',
+                typeNumber: 'Fahrzeugtyp {id}',
+                namesMissing: 'Die Namen der Fahrzeugtypen sind gerade nicht verfügbar.',
             },
             missions: 'Einsätze', buildings: 'Gebäude', chat: 'Chat', radio: 'Funk',
             unreadChat: 'Neue Chatnachrichten', unreadRadio: 'Neue Sprechwünsche',
@@ -375,6 +377,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 empty: 'You don’t own any vehicles yet.',
                 error: 'Could not load vehicle types.',
                 retry: 'Try again',
+                typeNumber: 'Vehicle type {id}',
+                namesMissing: 'Vehicle type names are not available right now.',
             },
             missions: 'Missions', buildings: 'Buildings', chat: 'Chat', radio: 'Radio',
             unreadChat: 'New chat messages', unreadRadio: 'New radio requests',
@@ -432,6 +436,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 empty: 'Je bezit nog geen voertuigen.',
                 error: 'De voertuigtypen konden niet worden geladen.',
                 retry: 'Opnieuw proberen',
+                typeNumber: 'Voertuigtype {id}',
+                namesMissing: 'De namen van de voertuigtypen zijn nu niet beschikbaar.',
             },
             missions: 'Inzetten', buildings: 'Gebouwen', chat: 'Chat', radio: 'Radio',
             unreadChat: 'Nieuwe chatberichten', unreadRadio: 'Nieuwe spreekwensen',
@@ -492,6 +498,21 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const releases = [
         {
             version: releaseVersion,
+            de: [
+                'Behoben: First Responder zeigt in den Einstellungen jetzt alle eigenen Fahrzeugtypen. Die Namen kommen aus dem Fahrzeugkatalog von LSS-Manager.',
+                'Der Tab „Ansicht“ heißt jetzt „LSSR“ und nutzt die ganze Breite der Seitenleiste.',
+            ],
+            en: [
+                'Fixed: First Responder settings now list all your vehicle types. The names come from the LSS-Manager vehicle catalog.',
+                'The View tab is now called “LSSR” and uses the full width of the sidebar.',
+            ],
+            nl: [
+                'Opgelost: First Responder toont in de instellingen nu al je voertuigtypen. De namen komen uit de voertuigcatalogus van LSS-Manager.',
+                'Het tabblad Weergave heet nu ‘LSSR’ en gebruikt de volledige breedte van de zijbalk.',
+            ],
+        },
+        {
+            version: '1.9.1',
             de: [
                 'Einsatzliste: „Offener Bedarf“ steht neben dem Fortschrittsbalken, und Patientenbedarf erscheint als kompakte Hinweise in einer Zeile. So passen mehr Einsätze auf den Bildschirm.',
                 'Einsatzfenster: Der Titel steht in normaler Schreibweise und etwas kleiner und passt meist in eine Zeile.',
@@ -1767,15 +1788,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
         #lssw-tab-view { margin-inline-start: auto; }
         .lssw-toolbar { container-type: inline-size; }
         @container (max-width: 400px) {
-            /* Too little room for five labels: the mark alone keeps the row on one line. */
-            #lssw-tab-view .lssw-tab-label {
-                position: absolute;
-                inline-size: 1px;
-                block-size: 1px;
-                overflow: hidden;
-                clip-path: inset(50%);
-                white-space: nowrap;
-            }
+            /* Tighter tabs keep the row on one line in a narrow sidebar; Chat and Radio keep their dot room. */
+            .lssw-tab { padding-inline: 4px; }
         }
         .lssw-brand-mark {
             padding: 1px 4px;
@@ -1786,7 +1800,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
             letter-spacing: 0.04em;
             text-decoration: none;
         }
-        .lssw-brand-mark::before { content: 'LR' / ''; }
         .lssw-tab[aria-selected="true"] {
             text-decoration: underline 2px;
             text-underline-offset: 3px;
@@ -1856,13 +1869,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
             box-shadow: var(--lssw-shadow);
         }
         #lssw-pane-view .lssw-view > summary { display: none; }
-        #lssw-pane-view .lssw-choices { max-inline-size: 40rem; }
         .lssw-subnav { display: none; }
         #lssw-pane-view .lssw-subnav {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 2px;
-            max-inline-size: 40rem;
             margin: 2px 3px 8px;
             padding: 2px;
             border-radius: 7px;
@@ -2002,7 +2013,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
         #lssw-pane-view .lssw-changelog {
             position: static;
             inline-size: auto;
-            max-inline-size: 40rem;
             max-block-size: none;
             margin: 0 3px;
             box-shadow: none;
@@ -2544,6 +2554,30 @@ function lssRedesignStart(installerVersion, updates, platform) {
         return { dock, view, label, syncSection, revealSection, modeButtons, widthButtons, languageButtons, hint, gameLinks, appearanceToggles, missionToggles, restoreChangelog };
     }
 
+    // Type names come from the LSS-Manager vehicle catalog of the edition (#120). /api/vehicles names only the player's own
+    // vehicle classes. LSSM has no catalog for the other editions, which then show numbered types.
+    const vehicleCatalogLocale = {
+        'www.operacni-stredisko.cz': 'cs_CZ', 'www.leitstellenspiel.de': 'de_DE',
+        'www.missionchief-australia.com': 'en_AU', 'www.missionchief.co.uk': 'en_GB', 'www.missionchief.com': 'en_US',
+        'www.centro-de-mando.es': 'es_ES', 'www.hatakeskuspeli.com': 'fi_FI', 'www.operateur112.fr': 'fr_FR',
+        'www.operatore112.it': 'it_IT', 'www.nodsentralspillet.com': 'nb_NO', 'www.meldkamerspel.com': 'nl_NL',
+        'www.operatorratunkowy.pl': 'pl_PL', 'www.jogo-operador112.com': 'pt_PT', 'www.larmcentralen-spelet.se': 'sv_SE',
+    }[editionHost];
+
+    async function vehicleTypeCatalog() {
+        if (!vehicleCatalogLocale) return undefined;
+        try {
+            const response = await fetch(`https://api.lss-manager.de/${vehicleCatalogLocale}/vehicles`, {
+                mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error',
+                signal: AbortSignal.timeout(10000),
+            });
+            const catalog = response.ok ? await response.json() : undefined;
+            return catalog && typeof catalog === 'object' && !Array.isArray(catalog) ? catalog : undefined;
+        } catch {
+            return undefined;
+        }
+    }
+
     function createFirstResponderSettings() {
         const group = document.createElement('fieldset');
         group.className = 'lssw-setting-group';
@@ -2590,7 +2624,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
         group.append(types);
 
         let state = 'idle';
-        const renderStatus = () => { status.textContent = strings.firstResponder[state] ?? ''; };
+        let namesMissing = false;
+        const renderStatus = () => {
+            status.textContent = strings.firstResponder[state === 'ready' && namesMissing ? 'namesMissing' : state] ?? '';
+        };
         localize(() => {
             summary.textContent = strings.firstResponder.types;
             retry.textContent = strings.firstResponder.retry;
@@ -2599,22 +2636,30 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
         async function loadTypes() {
             state = 'loading';
+            namesMissing = false;
             retry.hidden = true;
             renderStatus();
             try {
-                const response = await fetch('/api/vehicles', { mode: 'same-origin', redirect: 'error' });
+                const [response, catalog] = await Promise.all([
+                    fetch('/api/vehicles', { mode: 'same-origin', redirect: 'error' }),
+                    vehicleTypeCatalog(),
+                ]);
                 if (!response.ok) throw new Error();
                 const fleet = await response.json();
                 if (!Array.isArray(fleet)) throw new Error();
+                // vehicle_type_caption is the player's own vehicle class, not the type name, and mostly null (#120).
                 const captions = new Map();
                 for (const vehicle of fleet) {
                     const id = vehicle?.vehicle_type;
-                    const caption = vehicle?.vehicle_type_caption;
-                    if (Number.isSafeInteger(id) && id >= 0 && typeof caption === 'string' && caption.trim() && !captions.has(id)) {
-                        captions.set(id, caption.trim());
-                    }
+                    if (!Number.isSafeInteger(id) || id < 0 || captions.has(id)) continue;
+                    const caption = catalog && Object.hasOwn(catalog, id) ? catalog[id]?.caption : undefined;
+                    captions.set(id, typeof caption === 'string' && caption.trim() ? caption.trim() : '');
                 }
                 if (fleet.length && !captions.size) throw new Error();
+                namesMissing = [...captions.values()].some(caption => !caption);
+                for (const [id, caption] of captions) {
+                    if (!caption) captions.set(id, strings.firstResponder.typeNumber.replace('{id}', id));
+                }
 
                 const byName = new Intl.Collator(gameTextLanguage(), { numeric: true, sensitivity: 'base' });
                 const options = [...captions].sort((a, b) => byName.compare(a[1], b[1]));
@@ -3008,19 +3053,19 @@ function lssRedesignStart(installerVersion, updates, platform) {
             button.setAttribute('role', 'tab');
             button.setAttribute('aria-controls', `lssw-pane-${id}`);
             const symbol = document.createElement('span');
-            symbol.setAttribute('aria-hidden', 'true');
-            if (id === 'view') {
-                // Our own tab: a project mark sets it apart from the game's panels.
-                symbol.className = 'lssw-brand-mark';
-                button.title = 'LSS-Redesign';
-            } else symbol.className = `glyphicon glyphicon-${icon}`;
             const name = document.createTextNode('');
             if (id === 'view') {
-                const label = document.createElement('span');
-                label.className = 'lssw-tab-label';
-                label.append(name);
-                button.append(symbol, label);
-            } else button.append(symbol, name);
+                // Our own tab: the blue “LSSR” mark is its visible and accessible name in every language. The
+                // tooltip and description spell out the project name.
+                symbol.className = 'lssw-brand-mark';
+                symbol.textContent = 'LSSR';
+                button.title = 'LSS-Redesign';
+                button.append(symbol);
+            } else {
+                symbol.setAttribute('aria-hidden', 'true');
+                symbol.className = `glyphicon glyphicon-${icon}`;
+                button.append(symbol, name);
+            }
             button.addEventListener('click', () => selectPanel(id));
             tablist.append(button);
 

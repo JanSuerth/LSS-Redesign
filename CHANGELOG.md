@@ -2,6 +2,12 @@
 
 ## Layout
 
+### 1.9.2
+
+- First Responder settings: list every vehicle type in the player's fleet, named from the LSS-Manager vehicle catalog of the edition. Before, only types with a custom vehicle class appeared (#120). Editions without a catalog show numbered types.
+- View tab: settings, news and info use the full sidebar width. The former 40rem cap was only 400 px in the game, whose root font size is 10px (#124).
+- Sidebar: the View tab is a blue "LSSR" mark in every language and at every width, with the tooltip "LSS-Redesign" (#124).
+
 ### 1.9.1
 
 - The dispatch rules page lists each column's rules with a small gap, every rule and its menu toggle are 24 px targets, and rules without their own colour stay readable in dark mode. ([#110](https://github.com/JanSuerth/LSS-Redesign/issues/110))
