@@ -2,6 +2,11 @@
 
 ## Layout
 
+### 1.8.18
+
+- Mission window: the tables of vehicles en route and at the mission keep one line per vehicle, with the status tile, the arrival countdown as `m:ss` at the end of the row, and the station and owner cut with an ellipsis instead of breaking between letters.
+- The jump row shows the situation: vehicles en route with the next arrival, vehicles at the mission, and radio requests (status 5) while there are any. Each jumps to its table or vehicle, and radio request rows are tinted.
+
 ### 1.8.17
 
 - Mission vehicle list: the status is a full-height tile in the game's colour; arrival times read `m:ss` or `h:mm:ss`, aligned to the end, with the game's text kept for screen readers and sorting; a one-word time heading stays whole and clear of the game's sort mark.

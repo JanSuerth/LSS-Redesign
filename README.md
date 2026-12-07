@@ -46,6 +46,10 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Layout 1.8.18
+
+- Mission window: one-line rows for vehicles en route and at the mission, and a situation line with arrivals and radio requests.
+
 ### Layout 1.8.17
 
 - Mission vehicle list: status tiles, short arrival times, picked vehicles as chips in the dispatch bar, and "still needed" next to the dispatch buttons.

@@ -3,6 +3,21 @@
         {
             version: releaseVersion,
             de: [
+                'Fahrzeuge auf Anfahrt und vor Ort stehen in je einer Zeile: Status als Kachel, Ankunft kurz und rechtsbündig, Wache und Besitzer ohne Umbruch.',
+                'Die Sprungleiste zeigt die Lage: wie viele Fahrzeuge anfahren und wann das nächste ankommt, wie viele vor Ort sind und, falls vorhanden, Sprechwünsche.',
+            ],
+            en: [
+                'Vehicles en route and at the mission take one line each: the status as a tile, the arrival short and right-aligned, and station and owner without breaks.',
+                'The jump row shows the situation: how many vehicles are en route and when the next arrives, how many are at the mission and, if any, radio requests.',
+            ],
+            nl: [
+                'Voertuigen onderweg en ter plaatse staan elk op één regel: de status als tegel, de aankomst kort en rechts uitgelijnd, en post en eigenaar zonder afbreking.',
+                'De springbalk toont de situatie: hoeveel voertuigen onderweg zijn en wanneer de eerste aankomt, hoeveel ter plaatse zijn en, indien aanwezig, spraakaanvragen.',
+            ],
+        },
+        {
+            version: '1.8.17',
+            de: [
                 'Fahrzeugliste im Einsatzfenster: Der Status ist eine große Kachel in der Farbe des Spiels, und die Anfahrt steht kurz und rechtsbündig da, zum Beispiel 2:14.',
                 'Ausgewählte Fahrzeuge sind in der Liste markiert und stehen als Chips in der Alarmleiste. Ein Klick auf einen Chip wählt das Fahrzeug wieder ab.',
                 '„Noch offen“ steht jetzt in der Alarmleiste neben Alarmieren und verdeckt nicht mehr den Anfang der Liste.',
