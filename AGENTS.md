@@ -11,7 +11,6 @@ The audience is desktop and laptop browser players. Phone players use the game's
 | Layout, preferences, UI strings, and in-game changelog | `src/layout/` (parts of one function, joined in file-name order) |
 | Tampermonkey hosts, permissions, fallback, and permitted settings bridge | `installer.user.js.in` |
 | GitHub Pages module bridge | `src/pages-runtime.js` |
-| Installer-owned version selection and recovery | `src/version-picker.js` |
 | Public keys and build checks | `pages-public-key.json`, `scripts/` |
 
 `src/kartenlayout.js` is the joined layout that the installer and the Pages release read from Git. After a merge to `main`, the publish workflow builds and commits it from `src/layout/`. A pull request may leave it untouched, or update it with `node scripts/build-layout.mjs`. It must never be edited by hand. The root `*.user.js`, `release.json`, and the modules, manifest and catalog in `docs/layouts/`, `docs/layout-release.json` and `docs/layout-catalog.json` are generated release artifacts. Make ordinary fixes in source. Follow [docs/releasing.md](docs/releasing.md) for a release task.

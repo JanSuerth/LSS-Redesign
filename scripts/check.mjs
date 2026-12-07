@@ -16,7 +16,7 @@ const layoutAt = commit => execFileSync('git', ['show', `${commit}:src/kartenlay
 
 const scripts = readdirSync(new URL('scripts/', root)).filter(name => name.endsWith('.mjs'));
 for (const path of [
-    'src/kartenlayout.js', 'src/pages-runtime.js', 'src/version-picker.js', 'leitstellenspiel-kartenlayout.user.js',
+    'src/kartenlayout.js', 'src/pages-runtime.js', 'leitstellenspiel-kartenlayout.user.js',
     ...scripts.map(name => `scripts/${name}`),
 ]) {
     execFileSync(process.execPath, ['--check', fileURLToPath(new URL(path, root))]);

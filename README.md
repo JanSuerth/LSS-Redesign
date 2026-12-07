@@ -30,7 +30,6 @@ The installer covers 38 game addresses across 24 regional editions, including 14
 - **Layout.** Signed releases come from GitHub Pages. Use **View → Check for updates**, then **Reload the game with the new layout** when prompted.
 - **Installer.** Tampermonkey updates the installer separately. Use the same install link to update it manually. **View** shows both version numbers and the layout source.
 
-**Choose an older layout:** open **View → Layout version**, select a version, and choose **Apply and reload**. **Automatic – latest version** is the default. A fixed version stays selected for that game address across reloads and installer updates. Initially, the retained 1.8.4 and 1.8.5 layouts are available. The dropdown shows both the saved selection and the version actually running. If the View menu is unavailable, use **Tampermonkey → LSS-Redesign · Layout version** to return to Automatic. [Version selection and recovery](docs/version-selection.md)
 
 ## Get involved
 

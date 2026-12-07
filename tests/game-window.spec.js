@@ -118,19 +118,17 @@ test('game window: the signed installer starts the layout read-only, without pic
     expect(harness.errors).toEqual([]);
 });
 
-test('game window: a selected older layout keeps the window native and starts nothing', async ({ context, page }) => {
+test('game window: a layout version pinned by an older installer is ignored', async ({ context, page }) => {
     const harness = await prepare(context, { bridge: true, initialSelection: '1.8.4' });
     await page.goto('https://game.test/buildings/1?lang=en&theme=light');
-    await page.waitForTimeout(500);
-    await expect(page.locator('html')).not.toHaveAttribute('data-lssw-runtime', /./);
-    await expect(page.locator('body')).not.toHaveClass(/lssw-window/);
-    expect(harness.requests).toEqual([]);
+    await expect(page.locator('html')).toHaveAttribute('data-lssw-runtime', 'pages');
+    await expect(page.locator('body')).toHaveClass(/lssw-window/);
+    expect(harness.requests.some(request => request.path.startsWith('/layouts/1.8.4-'))).toBe(false);
     expect(harness.errors).toEqual([]);
 });
 
-test('game window: a failed selected module there does not hold back the layout elsewhere', async ({ context, page }) => {
+test('game window: a failed module there does not hold back the layout elsewhere', async ({ context, page }) => {
     const harness = await prepare(context, { bridge: true, badModule: true });
-    harness.saved['https://game.test:lssw-layout-selection-v1'] = harness.saved['lssw-pages-release-v1'];
     await page.goto('https://game.test/buildings/1?lang=en&theme=light');
     await expect(page.locator('html')).toHaveAttribute('data-lssw-runtime', 'bundled');
     await expect(page.locator('body')).toHaveClass(/lssw-window/);

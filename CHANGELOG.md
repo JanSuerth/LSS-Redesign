@@ -181,6 +181,10 @@
 
 ## Tampermonkey installer
 
+### Unreleased
+
+- Remove the layout version choice. The installer always loads the newest verified layout and clears a version pinned by an older installer. ([#82](https://github.com/JanSuerth/LSS-Redesign/issues/82))
+
 ### 1.8.11
 
 - Allow the First Responder settings (vehicle types, dispatch mode, shortcut) through the settings bridge, with validation.

@@ -44,8 +44,6 @@ if (!releaseOnly) {
     const publicKey = { kty, crv, x, y };
     const template = readFileSync(new URL('installer.user.js.in', root), 'utf8');
     const installer = template
-        .replace('__VERSION_PICKER_SOURCE__', () => readFileSync(new URL('src/version-picker.js', root), 'utf8'))
-        .replace('__LAYOUT_CATALOG__', () => JSON.stringify(JSON.parse(readFileSync(new URL('docs/layout-catalog.json', root), 'utf8'))))
         .replaceAll('__PACKAGE_VERSION__', packageVersion)
         .replaceAll('__INSTALLER_URL__', `${rawUrl}/main/${installerName}`)
         .replace('__ICON_URL__', `https://${pagesHost}/${shortName}/icon.png`)

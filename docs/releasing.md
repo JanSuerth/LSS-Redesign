@@ -27,7 +27,7 @@ CI pull-request checks verify releases with the public key only and cannot acces
 
 When you change installer behavior, metadata, or the allowed settings bridge, bump its version and update the Installer changelog. Choose a higher package version for Tampermonkey.
 
-Run `node scripts/build-catalog.mjs` first to refresh the verified catalog embedded in the installer. The build also embeds `src/version-picker.js`; recovery must remain independent of the selected layout. Run `npm test` for both browser projects, including the actual retained-version scenarios.
+Run `npm test` for both browser projects.
 
 ```sh
 node scripts/build-installer.mjs JanSuerth/LSS-Redesign SOURCE_COMMIT_SHA PACKAGE_VERSION
@@ -36,7 +36,7 @@ node scripts/check.mjs
 
 Publish the generated `leitstellenspiel-kartenlayout.user.js` and `release.json` with the source commit reachable from `main`. If the source commit first appears in the release PR, use a merge commit to preserve its SHA. The pinned layout becomes the bundled fallback. Verify the public install URL and the GitHub Pages layout. If both components changed, publish their generated files in the same update.
 
-An installer release can ship a newer bundled layout while leaving the signed Pages channel at its existing version. In that case, Automatic uses the newer bundle until Pages catches up; document the two published channel versions explicitly. Never invent or replace a signature. For version selection changes, verify the embedded catalog, a pinned older version, fallback, and returning to Automatic. [Catalog protocol](version-selection.md)
+An installer release can ship a newer bundled layout while leaving the signed Pages channel at its existing version. In that case, Automatic uses the newer bundle until Pages catches up; document the two published channel versions explicitly. Never invent or replace a signature. `build-pages.mjs` still refreshes `docs/layout-catalog.json` for installers up to 1.8.11, which offered older layouts; keep the retained modules it lists.
 
 ## Record the release
 

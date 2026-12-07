@@ -29,7 +29,7 @@ These rules cover changes to layout, styles, text, semantics, interaction, and r
 
 - **MUST** preserve authoritative native values, node identity and event behavior where the game binds to live elements. Keep native controls and defaults available through styling changes, layout toggles and supported fallbacks. Treat missing markup as an optional state and keep the game accessible.
 - **MUST** require deliberate player interaction for gameplay actions. A single deliberate click or keypress may invoke one native dispatch ([issue #85](https://github.com/JanSuerth/LSS-Redesign/issues/85), [game operator’s rule](https://forum.leitstellenspiel.de/index.php?thread/30427-skript-vs-bot-was-ist-erlaubt-was-nicht/)). Layout initialization, filter changes, resize, updates and tests must never trigger live gameplay actions.
-- **MUST** keep preferences scoped to the game origin and preserve the boundaries between layout, installer/package and selected layout versions. Keep the installer-owned recovery entry point usable when the layout cannot load. Follow [architecture](architecture.md) and [version selection](version-selection.md).
+- **MUST** keep preferences scoped to the game origin and preserve the boundary between layout and installer/package versions. Follow [architecture](architecture.md).
 - **MUST** localize added interface strings through the owning source's existing mechanism and retain game terminology for the relevant edition. Verify long labels, expanding numbers and units, and available fallback text.
 - **SHOULD** reuse familiar native interaction patterns, names and control placement. Give project-owned actions direct labels and add contextual help when the consequence or recovery path cannot be inferred.
 
