@@ -243,7 +243,9 @@ for (const width of [390, 1280]) {
         const harness = await open(context, page, { width, theme: 'dark' });
         const tiles = await page.locator('#vehicle_show_table_all tbody tr').evaluateAll(rows => rows.map(row => {
             const tile = row.querySelector('.building_list_fms');
-            const cell = tile.closest('td').getBoundingClientRect();
+            // The tile fills the cell inside its borders, which depend on the table's border model.
+            const td = tile.closest('td');
+            const cell = { width: td.clientWidth, height: td.clientHeight };
             const box = tile.getBoundingClientRect();
             const style = getComputedStyle(tile);
             return {

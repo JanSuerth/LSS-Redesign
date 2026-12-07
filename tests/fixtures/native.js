@@ -256,6 +256,9 @@
             notice.querySelector('[data-requirement-type="personnel"]').innerHTML = '<b>Personnel:</b> 4 responders';
             notice.insertAdjacentHTML('beforeend', '<div data-requirement-type="other"><b>Other resources:</b> 1000 L. Water</div>');
         }
+        // In the game's mission frame the needs notice sits between the header and the columns.
+        const notice = fixture.querySelector('#missing_text');
+        if (notice && query.has('gameFrame')) left.parentElement.before(notice);
         left.prepend(fixture);
         const table = document.querySelector('#mission-form table[id^="vehicle_show_table_"] tbody');
         if (!kind) table.innerHTML = '<tr><td>Auswahl</td></tr>';
@@ -286,6 +289,10 @@
         const atMission = [['Patrol 41.08', 'FuStW', 'Police team Sampletown South', 2, 'Coordinator72', 4],
             ['Engine 12-131', 'LF 20', 'Fire station Sampletown Centre', 9, 'Dispatcher-Exampleville-North', 5]];
         const station = name => `<span class="short-name sn-20">${name.length > 20 ? `${name.slice(0, 17)}...` : name}</span>`;
+        // Large missions have dozens of vehicles at the scene; the names stay synthetic.
+        if (query.has('manyVehicles')) {
+            for (let index = 0; index < 30; index++) atMission.push([`Unit ${100 + index}`, 'LF 10', 'Fire station Sampletown Centre', 6, 'Coordinator72', 4]);
+        }
         left.insertAdjacentHTML('beforeend', '<h4 id="h2_vehicle_driving">Vehicles en route</h4>'
             + '<table id="mission_vehicle_driving" class="table table-striped tablesorter tablesorter-default" role="grid">'
             + header([['', ' sorter-false'], ['Vehicle'], ['Station', ' hidden-xs'], ['ETA'], [crew], ['Owner', ' hidden-xs'], ['', ' sorter-false']])
@@ -340,7 +347,10 @@
             ['Ambulance 17-104', 'Volunteer fire station Exampleville North industrial park'],
             ['Patrol 41.27', 'Police team Sampletown South'], ['Rescue 12-191', 'Fire station Sampletown Centre'],
             ['Officer 12-901', 'Fire station Exampleville North'], ['Patrol 41.16', 'Police team Sampletown South']];
-        const time = index => (index === 7 ? '01 hours 04 minutes 12 seconds' : `0${index} minutes ${10 + index * 5} seconds`);
+        if (query.has('manyVehicles')) {
+            for (let index = 0; index < 40; index++) vehicles.push([`Reserve unit ${200 + index}`, 'Fire station Exampleville North']);
+        }
+        const time = index => (index >= 8 ? `0${index % 10} minutes 30 seconds` : index === 7 ? '01 hours 04 minutes 12 seconds' : `0${index} minutes ${10 + index * 5} seconds`);
         const station = (name, index) => `<a class="mission_building_label${name.length > 30 ? ' short-name sn-30' : ''}" href="/buildings/${index + 1}">${name}</a>`;
         const rows = vehicles.map(([vehicle, name], index) => `<tr><td class="text-center"><input type="checkbox" class="vehicle_checkbox" value="${index + 1}" id="vehicle_checkbox_${index + 1}" name="vehicle_ids[]"></td>`
             + `<td><label for="vehicle_checkbox_${index + 1}"><span class="building_list_fms building_list_fms_2">2</span></label></td>`
@@ -353,6 +363,31 @@
             + '<th style="width: 20px" aria-label="Status"></th><th>Vehicle</th><th>Travel time</th><th class="hidden-xs">Station</th></tr>'
             + '<tr><th colspan="5"><input type="text" class="mission_vehicle_search_input" aria-label="Search vehicles"></th></tr></thead>'
             + `<tbody>${rows}</tbody>`;
+    }
+    if (left && query.has('distance')) {
+        // The game's maximum distance choices: links that reload the mission, at the foot of the left column, with
+        // copies for extra small screens in the right column.
+        const group = (id, heading, values, active, xs) => `<div class="btn-group btn-group-xs ${xs ? 'visible-xs clearfix' : 'hidden-xs'}" role="group" id="${id}">`
+            + `<h4>${heading}</h4>` + values.map(value => `<a class="btn ${value === active ? 'btn-success' : 'btn-default'}" href="/missions/1?${id === 'group_max_distance' ? 'distance_max' : 'distance_max_aircraft'}=${value}">${value} km</a>`).join(' ') + '</div>';
+        const groups = xs => group('group_max_distance', 'Maximale Entfernung von den Fahrzeugen:', [1, 5, 10, 20, 50, 100, 200], 100, xs)
+            + (xs ? '' : '<br>') + group('group_aircraft_max_distance', 'Maximale Entfernung von den Luftfahrzeugen:', [50, 100, 200, 500], 100, xs);
+        left.insertAdjacentHTML('beforeend', groups(false));
+        document.getElementById('col_right').insertAdjacentHTML('beforeend', groups(true));
+        if (!document.querySelector('#mission-form > .pull-right')) {
+            document.getElementById('mission-form').insertAdjacentHTML('afterbegin', '<div class="pull-right"><div class="btn-group" id="dispatch_buttons"></div></div><h4 id="h2_free_vehicles">Freie Fahrzeuge</h4><div class="clearfix"></div>');
+        }
+    }
+    if (left && query.has('gameFrame')) {
+        // As in the game's mission frame: no page margin, and the container is the scroller, sized by the game to
+        // the frame's height while the dispatch bar sits fixed at its foot.
+        document.body.style.padding = '0';
+        const container = document.getElementById('iframe-inside-container');
+        const size = () => { container.style.height = `${innerHeight - 32}px`; };
+        container.style.overflowY = 'auto';
+        container.style.paddingBlockEnd = '0';
+        container.style.paddingInline = '15px';
+        size();
+        addEventListener('resize', size);
     }
     if (left && query.has('sticky')) {
         const header = document.querySelector('.mission_header_info');

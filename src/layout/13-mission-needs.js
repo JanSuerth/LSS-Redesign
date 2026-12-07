@@ -276,7 +276,11 @@
                 planned?.personnel?.hidden ? 0 : plannedStaffEntries.length, planned?.supplies?.hidden ? 0 : plannedSupplyEntries.length) > 1;
             const sortHost = sortableNotice ? notice : sortablePlan
                 ? [planned?.details, planned?.personnel, planned?.supplies].find(section => section && !section.hidden) : undefined;
-            if (sortHost) {
+            // The briefing box above the columns keeps the control in its header while the needs are inside it.
+            const sortSlot = document.querySelector('.lssw-briefing-sort');
+            if (sortHost && sortSlot?.closest('.lssw-briefing')?.contains(sortHost)) {
+                if (sorting.parentElement !== sortSlot) sortSlot.append(sorting);
+            } else if (sortHost) {
                 if (sortHost.previousElementSibling !== sorting) sortHost.before(sorting);
             } else {
                 sorting.remove();
@@ -544,6 +548,8 @@
                     : openText;
             if (status.textContent !== statusText) status.textContent = statusText;
             status.dataset.open = String(isPartial || open > 0);
+            // Verified missing vehicles, whatever the text says (a partial preview can still have some).
+            status.dataset.missing = String(Number.isSafeInteger(open) && open > 0 ? open : 0);
             const preview = german ? 'Vorschau mit ausgewählten Fahrzeugen.'
                 : dutch ? 'Prognose inclusief geselecteerde voertuigen.' : 'Preview including selected vehicles.';
             const arrived = german ? 'Fahrzeuge vor Ort sind eingerechnet.'

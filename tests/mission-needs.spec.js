@@ -620,7 +620,8 @@ test('the mission sort control reorders each requirements section and restores g
 
 test('open vehicle needs stay in view in the dispatch bar while the vehicle list scrolls', async ({ context, page }) => {
     const harness = await prepare(context, { gameOrigin: germanGame });
-    await page.setViewportSize({ width: 1280, height: 400 });
+    // Below 1200px the window scrolls; from 1200px the vehicle list scrolls on its own under the needs.
+    await page.setViewportSize({ width: 1199, height: 400 });
     await page.goto(`${germanGame}/missions/1?kind=own&lang=de&theme=dark&vehicleNeeds&vehicleTable`);
     const strip = page.getByRole('group', { name: 'Noch offen' });
     const summary = page.locator('.lssw-active-needs > summary');

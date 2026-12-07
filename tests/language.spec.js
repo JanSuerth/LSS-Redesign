@@ -102,8 +102,9 @@ test.describe('English browser', () => {
     test('mission window additions follow the game, not the interface choice', async ({ context, page }) => {
         const harness = await prepare(context);
         harness.saved[languageKey] = 'de';
-        await page.goto('https://game.test/missions/1?kind=own&lang=nl&theme=light');
-        await expect(page.locator('.lssw-mission-jumps button').first()).toHaveText('Naar uitrukvoorstellen');
+        await page.goto('https://game.test/missions/1?kind=own&lang=nl&theme=light&vehicleTable');
+        await page.locator('#vehicle_checkbox_1').check();
+        await expect(page.locator('.lssw-picked')).toHaveAttribute('aria-label', 'Geselecteerde voertuigen');
         expect(harness.errors).toEqual([]);
     });
 

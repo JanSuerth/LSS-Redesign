@@ -250,7 +250,6 @@
         if (featureSettings) missionOptions.push(
             [missionFactsKey, 'missionFacts'],
             [missionNeedsKey, 'missionNeeds'],
-            [missionColumnsKey, 'missionColumns'],
         );
         const missionToggles = addToggles('missionOptions', missionOptions, 'lssw-mission-options');
         if (!featureSettings) {

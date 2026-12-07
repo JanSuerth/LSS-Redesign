@@ -7,7 +7,7 @@ for (const framed of [false, true]) {
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto(`https://game.test/${framed ? 'frame' : 'missions/1'}?kind=own&lang=de&longVehicles&theme=${framed ? 'dark' : 'light'}&sticky=fixed`);
         const view = framed ? page.frameLocator('iframe') : page;
-        await expect(view.locator('body')).toHaveClass(/lssw-mission-columns/);
+        await expect(view.locator('body')).toHaveClass(/(^|\s)lssw-mission(\s|$)/u);
         const list = view.locator('#vehicle_list_step');
         const table = view.locator('#vehicle_show_table_all');
         const left = view.locator('#col_left');
@@ -19,10 +19,10 @@ for (const framed of [false, true]) {
         const counter = view.locator('#vehicle_amount');
 
         await right.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
-        await expect(view.locator('body')).not.toHaveClass(/lssw-mission-columns/);
+        await expect(view.locator('body')).not.toHaveClass(/(^|\s)lssw-mission(\s|$)/u);
         const originalWidth = (await list.boundingBox()).width;
         await right.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'layout'));
-        await expect(view.locator('body')).toHaveClass(/lssw-mission-columns/);
+        await expect(view.locator('body')).toHaveClass(/(^|\s)lssw-mission(\s|$)/u);
         expect((await list.boundingBox()).width).toBe(originalWidth);
 
         // Model the extra type caption that LSSM v4 appends to the native vehicle label.
@@ -80,7 +80,7 @@ for (const { framed, badModule, original } of [
         const harness = await prepare(context, { earlyMissionStart: true, badModule });
         await page.goto(`https://game.test/${framed ? 'frame' : 'missions/1'}?kind=own&lang=de&next`);
         const view = framed ? page.frameLocator('iframe') : page;
-        await expect(view.locator('body')).toHaveClass(/lssw-mission-columns/);
+        await expect(view.locator('body')).toHaveClass(/(^|\s)lssw-mission(\s|$)/u);
         const dispatch = view.getByRole('button', { name: 'Alarmieren', exact: true });
         if (original) {
             await dispatch.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
@@ -93,7 +93,7 @@ for (const { framed, badModule, original } of [
         await expect(view.locator('html')).toHaveAttribute('data-lssw-runtime', badModule ? 'bundled' : 'pages');
         await expect(title).toBeVisible();
         expect(await title.evaluate(() => window.__missionAtDomReady)).toBe(original ? 'visible' : 'hidden');
-        await expect(view.locator('.lssw-mission-jumps')).toHaveCount(original ? 0 : 1);
+        await expect(view.locator('body')).toHaveClass(original ? /^(?!(.*\s)?lssw-mission(\s|$))/u : /(^|\s)lssw-mission(\s|$)/u);
         await expect(view.locator('#vehicle_amount')).toHaveText('0');
         expect(harness.errors).toEqual([]);
         expect(harness.unexpected).toEqual([]);
