@@ -6,12 +6,19 @@ The layout version is in `src/layout/01-core.js` and, after `node scripts/build-
 
 For UI changes, complete the [player checklist](spieltest.md) on the candidate version in the real game when access is available, and link the record in the release issue or PR. Record browser, game edition, layout/installer versions and LSSM status. If real-game access is unavailable, state that explicitly, link the relevant automated fixture/browser results, and name every untested combination. Resolve observed failures in controls, live countdowns or obscured content before publishing. See [testing](testing.md) for automated checks.
 
+## Versions are assigned at release time
+
+Pull requests never choose a version. Each one that changes something players notice adds a note in [changes/](../changes/README.md): the changelog lines, the README highlights, the bump level and, for the layout, the in-game notes in German, English and Dutch. The CI check `node scripts/release.mjs guard` fails a pull request that edits `releaseVersion`, a Layout changelog or README heading, or an in-game release entry by hand. That way, two branches can never claim the same version.
+
 ## Publish a layout update
 
-1. Bump `releaseVersion` in `src/layout/01-core.js`, update the in-game notes in `src/layout/05-release-notes.js` and the Layout changelog, then run `node scripts/build-layout.mjs`. If the release pull request leaves the joined file out, the publish workflow builds and commits it on `main` before signing. Release and installer builds refuse a commit whose `src/kartenlayout.js` does not match its parts, so build the installer from that commit or a later one.
-2. Merge the source change into `main`. When `releaseVersion` differs from `docs/layout-release.json`, the [Publish signed Pages layout](../.github/workflows/publish-layout.yml) workflow signs the module in the `main`-only `pages-release` environment using the `LSS_REDESIGN_SIGNING_KEY` secret, commits `docs/layouts/`, `docs/layout-release.json`, and `docs/layout-catalog.json`, runs `scripts/check.mjs`, and deploys GitHub Pages. Merges without a version bump are skipped. The pull-request checks have already run `npm test`.
+1. Merge the pull requests with their notes into `main`. Merges are built but not published.
+2. Start [Release and publish layout](../.github/workflows/publish-layout.yml) on `main`: in Actions, choose **Run workflow**, or run `gh workflow run publish-layout.yml -f release=auto -f playtest=<checklist link or "none, reason">`. `auto` uses the largest `bump` in the notes; `patch`, `minor` or `major` can raise it.
+3. The workflow runs `node scripts/release.mjs layout`. It takes the next version after the signed one, writes `releaseVersion`, the in-game notes, the Layout changelog and the README highlights, deletes the collected notes, runs `scripts/check.mjs` and pushes `Release layout <version>` to `main`. It then signs the module in the `main`-only `pages-release` environment using the `LSS_REDESIGN_SIGNING_KEY` secret, commits `docs/layouts/`, `docs/layout-release.json` and `docs/layout-catalog.json`, deploys GitHub Pages, and creates the GitHub Release `layout-v<version>` on the publication commit with the changelog and the real-game check.
 
-For a manual release from a maintainer machine (keeping the signing key outside the checkout):
+Runs are queued one at a time. If `main` moved during a run, the push fails without side effects; start it again. The pull-request checks have already run `npm test`. With `release=none`, the workflow only signs a `releaseVersion` that is in the source but not yet on Pages.
+
+For a manual signing from a maintainer machine (keeping the signing key outside the checkout):
 
 ```sh
 LSS_REDESIGN_SIGNING_KEY_FILE=/path/to/private-key.pem \
@@ -25,7 +32,7 @@ CI pull-request checks verify releases with the public key only and cannot acces
 
 ## Publish an installer update
 
-When you change installer behavior, metadata, or the allowed settings bridge, bump its version and update the Installer changelog. Choose a higher package version for Tampermonkey.
+When you change installer behavior, metadata, or the allowed settings bridge, add a note with `"component": "installer"` in `changes/`. To release the installer, run `node scripts/release.mjs installer` on a release branch from the current `main`. It bumps `installerVersion` in `installer.user.js.in` and writes the Installer changelog and README highlights. Choose a higher package version for Tampermonkey. Installer releases still go through a pull request, so only one may be open at a time.
 
 Run `node scripts/build-catalog.mjs` first to refresh the verified catalog embedded in the installer. The build also embeds `src/version-picker.js`; recovery must remain independent of the selected layout. Run `npm test` for both browser projects, including the actual retained-version scenarios.
 
@@ -40,4 +47,4 @@ An installer release can ship a newer bundled layout while leaving the signed Pa
 
 ## Record the release
 
-Add the highlights for each component to the README and the full changes to the changelog. Create a GitHub Release pointing at the publication commit. Use the higher package version for the tag when publishing an installer package. For a layout-only release, use a `layout-v<version>` tag. Link the related issues in the release notes.
+The layout workflow records the release itself. For an installer package, create a GitHub Release pointing at the publication commit, tagged with the package version, and link the related issues in the release notes.

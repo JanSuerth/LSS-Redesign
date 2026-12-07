@@ -36,6 +36,12 @@ jobs:
             exit 1
           fi
           node scripts/build-layout.mjs
+      # Versions are assigned by the release workflow, so two pull requests cannot claim the same one.
+      - name: No hand-made layout versions
+        if: github.base_ref != ''
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: node scripts/release.mjs guard "origin/$BASE_REF"
       - run: node scripts/check.mjs
       - run: npm ci
       - run: npm run typecheck
