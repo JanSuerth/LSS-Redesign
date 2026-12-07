@@ -384,7 +384,11 @@
             showSection('settings');
         };
         const syncSection = () => showSection(section);
-        return { dock, view, label, syncSection, modeButtons, widthButtons, languageButtons, hint, gameLinks, appearanceToggles, missionToggles, restoreChangelog };
+        const revealSection = node => {
+            const part = node.closest('.lssw-view-section');
+            if (part) showSection(part.id.replace('lssw-view-', ''));
+        };
+        return { dock, view, label, syncSection, revealSection, modeButtons, widthButtons, languageButtons, hint, gameLinks, appearanceToggles, missionToggles, restoreChangelog };
     }
 
     function createFirstResponderSettings() {
@@ -905,8 +909,11 @@
 
         workspace = { shell, tablist, tabs, moved, marked };
         localizeTabs(workspace);
-        selectPanel(settingsFocused ? 'view' : focusedPanel?.id ?? active, settingsFocused);
-        if (focusedPanel || mapOuter.contains(focused)) focused.focus({ preventScroll: true });
+        // A control inside the settings keeps focus; only the dock's own toggle hands it to the tab.
+        const settingControl = settingsFocused && focused !== settings.label;
+        selectPanel(settingsFocused ? 'view' : focusedPanel?.id ?? active, settingsFocused && !settingControl);
+        if (settingControl) settings.revealSection(focused);
+        if (settingControl || focusedPanel || mapOuter.contains(focused)) focused.focus({ preventScroll: true });
         dimensions.observe(mapElement);
         if (navbar) dimensions.observe(navbar);
         for (const node of [mapOuter, mapElement]) {
@@ -921,6 +928,9 @@
         const viewPane = workspace.tabs.get('view').pane;
         const settingsFocused = viewPane.contains(focused) || workspace.tabs.get('view').button === focused;
         const restoreFocus = mapOuter.contains(focused) || panels.some(({ node }) => node.contains(focused));
+        // A player working in a setting keeps the dock open with focus where it was.
+        // The section tabs and the inline notes are not part of the dock.
+        const keepFocus = settingsFocused && Boolean(focused.closest('.lssw-choices')) && !focused.closest('.lssw-changelog');
         dimensions.disconnect();
         popout.disconnect();
         for (const { activity } of workspace.tabs.values()) activity?.disconnect();
@@ -929,12 +939,13 @@
         settings.gameLinks.hidden = true;
         settings.gameLinks.open = false;
         settings.restoreChangelog();
-        settings.view.open = false;
+        settings.view.open = keepFocus;
         settings.dock.hidden = false;
         workspace.shell.remove();
         workspace = undefined;
         if (restoreFocus) focused.focus({ preventScroll: true });
-        if (settingsFocused) settings.label.focus({ preventScroll: true });
+        if (keepFocus) focused.focus({ preventScroll: true });
+        else if (settingsFocused) settings.label.focus({ preventScroll: true });
         scheduleDimensions();
     }
 
