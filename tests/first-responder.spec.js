@@ -8,10 +8,11 @@ const fr = '.lssw-first-responder';
 const alarm = view => view.locator(fr).getByRole('button', { name: 'FR dispatch', exact: true });
 const share = view => view.locator(fr).getByRole('button', { name: 'FR dispatch + share', exact: true });
 const trace = view => view.locator('body').evaluate(() => window.__firstResponderActions);
+// As in the game, vehicle_type_caption is the player's own vehicle class and null for most vehicles (#120).
 const fleet = [
-    { vehicle_type: 1, vehicle_type_caption: 'Engine' },
-    { vehicle_type: 0, vehicle_type_caption: 'Ambulance' },
-    { vehicle_type: 1, vehicle_type_caption: 'Engine' },
+    { vehicle_type: 1, vehicle_type_caption: null },
+    { vehicle_type: 0, vehicle_type_caption: 'Own class' },
+    { vehicle_type: 1, vehicle_type_caption: null },
 ];
 
 async function openSettings(page) {
@@ -187,9 +188,9 @@ test('FR settings load the owned types once on opening and persist per origin th
     await choose.press('Enter');
     release();
     await expect(settings.getByRole('checkbox')).toHaveCount(2);
-    await expect(settings.getByRole('checkbox').first()).toHaveAccessibleName('Ambulance');
+    await expect(settings.getByRole('checkbox').first()).toHaveAccessibleName('Vehicle type 0');
     await choose.press('Tab');
-    await expect(settings.getByRole('checkbox', { name: 'Ambulance' })).toBeFocused();
+    await expect(settings.getByRole('checkbox', { name: 'Vehicle type 0' })).toBeFocused();
     await page.keyboard.press('Space');
     await page.keyboard.press('Shift+Tab');
     await expect(choose).toBeFocused();
@@ -197,7 +198,7 @@ test('FR settings load the owned types once on opening and persist per origin th
     await hotkey.selectOption('j');
     await choose.click();
     await choose.click();
-    await expect(settings.getByRole('checkbox', { name: 'Ambulance' })).toBeChecked();
+    await expect(settings.getByRole('checkbox', { name: 'Vehicle type 0' })).toBeChecked();
     expect(requests).toEqual([[origin, 'GET']]);
     await expect.poll(() => [harness.saved[key('VehicleTypes')], harness.saved[key('Mode')], harness.saved[key('Hotkey')]])
         .toEqual([[0], 'alarm', 'j']);
@@ -209,7 +210,7 @@ test('FR settings load the owned types once on opening and persist per origin th
     await expect(otherSettings.getByRole('combobox', { name: 'Dispatch mode' })).toHaveValue('alarmNext');
     await expect(otherSettings.getByRole('combobox', { name: 'Shortcut for FR dispatch' })).toHaveValue('');
     await otherSettings.locator('summary').click();
-    await expect(otherSettings.getByRole('checkbox', { name: 'Ambulance' })).not.toBeChecked();
+    await expect(otherSettings.getByRole('checkbox', { name: 'Vehicle type 0' })).not.toBeChecked();
     expect(requests).toEqual([[origin, 'GET'], [otherOrigin, 'GET']]);
 
     await page.goto(origin + mission());
@@ -336,13 +337,54 @@ test('FR keeps both actions and keyboard focus in view as a mission frame resize
     expect(harness.errors).toEqual([]);
 });
 
-test('FR settings stay reachable at the overview breakpoint and 200 percent text size', async ({ context, page }) => {
-    const harness = await prepare(context);
+test('FR vehicle types take their names from the LSSM catalog of the edition', async ({ context, page }) => {
+    const gameOrigin = 'https://www.meldkamerspel.com';
+    const harness = await prepare(context, { gameOrigin });
+    const catalogRequests = [];
     await context.route('**/api/vehicles', route => route.fulfill({ json: [
-        { vehicle_type: 0, vehicle_type_caption: 'Überörtliches Einsatzfahrzeug für technische Hilfeleistung' },
+        ...fleet, { vehicle_type: 7, vehicle_type_caption: null },
     ] }));
+    await context.route('https://api.lss-manager.de/**', async route => {
+        const request = route.request();
+        catalogRequests.push([request.url(), await request.headerValue('cookie'), await request.headerValue('referer')]);
+        return catalogRequests.length === 1
+            ? route.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' } })
+            : route.fulfill({ json: { 0: { caption: 'TS 8/9' }, 1: { caption: 'Ambulance' } },
+                headers: { 'access-control-allow-origin': '*' } });
+    });
+    await page.goto(`${gameOrigin}/?lang=en`);
+    const settings = await openSettings(page);
+    const choose = settings.locator('summary');
+    await choose.click();
+    // Without the catalog every owned type stays selectable under a numbered name.
+    await expect(settings.getByRole('checkbox')).toHaveCount(3);
+    await expect(settings.getByRole('checkbox', { name: 'Vehicle type 1' })).toBeVisible();
+    await expect(settings.getByRole('status')).toHaveText('Vehicle type names are not available right now.');
+
+    await page.reload();
+    const again = await openSettings(page);
+    await again.locator('summary').click();
+    await expect(again.getByRole('checkbox')).toHaveCount(3);
+    const names = await again.getByRole('checkbox').evaluateAll(boxes => boxes.map(box => box.parentElement.textContent));
+    expect(names).toEqual(['Ambulance', 'TS 8/9', 'Vehicle type 7']);
+    await expect(again.getByRole('status')).toHaveText('Vehicle type names are not available right now.');
+    await again.getByRole('checkbox', { name: 'TS 8/9' }).check();
+    await expect.poll(() => harness.saved[`${gameOrigin}:firstResponderVehicleTypes`]).toEqual([0]);
+    expect(catalogRequests).toEqual(Array(2).fill(['https://api.lss-manager.de/nl_NL/vehicles', null, null]));
+    expect(harness.unexpected).toEqual([]);
+    expect(harness.errors).toEqual([]);
+});
+
+test('FR settings stay reachable at the overview breakpoint and 200 percent text size', async ({ context, page }) => {
+    const gameOrigin = 'https://www.leitstellenspiel.de';
+    const harness = await prepare(context, { gameOrigin });
+    await context.route('**/api/vehicles', route => route.fulfill({ json: [{ vehicle_type: 0, vehicle_type_caption: null }] }));
+    await context.route('https://api.lss-manager.de/**', route => route.fulfill({
+        json: { 0: { caption: 'Überörtliches Einsatzfahrzeug für technische Hilfeleistung' } },
+        headers: { 'access-control-allow-origin': '*' },
+    }));
     await page.setViewportSize({ width: 991, height: 900 });
-    await page.goto(`${origin}/?lang=de`);
+    await page.goto(`${gameOrigin}/?lang=de`);
     const settings = await openSettings(page);
     const summary = settings.locator('summary');
     await summary.press('Enter');
