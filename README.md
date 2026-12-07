@@ -46,6 +46,10 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Layout 1.8.20
+
+- Mission window: faster vehicle list while travel times change.
+
 ### Layout 1.8.19
 
 - Mission window: only the lists scroll on wide screens, collapsible dispatch rules and a coloured needs box, and the distance buttons behind a gear.

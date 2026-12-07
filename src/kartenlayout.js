@@ -1,7 +1,7 @@
 function lssRedesignStart(installerVersion, updates, platform) {
     'use strict';
 
-    const releaseVersion = '1.8.19';
+    const releaseVersion = '1.8.20';
     const {
         getValue = (key, fallback) => GM_getValue(key, fallback),
         setValue = (key, value) => GM_setValue(key, value),
@@ -440,6 +440,18 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const releases = [
         {
             version: releaseVersion,
+            de: [
+                'Einsatzfenster: Die Fahrzeugliste reagiert schneller, wenn sich Fahrzeiten ändern. Das Aussehen bleibt gleich.',
+            ],
+            en: [
+                'Mission window: the vehicle list responds faster when travel times change. It looks the same.',
+            ],
+            nl: [
+                'Inzetvenster: de voertuiglijst reageert sneller wanneer reistijden veranderen. Het uiterlijk blijft hetzelfde.',
+            ],
+        },
+        {
+            version: '1.8.19',
             de: [
                 'Einsatzfenster auf breiten Bildschirmen: Der Kopf bleibt stehen, und nur die Listen scrollen, links Fahrzeuge auf Anfahrt und vor Ort, rechts die auswählbaren Fahrzeuge.',
                 'AAO sowie Bedarf und Hinweise lassen sich einklappen; die Wahl gilt für alle Einsätze. Die Box Bedarf und Hinweise ist rot, gelb oder grün wie im Spiel, und die Sortierung steht in ihrem Kopf.',
@@ -3869,9 +3881,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const alignedHeader = `${missionHeader}:has(> .lssw-scheduled-facts)`;
         const columnRow = '.row:has(> #col_left.col-lg-6):has(> #col_right.col-lg-6)';
         const vehicleTable = '.lssw-mission #mission-form table[id^="vehicle_show_table_"]';
-        // The game's arrival time in the fourth column, and the game's five columns with nothing added.
-        const timedVehicleTable = `${vehicleTable}:has(> tbody > tr:first-child > td:nth-child(4)[class*="alarm_distance"])`;
-        const nativeVehicleTable = `${timedVehicleTable}:not(:has(> tbody > tr:first-child > :nth-child(6)))`;
+        // The game's arrival time in the fourth column, and the game's five columns with nothing added. The travel
+        // time script (mountTravelTimes) marks the tables; it runs whenever these styles apply.
+        const timedVehicleTable = `${vehicleTable}[data-lssw-columns]`;
+        const nativeVehicleTable = `${vehicleTable}[data-lssw-columns="native"]`;
         const vehicleLists = ':is(#mission_vehicle_at_mission, #mission_vehicle_driving, #mission-form table[id^="vehicle_show_table_"])';
         const unitTables = '.lssw-mission :is(#mission_vehicle_driving, #mission_vehicle_at_mission)';
         const header = title.closest('.mission_header_info');
@@ -6647,12 +6660,26 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const timeCells = 'td[class^="alarm_distance"], td[class*=" alarm_distance"]';
         const root = document.getElementById('iframe-inside-container') ?? documentBody;
         const tables = new Set();
+        const columnTables = new Set();
         /** @type {Array<[string, (text: string) => string | undefined]>} */
         const sources = [
             [`#mission-form table[id^="vehicle_show_table_"] > tbody > tr > :is(${timeCells})`, shortTravelTime],
             ['#mission_vehicle_driving > tbody > tr > td[sortvalue][id]', shortClock],
         ];
         const render = () => {
+            // Which column layout a vehicle table has, as an attribute for the styles: "timed" when its fourth
+            // column is the game's arrival time, "native" when the game's five columns have nothing added. A CSS
+            // :has() on the table did the same, but made every change of a time recalculate the whole table's styles.
+            for (const table of root.querySelectorAll('#mission-form table[id^="vehicle_show_table_"]')) {
+                const rows = [...table.querySelectorAll(':scope > tbody > tr:first-child')];
+                const timed = rows.some(row => row.children[3]?.matches(timeCells));
+                const columns = timed ? (rows.some(row => row.children.length > 5) ? 'timed' : 'native') : null;
+                if (table.getAttribute('data-lssw-columns') !== columns) {
+                    if (columns) table.setAttribute('data-lssw-columns', columns);
+                    else table.removeAttribute('data-lssw-columns');
+                }
+                columnTables.add(table);
+            }
             for (const [selector, shorten] of sources) for (const cell of root.querySelectorAll(selector)) {
                 const short = shorten(cell.textContent.trim());
                 if (short === undefined) cell.removeAttribute('data-lssw-time');
@@ -6680,6 +6707,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             if (frame !== undefined) cancelAnimationFrame(frame);
             for (const cell of root.querySelectorAll('[data-lssw-time]')) cell.removeAttribute('data-lssw-time');
             for (const table of tables) table.style.removeProperty('--lssw-time-size');
+            for (const table of columnTables) table.removeAttribute('data-lssw-columns');
         };
     }
 
