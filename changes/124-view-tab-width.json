@@ -1,10 +1,10 @@
 {
   "component": "layout",
-  "changelog": ["View tab: settings, news and info are capped at 28rem instead of 40rem, so controls stay close to their labels in a wide sidebar (#124)."],
-  "readme": ["The View tab keeps a compact width in a wide sidebar."],
+  "changelog": ["View tab: settings, news and info use the full sidebar width. The former 40rem cap was only 400 px in the game, whose root font size is 10px (#124)."],
+  "readme": ["The View tab uses the full sidebar width."],
   "notes": {
-    "de": ["Die Ansicht bleibt in einer breiten Seitenleiste kompakt."],
-    "en": ["The View tab stays compact in a wide sidebar."],
-    "nl": ["Het tabblad Weergave blijft compact in een brede zijbalk."]
+    "de": ["Die Ansicht nutzt jetzt die ganze Breite der Seitenleiste."],
+    "en": ["The View tab now uses the full width of the sidebar."],
+    "nl": ["Het tabblad Weergave gebruikt nu de volledige breedte van de zijbalk."]
   }
 }

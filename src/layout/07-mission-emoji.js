@@ -906,15 +906,11 @@
             box-shadow: var(--lssw-shadow);
         }
         #lssw-pane-view .lssw-view > summary { display: none; }
-        /* Keeps controls near their labels in a wide sidebar (#124). */
-        #lssw-pane-view { --lssw-view-width: 28rem; }
-        #lssw-pane-view .lssw-choices { max-inline-size: var(--lssw-view-width); }
         .lssw-subnav { display: none; }
         #lssw-pane-view .lssw-subnav {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 2px;
-            max-inline-size: var(--lssw-view-width);
             margin: 2px 3px 8px;
             padding: 2px;
             border-radius: 7px;
@@ -1051,7 +1047,6 @@
         #lssw-pane-view .lssw-changelog {
             position: static;
             inline-size: auto;
-            max-inline-size: var(--lssw-view-width);
             max-block-size: none;
             margin: 0 3px;
             box-shadow: none;
