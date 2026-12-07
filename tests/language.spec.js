@@ -11,7 +11,8 @@ test.describe('English browser', () => {
         const harness = await prepare(context);
         await page.goto('https://game.test/?lang=nl_NL');
         await expect(page.locator('#lssw-tab-missions')).toHaveText('Inzetten');
-        await expect(page.locator('#lssw-tab-view')).toHaveAccessibleName('LSS-Redesign');
+        await expect(page.locator('#lssw-tab-view')).toHaveAccessibleName('LSSR');
+        await expect(page.locator('#lssw-tab-view')).toHaveAccessibleDescription('LSS-Redesign');
         await expect(page.locator('.lssw-tabs')).toHaveAttribute('lang', 'nl');
         await expect(page.locator('.lssw-settings-dock')).toHaveAttribute('lang', 'nl');
         expect(harness.errors).toEqual([]);
@@ -45,7 +46,7 @@ test.describe('English browser', () => {
         await expect(page.locator('#lssw-tab-view')).toHaveAttribute('aria-selected', 'true');
         await expect(group.locator('legend')).toHaveText('Language');
         await expect(choices.nth(0)).toHaveText('Automatic');
-        await expect(page.locator('#lssw-tab-view')).toHaveAccessibleName('LSS-Redesign');
+        await expect(page.locator('#lssw-tab-view')).toHaveAccessibleName('LSSR');
         await expect(page.locator('#lssw-tab-missions')).toHaveText('Missions');
         await expect(page.locator('.lssw-tabs')).toHaveAttribute('aria-label', 'Sidebar');
         await expect(page.locator('.lssw-tabs')).toHaveAttribute('lang', 'en');

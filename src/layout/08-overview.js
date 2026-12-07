@@ -153,8 +153,7 @@
         tablist.lang = language;
         tablist.setAttribute('aria-label', strings.tabs);
         for (const [id, { name, activity }] of tabs) {
-            // Our own tab carries the project name, which is the same in every language. Its mark shows “LSS”.
-            name.data = id === 'view' ? 'Redesign' : strings[id];
+            name.data = strings[id];
             activity?.refresh();
         }
     }
@@ -856,20 +855,19 @@
             button.setAttribute('role', 'tab');
             button.setAttribute('aria-controls', `lssw-pane-${id}`);
             const symbol = document.createElement('span');
-            symbol.setAttribute('aria-hidden', 'true');
-            if (id === 'view') {
-                // Our own tab: the blue “LSS” mark and “Redesign” read as the project name, and the mark alone
-                // remains when the row is too narrow. The name contains the visible label (WCAG 2.5.3).
-                symbol.className = 'lssw-brand-mark';
-                button.setAttribute('aria-label', 'LSS-Redesign');
-            } else symbol.className = `glyphicon glyphicon-${icon}`;
             const name = document.createTextNode('');
             if (id === 'view') {
-                const label = document.createElement('span');
-                label.className = 'lssw-tab-label';
-                label.append(name);
-                button.append(symbol, label);
-            } else button.append(symbol, name);
+                // Our own tab: the blue “LSSR” mark is its visible and accessible name in every language. The
+                // tooltip and description spell out the project name.
+                symbol.className = 'lssw-brand-mark';
+                symbol.textContent = 'LSSR';
+                button.title = 'LSS-Redesign';
+                button.append(symbol);
+            } else {
+                symbol.setAttribute('aria-hidden', 'true');
+                symbol.className = `glyphicon glyphicon-${icon}`;
+                button.append(symbol, name);
+            }
             button.addEventListener('click', () => selectPanel(id));
             tablist.append(button);
 

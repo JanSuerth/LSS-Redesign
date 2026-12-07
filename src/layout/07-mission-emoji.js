@@ -817,18 +817,8 @@
         #lssw-tab-view { margin-inline-start: auto; }
         .lssw-toolbar { container-type: inline-size; }
         @container (max-width: 400px) {
-            /* Too little room for five labels: the mark alone, read as “LSSR”, keeps the row on one line. */
+            /* Tighter tabs keep the row on one line in a narrow sidebar; Chat and Radio keep their dot room. */
             .lssw-tab { padding-inline: 4px; }
-            #lssw-tab-view .lssw-brand-mark { padding-inline: 3px; letter-spacing: 0; }
-            #lssw-tab-view .lssw-brand-mark::before { content: 'LSSR' / ''; }
-            #lssw-tab-view .lssw-tab-label {
-                position: absolute;
-                inline-size: 1px;
-                block-size: 1px;
-                overflow: hidden;
-                clip-path: inset(50%);
-                white-space: nowrap;
-            }
         }
         .lssw-brand-mark {
             padding: 1px 4px;
@@ -839,7 +829,6 @@
             letter-spacing: 0.04em;
             text-decoration: none;
         }
-        .lssw-brand-mark::before { content: 'LSS' / ''; }
         .lssw-tab[aria-selected="true"] {
             text-decoration: underline 2px;
             text-underline-offset: 3px;

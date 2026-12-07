@@ -2,21 +2,21 @@
   "component": "layout",
   "changelog": [
     "View tab: settings, news and info use the full sidebar width. The former 40rem cap was only 400 px in the game, whose root font size is 10px (#124).",
-    "Sidebar: the View tab shows the project name, a blue \"LSS\" mark followed by \"Redesign\", in every language, with the accessible name \"LSS-Redesign\". When the tab row is too narrow, the mark alone reads \"LSSR\" (#124)."
+    "Sidebar: the View tab is a blue \"LSSR\" mark in every language and at every width, with the tooltip \"LSS-Redesign\" (#124)."
   ],
   "readme": [
     "The View tab uses the full sidebar width.",
-    "The sidebar tab for the layout's own settings is named LSS-Redesign."
+    "The sidebar tab for the layout's own settings is the LSSR mark."
   ],
   "notes": {
     "de": [
-      "Der Tab „Ansicht“ heißt jetzt „LSS-Redesign“ und nutzt die ganze Breite der Seitenleiste."
+      "Der Tab „Ansicht“ heißt jetzt „LSSR“ und nutzt die ganze Breite der Seitenleiste."
     ],
     "en": [
-      "The View tab is now called “LSS-Redesign” and uses the full width of the sidebar."
+      "The View tab is now called “LSSR” and uses the full width of the sidebar."
     ],
     "nl": [
-      "Het tabblad Weergave heet nu ‘LSS-Redesign’ en gebruikt de volledige breedte van de zijbalk."
+      "Het tabblad Weergave heet nu ‘LSSR’ en gebruikt de volledige breedte van de zijbalk."
     ]
   }
 }
