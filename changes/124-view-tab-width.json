@@ -1,0 +1,10 @@
+{
+  "component": "layout",
+  "changelog": ["View tab: settings, news and info are capped at 28rem instead of 40rem, so controls stay close to their labels in a wide sidebar (#124)."],
+  "readme": ["The View tab keeps a compact width in a wide sidebar."],
+  "notes": {
+    "de": ["Die Ansicht bleibt in einer breiten Seitenleiste kompakt."],
+    "en": ["The View tab stays compact in a wide sidebar."],
+    "nl": ["Het tabblad Weergave blijft compact in een brede zijbalk."]
+  }
+}
