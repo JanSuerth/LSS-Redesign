@@ -3,6 +3,24 @@
         {
             version: releaseVersion,
             de: [
+                'Einsatzfenster auf breiten Bildschirmen: Der Kopf bleibt stehen, und nur die Listen scrollen, links Fahrzeuge auf Anfahrt und vor Ort, rechts die auswählbaren Fahrzeuge.',
+                'AAO sowie Bedarf und Hinweise lassen sich einklappen; die Wahl gilt für alle Einsätze. Die Box Bedarf und Hinweise ist rot, gelb oder grün wie im Spiel, und die Sortierung steht in ihrem Kopf.',
+                'Die Knöpfe für die maximale Entfernung liegen hinter einem Zahnrad neben den Fahrzeuggruppen. Die Sprungleiste ist entfernt.',
+            ],
+            en: [
+                'Mission window on wide screens: the header stays put and only the lists scroll, vehicles en route and at the mission on the left, selectable vehicles on the right.',
+                'Dispatch rules and requirements and notes can be collapsed; the choice applies to every mission. The requirements box is red, yellow or green like the game, with the sorting in its header.',
+                'The maximum distance buttons sit behind a gear next to the vehicle categories. The jump row is gone.',
+            ],
+            nl: [
+                'Inzetvenster op brede schermen: de kop blijft staan en alleen de lijsten scrollen, links voertuigen onderweg en ter plaatse, rechts de selecteerbare voertuigen.',
+                'Uitrukvoorstellen en behoeften en meldingen kunnen worden ingeklapt; de keuze geldt voor alle inzetten. Het vak behoeften is rood, geel of groen zoals in het spel, met de sortering in de kop.',
+                'De knoppen voor de maximale afstand zitten achter een tandwiel naast de voertuiggroepen. De springbalk is verdwenen.',
+            ],
+        },
+        {
+            version: '1.8.18',
+            de: [
                 'Fahrzeuge auf Anfahrt und vor Ort stehen in je einer Zeile: Status als Kachel, Ankunft kurz und rechtsbündig, Wache und Besitzer ohne Umbruch.',
                 'Die Sprungleiste zeigt die Lage: wie viele Fahrzeuge anfahren und wann das nächste ankommt, wie viele vor Ort sind und, falls vorhanden, Sprechwünsche.',
             ],

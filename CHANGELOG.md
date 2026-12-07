@@ -2,6 +2,12 @@
 
 ## Layout
 
+### 1.8.19
+
+- Mission window: the jump row is removed. From 1200 px wide, when there is room for the rows, the mission header stays in view and only the lists scroll: vehicles en route and at the mission on the left, selectable vehicles under a sticky table head on the right.
+- The dispatch rules sit in a collapsible box with their own scroll area; the needs and notes above the columns sit in a collapsible box coloured by state (red missing, yellow unchecked or notes, green covered) with the needs sort in its header and the count repeated while closed. Both choices are kept per game address.
+- The maximum distance buttons moved behind a gear next to the vehicle categories that opens a panel; Escape closes it.
+
 ### 1.8.18
 
 - Mission window: the tables of vehicles en route and at the mission keep one line per vehicle, with the status tile, the arrival countdown as `m:ss` at the end of the row, and the station and owner cut with an ellipsis instead of breaking between letters.
