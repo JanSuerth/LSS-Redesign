@@ -5,7 +5,6 @@ import { prepare } from './harness.js';
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 // Known findings with an open issue. Each entry names one rule on one target; remove it with the fix.
 const known = [
-    { view: 'overview', rule: 'label-content-name-mismatch', target: '.filters-display-control', issue: 13 },
 ];
 
 const views = [
