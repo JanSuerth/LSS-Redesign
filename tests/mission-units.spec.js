@@ -42,7 +42,7 @@ for (const width of [390, 1280]) {
             .filter(cell => cell.textContent.trim()).map(cell => window.oneLine(cell)));
         expect(headings).toEqual([true, true, true, true, true, true, true].slice(0, headings.length));
         // Nothing reaches past the column.
-        const overflow = await page.locator('#mission_vehicle_driving').evaluate(table => table.getBoundingClientRect().right - table.parentElement.getBoundingClientRect().right);
+        const overflow = await page.locator('#mission_vehicle_driving').evaluate(table => table.getBoundingClientRect().right - table.closest('#col_left').getBoundingClientRect().right);
         expect(overflow).toBeLessThanOrEqual(1);
         expect(harness.errors).toEqual([]);
     });

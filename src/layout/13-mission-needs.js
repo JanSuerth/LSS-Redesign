@@ -276,7 +276,11 @@
                 planned?.personnel?.hidden ? 0 : plannedStaffEntries.length, planned?.supplies?.hidden ? 0 : plannedSupplyEntries.length) > 1;
             const sortHost = sortableNotice ? notice : sortablePlan
                 ? [planned?.details, planned?.personnel, planned?.supplies].find(section => section && !section.hidden) : undefined;
-            if (sortHost) {
+            // The briefing box above the columns keeps the control in its header while the needs are inside it.
+            const sortSlot = document.querySelector('.lssw-briefing-sort');
+            if (sortHost && sortSlot?.closest('.lssw-briefing')?.contains(sortHost)) {
+                if (sorting.parentElement !== sortSlot) sortSlot.append(sorting);
+            } else if (sortHost) {
                 if (sortHost.previousElementSibling !== sorting) sortHost.before(sorting);
             } else {
                 sorting.remove();
