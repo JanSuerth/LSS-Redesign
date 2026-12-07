@@ -23,7 +23,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const missionStyleKey = 'einsatzfensterOptik';
     const missionFactsKey = 'einsatzEckdaten';
     const missionNeedsKey = 'einsatzFahrzeugbedarf';
-    const missionColumnsKey = 'einsatzSpalten';
     const missionCardsKey = 'einsatzkartenOptik';
     const gameButtonsKey = 'spielbuttonsOptik';
     const settingKey = name => `${location.origin}:${name}`;
@@ -294,7 +293,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
             appearanceOptions: 'Optik', missionOptions: 'Einsatzfenster',
             missionCards: 'Einsatzkarten gestalten', gameButtons: 'Spielbuttons gestalten',
             missionFacts: 'Eckdaten in den Einsatzkopf', missionNeeds: 'Fahrzeugbedarf einklappbar',
-            missionColumns: 'Schnellzugriff auf AAO und Fahrzeugliste',
             featureSettingsUpdate: 'Für einzelne Schalter ist ein Installer-Update nötig.',
             language: 'Sprache', languageAuto: 'Automatisch',
             changelog: 'Changelog', close: 'Schließen', olderReleases: 'Frühere Versionen',
@@ -324,7 +322,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
             appearanceOptions: 'Appearance', missionOptions: 'Mission windows',
             missionCards: 'Restyle mission cards', gameButtons: 'Restyle game buttons',
             missionFacts: 'Show key details in the header', missionNeeds: 'Collapsible vehicle requirements',
-            missionColumns: 'Quick links to dispatch rules and vehicle list',
             featureSettingsUpdate: 'Update the installer to use individual switches.',
             language: 'Language', languageAuto: 'Automatic',
             changelog: 'Changelog', close: 'Close', olderReleases: 'Previous versions',
@@ -354,7 +351,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
             appearanceOptions: 'Vormgeving', missionOptions: 'Inzetvensters',
             missionCards: 'Inzetkaarten opmaken', gameButtons: 'Spelknoppen opmaken',
             missionFacts: 'Kerngegevens in de inzetkop', missionNeeds: 'Inklapbare voertuigvereisten',
-            missionColumns: 'Snel naar uitrukvoorstellen en voertuiglijst',
             featureSettingsUpdate: 'Werk de installer bij voor afzonderlijke schakelaars.',
             language: 'Taal', languageAuto: 'Automatisch',
             changelog: 'Wijzigingen', close: 'Sluiten', olderReleases: 'Eerdere versies',
@@ -2079,7 +2075,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
         if (featureSettings) missionOptions.push(
             [missionFactsKey, 'missionFacts'],
             [missionNeedsKey, 'missionNeeds'],
-            [missionColumnsKey, 'missionColumns'],
         );
         const missionToggles = addToggles('missionOptions', missionOptions, 'lssw-mission-options');
         if (!featureSettings) {
@@ -3656,7 +3651,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const missionHeader = '.lssw-mission .mission_header_info:has(> #mission_general_info):has(> #mission_progress_info)';
         const alignedHeader = `${missionHeader}:has(> .lssw-scheduled-facts)`;
         const columnRow = '.row:has(> #col_left.col-lg-6):has(> #col_right.col-lg-6)';
-        const missionColumns = `.lssw-mission-columns ${columnRow}`;
         const vehicleTable = '.lssw-mission #mission-form table[id^="vehicle_show_table_"]';
         // The game's arrival time in the fourth column, and the game's five columns with nothing added.
         const timedVehicleTable = `${vehicleTable}:has(> tbody > tr:first-child > td:nth-child(4)[class*="alarm_distance"])`;
@@ -3971,39 +3965,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
             .lssw-mission.lssw-game-buttons #mission-aao-group .aao_btn > .label-danger {
                 background-color: ${buttonColors.danger[0]};
             }
-            .lssw-mission-jumps {
-                display: flex;
-                flex-wrap: wrap;
-                gap: 6px;
-                margin: 0 0 10px;
-            }
-            .lssw-mission-jumps > .lssw-button {
-                min-block-size: 30px;
-                padding: 3px 9px;
-            }
-            /* The situation: a count and, for vehicles en route, the next arrival. */
-            .lssw-mission-jumps > .lssw-situation {
-                display: inline-flex;
-                align-items: center;
-                gap: 6px;
-                font-variant-numeric: tabular-nums;
-            }
-            .lssw-mission-jumps > .lssw-situation[hidden] { display: none; }
-            .lssw-mission-jumps > .lssw-situation > .lssw-summary-badge { margin: 0; }
-            .lssw-mission-jumps > .lssw-situation > .lssw-situation-next { font-weight: 400; }
-            .lssw-mission-jumps > .lssw-situation > .lssw-situation-next[hidden] { display: none; }
-            /* A radio request asks for the player; its button and rows use the "pause" tint and a bar at the start. */
-            .lssw-mission .lssw-mission-jumps > .lssw-situation-radio {
-                border-color: var(--lssw-pause-line);
-                background: var(--lssw-pause-surface);
-                color: var(--lssw-pause-text);
-            }
+            /* A radio request asks for the player; its rows use the "pause" tint and a bar at the start. */
             ${unitTables} > tbody > tr:has(.building_list_fms_5) > td { background-color: var(--lssw-pause-surface); }
             ${unitTables} > tbody > tr:has(.building_list_fms_5) > td:nth-child(2) {
                 box-shadow: inset 4px 0 0 var(--lssw-pause-text);
-            }
-            ${missionColumns} :is(#mission-aao-group, #mission-form) {
-                scroll-margin-block-start: var(--lssw-mission-jump-offset, 8px);
             }
             /* The game's link blue reaches only 4.3:1 on striped rows. Highlighted rows keep the game's colours in the
                dark theme, where their background is not known. */
@@ -4301,7 +4266,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
             /* Keyboard focus in the vehicle column scrolls clear of a sticky mission header. */
             .lssw-mission #col_right :is(a, button, input, select, textarea, summary) {
-                scroll-margin-block-start: calc(var(--lssw-mission-jump-offset, 0px) + 8px);
+                scroll-margin-block-start: calc(var(--lssw-mission-header-offset, 0px) + 8px);
             }
             body.lssw-mission${nativeDark} :is(#col_left, #col_right) .alert-info {
                 background: #183746;
@@ -4526,8 +4491,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
         `);
 
-        // LSSM v4 uses a sibling spacer for its fixed header.
+        // LSSM v4 uses a sibling spacer for its fixed header. Focus scrolls clear of a fixed or sticky header.
         const refreshStickyHeader = () => {
+            const headerStyle = header && getComputedStyle(header);
+            const offset = headerStyle && ['fixed', 'sticky'].includes(headerStyle.position)
+                ? header.getBoundingClientRect().height + (parseFloat(headerStyle.top) || 0) : 0;
+            if (offset) documentBody.style.setProperty('--lssw-mission-header-offset', `${offset}px`);
+            else documentBody.style.removeProperty('--lssw-mission-header-offset');
             if (header?.nextElementSibling?.id.endsWith('ecw-sticky_header-heightdiv')) {
                 header.dispatchEvent(new Event('resize'));
             }
@@ -4535,7 +4505,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const headerSize = header ? new ResizeObserver(refreshStickyHeader) : undefined;
         let scheduledSummary;
         let removeVehicleNeeds;
-        let removeJumps;
         let removePatients;
         let removeNames;
         let removeReplyName;
@@ -4546,9 +4515,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         let showNeeds;
         const syncStyle = () => {
             const enabled = getSetting(modeKey, 'layout') !== 'off' && featureEnabled(missionStyleKey);
-            const showColumns = enabled && featureEnabled(missionColumnsKey);
             documentBody.classList.toggle('lssw-mission', enabled);
-            documentBody.classList.toggle('lssw-mission-columns', showColumns);
             documentBody.classList.toggle('lssw-game-buttons', enabled && featureEnabled(gameButtonsKey));
             if (enabled) {
                 removePatients ??= mountMissionPatients(document.getElementById('iframe-inside-container') ?? documentBody);
@@ -4587,18 +4554,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 showFacts = nextFacts;
                 showNeeds = nextNeeds;
             }
-            if (showColumns && columns) {
-                removeJumps ??= mountMissionJumps(columns, header, scheduledSummary?.details ?? columns);
-            } else {
-                removeJumps?.();
-                removeJumps = undefined;
-            }
             if (enabled) headerSize?.observe(header);
             else headerSize?.disconnect();
             refreshStickyHeader();
         };
         const watchKeys = [modeKey, missionStyleKey];
-        if (featureSettings) watchKeys.push(missionFactsKey, missionNeedsKey, missionColumnsKey, gameButtonsKey);
+        if (featureSettings) watchKeys.push(missionFactsKey, missionNeedsKey, gameButtonsKey);
         for (const key of watchKeys) {
             addValueChangeListener(settingKey(key), syncStyle);
         }
@@ -4783,124 +4744,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
         return () => {
             documentBody.removeEventListener('pointerover', onPointer);
             for (const link of titled) link.removeAttribute('title');
-        };
-    }
-
-    // Jumps to the mission's sections. After the dispatch rules and the vehicle list, the row reads as the
-    // situation: vehicles en route with the next arrival, vehicles at the mission and, only while there are any,
-    // vehicles with a radio request (status 5). These follow the game's tables as they change; they are not a live
-    // region, since the countdown ticks every second.
-    function mountMissionJumps(columns, header, before) {
-        const captions = {
-            de: ['Zum Einsatzbereich', 'Zur AAO', 'Zur Fahrzeugliste', 'Auf Anfahrt', 'Vor Ort', 'Sprechwunsch', 'nächstes in'],
-            en: ['Jump to mission section', 'To dispatch rules', 'To vehicle list', 'En route', 'At the mission',
-                'Radio request', 'next in'],
-            nl: ['Naar inzetonderdeel', 'Naar uitrukvoorstellen', 'Naar voertuigenlijst', 'Onderweg', 'Ter plaatse',
-                'Spraakaanvraag', 'eerste over'],
-        };
-        const [label, toRules, toVehicles, enRoute, atScene, request, nextIn] = captions[gameTextLanguage()];
-        const links = [
-            [columns.querySelector('#col_left #mission-aao-group'), toRules],
-            [columns.querySelector('#col_right #mission-form'), toVehicles],
-        ].filter(([target]) => target);
-        if (!links.length) return;
-
-        const group = document.createElement('div');
-        group.className = 'lssw-mission-jumps';
-        group.setAttribute('role', 'group');
-        group.setAttribute('aria-label', label);
-        const temporaryTargets = [];
-        const jump = (target, focus = target) => {
-            if (focus === target && !target.hasAttribute('tabindex')) {
-                target.tabIndex = -1;
-                temporaryTargets.push(target);
-            }
-            const headerStyle = header && getComputedStyle(header);
-            const headerOffset = headerStyle && ['fixed', 'sticky'].includes(headerStyle.position)
-                ? header.getBoundingClientRect().height + (parseFloat(headerStyle.top) || 0) : 0;
-            columns.style.setProperty('--lssw-mission-jump-offset', `${headerOffset + 8}px`);
-            focus.focus({ preventScroll: true });
-            target.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
-        };
-        for (const [target, text] of links) {
-            const button = createButton(text);
-            button.addEventListener('click', () => jump(target));
-            group.append(button);
-        }
-
-        const situationButton = (text, className) => {
-            const button = createButton('', `lssw-situation ${className}`);
-            const name = document.createElement('span');
-            name.textContent = text;
-            const count = createBadge();
-            const next = document.createElement('span');
-            next.className = 'lssw-situation-next';
-            button.append(name, count, next);
-            button.hidden = true;
-            group.append(button);
-            return { button, count, next };
-        };
-        const driving = situationButton(enRoute, 'lssw-situation-driving');
-        const arrived = situationButton(atScene, 'lssw-situation-arrived');
-        const radio = situationButton(request, 'lssw-situation-radio');
-        const vehicleRows = table => [...(table?.tBodies[0]?.rows ?? [])].filter(row => row.querySelector('a[href*="/vehicles/"]'));
-        const tableStart = table => (table.previousElementSibling?.matches('h1, h2, h3, h4, h5') ? table.previousElementSibling : table);
-        const seconds = text => {
-            const parts = /^(\d{1,3}):(\d{2}):(\d{2})$/u.exec(text.trim())?.slice(1).map(Number);
-            return parts ? (parts[0] * 60 + parts[1]) * 60 + parts[2] : undefined;
-        };
-        const show = ({ button, count, next }, amount, nextText = '') => {
-            button.hidden = amount === undefined;
-            if (count.textContent !== String(amount ?? '')) count.textContent = String(amount ?? '');
-            if (next.textContent !== nextText) next.textContent = nextText;
-            next.hidden = !nextText;
-        };
-        const render = () => {
-            const drivingTable = /** @type {HTMLTableElement | null} */ (document.getElementById('mission_vehicle_driving'));
-            const arrivedTable = /** @type {HTMLTableElement | null} */ (document.getElementById('mission_vehicle_at_mission'));
-            const drivingRows = vehicleRows(drivingTable);
-            const arrivals = drivingRows.map(row => row.querySelector('td[sortvalue][id]')?.textContent ?? '')
-                .map(seconds).filter(value => value !== undefined);
-            const soonest = arrivals.length ? Math.min(...arrivals) : undefined;
-            const soonestText = soonest === undefined ? '' : shortClock([Math.floor(soonest / 3600), Math.floor(soonest / 60) % 60,
-                soonest % 60].map(part => String(part).padStart(2, '0')).join(':'));
-            show(driving, drivingTable && drivingRows.length ? drivingRows.length : undefined, soonestText ? `${nextIn} ${soonestText}` : '');
-            show(arrived, arrivedTable && vehicleRows(arrivedTable).length ? vehicleRows(arrivedTable).length : undefined);
-            const requests = [drivingTable, arrivedTable].flatMap(vehicleRows).filter(row => row.querySelector('.building_list_fms_5'));
-            show(radio, requests.length || undefined);
-        };
-        driving.button.addEventListener('click', () => {
-            const table = document.getElementById('mission_vehicle_driving');
-            if (table) jump(tableStart(table));
-        });
-        arrived.button.addEventListener('click', () => {
-            const table = document.getElementById('mission_vehicle_at_mission');
-            if (table) jump(tableStart(table));
-        });
-        radio.button.addEventListener('click', () => {
-            const row = document.querySelector(':is(#mission_vehicle_driving, #mission_vehicle_at_mission) > tbody > tr:has(.building_list_fms_5)');
-            const link = row?.querySelector('a[href*="/vehicles/"]');
-            if (row && link) jump(/** @type {HTMLElement} */ (row), /** @type {HTMLElement} */ (link));
-        });
-        let frame;
-        const observer = new MutationObserver(() => {
-            frame ??= requestAnimationFrame(() => {
-                frame = undefined;
-                render();
-            });
-        });
-        observer.observe(columns, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
-        render();
-
-        before.before(group);
-        return () => {
-            observer.disconnect();
-            if (frame !== undefined) cancelAnimationFrame(frame);
-            group.remove();
-            columns.style.removeProperty('--lssw-mission-jump-offset');
-            for (const target of temporaryTargets) {
-                if (target.getAttribute('tabindex') === '-1') target.removeAttribute('tabindex');
-            }
         };
     }
 

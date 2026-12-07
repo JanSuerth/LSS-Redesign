@@ -22,7 +22,6 @@
     const missionStyleKey = 'einsatzfensterOptik';
     const missionFactsKey = 'einsatzEckdaten';
     const missionNeedsKey = 'einsatzFahrzeugbedarf';
-    const missionColumnsKey = 'einsatzSpalten';
     const missionCardsKey = 'einsatzkartenOptik';
     const gameButtonsKey = 'spielbuttonsOptik';
     const settingKey = name => `${location.origin}:${name}`;

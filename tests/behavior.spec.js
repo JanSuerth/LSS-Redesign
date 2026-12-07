@@ -55,17 +55,16 @@ for (const { kind, theme } of [{ kind: 'own', theme: 'light' }, { kind: 'allianc
         const sticky = kind === 'alliance' ? 'fixed' : '1';
         await page.goto(`https://game.test/missions/1?kind=${kind}&theme=${theme}&lang=de&sticky=${sticky}`);
 
-        const goToVehicles = page.getByRole('button', { name: 'Zur Fahrzeugliste' });
-        const goToRules = page.getByRole('button', { name: 'Zur AAO' });
         const vehicleForm = page.locator('#mission-form');
-        const rules = page.locator('#mission-aao-group');
         const firstVehicle = page.getByRole('checkbox', { name: 'Übungs-Löschfahrzeug 1', exact: true });
         const counter = page.locator('#vehicle_amount');
         const header = page.locator('.mission_header_info');
         const columnTops = () => page.locator('#col_left, #col_right')
             .evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().top));
 
-        await expect(goToVehicles).toBeVisible();
+        await expect(vehicleForm).toBeVisible();
+        // The jump row was removed in favour of lists that stay in view.
+        await expect(page.getByRole('button', { name: 'Zur Fahrzeugliste' })).toHaveCount(0);
         const [leftTop, rightTop] = await columnTops();
         expect(Math.abs(leftTop - rightTop)).toBeLessThan(2);
         await expect(header).toHaveCSS('background-color', theme === 'dark' ? 'rgb(36, 44, 55)' : 'rgb(255, 255, 255)');
@@ -73,12 +72,9 @@ for (const { kind, theme } of [{ kind: 'own', theme: 'light' }, { kind: 'allianc
         await expect(page.locator('#new_mission_reply')).toHaveCount(kind === 'alliance' ? 1 : 0);
         await expect.poll(() => page.evaluate(() => window.__stickyResizes)).toBeGreaterThan(0);
 
-        await goToVehicles.focus();
-        await page.keyboard.press('Enter');
-        await expect(vehicleForm).toBeFocused();
-        // WebKit's default on macOS uses Option+Tab for controls outside text fields.
-        const nextControl = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
-        await page.keyboard.press(nextControl);
+        // Keyboard focus scrolls the vehicle clear of the sticky mission header.
+        await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+        await firstVehicle.focus();
         await expect(firstVehicle).toBeFocused();
         const headerBounds = await header.boundingBox();
         expect((await firstVehicle.boundingBox()).y).toBeGreaterThanOrEqual(headerBounds.y + headerBounds.height - 1);
@@ -91,12 +87,6 @@ for (const { kind, theme } of [{ kind: 'own', theme: 'light' }, { kind: 'allianc
         await page.setViewportSize({ width: 1199, height: 600 });
         const [stackedLeft, stackedRight] = await columnTops();
         expect(stackedRight).toBeGreaterThan(stackedLeft);
-        await goToRules.click();
-        await expect(rules).toBeFocused();
-        await expect(counter).toHaveText('1');
-        await page.evaluate(() => GM_setValue(`${location.origin}:einsatzSpalten`, false));
-        await expect(goToVehicles).toHaveCount(0);
-        await expect(vehicleForm).not.toHaveAttribute('tabindex');
         await expect(firstVehicle).toBeChecked();
         await expect(counter).toHaveText('1');
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -247,7 +237,6 @@ test('individual switches restore native requirements and keep unrelated feature
     for (const [label, target, className] of [
         ['Restyle mission cards', page, 'lssw-mission-cards'],
         ['Restyle game buttons', mission, 'lssw-game-buttons'],
-        ['Quick links to dispatch rules and vehicle list', mission, 'lssw-mission-columns'],
     ]) {
         const toggle = page.getByLabel(label, { exact: true });
         await toggle.uncheck();

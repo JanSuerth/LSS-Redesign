@@ -5,7 +5,6 @@
         const missionHeader = '.lssw-mission .mission_header_info:has(> #mission_general_info):has(> #mission_progress_info)';
         const alignedHeader = `${missionHeader}:has(> .lssw-scheduled-facts)`;
         const columnRow = '.row:has(> #col_left.col-lg-6):has(> #col_right.col-lg-6)';
-        const missionColumns = `.lssw-mission-columns ${columnRow}`;
         const vehicleTable = '.lssw-mission #mission-form table[id^="vehicle_show_table_"]';
         // The game's arrival time in the fourth column, and the game's five columns with nothing added.
         const timedVehicleTable = `${vehicleTable}:has(> tbody > tr:first-child > td:nth-child(4)[class*="alarm_distance"])`;
@@ -320,39 +319,10 @@
             .lssw-mission.lssw-game-buttons #mission-aao-group .aao_btn > .label-danger {
                 background-color: ${buttonColors.danger[0]};
             }
-            .lssw-mission-jumps {
-                display: flex;
-                flex-wrap: wrap;
-                gap: 6px;
-                margin: 0 0 10px;
-            }
-            .lssw-mission-jumps > .lssw-button {
-                min-block-size: 30px;
-                padding: 3px 9px;
-            }
-            /* The situation: a count and, for vehicles en route, the next arrival. */
-            .lssw-mission-jumps > .lssw-situation {
-                display: inline-flex;
-                align-items: center;
-                gap: 6px;
-                font-variant-numeric: tabular-nums;
-            }
-            .lssw-mission-jumps > .lssw-situation[hidden] { display: none; }
-            .lssw-mission-jumps > .lssw-situation > .lssw-summary-badge { margin: 0; }
-            .lssw-mission-jumps > .lssw-situation > .lssw-situation-next { font-weight: 400; }
-            .lssw-mission-jumps > .lssw-situation > .lssw-situation-next[hidden] { display: none; }
-            /* A radio request asks for the player; its button and rows use the "pause" tint and a bar at the start. */
-            .lssw-mission .lssw-mission-jumps > .lssw-situation-radio {
-                border-color: var(--lssw-pause-line);
-                background: var(--lssw-pause-surface);
-                color: var(--lssw-pause-text);
-            }
+            /* A radio request asks for the player; its rows use the "pause" tint and a bar at the start. */
             ${unitTables} > tbody > tr:has(.building_list_fms_5) > td { background-color: var(--lssw-pause-surface); }
             ${unitTables} > tbody > tr:has(.building_list_fms_5) > td:nth-child(2) {
                 box-shadow: inset 4px 0 0 var(--lssw-pause-text);
-            }
-            ${missionColumns} :is(#mission-aao-group, #mission-form) {
-                scroll-margin-block-start: var(--lssw-mission-jump-offset, 8px);
             }
             /* The game's link blue reaches only 4.3:1 on striped rows. Highlighted rows keep the game's colours in the
                dark theme, where their background is not known. */
@@ -650,7 +620,7 @@
             }
             /* Keyboard focus in the vehicle column scrolls clear of a sticky mission header. */
             .lssw-mission #col_right :is(a, button, input, select, textarea, summary) {
-                scroll-margin-block-start: calc(var(--lssw-mission-jump-offset, 0px) + 8px);
+                scroll-margin-block-start: calc(var(--lssw-mission-header-offset, 0px) + 8px);
             }
             body.lssw-mission${nativeDark} :is(#col_left, #col_right) .alert-info {
                 background: #183746;
@@ -875,8 +845,13 @@
             }
         `);
 
-        // LSSM v4 uses a sibling spacer for its fixed header.
+        // LSSM v4 uses a sibling spacer for its fixed header. Focus scrolls clear of a fixed or sticky header.
         const refreshStickyHeader = () => {
+            const headerStyle = header && getComputedStyle(header);
+            const offset = headerStyle && ['fixed', 'sticky'].includes(headerStyle.position)
+                ? header.getBoundingClientRect().height + (parseFloat(headerStyle.top) || 0) : 0;
+            if (offset) documentBody.style.setProperty('--lssw-mission-header-offset', `${offset}px`);
+            else documentBody.style.removeProperty('--lssw-mission-header-offset');
             if (header?.nextElementSibling?.id.endsWith('ecw-sticky_header-heightdiv')) {
                 header.dispatchEvent(new Event('resize'));
             }
@@ -884,7 +859,6 @@
         const headerSize = header ? new ResizeObserver(refreshStickyHeader) : undefined;
         let scheduledSummary;
         let removeVehicleNeeds;
-        let removeJumps;
         let removePatients;
         let removeNames;
         let removeReplyName;
@@ -895,9 +869,7 @@
         let showNeeds;
         const syncStyle = () => {
             const enabled = getSetting(modeKey, 'layout') !== 'off' && featureEnabled(missionStyleKey);
-            const showColumns = enabled && featureEnabled(missionColumnsKey);
             documentBody.classList.toggle('lssw-mission', enabled);
-            documentBody.classList.toggle('lssw-mission-columns', showColumns);
             documentBody.classList.toggle('lssw-game-buttons', enabled && featureEnabled(gameButtonsKey));
             if (enabled) {
                 removePatients ??= mountMissionPatients(document.getElementById('iframe-inside-container') ?? documentBody);
@@ -936,18 +908,12 @@
                 showFacts = nextFacts;
                 showNeeds = nextNeeds;
             }
-            if (showColumns && columns) {
-                removeJumps ??= mountMissionJumps(columns, header, scheduledSummary?.details ?? columns);
-            } else {
-                removeJumps?.();
-                removeJumps = undefined;
-            }
             if (enabled) headerSize?.observe(header);
             else headerSize?.disconnect();
             refreshStickyHeader();
         };
         const watchKeys = [modeKey, missionStyleKey];
-        if (featureSettings) watchKeys.push(missionFactsKey, missionNeedsKey, missionColumnsKey, gameButtonsKey);
+        if (featureSettings) watchKeys.push(missionFactsKey, missionNeedsKey, gameButtonsKey);
         for (const key of watchKeys) {
             addValueChangeListener(settingKey(key), syncStyle);
         }
