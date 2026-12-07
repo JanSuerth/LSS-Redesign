@@ -3,6 +3,18 @@
         {
             version: releaseVersion,
             de: [
+                'Einsatzfenster: Die Fahrzeugliste reagiert schneller, wenn sich Fahrzeiten ändern. Das Aussehen bleibt gleich.',
+            ],
+            en: [
+                'Mission window: the vehicle list responds faster when travel times change. It looks the same.',
+            ],
+            nl: [
+                'Inzetvenster: de voertuiglijst reageert sneller wanneer reistijden veranderen. Het uiterlijk blijft hetzelfde.',
+            ],
+        },
+        {
+            version: '1.8.19',
+            de: [
                 'Einsatzfenster auf breiten Bildschirmen: Der Kopf bleibt stehen, und nur die Listen scrollen, links Fahrzeuge auf Anfahrt und vor Ort, rechts die auswählbaren Fahrzeuge.',
                 'AAO sowie Bedarf und Hinweise lassen sich einklappen; die Wahl gilt für alle Einsätze. Die Box Bedarf und Hinweise ist rot, gelb oder grün wie im Spiel, und die Sortierung steht in ihrem Kopf.',
                 'Die Knöpfe für die maximale Entfernung liegen hinter einem Zahnrad neben den Fahrzeuggruppen. Die Sprungleiste ist entfernt.',

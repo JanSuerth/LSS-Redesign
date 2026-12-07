@@ -2,6 +2,10 @@
 
 ## Layout
 
+### 1.8.20
+
+- Mission window: the vehicle tables are marked with their column layout by the script instead of a table-wide CSS `:has()`, so a changing travel time no longer recalculates the styles of the whole table (about four times less style work in a synthetic 48-vehicle benchmark). No visual change.
+
 ### 1.8.19
 
 - Mission window: the jump row is removed. From 1200 px wide, when there is room for the rows, the mission header stays in view and only the lists scroll: vehicles en route and at the mission on the left, selectable vehicles under a sticky table head on the right.
