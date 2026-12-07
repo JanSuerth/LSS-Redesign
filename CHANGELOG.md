@@ -187,6 +187,11 @@
 
 ## Tampermonkey installer
 
+### 1.8.12
+
+- Remove the layout version choice. The installer always loads the newest verified layout and clears a version pinned by an older installer. ([#82](https://github.com/JanSuerth/LSS-Redesign/issues/82))
+- Tampermonkey package 1.8.15 bundles layout 1.9.0 and reports installer version 1.8.12. It is the first package with the First Responder bridge from installer 1.8.11.
+
 ### 1.8.11
 
 - Allow the First Responder settings (vehicle types, dispatch mode, shortcut) through the settings bridge, with validation.

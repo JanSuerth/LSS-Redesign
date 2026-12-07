@@ -45,6 +45,10 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Installer 1.8.12
+
+- The installer always loads the newest verified layout; the layout version choice is gone.
+
 ### Layout 1.9.0
 
 - Police hostnames get the full requirements preview; readable chat links in mentions and dark mode.
