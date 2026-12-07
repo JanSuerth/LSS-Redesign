@@ -14,7 +14,7 @@
             'www.leitstellenspiel.de': { label: 'LNA', types: [55] },
             'www.meldkamerspel.com': { label: 'OvD-G' },
             'www.missionchief.com': { label: 'EMS Chief' },
-        }[location.hostname];
+        }[editionHost];
     }
 
     // "Wir benötigen: NEF, LNA" → ['NEF', 'LNA']
@@ -221,7 +221,7 @@
                         [1, 1, [18]], [1, 12, [23]], [1, 2, [35, 36, 40]], [2, 9, [37, 38]]]],
             ],
         };
-        const roles = groups[location.hostname] ?? [];
+        const roles = groups[editionHost] ?? [];
         const used = new Set();
         return entries.map(entry => {
             const role = roles.find(([labels]) => labels.some(label => label.toLowerCase() === entry.label.toLowerCase()));

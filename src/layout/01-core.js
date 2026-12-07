@@ -36,6 +36,10 @@
     // Our own interface (sidebar tabs, view menu, changelog) follows the player's choice for this game address,
     // otherwise the game's language. Additions inside the game's lists and windows always follow the game, so
     // they match the text around them and the names of its controls. Other editions fall back to the browser.
+    // Police hostnames are the same game, account and vehicles as their main hostname (issue #16), so edition data
+    // is looked up by the main hostname. Preferences stay per origin.
+    const editionHost = location.hostname
+        .replace(/^(?:polizei|police|policie|politi|politie|politiet|poliisi|polizia|policja|policia|polis)\./u, 'www.');
     const uiLanguages = ['de', 'en', 'nl'];
     const preferredLanguages = (navigator.languages.length ? navigator.languages : [navigator.language])
         .map(tag => tag.split('-')[0].toLowerCase());
