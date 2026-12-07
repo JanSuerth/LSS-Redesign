@@ -1046,6 +1046,8 @@
                 color: ${buttonColors.success[0]};
             }
             /* Reply form: the heading and the alliance chat switch share one row above the field. */
+            /* Names and mission links in the replies keep 4.5:1 on the mission surface in both themes (issue #26). */
+            .lssw-mission #mission_replies a:not(.btn, [role="button"]) { color: var(--lssw-link); }
             .lssw-mission #new_mission_reply {
                 display: flex;
                 flex-wrap: wrap;
