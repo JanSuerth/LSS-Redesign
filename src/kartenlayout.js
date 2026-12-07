@@ -6218,7 +6218,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 const next = items[index + 1] ?? items[index - 1];
                 if (checkbox.checked && !checkbox.disabled) checkbox.click();
                 render();
-                const target = next?.isConnected ? next : bar.querySelector('#mission_alarm_btn, [type="submit"], button:not(.lssw-picked-chip)');
+                const target = /** @type {HTMLElement | null} */ (next?.isConnected ? next
+                    : bar.querySelector('#mission_alarm_btn, [type="submit"], button:not(.lssw-picked-chip)'));
                 target?.focus();
             });
             return chip;
