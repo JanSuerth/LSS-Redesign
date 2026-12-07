@@ -2,9 +2,10 @@
 // Isolated sessions resolve no host names from browser start. Fixtures are served on the test origins,
 // the local install endpoint is the only other allowed request, and everything else is aborted.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 
@@ -32,28 +33,69 @@ export function developmentScript() {
     return `${source.trimEnd().slice(0, -start.length)}${waitForFixture}\n`.replace('// @run-at', `${testMatches}\n// @run-at`);
 }
 
+// A visible browser must not take the keyboard focus from the player's other programs. On macOS, Chromium
+// activates itself for its start-up window and for windows and tabs opened over the DevTools protocol, and
+// Playwright's persistent launch always opens a start-up window. Visible runs therefore start without one and open
+// their window and tabs through the extension's tabs API instead, which leaves the active app alone. Playwright then
+// skips its own arguments, so these mirror its defaults that matter here (no keychain prompt, no first-run pages,
+// component extensions or background updates, no throttling of a window behind other windows).
+const quietArgs = [
+    '--no-startup-window',
+    '--remote-debugging-pipe',
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--disable-default-apps',
+    '--disable-component-extensions-with-background-pages',
+    '--disable-search-engine-choice-screen',
+    '--disable-sync',
+    '--disable-infobars',
+    '--disable-component-update',
+    '--disable-background-networking',
+    '--disable-background-timer-throttling',
+    '--disable-backgrounding-occluded-windows',
+    '--disable-renderer-backgrounding',
+    '--disable-hang-monitor',
+    '--disable-breakpad',
+    '--disable-popup-blocking',
+    '--password-store=basic',
+    '--use-mock-keychain',
+    '--no-service-autorun',
+    '--metrics-recording-only',
+];
+const quietWorkers = new WeakMap();
+
 /**
- * Starts Chromium with Tampermonkey. Without userDataDir, Playwright uses a temporary profile that it
- * removes on close, and host name resolution is disabled from start-up so nothing reaches the network.
+ * Starts Chromium with Tampermonkey. Without userDataDir, the profile is temporary and removed on close, and host
+ * name resolution is disabled from start-up so nothing reaches the network. A visible browser opens in the
+ * background: use openPage() for further tabs.
  */
 export async function launchWithTampermonkey({ headless = true, userDataDir, viewport = { width: 1280, height: 900 } } = {}) {
     if (missingExtension) throw new Error(setupHint);
     const isolated = !userDataDir;
-    const context = await chromium.launchPersistentContext(userDataDir ?? '', {
+    const temporary = !headless && isolated ? mkdtempSync(join(tmpdir(), 'lss-extension-')) : undefined;
+    const profile = userDataDir ?? temporary ?? '';
+    const args = [
+        `--disable-extensions-except=${extensionPath}`,
+        `--load-extension=${extensionPath}`,
+        ...isolated ? ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] : [],
+    ];
+    const context = await chromium.launchPersistentContext(profile, {
         channel: 'chromium',
         headless,
         viewport,
         chromiumSandbox: true,
-        args: [
-            `--disable-extensions-except=${extensionPath}`,
-            `--load-extension=${extensionPath}`,
-            ...isolated ? ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] : [],
-        ],
+        ...headless ? { args } : {
+            ignoreDefaultArgs: true,
+            args: [...quietArgs, `--user-data-dir=${resolve(profile)}`, ...args],
+        },
     });
+    if (temporary) context.on('close', () => rmSync(temporary, { recursive: true, force: true }));
     try {
-        const worker = context.serviceWorkers().find(item => item.url().startsWith('chrome-extension://'))
-            ?? await context.waitForEvent('serviceworker');
+        const extension = item => item.url().startsWith(`chrome-extension://`);
+        const worker = context.serviceWorkers().find(extension)
+            ?? await context.waitForEvent('serviceworker', { predicate: extension });
         const extensionId = new URL(worker.url()).host;
+        if (!headless) quietWorkers.set(context, worker);
         await allowUserScripts(context, extensionId);
         return { context, extensionId };
     } catch (error) {
@@ -62,14 +104,40 @@ export async function launchWithTampermonkey({ headless = true, userDataDir, vie
     }
 }
 
+/**
+ * Opens a tab. In a visible browser, the extension's tabs API opens it without activating the browser; if the
+ * extension's service worker is gone, Playwright opens it instead, which may bring the browser to the front.
+ */
+export async function openPage(context) {
+    const worker = quietWorkers.get(context);
+    if (!worker) return context.newPage();
+    const opened = context.waitForEvent('page', { predicate: page => !page.url().startsWith('chrome-extension://'), timeout: 10000 });
+    try {
+        await worker.evaluate(async () => {
+            const [window] = await chrome.windows.getAll({ windowTypes: ['normal'] });
+            if (window) await chrome.tabs.create({ windowId: window.id, url: 'about:blank' });
+            else await chrome.windows.create({ focused: false, url: 'about:blank' });
+        });
+    } catch {
+        opened.catch(() => {});
+        quietWorkers.delete(context);
+        return context.newPage();
+    }
+    const page = await opened;
+    await page.waitForLoadState();
+    return page;
+}
+
 /** MV3 userscript managers need Chrome's per-extension "Allow user scripts" switch. */
 async function allowUserScripts(context, extensionId) {
-    const page = await context.newPage();
+    const page = await openPage(context);
     await page.goto(`chrome://extensions/?id=${extensionId}`);
     const toggle = page.locator('#allow-user-scripts cr-toggle');
     // Read the checked property: a persistent profile keeps the switch on, and clicking would turn it off.
     await toggle.waitFor();
-    if (!await toggle.evaluate(node => node.checked)) await toggle.click();
+    // A DOM click needs no rendered frame, so a background window that the system does not draw (behind other
+    // windows or on a locked screen) is set up the same way.
+    if (!await toggle.evaluate(node => node.checked)) await toggle.evaluate(node => node.click());
     await page.waitForFunction(() => document.querySelector('extensions-manager')?.shadowRoot
         ?.querySelector('extensions-detail-view')?.shadowRoot
         ?.querySelector('#allow-user-scripts')?.shadowRoot?.querySelector('cr-toggle')?.checked);
@@ -120,7 +188,7 @@ export async function installUserScript(context, extensionId, source) {
     const earlierPrompts = new Set(context.pages().filter(item => item.url().startsWith(promptUrl)));
     installUrls.add(scriptUrl);
     try {
-        const page = await context.newPage();
+        const page = await openPage(context);
         let prompt;
         // Tampermonkey intercepts real network navigations to *.user.js, not Playwright-fulfilled ones.
         // Right after start-up it may not intercept yet, so the navigation is retried a few times.
@@ -133,7 +201,7 @@ export async function installUserScript(context, extensionId, source) {
         // Tampermonkey closes its prompt once the script is saved. A prompt that stays open is a failure.
         const closed = prompt.waitForEvent('close', { timeout: 10000 });
         // The first button is "Install", "Update" or "Reinstall" in the extension's UI language.
-        await prompt.locator('input[type=button]').first().click();
+        await prompt.locator('input[type=button]').first().evaluate(node => node.click());
         await closed.catch(() => { throw new Error('Tampermonkey did not confirm the installation.'); });
         if (!page.isClosed()) await page.close();
     } finally {

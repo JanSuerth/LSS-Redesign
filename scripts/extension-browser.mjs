@@ -18,7 +18,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { developmentScript, installUserScript, launchWithTampermonkey, routeFixtures, testOrigins }
+import { developmentScript, installUserScript, launchWithTampermonkey, openPage, routeFixtures, testOrigins }
     from '../tests/extension/userscript-manager.js';
 
 const { values: options } = parseArgs({ options: {
@@ -46,31 +46,52 @@ const { context, extensionId } = await launchWithTampermonkey({
 if (synthetic) await routeFixtures(context);
 await installUserScript(context, extensionId, developmentScript());
 
-const page = await context.newPage();
+// The visible browser opens behind the active app and never takes the keyboard focus (see openPage).
+const page = await openPage(context);
 page.on('pageerror', error => console.error(synthetic ? `Page error: ${error.message}`
     : 'Page error on the game page (details are not printed for live pages).'));
 await page.goto(target.href);
 for (const other of context.pages()) if (other !== page && !other.url().startsWith('chrome://')) await other.close();
 
-if (options.screenshot) {
-    // Wait until the layout is active in the page or its mission frame, so the shot never shows native markup only.
-    const deadline = Date.now() + 15000;
-    const styled = async () => (await Promise.all(page.frames().map(frame => frame
-        .evaluate(() => [...document.body?.classList ?? []].some(name => name.startsWith('lssw-'))).catch(() => false))))
-        .some(Boolean);
+// A visible window behind other windows is still drawn, but not while the screen is locked or asleep.
+const undrawn = 'The system does not draw the browser window, for example while the screen is locked. Use --headless for fixtures.';
+// Whether the layout is active in the page or its mission frame.
+const styled = async () => (await Promise.all(page.frames().map(frame => frame
+    .evaluate(() => [...document.body?.classList ?? []].some(name => name.startsWith('lssw-'))).catch(() => false))))
+    .some(Boolean);
+const waitForLayout = async timeout => {
+    const deadline = Date.now() + timeout;
     while (!await styled()) {
-        if (Date.now() > deadline) throw new Error('The layout did not start within 15 seconds.');
+        if (Date.now() > deadline) return false;
         await page.waitForTimeout(100);
     }
+    return true;
+};
+// A browser started without a window may register the new script after the first page has started loading.
+// One reload (a plain GET of the same address) then runs it.
+if (!options.headless && !await waitForLayout(5000)) {
+    await page.reload();
+    if (!synthetic) console.log('Reloaded the page once so that Tampermonkey runs the new build.');
+}
+
+if (options.screenshot) {
+    // Wait until the layout is active, so the shot never shows native markup only.
+    if (!await waitForLayout(15000)) throw new Error('The layout did not start within 15 seconds.');
     await page.waitForTimeout(300);
-    await page.screenshot({ path: options.screenshot, fullPage: true });
+    await page.screenshot({ path: options.screenshot, fullPage: true, timeout: 10000 }).catch(error => {
+        throw options.headless ? error : new Error(`${undrawn} (${error.message.split('\n')[0]})`);
+    });
     console.log(`Saved ${options.screenshot}.`);
 }
 if (options.headless || options.screenshot) {
     await context.close();
 } else {
-    console.log('Chromium with Tampermonkey is open. Close the browser window to finish.');
+    console.log('Chromium with Tampermonkey is open behind your other windows. Close its window to finish.');
     const closed = new Promise(resolve => context.on('close', resolve));
+    // On macOS the browser keeps running without windows, so the last closed tab ends the session.
+    const closeWhenEmpty = () => setTimeout(() => { if (!context.pages().length) context.close().catch(() => {}); }, 500);
+    for (const open of context.pages()) open.on('close', closeWhenEmpty);
+    context.on('page', added => added.on('close', closeWhenEmpty));
     if (options.watch) watchRequests(closed);
     await closed;
 }
@@ -115,6 +136,15 @@ async function runSteps(page, steps) {
             }, undefined, { timeout: 5000 });
             if (verdict !== null && unsafe.test(verdict)) throw new Error(`Refused click on a game action (${step.click}).`);
             if (/^(submit or remote control|form control|selection in a form)$/u.test(verdict)) throw new Error(`Refused click: ${verdict} (${step.click}).`);
+            // A link into a new tab or window would bring the browser to the front: follow it in this tab instead.
+            const href = await target.evaluate(node => node.closest('a[href][target]:not([target="_self"])')?.href ?? null);
+            if (href) {
+                const url = new URL(href);
+                if (url.origin !== origin || unsafe.test(url.pathname)) throw new Error(`Refused navigation to ${url.pathname}`);
+                await page.goto(url.href);
+                results.push({ click: step.click, sameTab: url.pathname });
+                continue;
+            }
             await target.click({ timeout: 5000 });
             await page.waitForTimeout(400);
             results.push({ click: step.click });
@@ -157,7 +187,9 @@ function watchRequests(closed) {
                     const name = `${dir}shot-${++count}`;
                     const results = steps ? await runSteps(active, JSON.parse(steps)) : [];
                     if (results.length) writeFileSync(`${name}.steps.json`, JSON.stringify(results, null, 2));
-                    await active.screenshot({ path: `${name}.png` });
+                    await active.screenshot({ path: `${name}.png`, timeout: 10000 }).catch(error => {
+                        throw new Error(`${undrawn.split('. ')[0]}. (${error.message.split('\n')[0]})`);
+                    });
                     const report = await active.evaluate(inspect).catch(error => ({ error: error.message }));
                     writeFileSync(`${name}.json`, JSON.stringify(report, null, 2));
                     console.log(`Saved ${name}.png and ${name}.json.`);
