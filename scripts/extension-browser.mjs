@@ -18,7 +18,7 @@
 //                                                  `.local/live/attention` ({"message": "...", "focus": false}) asks the
 //                                                  player to act: the Dock icon bounces and a notification appears;
 //                                                  "focus": true brings the window to the front.
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -31,6 +31,7 @@ const { values: options } = parseArgs({ options: {
     screenshot: { type: 'string' },
     width: { type: 'string', default: '1280' },
     watch: { type: 'boolean', default: false },
+    'allow-sleep': { type: 'boolean', default: false },
 } });
 const target = new URL(options.url);
 const synthetic = testOrigins.includes(target.origin);
@@ -92,6 +93,14 @@ if (options.headless || options.screenshot) {
 } else {
     console.log('Chromium with Tampermonkey is open behind your other windows. Close its window to finish.');
     const closed = new Promise(resolve => context.on('close', resolve));
+    // macOS draws no window while the screen is locked, so screenshots and clicks would fail. While a visible session
+    // runs, keep the display awake so that the screen does not lock itself. --allow-sleep turns this off.
+    if (process.platform === 'darwin' && !options['allow-sleep']) {
+        const awake = spawn('caffeinate', ['-d', '-i', '-w', String(process.pid)], { stdio: 'ignore' });
+        awake.on('error', () => console.log('Could not keep the display awake; the screen may lock.'));
+        closed.then(() => awake.kill());
+        console.log('Keeping the display awake while the browser is open (--allow-sleep to turn off).');
+    }
     // On macOS the browser keeps running without windows, so the last closed tab ends the session.
     const closeWhenEmpty = () => setTimeout(() => { if (!context.pages().length) context.close().catch(() => {}); }, 500);
     for (const open of context.pages()) open.on('close', closeWhenEmpty);
