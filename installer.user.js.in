@@ -182,7 +182,7 @@
         return;
     }
 
-    const installerVersion = '1.8.12';
+    const installerVersion = '1.8.13';
     const packageVersion = '__PACKAGE_VERSION__';
     const fallbackVersion = '__FALLBACK_LAYOUT_VERSION__';
     const pages = '__PAGES_BASE__';

@@ -1,9 +1,0 @@
-{
-  "component": "installer",
-  "changelog": [
-    "Load the layout on the settings page (/settings/index). ([#112](https://github.com/JanSuerth/LSS-Redesign/issues/112))"
-  ],
-  "readme": [
-    "The layout also runs on the settings page."
-  ]
-}
