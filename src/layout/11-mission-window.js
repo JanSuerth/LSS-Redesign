@@ -217,6 +217,21 @@
                 white-space: nowrap;
                 overflow-wrap: normal;
             }
+            /* Arrival times in short form, at the inline end with even digits. The game's text stays in the cell
+               for screen readers and sorting; the short form has an empty alternative text. Without support for
+               that syntax the game's text shows unchanged. */
+            @supports (content: "a" / "") {
+                ${timedVehicleTable} > thead > tr:first-child > th:nth-child(4) { text-align: end; }
+                ${vehicleTable} > tbody > tr > td[data-lssw-time] {
+                    font-size: 0;
+                    text-align: end;
+                }
+                ${vehicleTable} > tbody > tr > td[data-lssw-time]::after {
+                    content: attr(data-lssw-time) / "";
+                    font-size: var(--lssw-time-size, 14px);
+                    font-variant-numeric: tabular-nums;
+                }
+            }
             /* Keep long dispatch-rule labels inside their native column instead of covering the next one. */
             .lssw-mission #mission-aao-group .row:has(> [class*="col-"] > .aao_btn) { margin-inline: -2px; }
             .lssw-mission #mission-aao-group .row > [class*="col-"]:has(> .aao_btn) { padding-inline: 2px; }
@@ -726,6 +741,7 @@
         let removeNames;
         let removeReplyName;
         let removeStationTitles;
+        let removeTravelTimes;
         let showFacts;
         let showNeeds;
         const syncStyle = () => {
@@ -746,11 +762,14 @@
             if (enabled) {
                 removeReplyName ??= mountReplyName();
                 removeStationTitles ??= mountStationTitles();
+                removeTravelTimes ??= mountTravelTimes();
             } else {
                 removeReplyName?.();
                 removeReplyName = undefined;
                 removeStationTitles?.();
                 removeStationTitles = undefined;
+                removeTravelTimes?.();
+                removeTravelTimes = undefined;
             }
             const nextFacts = enabled && featureEnabled(missionFactsKey);
             const nextNeeds = enabled && featureEnabled(missionNeedsKey);

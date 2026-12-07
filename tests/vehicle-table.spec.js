@@ -64,6 +64,18 @@ for (const theme of ['light', 'dark']) {
 const measureTable = node => {
     const time = node.tHead.rows[0].cells[3];
     const widest = Math.max(...[...node.tBodies[0].rows].map(row => {
+        // A short arrival time is generated content: measure the text that is shown.
+        const short = row.cells[3].dataset.lsswTime;
+        if (short) {
+            const style = getComputedStyle(row.cells[3], '::after');
+            const probe = document.createElement('span');
+            Object.assign(probe.style, { position: 'absolute', font: style.font, fontVariantNumeric: style.fontVariantNumeric });
+            probe.textContent = short;
+            document.body.append(probe);
+            const width = probe.getBoundingClientRect().width;
+            probe.remove();
+            return width;
+        }
         const range = document.createRange();
         range.selectNodeContents(row.cells[3]);
         return range.getBoundingClientRect().width;
@@ -214,6 +226,34 @@ for (const width of [390, 1280]) {
         expect(harness.errors).toEqual([]);
     });
 }
+
+test('arrival times read short and line up at the end, while the game\'s text stays for assistive technology', async ({ context, page }) => {
+    const harness = await open(context, page, { width: 1280 });
+    const cells = page.locator('#vehicle_show_table_all tbody td[class*="alarm_distance"]');
+    const shown = () => cells.evaluateAll(list => list.map(cell => getComputedStyle(cell, '::after').content));
+    await expect.poll(shown).toEqual(['"0:10" / ""', '"1:15" / ""', '"2:20" / ""', '"3:25" / ""', '"4:30" / ""',
+        '"5:35" / ""', '"6:40" / ""', '"1:04:12" / ""']);
+    // The game's words stay in the cell: the accessible text and the sorting text are unchanged.
+    await expect(cells.first()).toHaveText('00 minutes 10 seconds');
+    await expect(cells.first()).toHaveCSS('text-align', 'end');
+    const sizes = await cells.first().evaluate(cell => [getComputedStyle(cell, '::after').fontSize,
+        getComputedStyle(cell.closest('table')).fontSize]);
+    expect(sizes[0]).toBe(sizes[1]);
+    // German and Dutch wording, and a time the game updates later.
+    await cells.first().evaluate(cell => { cell.textContent = '02 Min. 14 Sek.'; });
+    await expect.poll(() => cells.first().evaluate(cell => cell.dataset.lsswTime)).toBe('2:14');
+    await cells.nth(1).evaluate(cell => { cell.textContent = '00 minuten 34 seconden'; });
+    await expect.poll(() => cells.nth(1).evaluate(cell => cell.dataset.lsswTime)).toBe('0:34');
+    // Anything else keeps the game's text visible.
+    await cells.nth(2).evaluate(cell => { cell.textContent = 'unterwegs'; });
+    await expect.poll(() => cells.nth(2).evaluate(cell => cell.hasAttribute('data-lssw-time'))).toBe(false);
+    await expect(cells.nth(2)).not.toHaveCSS('font-size', '0px');
+    // Switching the style off returns every cell to the game's text.
+    await page.evaluate(() => GM_setValue(`${location.origin}:einsatzfensterOptik`, false));
+    await expect(page.locator('[data-lssw-time]')).toHaveCount(0);
+    await expect(cells.first()).not.toHaveCSS('font-size', '0px');
+    expect(harness.errors).toEqual([]);
+});
 
 test('switching the mission window style off returns the native tabs', async ({ context, page }) => {
     const harness = await open(context, page);
