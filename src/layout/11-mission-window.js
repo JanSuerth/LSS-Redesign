@@ -138,6 +138,8 @@
             ${vehicleTable} > :is(thead, tbody, tfoot) > tr > :is(th, td) {
                 padding: 4px 6px;
             }
+            /* The game's sort mark is a background image at the end of the heading, about 20px wide. */
+            ${vehicleTable} > thead > tr > th.tablesorter-header:not(.sorter-false) { padding-inline-end: 22px; }
             /* The arrival time column is only as wide as its longest time (its heading may wrap), so spare width
                goes to the vehicle names. Only when the fourth column is the game's arrival time. */
             /* Short times leave the column narrower than a one-word heading ("Entfernung"), which then keeps its

@@ -227,6 +227,14 @@ test('a one-word arrival time heading stays whole above short times', async ({ c
         return range.getClientRects().length;
     });
     expect(fits).toBe(1);
+    // The game's sort mark sits in the heading's last 20px; the text stays clear of it.
+    await heading.evaluate(node => node.classList.add('tablesorter-header', 'tablesorter-headerUnSorted'));
+    const gap = await heading.evaluate(node => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return node.getBoundingClientRect().right - range.getBoundingClientRect().right;
+    });
+    expect(gap).toBeGreaterThanOrEqual(20);
     expect(harness.errors).toEqual([]);
 });
 
