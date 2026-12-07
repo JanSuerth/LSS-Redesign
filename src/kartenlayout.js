@@ -3789,6 +3789,42 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 margin: 0;
                 vertical-align: middle;
             }
+            /* The status becomes a tile: the game's own status colour fills the cell and the digit is large bold
+               text, so the status column scans at a glance. Only the game's label with a lone status span. */
+            ${vehicleTable} > tbody > tr > td:has(> label > .building_list_fms:only-child) {
+                block-size: 1px;
+                inline-size: 34px;
+                padding: 0;
+            }
+            ${vehicleTable} > tbody > tr > td > label:has(> .building_list_fms:only-child) {
+                display: block;
+                block-size: 100%;
+                margin: 0;
+            }
+            ${vehicleTable} > tbody > tr > td > label > .building_list_fms:only-child {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                box-sizing: border-box;
+                block-size: 100%;
+                min-block-size: 30px;
+                min-inline-size: 34px;
+                padding: 0 4px;
+                border-radius: 0;
+                font-size: 19px;
+                font-weight: 700;
+                line-height: 1;
+                font-variant-numeric: tabular-nums;
+            }
+            /* A narrow window gives the width to the vehicle names; the tile stays a coloured cell. */
+            @media (max-width: 767px) {
+                ${vehicleTable} > tbody > tr > td:has(> label > .building_list_fms:only-child) { inline-size: 26px; }
+                ${vehicleTable} > tbody > tr > td > label > .building_list_fms:only-child {
+                    min-inline-size: 26px;
+                    padding: 0 2px;
+                    font-size: 16px;
+                }
+            }
             /* Arrival times stay on one line so each vehicle keeps a single row. */
             ${vehicleTable} > tbody > tr > td:is([class^="alarm_distance"], [class*=" alarm_distance"]) {
                 white-space: nowrap;

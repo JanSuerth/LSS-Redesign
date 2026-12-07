@@ -186,6 +186,35 @@ test('a long arrival time heading wraps instead of taking the vehicle names\' ro
     expect(harness.errors).toEqual([]);
 });
 
+for (const width of [390, 1280]) {
+    test(`each status is a tile that fills its cell in the game's colour (${width}px window)`, async ({ context, page }) => {
+        const harness = await open(context, page, { width, theme: 'dark' });
+        const tiles = await page.locator('#vehicle_show_table_all tbody tr').evaluateAll(rows => rows.map(row => {
+            const tile = row.querySelector('.building_list_fms');
+            const cell = tile.closest('td').getBoundingClientRect();
+            const box = tile.getBoundingClientRect();
+            const style = getComputedStyle(tile);
+            return {
+                text: tile.textContent,
+                fills: Math.abs(box.height - cell.height) <= 1 && Math.abs(box.width - cell.width) <= 1,
+                size: parseFloat(style.fontSize),
+                weight: Number(style.fontWeight),
+                background: style.backgroundColor,
+            };
+        }));
+        expect(tiles.length).toBeGreaterThan(0);
+        expect(tiles.every(tile => tile.text === '2' && tile.fills && tile.weight >= 700)).toBe(true);
+        expect(tiles.every(tile => tile.size >= (width < 768 ? 16 : 19))).toBe(true);
+        // The colour is the game's own status colour, unchanged.
+        expect(new Set(tiles.map(tile => tile.background))).toEqual(new Set(['rgb(76, 214, 100)']));
+        // The checkbox label still selects the vehicle.
+        const first = page.locator('#vehicle_show_table_all tbody tr').first();
+        await first.locator('.building_list_fms').click();
+        await expect(first.locator('input.vehicle_checkbox')).toBeChecked();
+        expect(harness.errors).toEqual([]);
+    });
+}
+
 test('switching the mission window style off returns the native tabs', async ({ context, page }) => {
     const harness = await open(context, page);
     await expect(page.locator('#tabs')).toHaveCSS('display', 'flex');
