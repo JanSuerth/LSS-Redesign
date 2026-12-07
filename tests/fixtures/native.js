@@ -273,6 +273,45 @@
         }
     }
     // The game's vehicle step: category tabs (any number, player-chosen names) and the five-column vehicle table.
+    if (left && query.has('unitTables')) {
+        // The game's tables of vehicles en route and at the mission, as in a live capture with synthetic names: a
+        // sortable header, a status cell, the vehicle with its type, the station (cut at 20 characters by the game),
+        // a ticking arrival countdown, the crew size and the owner. Names and owners are synthetic.
+        const header = (cells) => '<thead><tr class="tablesorter-headerRow" role="row">' + cells.map(([text, extra = '']) =>
+            `<th class="tablesorter-header tablesorter-headerUnSorted${extra}" scope="col"><div class="tablesorter-header-inner">${text}</div></th>`).join('') + '</tr></thead>';
+        const crew = '<img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 18 18%22%3E%3Ccircle cx=%229%22 cy=%226%22 r=%224%22/%3E%3C/svg%3E" title="Personal" style="height: 18px;width:18px;">';
+        const driving = [['Florian Sampletown 80-18-03', 'MTW', 'Volunteer fire station Exampleville', '00:07:55', 1, 'Coordinator72'],
+            ['Florian Sampletown 01-27W-01 HLP', 'TLF 3000 W', 'Mobile wildfire unit Sampletown', '00:19:01', 3, 'Dispatcher-Exampleville'],
+            ['Rescue 12-191', 'RTW', 'Fire station Sampletown Centre', '01:02:03', 2, 'A']];
+        const atMission = [['Patrol 41.08', 'FuStW', 'Police team Sampletown South', 2, 'Coordinator72', 4],
+            ['Engine 12-131', 'LF 20', 'Fire station Sampletown Centre', 9, 'Dispatcher-Exampleville-North', 5]];
+        const station = name => `<span class="short-name sn-20">${name.length > 20 ? `${name.slice(0, 17)}...` : name}</span>`;
+        left.insertAdjacentHTML('beforeend', '<h4 id="h2_vehicle_driving">Vehicles en route</h4>'
+            + '<table id="mission_vehicle_driving" class="table table-striped tablesorter tablesorter-default" role="grid">'
+            + header([['', ' sorter-false'], ['Vehicle'], ['Station', ' hidden-xs'], ['ETA'], [crew], ['Owner', ' hidden-xs'], ['', ' sorter-false']])
+            + '<tbody>' + driving.map(([name, type, home, eta, people, owner], index) => `<tr id="vehicle_row_${index + 1}">`
+                + '<td><span class="building_list_fms building_list_fms_3">3</span></td>'
+                + `<td><a href="/vehicles/${index + 1}" vehicle_type_id="1">${name}</a> <small class="vehicle_caption">(${type})</small></td>`
+                + `<td class="hidden-xs">${station(home)}</td>`
+                + `<td sortvalue="${index * 100}" id="vehicle_drive_${index + 1}">${eta}</td>`
+                + `<td sortvalue="${people}">${people}</td>`
+                + `<td class="hidden-xs"><a href="/profile/${index + 1}">${owner}</a></td><td class="hidden-xs"></td></tr>`).join('') + '</tbody></table>'
+            + '<h4>Vehicles at the mission</h4>'
+            + '<table id="mission_vehicle_at_mission" class="table table-striped tablesorter tablesorter-default" role="grid">'
+            + header([['', ' sorter-false'], ['Vehicle'], ['Station', ' hidden-xs'], [crew], ['Owner', ' hidden-xs'], ['', ' sorter-false']])
+            + '<tbody>' + atMission.map(([name, type, home, people, owner, status], index) => `<tr id="vehicle_row_${index + 11}">`
+                + `<td><span class="building_list_fms building_list_fms_${status}">${status}</span></td>`
+                + `<td><a href="/vehicles/${index + 11}" vehicle_type_id="1">${name}</a> <small>(${type})</small></td>`
+                + `<td class="hidden-xs">${station(home)}</td><td>${people}</td>`
+                + `<td class="hidden-xs"><a href="/profile/${index + 11}">${owner}</a></td><td><div class="btn-group"></div></td></tr>`).join('') + '</tbody></table>');
+        // The game counts each arrival down once a second by replacing the cell's text.
+        window.__unitTimer = setInterval(() => {
+            for (const cell of document.querySelectorAll('#mission_vehicle_driving td[id^="vehicle_drive_"]')) {
+                const seconds = Math.max(0, cell.textContent.split(':').reduce((total, part) => total * 60 + Number(part), 0) - 1);
+                cell.textContent = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(part => String(part).padStart(2, '0')).join(':');
+            }
+        }, 1000);
+    }
     if (left && query.has('vehicleTable')) {
         const step = document.getElementById('vehicle_list_step');
         const categories = ['All', 'Fire engines', 'Other fire', 'Ambulance', 'Police', 'Water rescue', 'Technical aid',

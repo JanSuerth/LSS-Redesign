@@ -3647,6 +3647,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const timedVehicleTable = `${vehicleTable}:has(> tbody > tr:first-child > td:nth-child(4)[class*="alarm_distance"])`;
         const nativeVehicleTable = `${timedVehicleTable}:not(:has(> tbody > tr:first-child > :nth-child(6)))`;
         const vehicleLists = ':is(#mission_vehicle_at_mission, #mission_vehicle_driving, #mission-form table[id^="vehicle_show_table_"])';
+        const unitTables = '.lssw-mission :is(#mission_vehicle_driving, #mission_vehicle_at_mission)';
         const header = title.closest('.mission_header_info');
         const columns = document.querySelector(columnRow);
         addStyle(`
@@ -3870,6 +3871,59 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     content: attr(data-lssw-time) / "";
                     font-size: var(--lssw-time-size, 14px);
                     font-variant-numeric: tabular-nums;
+                }
+            }
+            /* The mission's own vehicle tables (en route, at the mission) keep one line per vehicle: the status is a
+               tile like in the vehicle list, the countdown and crew sit at the end, and station and owner are cut
+               with an ellipsis instead of breaking between letters. Narrow windows hide those two, as the game does. */
+            ${unitTables} > :is(thead, tbody) > tr > :is(th, td) {
+                padding: 4px 6px;
+                vertical-align: middle;
+            }
+            ${unitTables} > thead > tr > th { overflow-wrap: normal; }
+            ${unitTables} > thead > tr > th.tablesorter-header:not(.sorter-false) { padding-inline-end: 22px; }
+            ${unitTables} > tbody > tr > td:has(> .building_list_fms:only-child) {
+                position: relative;
+                block-size: 30px;
+                inline-size: 34px;
+                padding: 0;
+            }
+            /* The game sizes the status to fit its digit and adds a 5px margin; the tile takes the cell instead. */
+            ${unitTables} > tbody > tr > td > .building_list_fms:only-child {
+                position: absolute;
+                inset: 0;
+                inline-size: auto;
+                block-size: auto;
+                margin: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 0 4px;
+                border-radius: 0;
+                font-size: 19px;
+                font-weight: 700;
+                line-height: 1;
+                font-variant-numeric: tabular-nums;
+            }
+            ${unitTables} > tbody > tr > td[sortvalue] {
+                white-space: nowrap;
+                overflow-wrap: normal;
+                text-align: end;
+                font-variant-numeric: tabular-nums;
+            }
+            ${unitTables} > tbody > tr > td.hidden-xs { white-space: nowrap; overflow-wrap: normal; }
+            ${unitTables} > tbody > tr > td.hidden-xs > :is(a, span) {
+                display: inline-block;
+                max-inline-size: 14ch;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                vertical-align: bottom;
+            }
+            @supports (content: "a" / "") {
+                ${unitTables} > tbody > tr > td[data-lssw-time] { font-size: 0; }
+                ${unitTables} > tbody > tr > td[data-lssw-time]::after {
+                    content: attr(data-lssw-time) / "";
+                    font-size: var(--lssw-time-size, 14px);
                 }
             }
             /* Keep long dispatch-rule labels inside their native column instead of covering the next one. */
@@ -6118,13 +6172,27 @@ function lssRedesignStart(installerVersion, updates, platform) {
         return [String(first), ...rest.map(part => String(part).padStart(2, '0'))].join(':');
     }
 
+    // The game's arrival countdown of vehicles en route ("00:07:55") reads as m:ss or h:mm:ss, like the times above.
+    function shortClock(text) {
+        const parts = /^(\d{1,3}):(\d{2}):(\d{2})$/u.exec(text)?.slice(1).map(Number);
+        if (!parts || parts[1] > 59 || parts[2] > 59) return undefined;
+        const [hours, minutes, seconds] = parts;
+        const pad = part => String(part).padStart(2, '0');
+        return hours ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${minutes}:${pad(seconds)}`;
+    }
+
     function mountTravelTimes() {
-        const cellSelector = 'td[class^="alarm_distance"], td[class*=" alarm_distance"]';
-        const root = document.getElementById('mission-form') ?? documentBody;
+        const timeCells = 'td[class^="alarm_distance"], td[class*=" alarm_distance"]';
+        const root = document.getElementById('iframe-inside-container') ?? documentBody;
         const tables = new Set();
+        /** @type {Array<[string, (text: string) => string | undefined]>} */
+        const sources = [
+            [`#mission-form table[id^="vehicle_show_table_"] > tbody > tr > :is(${timeCells})`, shortTravelTime],
+            ['#mission_vehicle_driving > tbody > tr > td[sortvalue][id]', shortClock],
+        ];
         const render = () => {
-            for (const cell of root.querySelectorAll(`table[id^="vehicle_show_table_"] > tbody > tr > :is(${cellSelector})`)) {
-                const short = shortTravelTime(cell.textContent.trim());
+            for (const [selector, shorten] of sources) for (const cell of root.querySelectorAll(selector)) {
+                const short = shorten(cell.textContent.trim());
                 if (short === undefined) cell.removeAttribute('data-lssw-time');
                 else if (cell.getAttribute('data-lssw-time') !== short) cell.setAttribute('data-lssw-time', short);
                 const table = cell.closest('table');

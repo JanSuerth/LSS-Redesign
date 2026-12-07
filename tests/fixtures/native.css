@@ -203,3 +203,8 @@ body.dark:not(.bright) .nav-tabs > li.active > a { border-color: #445; border-bo
 .short-name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 10ch; }
 .sn-30 { max-width: 30ch; }
 @media (max-width: 767px) { .short-name { min-width: 6ch; } .sn-30 { max-width: 18ch; } }
+/* The game's status colours in the mission's own vehicle tables (status 3 yellow, 4 orange, 5 blue). */
+:is(#mission_vehicle_driving, #mission_vehicle_at_mission, #mission-form) .building_list_fms { width: fit-content; height: fit-content; margin-right: 5px; padding: 2px 5px; border-radius: 3px; }
+:is(#mission_vehicle_driving, #mission_vehicle_at_mission) .building_list_fms_3 { background: #f2d24b; color: #000; }
+:is(#mission_vehicle_driving, #mission_vehicle_at_mission) .building_list_fms_4 { background: #f48a59; color: #000; }
+:is(#mission_vehicle_driving, #mission_vehicle_at_mission) .building_list_fms_5 { background: #40b0ff; color: #000; }
