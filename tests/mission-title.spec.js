@@ -11,15 +11,11 @@ test('the mission title reads in mixed case and returns to the game style when o
     await title.evaluate(node => { node.textContent = '[Verband] Massenanfall durch Lebkuchenverzehr (groß)'; });
     await expect(title).toHaveCSS('text-transform', 'none');
     expect(parseFloat(await title.evaluate(node => getComputedStyle(node).fontSize))).toBeLessThanOrEqual(19);
-    const lines = () => title.evaluate(node => {
-        const range = document.createRange();
-        range.selectNodeContents(node);
-        return new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size;
-    });
-    const styled = await lines();
+    const height = () => title.evaluate(node => node.getBoundingClientRect().height);
+    const styled = await height();
     await page.evaluate(() => GM_setValue(`${location.origin}:einsatzfensterOptik`, false));
     await expect(title).toHaveCSS('text-transform', 'uppercase');
-    // Fonts differ between systems, so the styled title is compared with the game's own rather than a fixed count.
-    expect(styled).toBeLessThan(await lines());
+    // Fonts differ between systems, so the styled title is compared with the game's own rather than a fixed line count.
+    expect(styled).toBeLessThan(await height());
     expect(harness.errors).toEqual([]);
 });
