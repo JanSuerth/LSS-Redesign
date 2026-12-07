@@ -538,48 +538,42 @@
             body.lssw-mission .alert-danger:has(> .col-md-1 > #tooltip-affected_people) #tooltip-affected_people {
                 position: static;
             }
-            html.lssw-page-scroll body.lssw-mission #iframe-inside-container:has(.lssw-open-anchor) { overflow: visible; }
-            .lssw-open-anchor {
-                position: sticky;
-                top: var(--lssw-mission-jump-offset, 0px);
-                z-index: 4;
-                height: 0;
-            }
-            .lssw-open-strip {
-                position: absolute;
-                inset: 0 0 auto;
+            /* The open vehicle needs at the start of the dispatch bar, as one row that scrolls sideways when long. */
+            #container_navbar_alarm > .lssw-open-strip {
                 display: flex;
-                flex-wrap: wrap;
-                align-items: start;
+                flex: 1 0 100%;
+                align-items: center;
                 gap: 2px 10px;
-                max-block-size: calc(4 * 1.45em + 12px);
-                overflow: auto;
-                /* The game's fixed close button sits at the same top corner. */
-                padding: 5px 36px 5px 8px;
-                font-size: .92em;
+                box-sizing: border-box;
+                min-width: 0;
+                max-width: 100%;
+                margin-block-end: 6px;
+                padding: 4px 4px 4px 8px;
+                font-size: 13px;
                 line-height: 1.45;
-                background: var(--lssw-window-surface);
+                background: var(--lssw-window-raised, var(--lssw-raised));
                 border: 1px solid var(--lssw-red);
-                border-radius: 0 0 8px 8px;
-                box-shadow: 0 4px 10px var(--lssw-window-shadow);
-                color: var(--lssw-window-text);
+                border-inline-start-width: 4px;
+                border-radius: 6px;
+                color: var(--lssw-window-text, var(--lssw-text));
                 font-variant-numeric: tabular-nums;
+                white-space: nowrap;
             }
-            .lssw-open-strip[hidden] { display: none; }
-            .lssw-open-strip[data-done] { border-color: var(--lssw-green); background: var(--lssw-success-surface); }
+            #container_navbar_alarm > .lssw-open-strip[hidden] { display: none; }
+            #container_navbar_alarm > .lssw-open-strip[data-done] { border-color: var(--lssw-green); background: var(--lssw-success-surface); }
             .lssw-open-strip > ul {
                 display: flex;
                 flex: 1 1 0;
-                flex-wrap: wrap;
                 gap: 0 12px;
                 min-inline-size: 0;
                 margin: 0;
                 padding: 0;
+                overflow-x: auto;
                 list-style: none;
             }
-            /* Keyboard focus in the vehicle column scrolls clear of the strip. */
+            /* Keyboard focus in the vehicle column scrolls clear of a sticky mission header. */
             .lssw-mission #col_right :is(a, button, input, select, textarea, summary) {
-                scroll-margin-block-start: calc(var(--lssw-open-strip-height, 0px) + var(--lssw-mission-jump-offset, 0px) + 8px);
+                scroll-margin-block-start: calc(var(--lssw-mission-jump-offset, 0px) + 8px);
             }
             body.lssw-mission${nativeDark} :is(#col_left, #col_right) .alert-info {
                 background: #183746;

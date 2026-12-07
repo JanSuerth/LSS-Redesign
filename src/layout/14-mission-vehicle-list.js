@@ -62,7 +62,10 @@
         group.setAttribute('role', 'group');
         group.setAttribute('aria-label', title);
         group.hidden = true;
-        bar.prepend(group);
+        // Below the open needs, when they are shown, and above the game's buttons.
+        const needs = bar.querySelector(':scope > .lssw-open-strip');
+        if (needs) needs.after(group);
+        else bar.prepend(group);
         const chips = new Map();
         const vehicleName = checkbox => {
             const row = checkbox.closest('tr');

@@ -375,18 +375,15 @@
         };
     }
 
-    // While the player scrolls the vehicle list, a compact copy of the open vehicle needs stays at the top of the
-    // list. It appears only once the needs table has left the view and the list has reached the top, so it covers
-    // only rows that have scrolled away. It overlays instead of shifting the list and is not a live region: the
-    // table's own status already announces changes.
+    // Once the player has scrolled past the needs table, a compact copy of the open vehicle needs sits at the start
+    // of the dispatch bar, next to the dispatch buttons. The bar is fixed, so the copy never shifts the list. It is
+    // not a live region: the table's own status already announces changes.
     function createOpenNeedsStrip(details, summary) {
         const { code } = missionResourceLabels();
         const [title, done, back, unknownMark] = {
             de: ['Noch offen', 'Alle Fahrzeuge abgedeckt', 'Zum Bedarf', '?'],
             nl: ['Nog nodig', 'Alle voertuigen gedekt', 'Naar behoeften', '?'],
         }[code] ?? ['Still needed', 'All vehicles covered', 'To requirements', '?'];
-        const anchor = document.createElement('div');
-        anchor.className = 'lssw-open-anchor';
         const strip = document.createElement('div');
         strip.className = 'lssw-open-strip';
         strip.setAttribute('role', 'group');
@@ -402,52 +399,26 @@
             details.scrollIntoView({ block: 'start', behavior: 'instant' });
         });
         strip.append(heading, list, button);
-        anchor.append(strip);
-        let column;
         let enabled = false;
         let passed = false;
         let hasItems = false;
-        const stuck = () => anchor.isConnected &&
-            anchor.getBoundingClientRect().top <= (parseFloat(getComputedStyle(anchor).top) || 0) + 1;
         const render = () => {
-            const show = enabled && passed && hasItems && stuck();
+            const show = enabled && passed && hasItems && strip.isConnected;
             if (strip.hidden === !show) return;
             // Focus inside the strip moves back to the summary instead of disappearing with it.
             if (!show && strip.contains(document.activeElement)) summary.focus({ preventScroll: true });
             strip.hidden = !show;
-            column?.style.setProperty('--lssw-open-strip-height', show ? `${strip.offsetHeight}px` : '0px');
         };
         const observer = new IntersectionObserver(([entry]) => {
             passed = !entry.isIntersecting && entry.boundingClientRect.bottom < (entry.rootBounds?.top ?? 0) + 1;
             render();
         });
-        let scrollFrame;
-        const onScroll = () => {
-            if (scrollFrame !== undefined || !passed) return;
-            scrollFrame = requestAnimationFrame(() => {
-                scrollFrame = undefined;
-                render();
-            });
-        };
         return {
             toggle(on) {
-                const next = on && document.getElementById('col_right');
-                // A standalone mission page scrolls the document, but the game's container keeps overflow: auto,
-                // which would hold the sticky strip in place. In a frame that container is the scroller itself.
-                document.documentElement.classList.toggle('lssw-page-scroll', Boolean(next) && !inFrame);
-                const list = next && next.querySelector('#mission-form');
-                if (next && column !== next) {
-                    column = next;
-                    if (list) list.before(anchor);
-                    else column.prepend(anchor);
-                    window.addEventListener('scroll', onScroll, { capture: true, passive: true });
-                } else if (!next) {
-                    window.removeEventListener('scroll', onScroll, { capture: true });
-                    anchor.remove();
-                    column?.style.removeProperty('--lssw-open-strip-height');
-                    column = undefined;
-                }
-                enabled = Boolean(next);
+                const bar = on ? document.getElementById('container_navbar_alarm') : null;
+                if (bar && strip.parentElement !== bar) bar.prepend(strip);
+                else if (!bar) strip.remove();
+                enabled = Boolean(bar);
                 if (enabled) observer.observe(details);
                 else observer.disconnect();
                 render();
@@ -467,16 +438,11 @@
                     }
                     return item;
                 }));
-                if (!strip.hidden) column?.style.setProperty('--lssw-open-strip-height', `${strip.offsetHeight}px`);
                 render();
             },
             destroy() {
                 observer.disconnect();
-                window.removeEventListener('scroll', onScroll, { capture: true });
-                if (scrollFrame !== undefined) cancelAnimationFrame(scrollFrame);
-                document.documentElement.classList.remove('lssw-page-scroll');
-                anchor.remove();
-                column?.style.removeProperty('--lssw-open-strip-height');
+                strip.remove();
             },
         };
     }
