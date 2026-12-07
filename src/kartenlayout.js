@@ -4175,6 +4175,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 white-space: nowrap;
             }
             #container_navbar_alarm > .lssw-open-strip[hidden] { display: none; }
+            #container_navbar_alarm:has(> .container-fluid) > .lssw-open-strip { margin-inline: 10px; max-width: calc(100% - 20px); }
             #container_navbar_alarm > .lssw-open-strip[data-done] { border-color: var(--lssw-green); background: var(--lssw-success-surface); }
             .lssw-open-strip > ul {
                 display: flex;
@@ -4184,6 +4185,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 margin: 0;
                 padding: 0;
                 overflow-x: auto;
+                scrollbar-width: thin;
                 list-style: none;
             }
             /* Keyboard focus in the vehicle column scrolls clear of a sticky mission header. */
