@@ -207,7 +207,7 @@ test('Pages bridge queues a manual follow-up and keeps request throttling', asyn
     await page.goto('https://game.test/');
     await expect(page.locator('html')).toHaveAttribute('data-lssw-runtime', 'pages');
     await expect.poll(() => harness.requests.filter(r => r.path === '/installer.user.js').length).toBe(1);
-    await openView(page);
+    await openView(page, 'news');
     await page.getByRole('button', { name: 'Check for updates', exact: true }).click();
     harness.releaseFirstUpdate();
     await expect(page.locator('.lssw-update-notice [role="status"]')).toHaveText('LSS-Redesign is up to date.');

@@ -4,7 +4,7 @@
 
 ### Unreleased
 
-- Open View as a sidebar tab in the map layout, with settings and the changelog in the same panel. ([#82](https://github.com/JanSuerth/LSS-Redesign/issues/82))
+- Open View as a right-aligned sidebar tab with the LSS-Redesign mark in the map layout. It splits into Settings, What's new (the changelog in place) and About (game links and versions). ([#82](https://github.com/JanSuerth/LSS-Redesign/issues/82))
 
 ### 1.8.21
 

@@ -108,8 +108,8 @@ test.describe('English browser', () => {
             const harness = await prepare(context);
             await page.setViewportSize({ width: 1280, height: 900 });
             await page.goto(`https://game.test/?lang=nl_NL&theme=${theme}`);
-            await openView(page);
-            await page.getByRole('button', { name: 'Wijzigingen', exact: true }).click();
+            await openView(page, 'news');
+            await expect(page.locator('#lssw-changelog')).toBeVisible();
             const results = await new AxeBuilder({ page }).include('.lssw-toolbar').include('#lssw-pane-view')
                 .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
             expect(results.violations.flatMap(violation => violation.nodes.map(node => `${violation.id}: ${node.target.join(' ')}`))).toEqual([]);

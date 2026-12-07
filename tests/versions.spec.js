@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { openView, prepare, version as layoutVersion } from './harness.js';
 
 async function openPicker(page) {
-    await openView(page);
+    await openView(page, 'info');
     await expect(page.locator('#lssw-version-select option[value="1.8.4"]')).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Refresh version list', exact: true })).toBeEnabled();
 }
@@ -163,7 +163,7 @@ for (const badModule of [false, true]) {
 test('manual update check accepts a valid Pages release older than the bundled layout', async ({ context, page }) => {
     const harness = await prepare(context, { bridge: true, pagesReleaseVersion: '1.8.5' });
     await page.goto('https://game.test/');
-    await openView(page);
+    await openView(page, 'news');
     await page.getByRole('button', { name: 'Check for updates', exact: true }).click();
     await expect(page.locator('.lssw-update-notice [role="status"]')).toHaveText('LSS-Redesign is up to date.');
     expect(harness.errors).toEqual([]);
@@ -176,7 +176,7 @@ test('manual update checks preserve the pinned module failure cooldown', async (
     await expect(page.locator('.lssw-workspace')).toBeVisible();
     const pinnedRequests = () => harness.requests.filter(request => request.path.startsWith('/layouts/1.8.4-'));
     const attemptsBeforeCheck = pinnedRequests().length;
-    await openView(page);
+    await openView(page, 'news');
     await page.getByRole('button', { name: 'Check for updates', exact: true }).click();
     await expect(page.locator('.lssw-update-notice [role="status"]')).toHaveText('LSS-Redesign is up to date.');
     await page.reload();
@@ -227,7 +227,7 @@ test('Pages bridge validates and watches the per-origin UI language', async ({ c
 test('picker and installer menu follow the game language on an English browser', async ({ context, page }) => {
     await prepare(context, { bridge: true });
     await page.goto('https://game.test/?lang=NL_nl');
-    await openView(page);
+    await openView(page, 'info');
     await expect(page.getByRole('combobox', { name: 'Lay-outversie', exact: true })).toBeVisible();
     await expect(page.locator('#lssw-version-picker')).toHaveAttribute('lang', 'nl');
     const menuLabels = await page.evaluate(() => [...window.__menuCommands.keys()]);
@@ -251,7 +251,7 @@ test('picker and installer menu use the saved UI language for its origin', async
     expect(await page.evaluate(() => window.__menuCommands.has('Ansicht · Kartenlayout'))).toBe(true);
 
     await page.goto('https://other-game.test/?lang=nl');
-    await openView(page);
+    await openView(page, 'info');
     await expect(page.getByRole('combobox', { name: 'Lay-outversie', exact: true })).toBeVisible();
     await expect(page.locator('#lssw-version-picker')).toHaveAttribute('lang', 'nl');
 });
@@ -262,11 +262,13 @@ test('choosing a language in the view menu switches the layout and the picker wi
     await expect(page.locator('html')).toHaveAttribute('data-lssw-runtime', 'pages');
     const close = page.locator('.lssw-changelog-header button');
     if (await close.isVisible()) await close.click();
-    await openView(page);
+    await openView(page, 'info');
     await expect(page.getByRole('combobox', { name: 'Lay-outversie', exact: true })).toBeVisible();
+    await openView(page, 'settings');
     await page.locator('.lssw-language-options button', { hasText: 'Deutsch' }).click();
     await expect.poll(() => harness.saved['https://game.test:oberflaechenSprache']).toBe('de');
     await expect(page.locator('#lssw-tab-view')).toHaveText('Ansicht');
+    await openView(page, 'info');
     await expect(page.getByRole('combobox', { name: 'Layout-Version', exact: true })).toBeVisible();
     await expect(page.locator('#lssw-version-picker')).toHaveAttribute('lang', 'de');
     await expect(page.getByRole('button', { name: 'Übernehmen und neu laden', exact: true })).toBeVisible();

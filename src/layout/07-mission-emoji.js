@@ -871,6 +871,36 @@
         }
         #lssw-pane-view .lssw-view > summary { display: none; }
         #lssw-pane-view .lssw-choices { max-inline-size: 40rem; }
+        .lssw-subnav { display: none; }
+        #lssw-pane-view .lssw-subnav {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 2px;
+            max-inline-size: 40rem;
+            margin: 2px 3px 8px;
+            padding: 2px;
+            border-radius: 7px;
+            background: var(--lssw-soft);
+        }
+        #lssw-pane-view .lssw-subnav button { padding: 6px 4px; text-align: center; overflow-wrap: anywhere; }
+        #lssw-pane-view .lssw-subnav button[aria-selected="true"] {
+            background: var(--lssw-selected);
+            border-color: var(--lssw-line);
+            color: var(--lssw-text);
+            box-shadow: var(--lssw-shadow);
+        }
+        #lssw-pane-view .lssw-choices[data-section="settings"] > :not(#lssw-view-settings),
+        #lssw-pane-view .lssw-choices[data-section="news"] > :not(#lssw-view-news),
+        #lssw-pane-view .lssw-choices[data-section="info"] > :not(#lssw-view-info):not(#lssw-version-picker),
+        #lssw-pane-view .lssw-choices:not([data-section="info"]) > #lssw-version-picker,
+        #lssw-pane-view .lssw-changelog-open { display: none; }
+        .lssw-settings-dock .lssw-view-section + .lssw-view-section:not(:empty) {
+            margin-block-start: 3px;
+            padding-block-start: 3px;
+            border-top: 1px solid var(--lssw-line);
+        }
+        #lssw-pane-view .lssw-game-links, #lssw-pane-view .lssw-versions { border-top: 0; }
+        #lssw-pane-view .lssw-changelog.lssw-embedded .lssw-changelog-header > button { display: none; }
         .lssw-view button { display: block; width: 100%; padding: 8px; text-align: start; }
         .lssw-view button:hover { background: var(--lssw-soft); color: var(--lssw-text); }
         .lssw-setting-group {
@@ -985,7 +1015,7 @@
             inline-size: auto;
             max-inline-size: 40rem;
             max-block-size: none;
-            margin-block-start: 10px;
+            margin: 0 3px;
             box-shadow: none;
         }
         #lssw-pane-view .lssw-changelog-notes { overflow: visible; }

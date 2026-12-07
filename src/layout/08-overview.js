@@ -93,6 +93,7 @@
         if (!workspace?.tabs.has(id)) return;
         active = id;
         settings.view.open = id === 'view';
+        if (id === 'view') settings.syncSection();
         for (const [key, { button, pane, activity }] of workspace.tabs) {
             const selected = id === key;
             button.setAttribute('aria-selected', String(selected));
@@ -177,6 +178,57 @@
         });
         const choices = document.createElement('div');
         choices.className = 'lssw-choices';
+        // In the sidebar tab the view splits into sections; the dock menu keeps them as one list.
+        const subnav = document.createElement('div');
+        subnav.className = 'lssw-subnav';
+        subnav.setAttribute('role', 'tablist');
+        localize(() => { subnav.setAttribute('aria-label', strings.viewSections); });
+        const sections = new Map();
+        for (const [name, text] of [['settings', 'viewSettings'], ['news', 'viewNews'], ['info', 'viewInfo']]) {
+            const tab = document.createElement('button');
+            tab.type = 'button';
+            tab.id = `lssw-view-tab-${name}`;
+            tab.setAttribute('role', 'tab');
+            tab.setAttribute('aria-controls', `lssw-view-${name}`);
+            localize(() => { tab.textContent = strings[text]; });
+            tab.addEventListener('click', () => showSection(name));
+            subnav.append(tab);
+            const panel = document.createElement('div');
+            panel.id = `lssw-view-${name}`;
+            panel.className = 'lssw-view-section';
+            panel.setAttribute('role', 'tabpanel');
+            panel.setAttribute('aria-labelledby', tab.id);
+            choices.append(panel);
+            sections.set(name, { tab, panel });
+        }
+        const settingsSection = sections.get('settings').panel;
+        const newsSection = sections.get('news').panel;
+        const infoSection = sections.get('info').panel;
+        let section = 'settings';
+        function showSection(name, focus = false) {
+            section = name;
+            choices.dataset.section = name;
+            for (const [key, { tab }] of sections) {
+                const selected = key === name;
+                tab.setAttribute('aria-selected', String(selected));
+                tab.tabIndex = selected ? 0 : -1;
+                if (selected && focus) tab.focus();
+            }
+            changelog?.embed(name === 'news' && workspace ? newsSection : null);
+        }
+        subnav.addEventListener('keydown', event => {
+            const names = [...sections.keys()];
+            const index = names.indexOf(section);
+            const next = {
+                ArrowLeft: names[(index + names.length - 1) % names.length],
+                ArrowRight: names[(index + 1) % names.length],
+                Home: names[0],
+                End: names.at(-1),
+            }[event.key];
+            if (!next) return;
+            event.preventDefault();
+            showSection(next, true);
+        });
 
         function addGroup(title, options, onSelect, layout = '', name = option => strings[option]) {
             const group = document.createElement('fieldset');
@@ -195,7 +247,7 @@
                 buttons.set(option, button);
             }
             group.append(legend, controls);
-            choices.append(group);
+            settingsSection.append(group);
             return buttons;
         }
 
@@ -212,7 +264,7 @@
         const hint = document.createElement('p');
         hint.className = 'lssw-view-hint';
         hint.hidden = true;
-        choices.append(hint);
+        settingsSection.append(hint);
 
         const widthButtons = addGroup('width', widths, width => {
             sidebarWidth = width;
@@ -244,7 +296,7 @@
                 group.append(control);
                 toggles.set(key, toggle);
             }
-            choices.append(group);
+            settingsSection.append(group);
             return toggles;
         }
 
@@ -262,9 +314,9 @@
             const updateHint = document.createElement('p');
             updateHint.className = 'lssw-view-hint';
             localize(() => { updateHint.textContent = strings.featureSettingsUpdate; });
-            choices.append(updateHint);
+            settingsSection.append(updateHint);
         }
-        if (firstResponderSettings) choices.append(createFirstResponderSettings());
+        if (firstResponderSettings) settingsSection.append(createFirstResponderSettings());
         // Language names stay in their own language, so a player can always find theirs.
         const languageNames = { de: 'Deutsch', en: 'English', nl: 'Nederlands' };
         const languageButtons = languageSetting ? addGroup('language', ['auto', ...uiLanguages], choice => {
@@ -280,16 +332,17 @@
         const linksLabel = document.createElement('summary');
         localize(() => { linksLabel.textContent = strings.gameLinks; });
         gameLinks.append(linksLabel);
-        choices.append(gameLinks);
+        infoSection.append(gameLinks);
 
         const changelogButton = document.createElement('button');
         changelogButton.type = 'button';
         localize(() => { changelogButton.textContent = strings.changelog; });
-        choices.append(changelogButton);
+        changelogButton.className = 'lssw-changelog-open';
+        newsSection.append(changelogButton);
         const updateButton = updates && document.createElement('button');
         if (updateButton) {
             updateButton.type = 'button';
-            choices.append(updateButton);
+            newsSection.append(updateButton);
         }
         const versions = document.createElement('dl');
         versions.className = 'lssw-versions';
@@ -312,9 +365,9 @@
             });
             versions.append(term, value);
         }
-        choices.append(versions);
+        infoSection.append(versions);
 
-        view.append(label, choices);
+        view.append(label, subnav, choices);
         view.addEventListener('keydown', event => {
             if (workspace || event.key !== 'Escape' || !view.open) return;
             event.preventDefault();
@@ -324,8 +377,14 @@
         });
         dock.append(view);
         documentBody.append(dock);
-        const restoreChangelog = setupChangelog(changelogButton, view, label, updateButton);
-        return { dock, view, label, modeButtons, widthButtons, languageButtons, hint, gameLinks, appearanceToggles, missionToggles, restoreChangelog };
+        const changelog = setupChangelog(changelogButton, view, label, updateButton, manual => showSection('news', manual));
+        showSection('settings');
+        const restoreChangelog = () => {
+            changelog.restore();
+            showSection('settings');
+        };
+        const syncSection = () => showSection(section);
+        return { dock, view, label, syncSection, modeButtons, widthButtons, languageButtons, hint, gameLinks, appearanceToggles, missionToggles, restoreChangelog };
     }
 
     function createFirstResponderSettings() {
@@ -436,7 +495,7 @@
         return group;
     }
 
-    function setupChangelog(trigger, view, viewLabel, updateButton) {
+    function setupChangelog(trigger, view, viewLabel, updateButton, showNews) {
         const panel = document.createElement('aside');
         panel.id = 'lssw-changelog';
         panel.className = 'lssw-changelog';
@@ -490,14 +549,27 @@
         }
 
         function openChangelog(manual) {
-            const pane = workspace?.tabs.get('view').pane;
-            const target = active === 'view' && pane ? pane : documentBody;
-            if (panel.parentElement !== target) target.append(panel);
+            if (workspace && active === 'view') {
+                showNews(manual);
+                return;
+            }
+            if (panel.parentElement !== documentBody) documentBody.append(panel);
+            panel.classList.remove('lssw-embedded');
             if (!workspace) view.open = false;
             setOpen(true);
-            if (manual) {
-                close.focus({ preventScroll: true });
-                if (target !== documentBody) panel.scrollIntoView({ block: 'start' });
+            if (manual) close.focus({ preventScroll: true });
+        }
+
+        // The news section of the sidebar tab shows the notes in place, without a close button.
+        function embed(target) {
+            if (target) {
+                if (panel.parentElement !== target) target.append(panel);
+                panel.classList.add('lssw-embedded');
+                setOpen(true);
+            } else if (panel.parentElement !== documentBody) {
+                setOpen(false);
+                panel.classList.remove('lssw-embedded');
+                documentBody.append(panel);
             }
         }
 
@@ -518,7 +590,7 @@
         });
         close.addEventListener('click', dismiss);
         panel.addEventListener('keydown', event => {
-            if (event.key !== 'Escape') return;
+            if (event.key !== 'Escape' || panel.classList.contains('lssw-embedded')) return;
             event.preventDefault();
             event.stopPropagation();
             dismiss();
@@ -537,11 +609,7 @@
                 return true;
             });
         }
-        return () => {
-            if (panel.parentElement === documentBody) return;
-            setOpen(false);
-            documentBody.append(panel);
-        };
+        return { embed, restore: () => embed(null) };
     }
 
     function setupUpdateNotice(button, notes, openNotice) {
