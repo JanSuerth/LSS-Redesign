@@ -10,7 +10,7 @@ LSS-Redesign arranges the game's existing interface. The player still uses the g
 | [src/kartenlayout.js](../src/kartenlayout.js) | The joined layout. The publish workflow builds and commits it on `main` after parts change; locally `node scripts/build-layout.mjs`. The installer fallback, the Pages signature and the pinned-layout check read this file from Git, so it keeps its path |
 | [installer.user.js.in](../installer.user.js.in) | Tampermonkey metadata, scoped settings bridge, update discovery, and bundled fallback |
 | [src/pages-runtime.js](../src/pages-runtime.js) | The browser-side bridge for the signed Pages layout |
-| [docs/layout-catalog.json](layout-catalog.json) | Generated catalog of individually signed retained releases, read only by installers up to 1.8.10 |
+| [docs/layout-catalog.json](layout-catalog.json) | Generated catalog of individually signed retained releases, read only by installers up to 1.8.11 |
 | [scripts/](../scripts/) | Local development build, checks, and release builders |
 
 The overview runs on the game home page when the native map exists. Mission styling runs on the mission detail path and in same-origin mission frames. Building, vehicle and task windows (`/buildings/:id`, `/vehicles/:id`, `/tasks/index`, standalone or in same-origin frames) stay native. With game button styling on, their buttons, status labels and the game's badges use the shared palette, small buttons reach 24 px and controls show the shared focus ring. Task progress shows its count beside a slim bar. These windows have no menu commands or update checks, and their settings bridge is read-only. Preferences use the game origin as their storage prefix. The installer only exposes explicitly allowed settings and operations to the Pages module.
@@ -21,7 +21,7 @@ On startup, a compatible installer can load the last valid signed Pages release.
 
 On mission pages, the installer starts verification during parsing and can preload the verified module before the mission DOM is ready. When mission styling is enabled, it briefly holds back the unstyled view until the selected layout starts, with a 650 ms limit. The bundled layout can still take over if the module fails.
 
-The installer always follows the newest verified release and never loads one older than its bundled layout. Installers up to 1.8.10 let players pin an older layout per game address; from 1.8.11 the installer clears that choice and its cache on the next overview load.
+The installer always follows the newest verified release and never loads one older than its bundled layout. Installers up to 1.8.11 let players pin an older layout per game address; from 1.8.12 the installer clears that choice and its cache on the next overview load.
 
 ## Before opening a pull request
 

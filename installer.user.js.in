@@ -182,7 +182,7 @@
         return;
     }
 
-    const installerVersion = '1.8.11';
+    const installerVersion = '1.8.12';
     const packageVersion = '__PACKAGE_VERSION__';
     const fallbackVersion = '__FALLBACK_LAYOUT_VERSION__';
     const pages = '__PAGES_BASE__';
@@ -190,7 +190,7 @@
     const updateUrl = '__INSTALLER_URL__';
     const releaseKey = 'lssw-pages-release-v1';
     const checkedKey = 'lssw-pages-checked-v1';
-    // Installers up to 1.8.10 offered a per-origin layout version choice. Automatic is now the only mode.
+    // Installers up to 1.8.11 offered a per-origin layout version choice. Automatic is now the only mode.
     const retiredKeys = [`lssw-pages-load-failure-v1:${location.origin}`, `${location.origin}:lssw-layout-selection-v1`,
         'lssw-layout-catalog-v1'];
     // The oldest signed release a check may record. Loading still requires the bundled version or newer.
