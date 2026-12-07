@@ -31,6 +31,35 @@
             ${scope} :is(.btn-xs, .btn-group-xs > .btn) {
                 padding-block: 2px;
             }
+            /* The dispatch rules page (/aaos, issue #110): each column lists its rules with line breaks between the
+               button groups. The column becomes a list with a 4 px gap, and each rule and its menu toggle are 24 px
+               tall. The player's colours, the order and the menus stay as the game sets them. */
+            ${scope} #mission-aao-group .tab-pane > .row > [class*="col-"]:has(> .aao_btn_group) {
+                display: flex;
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 4px;
+                margin-block-end: 8px;
+            }
+            ${scope} #mission-aao-group .tab-pane > .row > [class*="col-"] > br { display: none; }
+            ${scope} #mission-aao-group .aao_btn_group { display: inline-flex; max-width: 100%; }
+            ${scope} #mission-aao-group .aao_btn_group > .btn {
+                display: inline-flex;
+                align-items: center;
+                min-block-size: 24px;
+            }
+            ${scope} #mission-aao-group .aao_btn_group > .btn:first-child {
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            ${scope} #mission-aao-group .aao_btn_group > .dropdown-toggle { min-inline-size: 24px; justify-content: center; }
+            /* A rule without its own colour comes with an empty background and black text in the inline style, which
+               is unreadable on the dark button surface. It takes the theme's text colour instead. */
+            ${scope} #mission-aao-group .aao_btn_group > .btn[style*="background-color:#;"] {
+                color: var(--lssw-text) !important;
+            }
             /* Buttons keep the shared ring inside, which no clipping container can hide; other controls get it outside. */
             ${scope} :is(a, button, input, select, textarea, summary, [tabindex]):not(.btn):focus-visible {
                 outline: 2px solid var(--lssw-focus);
