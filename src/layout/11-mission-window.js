@@ -6,9 +6,10 @@
         const alignedHeader = `${missionHeader}:has(> .lssw-scheduled-facts)`;
         const columnRow = '.row:has(> #col_left.col-lg-6):has(> #col_right.col-lg-6)';
         const vehicleTable = '.lssw-mission #mission-form table[id^="vehicle_show_table_"]';
-        // The game's arrival time in the fourth column, and the game's five columns with nothing added.
-        const timedVehicleTable = `${vehicleTable}:has(> tbody > tr:first-child > td:nth-child(4)[class*="alarm_distance"])`;
-        const nativeVehicleTable = `${timedVehicleTable}:not(:has(> tbody > tr:first-child > :nth-child(6)))`;
+        // The game's arrival time in the fourth column, and the game's five columns with nothing added. The travel
+        // time script (mountTravelTimes) marks the tables; it runs whenever these styles apply.
+        const timedVehicleTable = `${vehicleTable}[data-lssw-columns]`;
+        const nativeVehicleTable = `${vehicleTable}[data-lssw-columns="native"]`;
         const vehicleLists = ':is(#mission_vehicle_at_mission, #mission_vehicle_driving, #mission-form table[id^="vehicle_show_table_"])';
         const unitTables = '.lssw-mission :is(#mission_vehicle_driving, #mission_vehicle_at_mission)';
         const header = title.closest('.mission_header_info');

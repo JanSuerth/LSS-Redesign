@@ -23,12 +23,26 @@
         const timeCells = 'td[class^="alarm_distance"], td[class*=" alarm_distance"]';
         const root = document.getElementById('iframe-inside-container') ?? documentBody;
         const tables = new Set();
+        const columnTables = new Set();
         /** @type {Array<[string, (text: string) => string | undefined]>} */
         const sources = [
             [`#mission-form table[id^="vehicle_show_table_"] > tbody > tr > :is(${timeCells})`, shortTravelTime],
             ['#mission_vehicle_driving > tbody > tr > td[sortvalue][id]', shortClock],
         ];
         const render = () => {
+            // Which column layout a vehicle table has, as an attribute for the styles: "timed" when its fourth
+            // column is the game's arrival time, "native" when the game's five columns have nothing added. A CSS
+            // :has() on the table did the same, but made every change of a time recalculate the whole table's styles.
+            for (const table of root.querySelectorAll('#mission-form table[id^="vehicle_show_table_"]')) {
+                const rows = [...table.querySelectorAll(':scope > tbody > tr:first-child')];
+                const timed = rows.some(row => row.children[3]?.matches(timeCells));
+                const columns = timed ? (rows.some(row => row.children.length > 5) ? 'timed' : 'native') : null;
+                if (table.getAttribute('data-lssw-columns') !== columns) {
+                    if (columns) table.setAttribute('data-lssw-columns', columns);
+                    else table.removeAttribute('data-lssw-columns');
+                }
+                columnTables.add(table);
+            }
             for (const [selector, shorten] of sources) for (const cell of root.querySelectorAll(selector)) {
                 const short = shorten(cell.textContent.trim());
                 if (short === undefined) cell.removeAttribute('data-lssw-time');
@@ -56,6 +70,7 @@
             if (frame !== undefined) cancelAnimationFrame(frame);
             for (const cell of root.querySelectorAll('[data-lssw-time]')) cell.removeAttribute('data-lssw-time');
             for (const table of tables) table.style.removeProperty('--lssw-time-size');
+            for (const table of columnTables) table.removeAttribute('data-lssw-columns');
         };
     }
 
