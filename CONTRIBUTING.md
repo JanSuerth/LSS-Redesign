@@ -34,4 +34,4 @@ For a UI change, check the normal entry point, light and dark modes, and at leas
 
 ## Review and release
 
-Keep generated production artifacts for the [release process](docs/releasing.md). Record user-visible changes under the appropriate Layout or Installer heading in the [changelog](CHANGELOG.md). Link follow-up decisions to the issue so future contributors can find the reasoning. See the [community guidelines](CODE_OF_CONDUCT.md) and [security reporting instructions](SECURITY.md).
+Keep generated production artifacts for the [release process](docs/releasing.md). Do not choose a version number or edit changelog headings. Describe user-visible changes in a [release note](changes/README.md) in `changes/` instead; the release workflow assigns the version and writes the [changelog](CHANGELOG.md). Link follow-up decisions to the issue so future contributors can find the reasoning. See the [community guidelines](CODE_OF_CONDUCT.md) and [security reporting instructions](SECURITY.md).

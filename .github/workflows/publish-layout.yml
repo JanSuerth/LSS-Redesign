@@ -1,8 +1,11 @@
-name: Publish signed Pages layout
+name: Release and publish layout
 
-# Builds src/kartenlayout.js from src/layout/ and commits it when the parts
-# changed. Publishes only when releaseVersion differs from the signed manifest.
+# On a push to main: builds src/kartenlayout.js from src/layout/ and commits it when the parts changed.
 # Ordinary source merges are built but not published.
+# Run manually to release: collects the notes in changes/, assigns the next layout version, commits the
+# release on main, signs and deploys it and creates the GitHub Release. Runs are queued one at a time,
+# so two releases can never claim the same version. With "none", it only signs a version that is in the
+# source but not yet on Pages.
 on:
   push:
     branches: [main]
@@ -10,6 +13,16 @@ on:
       - src/layout/**
       - src/kartenlayout.js
   workflow_dispatch:
+    inputs:
+      release:
+        description: Release level. auto takes the largest bump in changes/. none only publishes.
+        type: choice
+        options: [auto, patch, minor, major, none]
+        default: auto
+      playtest:
+        description: Link to the real-game checklist, or "none, <reason>" without real-game access
+        type: string
+        required: false
 
 permissions:
   contents: write
@@ -34,6 +47,28 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
+
+      - id: release
+        if: github.event_name == 'workflow_dispatch' && inputs.release != 'none'
+        env:
+          LEVEL: ${{ inputs.release }}
+          PLAYTEST: ${{ inputs.playtest }}
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/main ]; then echo "::error::Release from main only."; exit 1; fi
+          if [ -z "${PLAYTEST// /}" ]; then
+            echo "::error::Link the real-game checklist, or say why there was no real-game access (docs/spieltest.md)."
+            exit 1
+          fi
+          node scripts/release.mjs layout "$LEVEL" --notes "$RUNNER_TEMP/notes.md"
+          node scripts/check.mjs
+          VERSION=$(grep -oP "releaseVersion\s*=\s*'\K[^']+" src/kartenlayout.js)
+          printf '\nReal-game check: %s\n' "$PLAYTEST" >> "$RUNNER_TEMP/notes.md"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A src/layout src/kartenlayout.js CHANGELOG.md README.md changes
+          git commit -m "Release layout $VERSION"
+          # No rebase: the release commit must be exactly what was checked. Rerun if main moved meanwhile.
+          git push origin HEAD:main
 
       # The token's own push does not start this workflow again, so the steps below continue on the built commit.
       - name: Build src/kartenlayout.js from src/layout/
@@ -80,6 +115,14 @@ jobs:
           git rebase origin/main
           node scripts/check.mjs
           git push origin HEAD:main
+
+      - if: steps.release.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          gh release create "layout-v$VERSION" --target "$(git rev-parse HEAD)" \
+            --title "Layout $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
 
       - if: steps.version.outputs.bumped == 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

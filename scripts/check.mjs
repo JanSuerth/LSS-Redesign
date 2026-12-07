@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash, createPublicKey, verify } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { readNotes } from './release.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = path => readFileSync(new URL(path, root));
@@ -24,6 +25,9 @@ for (const path of [
 execFileSync(process.execPath, ['--check'], { input: read('installer.user.js.in') });
 // src/kartenlayout.js is the published file and must match its parts in src/layout/.
 execFileSync(process.execPath, [fileURLToPath(new URL('scripts/build-layout.mjs', root)), '--check'], { stdio: 'inherit' });
+
+// Pull requests describe changes in changes/; the release workflow turns them into versions.
+readNotes();
 
 const pages = readJSON('docs/layout-release.json');
 assert.equal(pages.schema, 1, 'Pages manifest schema');

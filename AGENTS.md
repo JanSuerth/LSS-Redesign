@@ -13,7 +13,7 @@ The audience is desktop and laptop browser players. Phone players use the game's
 | GitHub Pages module bridge | `src/pages-runtime.js` |
 | Public keys and build checks | `pages-public-key.json`, `scripts/` |
 
-`src/kartenlayout.js` is the joined layout that the installer and the Pages release read from Git. After a merge to `main`, the publish workflow builds and commits it from `src/layout/`. A pull request may leave it untouched, or update it with `node scripts/build-layout.mjs`. It must never be edited by hand. The root `*.user.js`, `release.json`, and the modules, manifest and catalog in `docs/layouts/`, `docs/layout-release.json` and `docs/layout-catalog.json` are generated release artifacts. Make ordinary fixes in source. Follow [docs/releasing.md](docs/releasing.md) for a release task.
+`src/kartenlayout.js` is the joined layout that the installer and the Pages release read from Git. After a merge to `main`, the publish workflow builds and commits it from `src/layout/`. A pull request may leave it untouched, or update it with `node scripts/build-layout.mjs`. It must never be edited by hand. The root `*.user.js`, `release.json`, and the modules, manifest and catalog in `docs/layouts/`, `docs/layout-release.json` and `docs/layout-catalog.json` are generated release artifacts. Make ordinary fixes in source. Never bump a version in a pull request: describe player-visible changes in a note in [changes/](changes/README.md). The release workflow assigns versions. Follow [docs/releasing.md](docs/releasing.md) for a release task.
 
 ## UI/UX requirements for all agents
 
