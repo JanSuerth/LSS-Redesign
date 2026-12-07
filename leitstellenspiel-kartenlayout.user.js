@@ -2,7 +2,7 @@
 // Tampermonkey uses the base name and namespace to match direct installer updates.
 // @name         Leitstellenspiel – Kartenlayout
 // @namespace    lss-kartenlayout
-// @version      1.8.15
+// @version      1.8.16
 // Display name for the languages used by Tampermonkey, Chromium and Firefox.
 // @name:ach     LSS-Redesign
 // @name:af      LSS-Redesign
@@ -161,15 +161,15 @@
 // @connect      jansuerth.github.io
 // @updateURL    https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
 // @downloadURL  https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
-// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/608ba943ff63ae5f4fa3ffb1a480d34fc3e1100a/src/kartenlayout.js#sha256=7e97ce965493e6c8a79a1a59c6b92b81ea3336c15f936128d8dc2c827a7125a3
+// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/ffbe2c0d8a463dda61fa40bbf50f30d11f86ed87/src/kartenlayout.js#sha256=e3fd9bb78cf7cf09a85fa4c077e1bcb68bd4e5c6e5fd6abf35e606a06872c4a2
 // ==/UserScript==
 
 (() => {
     'use strict';
 
     const missionPage = /^\/missions\/\d+\/?$/.test(location.pathname);
-    // Building, vehicle and task windows: the layout restyles their controls. They open as same-origin frames.
-    const windowPage = /^\/(?:(?:buildings|vehicles)\/\d+|tasks\/index)\/?$/.test(location.pathname);
+    // Building, vehicle, task and dispatch rule windows: the layout restyles their controls. They open as same-origin frames.
+    const windowPage = /^\/(?:(?:buildings|vehicles)\/\d+|tasks\/index|aaos|settings\/index|verband(?:\/(?:news|mitglieder|kasse|gebauede|bereitstellungsraume))?|alliance_threads|alliance_messages|schoolings)\/?$/.test(location.pathname);
     const homePage = !missionPage && !windowPage;
     if (!homePage) {
         try {
@@ -182,9 +182,9 @@
         return;
     }
 
-    const installerVersion = '1.8.12';
-    const packageVersion = '1.8.15';
-    const fallbackVersion = '1.9.0';
+    const installerVersion = '1.8.13';
+    const packageVersion = '1.8.16';
+    const fallbackVersion = '1.9.1';
     const pages = 'https://jansuerth.github.io/LSS-Redesign';
     const publicKey = {"kty":"EC","crv":"P-256","x":"pTcfeP4HhRDqW0vxzfZ9_zpQPD7ooFKlmIGzcQ9lQ7E","y":"9arF5vwOzEj8FaCRz4uIU_sphXgCTbykSZqqOjSH0Sw"};
     const updateUrl = 'https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js';
