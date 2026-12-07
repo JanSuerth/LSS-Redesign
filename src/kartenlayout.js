@@ -4439,9 +4439,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 text-underline-offset: 2px;
             }
             .lssw-mission #vehicle_list_step > .missing_vehicles_load.btn-xs { min-block-size: 24px; padding-block: 2px; }
+            /* The game sets the title in capitals at 22 px; mixed case reads faster and usually fits one line, so
+               the header leaves more of the first screen to requirements, dispatch rules and vehicles (issue #22). */
             .lssw-mission #missionH1 {
                 margin-block: 0 5px;
-                font: 650 clamp(17px, 2.2vw, 22px)/1.3 system-ui, sans-serif;
+                font: 650 clamp(16px, 1.6vw, 19px)/1.3 system-ui, sans-serif;
+                text-transform: none;
                 overflow-wrap: anywhere;
             }
             .lssw-mission dl.lssw-scheduled-facts {
