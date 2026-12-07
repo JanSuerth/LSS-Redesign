@@ -108,7 +108,7 @@ test('choosing a language in the view menu switches the layout and the menu with
     await openView(page, 'settings');
     await page.locator('.lssw-language-options button', { hasText: 'Deutsch' }).click();
     await expect.poll(() => harness.saved['https://game.test:oberflaechenSprache']).toBe('de');
-    await expect(page.locator('#lssw-tab-view')).toHaveText('Ansicht');
+    await expect(page.locator('#lssw-tab-view')).toHaveAccessibleName('LSS-Redesign');
     // The Tampermonkey commands are renamed in place: same count, no Dutch leftovers.
     await expect.poll(() => page.evaluate(() => [...window.__menuCommands.keys()].sort())).toEqual([
         'Ansicht · Kartenlayout', 'Ansicht · Nur Optik', 'Ansicht · Originalansicht',

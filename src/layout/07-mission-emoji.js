@@ -836,7 +836,7 @@
             letter-spacing: 0.04em;
             text-decoration: none;
         }
-        .lssw-brand-mark::before { content: 'LR' / ''; }
+        .lssw-brand-mark::before { content: 'LSS' / ''; }
         .lssw-tab[aria-selected="true"] {
             text-decoration: underline 2px;
             text-underline-offset: 3px;

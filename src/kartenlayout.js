@@ -1741,7 +1741,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             letter-spacing: 0.04em;
             text-decoration: none;
         }
-        .lssw-brand-mark::before { content: 'LR' / ''; }
+        .lssw-brand-mark::before { content: 'LSS' / ''; }
         .lssw-tab[aria-selected="true"] {
             text-decoration: underline 2px;
             text-underline-offset: 3px;
@@ -2254,7 +2254,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
         tablist.lang = language;
         tablist.setAttribute('aria-label', strings.tabs);
         for (const [id, { name, activity }] of tabs) {
-            name.data = strings[id];
+            // Our own tab carries the project name, which is the same in every language. Its mark shows “LSS”.
+            name.data = id === 'view' ? 'Redesign' : strings[id];
             activity?.refresh();
         }
     }
@@ -2958,9 +2959,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
             const symbol = document.createElement('span');
             symbol.setAttribute('aria-hidden', 'true');
             if (id === 'view') {
-                // Our own tab: a project mark sets it apart from the game's panels.
+                // Our own tab: the blue “LSS” mark and “Redesign” read as the project name, and the mark alone
+                // remains when the row is too narrow. The name contains the visible label (WCAG 2.5.3).
                 symbol.className = 'lssw-brand-mark';
-                button.title = 'LSS-Redesign';
+                button.setAttribute('aria-label', 'LSS-Redesign');
             } else symbol.className = `glyphicon glyphicon-${icon}`;
             const name = document.createTextNode('');
             if (id === 'view') {
