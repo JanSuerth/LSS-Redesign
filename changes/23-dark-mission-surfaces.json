@@ -1,0 +1,10 @@
+{
+  "component": "layout",
+  "changelog": ["Mission window, dark mode: one family of surfaces. The page takes the soft surface instead of the game's #505050 grey, striped vehicle rows alternate with the box surface instead of grey and black, the reply field follows the field style instead of staying white, and red patient notices use the calm red state (the game's white on #e74c3c is 3.8:1). ([#23](https://github.com/JanSuerth/LSS-Redesign/issues/23))"],
+  "readme": ["Mission window: consistent dark mode surfaces."],
+  "notes": {
+    "de": ["Einsatzfenster im Dunkelmodus: einheitliche Flächen, ruhigere Fahrzeugzeilen, ein dunkles Antwortfeld und gut lesbare Patientenhinweise."],
+    "en": ["Mission window in dark mode: consistent surfaces, calmer vehicle rows, a dark reply field and readable patient notices."],
+    "nl": ["Inzetvenster in donkere modus: consistente vlakken, rustigere voertuigrijen, een donker antwoordveld en goed leesbare patiëntmeldingen."]
+  }
+}
