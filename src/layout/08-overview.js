@@ -325,6 +325,7 @@
         }, 'lssw-width-options lssw-language-options', choice => languageNames[choice] ?? strings.languageAuto) : new Map();
         for (const [choice, button] of languageButtons) if (choice !== 'auto') button.lang = choice;
         setPressed(languageButtons, languageChoice());
+        settingsSection.append(createSettingsTransfer());
 
         const gameLinks = document.createElement('details');
         gameLinks.className = 'lssw-game-links';

@@ -1,0 +1,20 @@
+{
+  "format": "lss-redesign-settings",
+  "schema": 1,
+  "edition": "game.test",
+  "layoutVersion": "1.9.1",
+  "exportedAt": "2026-12-07T12:00:00.000Z",
+  "settings": {
+    "ansichtsmodus": "appearance",
+    "seitenleistenbreite": "wide",
+    "einsatzfensterOptik": false,
+    "einsatzkartenOptik": false,
+    "spielbuttonsOptik": true,
+    "einsatzEckdaten": false,
+    "einsatzFahrzeugbedarf": true,
+    "oberflaechenSprache": "nl",
+    "firstResponderVehicleTypes": [0, 1, 28],
+    "firstResponderMode": "alarm",
+    "firstResponderHotkey": "f"
+  }
+}
