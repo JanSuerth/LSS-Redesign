@@ -330,6 +330,27 @@
                 min-block-size: 30px;
                 padding: 3px 9px;
             }
+            /* The situation: a count and, for vehicles en route, the next arrival. */
+            .lssw-mission-jumps > .lssw-situation {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                font-variant-numeric: tabular-nums;
+            }
+            .lssw-mission-jumps > .lssw-situation[hidden] { display: none; }
+            .lssw-mission-jumps > .lssw-situation > .lssw-summary-badge { margin: 0; }
+            .lssw-mission-jumps > .lssw-situation > .lssw-situation-next { font-weight: 400; }
+            .lssw-mission-jumps > .lssw-situation > .lssw-situation-next[hidden] { display: none; }
+            /* A radio request asks for the player; its button and rows use the "pause" tint and a bar at the start. */
+            .lssw-mission .lssw-mission-jumps > .lssw-situation-radio {
+                border-color: var(--lssw-pause-line);
+                background: var(--lssw-pause-surface);
+                color: var(--lssw-pause-text);
+            }
+            ${unitTables} > tbody > tr:has(.building_list_fms_5) > td { background-color: var(--lssw-pause-surface); }
+            ${unitTables} > tbody > tr:has(.building_list_fms_5) > td:nth-child(2) {
+                box-shadow: inset 4px 0 0 var(--lssw-pause-text);
+            }
             ${missionColumns} :is(#mission-aao-group, #mission-form) {
                 scroll-margin-block-start: var(--lssw-mission-jump-offset, 8px);
             }
