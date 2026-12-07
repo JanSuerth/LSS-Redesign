@@ -56,9 +56,10 @@
             const types = firstResponderVehicleTypes();
             const vehicle = document.querySelector('#missionH1 .glyphicon-user') ? undefined
                 : [...document.querySelectorAll('input.vehicle_checkbox[vehicle_type_id]:enabled:not(:checked)')]
-                    .find(node => {
+                    // As in FirstResponderReloaded, a vehicle hidden by the category tab or the search still counts.
+                .find(node => {
                         const id = node.getAttribute('vehicle_type_id');
-                        return /^\d+$/u.test(id) && types.has(Number(id)) && visible(node);
+                        return /^\d+$/u.test(id) && types.has(Number(id));
                     });
             if (!(vehicle instanceof HTMLInputElement)) {
                 const next = document.getElementById('mission_next_mission_btn');
