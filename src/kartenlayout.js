@@ -4283,8 +4283,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 padding-block: 2px;
                 overflow-x: auto;
                 overscroll-behavior-x: contain;
+                scrollbar-width: thin;
             }
             .lssw-mission #container_navbar_alarm > .lssw-picked[hidden] { display: none; }
+            /* The game's bar has no padding of its own; its buttons sit 10px in. */
+            .lssw-mission #container_navbar_alarm:has(> .container-fluid) > .lssw-picked { margin-inline: 10px; }
             .lssw-mission .lssw-picked-chip {
                 position: relative;
                 display: inline-flex;
