@@ -64,7 +64,11 @@
             frame ??= requestAnimationFrame(measure);
         };
         const above = () => {
-            const watched = new Set([bar]);
+            const watched = new Set(/** @type {Element[]} */ ([bar]));
+            // Inside the vehicle step, the controls above the list (the categories and the distance panel) count too.
+            for (const child of document.getElementById('vehicle_list_step')?.children ?? []) {
+                if (!child.matches('.tab-content')) watched.add(child);
+            }
             for (const node of [container?.children, right.children, document.getElementById('mission-form')?.children]) {
                 for (const child of node ?? []) {
                     if (child === columns || child.id === 'mission-form' || child.id === 'vehicle_list_step') break;
@@ -87,25 +91,29 @@
             frame = undefined;
             adopt();
             const step = document.getElementById('vehicle_list_step');
-            let wide = innerWidth >= 1200 && Boolean(step && right.contains(step));
-            if (wide && !active) {
-                if (container) container.scrollTop = 0;
-                scrollTo({ top: 0, behavior: 'instant' });
-            }
+            // Only a table in the game's tab content can scroll on its own; other markup keeps the window scrolling.
+            const list = step?.querySelector(':scope > .tab-content');
+            let wide = innerWidth >= 1200 && Boolean(step && list && right.contains(step));
             // Tops as they are with the window scrolled to its start, where the areas are laid out.
             const offset = (container?.scrollTop ?? 0) + scrollY;
             const barTop = bar && getComputedStyle(bar).position === 'fixed' ? bar.getBoundingClientRect().top : innerHeight;
             const bottom = Math.min(innerHeight, barTop) - 8;
             const leftHeight = Math.floor(bottom - left.getBoundingClientRect().top - offset);
             const rightHeight = step ? Math.floor(bottom - step.getBoundingClientRect().top - offset) : 0;
-            wide &&= leftHeight >= minimum && rightHeight >= minimum;
+            const listHead = list?.querySelector(':scope > .tab-pane.active table > thead') ?? list?.querySelector('table > thead');
+            const headHeight = Math.ceil(listHead?.getBoundingClientRect().height ?? 0);
+            // The list itself needs room for a few rows below its sticky heading, whatever stands above it.
+            const listHeight = list ? Math.floor(bottom - list.getBoundingClientRect().top - offset) - headHeight : 0;
+            wide &&= leftHeight >= minimum && rightHeight >= minimum && listHeight >= minimum / 2;
+            if (wide && !active) {
+                if (container) container.scrollTop = 0;
+                scrollTo({ top: 0, behavior: 'instant' });
+            }
             if (wide) {
                 set('--lssw-pane-left', `${leftHeight}px`);
                 set('--lssw-pane-right', `${rightHeight}px`);
                 // Focus inside the vehicle table scrolls clear of its sticky heading.
-                const head = step.querySelector(':scope > .tab-content > .tab-pane.active table > thead')
-                    ?? step.querySelector(':scope > .tab-content table > thead');
-                set('--lssw-pane-head', `${Math.ceil(head?.getBoundingClientRect().height ?? 0)}px`);
+                set('--lssw-pane-head', `${headHeight}px`);
             }
             if (wide !== active) {
                 active = wide;
@@ -129,7 +137,7 @@
             observe();
             schedule();
         });
-        for (const node of [container, right, document.getElementById('mission-form'), left]) {
+        for (const node of [container, right, document.getElementById('mission-form'), document.getElementById('vehicle_list_step'), left]) {
             if (node) structure.observe(node, { childList: true });
         }
         // A category switch changes the table, and with it the height of the sticky heading.
@@ -241,12 +249,18 @@
             frame = undefined;
             adopt();
             box.hidden = !visible();
-            const count = content.querySelector('.lssw-summary-badge')?.textContent.trim() ?? '';
+            // A hidden section (such as a scheduled preview replaced by the live needs) does not count.
+            // The box's own collapsed state does not hide what it reports.
+            const shown = selector => [...content.querySelectorAll(selector)].find(node => {
+                const hidden = node.closest('[hidden]');
+                return !hidden || hidden === content || !content.contains(hidden);
+            });
+            const count = shown('.lssw-summary-badge')?.textContent.trim() ?? '';
             if (badge.textContent !== count) badge.textContent = count;
             badge.hidden = !count;
-            const status = /** @type {HTMLElement | null} */ (content.querySelector('.lssw-active-needs > summary > .lssw-summary-badge:not([hidden])'));
-            const open = Number.parseInt(status?.textContent ?? '', 10);
-            const state = !status ? 'notes' : status.dataset.open === 'false' ? 'done' : open > 0 ? 'open' : 'unchecked';
+            const status = /** @type {HTMLElement | undefined} */ (shown('.lssw-active-needs > summary > .lssw-summary-badge'));
+            const missing = Number(status?.dataset.missing ?? 0);
+            const state = !status ? 'notes' : status.dataset.open === 'false' ? 'done' : missing > 0 ? 'open' : 'unchecked';
             if (box.dataset.state !== state) box.dataset.state = state;
             const sorting = document.querySelector('.lssw-need-sort');
             if (sorting && sorting.parentElement !== sortSlot && content.querySelector('.lssw-needs-section')) sortSlot.append(sorting);

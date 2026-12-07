@@ -185,13 +185,13 @@ test('needs and notes above the columns collapse into one box that remembers the
     await expect(page.locator('.lssw-briefing')).toHaveAttribute('data-state', 'unchecked');
     await expect(page.locator('.lssw-briefing-head .lssw-need-sort').getByRole('combobox', { name: 'Bedarf sortieren' })).toBeVisible();
     await expect(page.locator('.lssw-briefing #missing_text')).toHaveCSS('border-inline-start-width', '0px');
-    const list = page.locator('#vehicle_list_step > .tab-content');
-    const before = (await list.boundingBox()).height;
+    // Open, the box leaves too little room for the vehicle rows, so the window scrolls; closed, the lists scroll.
+    await expect(page.locator('body')).not.toHaveClass(/(^|\s)lssw-mission-panes(\s|$)/u);
     await toggle.click();
     await expect(content).toBeHidden();
     await expect(page.locator('.lssw-need-sort')).toBeHidden();
     await expect(toggle.locator('.lssw-summary-badge')).toBeVisible();
-    await expect.poll(async () => (await list.boundingBox()).height).toBeGreaterThan(before + 100);
+    await expect(page.locator('body')).toHaveClass(/(^|\s)lssw-mission-panes(\s|$)/u);
     // The game's message slots stay outside the box.
     await expect(page.locator('.lssw-briefing #flash_insert_point, .lssw-briefing #infoBox')).toHaveCount(0);
     await page.reload();

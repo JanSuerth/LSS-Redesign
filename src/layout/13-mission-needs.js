@@ -548,6 +548,8 @@
                     : openText;
             if (status.textContent !== statusText) status.textContent = statusText;
             status.dataset.open = String(isPartial || open > 0);
+            // Verified missing vehicles, whatever the text says (a partial preview can still have some).
+            status.dataset.missing = String(Number.isSafeInteger(open) && open > 0 ? open : 0);
             const preview = german ? 'Vorschau mit ausgewählten Fahrzeugen.'
                 : dutch ? 'Prognose inclusief geselecteerde voertuigen.' : 'Preview including selected vehicles.';
             const arrived = german ? 'Fahrzeuge vor Ort sind eingerechnet.'

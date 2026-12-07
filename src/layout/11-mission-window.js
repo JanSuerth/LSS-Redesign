@@ -672,6 +672,10 @@
                 white-space: nowrap;
             }
             .lssw-mission .lssw-briefing-sort > .lssw-need-sort select { padding-block: 2px; }
+            /* In a narrow window the sort control takes a row of its own below the title. */
+            @media (max-width: 640px) {
+                .lssw-mission .lssw-briefing-sort { grid-area: 2 / 1 / 3 / 4; padding-block-end: 4px; }
+            }
             /* Inside the box, the status strips at the start of the needs and the care notice only repeat its colour. */
             body.lssw-mission .lssw-briefing #missing_text.alert-danger:has(> .lssw-needs-section),
             body.lssw-mission${nativeDark} .lssw-briefing #missing_text.alert-danger:has(> .lssw-needs-section) {
