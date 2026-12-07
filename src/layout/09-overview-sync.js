@@ -180,9 +180,11 @@
             const status = createBadge();
             status.id = 'lssw-mission-filter-count';
             toggle.append(label, status);
-            const saved = new Map(['tabindex', 'aria-controls', 'aria-expanded', 'aria-describedby']
+            const saved = new Map(['tabindex', 'aria-controls', 'aria-expanded', 'aria-describedby', 'aria-label']
                 .map(name => [name, toggle.getAttribute(name)]));
             if (toggle.tabIndex < 0) toggle.tabIndex = 0;
+            // The visible label names the toggle (WCAG 2.5.3); the native aria-label returns with restore().
+            toggle.removeAttribute('aria-label');
             if (!panel.id) panel.id = 'lssw-mission-filter-options';
             toggle.setAttribute('aria-controls', panel.id);
             toggle.setAttribute('aria-describedby', [saved.get('aria-describedby'), status.id].filter(Boolean).join(' '));

@@ -21,6 +21,8 @@ for (const width of [390, 1280]) {
             const disclosure = page.locator('.filters-display-control');
             // The grid keeps the filters visible, so the game's collapse toggle is hidden.
             await expect(disclosure).toBeHidden();
+            // The visible label names the toggle while styled (issue #13); the native name returns when off.
+            await expect(disclosure).not.toHaveAttribute('aria-label');
             // Two rows of 32 px plus padding; narrow windows may wrap the counts.
             expect(await page.locator('#missions-panel-head').evaluate(n => n.getBoundingClientRect().height)).toBeLessThan(width < 500 ? 130 : 90);
             const before = await widths();
@@ -50,6 +52,7 @@ for (const width of [390, 1280]) {
             await expect(page.locator('#mission-filters-block > #search_input_field_missions')).toHaveCount(1);
             await expect(page.locator('#missions-panel-main > .filters-display-control')).toHaveCount(1);
             await expect(disclosure).not.toHaveAttribute('aria-expanded');
+            await expect(disclosure).toHaveAttribute('aria-label', 'Toggle filters');
             expect(await filters.first().evaluate(node => node === window.__filterNode)).toBe(true);
             expect(await counter.evaluate(node => node === window.__filterCounter)).toBe(true);
             await expect(page.locator('#missions-panel-main')).not.toHaveCSS('display', 'grid');
