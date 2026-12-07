@@ -169,7 +169,7 @@
 
     const missionPage = /^\/missions\/\d+\/?$/.test(location.pathname);
     // Building, vehicle, task and dispatch rule windows: the layout restyles their controls. They open as same-origin frames.
-    const windowPage = /^\/(?:(?:buildings|vehicles)\/\d+|tasks\/index|aaos)\/?$/.test(location.pathname);
+    const windowPage = /^\/(?:(?:buildings|vehicles)\/\d+|tasks\/index|aaos|settings\/index|verband(?:\/(?:news|mitglieder|kasse|gebauede|bereitstellungsraume))?|alliance_threads|alliance_messages|schoolings)\/?$/.test(location.pathname);
     const homePage = !missionPage && !windowPage;
     if (!homePage) {
         try {

@@ -1,0 +1,9 @@
+{
+  "component": "installer",
+  "changelog": [
+    "Load the layout on the alliance pages: start, news, members, forum, messages, training, staging areas, treasury and buildings. ([#111](https://github.com/JanSuerth/LSS-Redesign/issues/111))"
+  ],
+  "readme": [
+    "The layout also runs on the alliance pages."
+  ]
+}

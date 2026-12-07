@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synthetic settings page</title>
+<link rel="stylesheet" href="/fixture/native.css">
+<script src="/fixture/native.js" defer></script>
+<!-- Structure and Bootstrap classes of the game's /settings/index page (live, December 2026); labels and options are synthetic. -->
+<style>
+    .navbar-fixed-bottom { position: fixed; inset-inline: 0; bottom: 0; min-height: 50px; background: #c9302c; border-top: 1px solid #a00; }
+    .pull-right { float: right; }
+    .btn-lg { padding: 10px 16px; font-size: 18px; border-radius: 6px; }
+    .tab-pane { display: none; } .tab-pane.active { display: block; }
+    h2 { font-size: 30px; }
+    .check-box-label { display: inline-block; font-weight: 700; margin-bottom: 5px; }
+</style>
+<body class="fixture-window">
+<main id="iframe-inside-container">
+    <div class="settings_nav_bar">
+        <form class="simple_form form-horizontal" id="form_settings" novalidate action="/settings/save_settings" method="post" onsubmit="window.__nativeActions = (window.__nativeActions ?? 0) + 1; return false;">
+            <ul id="tabs" class="nav nav-tabs" role="tablist">
+                <li role="presentation" class="settings active"><a href="#tab_gameplay" role="tab" data-toggle="tab" aria-expanded="true">Gameplay</a></li>
+                <li role="presentation" class="settings"><a href="#tab_missions" role="tab" data-toggle="tab">Missions</a></li>
+            </ul>
+            <div class="tab-content" id="settings-tabs">
+                <div role="tabpanel" class="tab-pane active" id="tab_gameplay">
+                    <div class="settings"><div class="settings-tab-body">
+                        <h2>General gameplay settings</h2>
+                        <div class="select-container"><label class="integer optional" for="user_main">Main dispatch centre</label><div class="form-group select optional"><div class="col-sm-9"><select class="select optional form-control" name="user[main]" id="user_main"><option>Dispatch centre A</option><option selected>Dispatch centre B</option></select></div></div></div>
+                        <br>
+                        <label class="check-box-label" for="user_audio"><input name="user[audio]" type="hidden" value="0"><input class="form-check-input" type="checkbox" value="1" name="user[audio]" id="user_audio"> Enable sound</label>
+                        <br>
+                        <label class="check-box-label" for="user_backalarm"><input name="user[backalarm]" type="hidden" value="0"><input class="form-check-input d-inline-block" type="checkbox" value="1" name="user[backalarm]" id="user_backalarm" checked> Recall unneeded ambulances automatically (premium only).</label>
+                        <br>
+                        <label class="check-box-label" for="user_close"><input name="user[close]" type="hidden" value="0"><input class="form-check-input" type="checkbox" value="1" name="user[close]" id="user_close" checked> Close the dispatch window after a successful dispatch</label>
+                        <br>
+                    </div></div>
+                    <nav class="navbar navbar-default navbar-fixed-bottom"><div class="container-fluid"><div class="form-actions"><input type="submit" name="commit" value="Save" class="btn btn-success btn pull-right btn-lg"></div><div class="clearfix"></div></div></nav>
+                </div>
+            </div>
+        </form>
+    </div>
+</main>
