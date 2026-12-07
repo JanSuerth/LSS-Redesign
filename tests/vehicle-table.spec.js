@@ -295,6 +295,74 @@ test('arrival times read short and line up at the end, while the game\'s text st
     expect(harness.errors).toEqual([]);
 });
 
+for (const width of [390, 1280]) {
+    test(`picked vehicles are marked in the list and stay in view as chips in the dispatch bar (${width}px window)`, async ({ context, page }) => {
+        const harness = await open(context, page, { width });
+        const chips = page.locator('#container_navbar_alarm > .lssw-picked > button');
+        await expect(page.locator('.lssw-picked')).toBeHidden();
+        for (const index of [6, 1, 3]) await page.locator(`#vehicle_checkbox_${index}`).check();
+        // Chips follow the list order, name the vehicle and say what they do.
+        await expect(chips).toHaveText(['2Deselect Engine 12-131✕', '2Deselect Heavy rescue tanker 4x4 from the northern district✕', '2Deselect Rescue 12-191✕']);
+        await expect(chips.first()).toHaveAccessibleName('Deselect Engine 12-131');
+        await expect(page.locator('.lssw-picked')).toHaveAttribute('aria-label', 'Selected vehicles');
+        // The chips keep one line, however many are picked; the row scrolls sideways.
+        for (const index of [2, 4, 5, 7, 8]) await page.locator(`#vehicle_checkbox_${index}`).check();
+        await expect(chips).toHaveCount(8);
+        const tops = await chips.evaluateAll(list => new Set(list.map(chip => Math.round(chip.getBoundingClientRect().top))).size);
+        expect(tops).toBe(1);
+        expect(await chips.evaluateAll(list => list.every(chip => chip.getBoundingClientRect().height >= 24))).toBe(true);
+        for (const index of [2, 4, 5, 7, 8]) await page.locator(`#vehicle_checkbox_${index}`).uncheck();
+        // A picked row gets the tint and a bar at its start that does not depend on colour.
+        const row = page.locator('#vehicle_show_table_all tbody tr').first();
+        const other = page.locator('#vehicle_show_table_all tbody tr').nth(1);
+        const tint = await page.evaluate(() => {
+            const probe = document.createElement('i');
+            probe.style.color = getComputedStyle(document.body).getPropertyValue('--lssw-on-surface');
+            document.body.append(probe);
+            const color = getComputedStyle(probe).color;
+            probe.remove();
+            return color;
+        });
+        await expect(row.locator('td').nth(2)).toHaveCSS('background-color', tint);
+        await expect(other.locator('td').nth(2)).not.toHaveCSS('background-color', tint);
+        await expect(row.locator('td').first()).toHaveCSS('box-shadow', /inset/);
+        // The keyboard clears a vehicle from its chip; focus moves to the next chip, then back, then to dispatch.
+        await chips.nth(1).focus();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('#vehicle_checkbox_3')).not.toBeChecked();
+        await expect(page.locator('#vehicle_amount')).toHaveText('2');
+        await expect(chips).toHaveText(['2Deselect Engine 12-131✕', '2Deselect Rescue 12-191✕']);
+        await expect(chips.nth(1)).toBeFocused();
+        await page.keyboard.press('Space');
+        await expect(chips).toHaveText(['2Deselect Engine 12-131✕']);
+        await expect(chips.first()).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('.lssw-picked')).toBeHidden();
+        await expect(page.locator('#vehicle_show_table_all input:checked')).toHaveCount(0);
+        await expect(page.locator('#container_navbar_alarm button:focus')).toHaveCount(1);
+        // A selection the game makes itself, without an event, shows once its counter changes.
+        await page.evaluate(() => {
+            document.getElementById('vehicle_checkbox_2').checked = true;
+            document.getElementById('vehicle_amount').value = '1';
+        });
+        await expect(chips).toHaveText(['2Deselect Patrol 41.08✕']);
+        // Switching the style off removes the chips and the marks.
+        await page.evaluate(() => GM_setValue(`${location.origin}:einsatzfensterOptik`, false));
+        await expect(page.locator('.lssw-picked')).toHaveCount(0);
+        await expect(other.locator('td').nth(2)).not.toHaveCSS('background-color', tint);
+        expect(harness.errors).toEqual([]);
+    });
+}
+
+test('picked vehicle chips use the game\'s language', async ({ context, page }) => {
+    const harness = await prepare(context);
+    await page.goto('https://game.test/missions/1?kind=own&lang=de&vehicleTable');
+    await page.locator('#vehicle_checkbox_1').check();
+    await expect(page.locator('.lssw-picked')).toHaveAttribute('aria-label', 'Ausgewählte Fahrzeuge');
+    await expect(page.locator('.lssw-picked > button')).toHaveAccessibleName('Engine 12-131 abwählen');
+    expect(harness.errors).toEqual([]);
+});
+
 test('switching the mission window style off returns the native tabs', async ({ context, page }) => {
     const harness = await open(context, page);
     await expect(page.locator('#tabs')).toHaveCSS('display', 'flex');
@@ -308,7 +376,10 @@ test('switching the mission window style off returns the native tabs', async ({ 
 for (const theme of ['light', 'dark']) for (const width of [390, 1280]) {
     test(`axe: mission vehicle step, ${theme}, ${width}px has no WCAG A/AA violations`, async ({ context, page }) => {
         const harness = await open(context, page, { theme, width });
-        const results = await new AxeBuilder({ page }).include('#vehicle_list_step')
+        // With picked vehicles, so the marked rows and the chips are checked too.
+        for (const index of [1, 3]) await page.locator(`#vehicle_checkbox_${index}`).check();
+        await expect(page.locator('.lssw-picked > button')).toHaveCount(2);
+        const results = await new AxeBuilder({ page }).include('#vehicle_list_step').include('#container_navbar_alarm')
             .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
         expect(results.violations.flatMap(violation => violation.nodes.map(node => `${violation.id}: ${node.target.join(' ')}`))).toEqual([]);
         expect(harness.errors).toEqual([]);

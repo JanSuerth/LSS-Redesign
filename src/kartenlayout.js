@@ -4264,6 +4264,76 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 box-shadow: 0 -3px 12px var(--lssw-window-shadow);
             }
             .lssw-mission.lssw-game-buttons #lightbox_close_inside { border-radius: 7px; }
+            /* Picked vehicles: the row gets the soft "on" tint and a bar at its start, which also shows without colour. */
+            .lssw-mission table[id^="vehicle_show_table_"] > tbody > tr:has(input.vehicle_checkbox:checked) > td {
+                background-color: var(--lssw-on-surface);
+            }
+            .lssw-mission table[id^="vehicle_show_table_"] > tbody > tr:has(input.vehicle_checkbox:checked) > td:first-child {
+                box-shadow: inset 4px 0 0 var(--lssw-on-text);
+            }
+            /* The picked vehicles as one row of chips at the start of the dispatch bar. The row scrolls sideways
+               instead of growing, so the bar keeps its height however many vehicles are picked. */
+            .lssw-mission #container_navbar_alarm > .lssw-picked {
+                display: flex;
+                flex: 1 0 100%;
+                gap: 6px;
+                min-width: 0;
+                max-width: 100%;
+                margin-block-end: 6px;
+                padding-block: 2px;
+                overflow-x: auto;
+                overscroll-behavior-x: contain;
+            }
+            .lssw-mission #container_navbar_alarm > .lssw-picked[hidden] { display: none; }
+            .lssw-mission .lssw-picked-chip {
+                position: relative;
+                display: inline-flex;
+                flex: none;
+                align-items: center;
+                gap: 6px;
+                min-height: 28px;
+                max-width: 22em;
+                margin: 0;
+                padding: 2px 8px 2px 2px;
+                border: 1px solid var(--lssw-on-line);
+                border-radius: 6px;
+                background: var(--lssw-on-surface);
+                color: var(--lssw-on-text);
+                font: inherit;
+                font-size: 13px;
+                line-height: 1.2;
+                white-space: nowrap;
+                cursor: pointer;
+            }
+            .lssw-mission .lssw-picked-chip:not(:has(> .lssw-picked-status:not([hidden]))) { padding-inline-start: 8px; }
+            .lssw-mission .lssw-picked-chip > .lssw-picked-status {
+                display: inline-grid;
+                place-items: center;
+                min-width: 22px;
+                min-height: 22px;
+                margin: 0;
+                padding: 0 4px;
+                border-radius: 4px;
+                font-weight: 700;
+                font-variant-numeric: tabular-nums;
+            }
+            .lssw-mission .lssw-picked-chip > .lssw-picked-status[hidden] { display: none; }
+            .lssw-mission .lssw-picked-name {
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .lssw-mission .lssw-picked-remove { font-size: 11px; opacity: .8; }
+            .lssw-mission .lssw-picked-action:empty { display: none; }
+            .lssw-mission .lssw-picked-action {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+                clip-path: inset(50%);
+                white-space: nowrap;
+            }
+            .lssw-mission .lssw-picked-chip:hover { border-color: currentColor; }
+            .lssw-mission .lssw-picked-chip:hover > .lssw-picked-remove { opacity: 1; }
             /* The head's personnel counts and the dispatch button's vehicle count: white on the game's orange and
                green, or green on white, is below 3:1. The shared button colours keep each hue. */
             ${['danger', 'warning', 'success', 'info', 'primary'].map(variant => `
@@ -4361,6 +4431,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         let removeReplyName;
         let removeStationTitles;
         let removeTravelTimes;
+        let removePicked;
         let showFacts;
         let showNeeds;
         const syncStyle = () => {
@@ -4382,6 +4453,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 removeReplyName ??= mountReplyName();
                 removeStationTitles ??= mountStationTitles();
                 removeTravelTimes ??= mountTravelTimes();
+                removePicked ??= mountPickedVehicles();
             } else {
                 removeReplyName?.();
                 removeReplyName = undefined;
@@ -4389,6 +4461,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 removeStationTitles = undefined;
                 removeTravelTimes?.();
                 removeTravelTimes = undefined;
+                removePicked?.();
+                removePicked = undefined;
             }
             const nextFacts = enabled && featureEnabled(missionFactsKey);
             const nextNeeds = enabled && featureEnabled(missionNeedsKey);
@@ -6090,6 +6164,115 @@ function lssRedesignStart(installerVersion, updates, platform) {
             if (frame !== undefined) cancelAnimationFrame(frame);
             for (const cell of root.querySelectorAll('[data-lssw-time]')) cell.removeAttribute('data-lssw-time');
             for (const table of tables) table.style.removeProperty('--lssw-time-size');
+        };
+    }
+
+    // The vehicles the player has picked appear as chips at the start of the dispatch bar, so the selection stays in
+    // view while the list scrolls. Each chip is a button that clears the game's own checkbox; the game keeps the
+    // selection, its counter and its dispatch. The row stays the click target in the list and gets a mark there too.
+    function mountPickedVehicles() {
+        const bar = document.getElementById('container_navbar_alarm');
+        if (!bar) return () => {};
+        const { code } = missionResourceLabels();
+        const [title, remove] = {
+            de: ['Ausgewählte Fahrzeuge', ['', ' abwählen']],
+            nl: ['Geselecteerde voertuigen', ['', ' deselecteren']],
+        }[code] ?? ['Selected vehicles', ['Deselect ', '']];
+        const selector = ':is(#mission-form, #occupied) input.vehicle_checkbox:checked:enabled';
+        const group = document.createElement('div');
+        group.className = 'lssw-picked';
+        group.setAttribute('role', 'group');
+        group.setAttribute('aria-label', title);
+        group.hidden = true;
+        bar.prepend(group);
+        const chips = new Map();
+        const vehicleName = checkbox => {
+            const row = checkbox.closest('tr');
+            const label = row?.querySelector('.mission_vehicle_label') ?? row?.querySelector(`label[for="${CSS.escape(checkbox.id)}"]:not(:has(.building_list_fms))`);
+            return (label?.textContent ?? checkbox.getAttribute('aria-label') ?? checkbox.value).trim().replace(/\s+/gu, ' ');
+        };
+        const createChip = checkbox => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'lssw-picked-chip';
+            const status = document.createElement('span');
+            status.setAttribute('aria-hidden', 'true');
+            // The button's name is the visible vehicle name with the action as hidden text around it, so the
+            // name a speech user reads out also matches.
+            const [before, after] = remove.map(text => {
+                const part = document.createElement('span');
+                part.className = 'lssw-picked-action';
+                part.textContent = text;
+                return part;
+            });
+            const name = document.createElement('span');
+            name.className = 'lssw-picked-name';
+            const mark = document.createElement('span');
+            mark.className = 'lssw-picked-remove';
+            mark.setAttribute('aria-hidden', 'true');
+            mark.textContent = '✕';
+            chip.append(status, before, name, after, mark);
+            chip.addEventListener('click', () => {
+                const items = [...group.children];
+                const index = items.indexOf(chip);
+                const next = items[index + 1] ?? items[index - 1];
+                if (checkbox.checked && !checkbox.disabled) checkbox.click();
+                render();
+                const target = next?.isConnected ? next : bar.querySelector('#mission_alarm_btn, [type="submit"], button:not(.lssw-picked-chip)');
+                target?.focus();
+            });
+            return chip;
+        };
+        const render = () => {
+            const picked = [...document.querySelectorAll(selector)];
+            const keep = new Set(picked);
+            for (const [checkbox, chip] of chips) {
+                if (!keep.has(checkbox)) {
+                    chip.remove();
+                    chips.delete(checkbox);
+                }
+            }
+            picked.forEach((checkbox, index) => {
+                let chip = chips.get(checkbox);
+                if (!chip) {
+                    chip = createChip(checkbox);
+                    chips.set(checkbox, chip);
+                }
+                const name = vehicleName(checkbox);
+                const [status, , label] = chip.children;
+                const fms = checkbox.closest('tr')?.querySelector('.building_list_fms');
+                status.className = fms ? `lssw-picked-status ${[...fms.classList].filter(name => name.startsWith('building_list_fms')).join(' ')}` : 'lssw-picked-status';
+                status.textContent = fms?.textContent.trim() ?? '';
+                status.hidden = !fms;
+                if (label.textContent !== name) label.textContent = name;
+                if (group.children[index] !== chip) group.insertBefore(chip, group.children[index] ?? null);
+            });
+            group.hidden = picked.length === 0;
+        };
+        let frame;
+        const queue = () => {
+            frame ??= requestAnimationFrame(() => {
+                frame = undefined;
+                render();
+            });
+        };
+        const observer = new MutationObserver(records => {
+            if (records.some(({ target }) => !group.contains(target))) queue();
+        });
+        const form = document.getElementById('mission-form');
+        if (form) observer.observe(form, { subtree: true, childList: true, attributes: true, attributeFilter: ['checked', 'disabled'] });
+        // The game updates its selected counter after its own selections, such as a dispatch rule.
+        observer.observe(bar, { subtree: true, childList: true, characterData: true });
+        const onSelection = event => {
+            if (event.target instanceof Element && event.target.closest('input.vehicle_checkbox, #mission-aao-group, #mission-form')) queue();
+        };
+        for (const type of ['change', 'click']) documentBody.addEventListener(type, onSelection, true);
+        render();
+        return () => {
+            observer.disconnect();
+            if (frame !== undefined) cancelAnimationFrame(frame);
+            for (const type of ['change', 'click']) documentBody.removeEventListener(type, onSelection, true);
+            group.remove();
         };
     }
 }
