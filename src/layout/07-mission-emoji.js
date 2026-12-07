@@ -903,13 +903,17 @@
         .lssw-feature-toggle:has(input:disabled) { opacity: 0.65; cursor: default; }
         .lssw-first-responder-select {
             display: grid;
+            grid-template-columns: minmax(0, 1fr);
             gap: 4px;
             padding: 5px 8px;
             font-weight: 400;
+            overflow-wrap: anywhere;
         }
         .lssw-first-responder-select > select {
             min-block-size: 24px;
             inline-size: 100%;
+            min-inline-size: 0;
+            box-sizing: border-box;
             border: 1px solid var(--lssw-control-line);
             border-radius: 6px;
             background: var(--lssw-surface);
@@ -920,6 +924,7 @@
             min-block-size: 24px;
             overflow-wrap: anywhere;
         }
+        .lssw-first-responder-types > summary { overflow-wrap: anywhere; }
         .lssw-first-responder-types > [role="status"]:empty { margin: 0; }
         .lssw-first-responder-types > button[hidden] { display: none; }
         .lssw-game-links { margin: 3px 0 0; padding-top: 3px; border-top: 1px solid var(--lssw-line); }
