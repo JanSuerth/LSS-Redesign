@@ -112,10 +112,10 @@ async function runSteps(page, steps) {
                 if (form && node.matches('button:not([type=button]), input:not([type=checkbox]):not([type=radio])')) return 'form control';
                 if (node.matches('input[type=checkbox], input[type=radio]') && form) return 'selection in a form';
                 return text;
-            });
+            }, undefined, { timeout: 5000 });
             if (verdict !== null && unsafe.test(verdict)) throw new Error(`Refused click on a game action (${step.click}).`);
             if (/^(submit or remote control|form control|selection in a form)$/u.test(verdict)) throw new Error(`Refused click: ${verdict} (${step.click}).`);
-            await target.click();
+            await target.click({ timeout: 5000 });
             await page.waitForTimeout(400);
             results.push({ click: step.click });
         } else if (step.scroll) {
