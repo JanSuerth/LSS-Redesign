@@ -92,6 +92,7 @@
     function selectPanel(id, focus = false) {
         if (!workspace?.tabs.has(id)) return;
         active = id;
+        settings.view.open = id === 'view';
         for (const [key, { button, pane, activity }] of workspace.tabs) {
             const selected = id === key;
             button.setAttribute('aria-selected', String(selected));
@@ -170,7 +171,7 @@
         view.className = 'lssw-view';
         const label = document.createElement('summary');
         localize(() => {
-            // The menu moves out of the dock in the map layout, so it carries its own language too.
+            // Settings carry their language in both the sidebar and the fallback dock.
             dock.lang = view.lang = language;
             label.textContent = strings.view;
         });
@@ -199,9 +200,14 @@
         }
 
         const modeButtons = addGroup('display', modes, option => {
-            view.open = false;
+            const fromDock = !workspace;
             setMode(option);
-            label.focus({ preventScroll: true });
+            if (!workspace) {
+                view.open = false;
+                label.focus({ preventScroll: true });
+            } else if (fromDock) {
+                selectPanel('view', true);
+            }
         });
         const hint = document.createElement('p');
         hint.className = 'lssw-view-hint';
@@ -310,7 +316,7 @@
 
         view.append(label, choices);
         view.addEventListener('keydown', event => {
-            if (event.key !== 'Escape' || !view.open) return;
+            if (workspace || event.key !== 'Escape' || !view.open) return;
             event.preventDefault();
             event.stopPropagation();
             view.open = false;
@@ -318,8 +324,8 @@
         });
         dock.append(view);
         documentBody.append(dock);
-        setupChangelog(changelogButton, view, label, updateButton);
-        return { dock, view, label, modeButtons, widthButtons, languageButtons, hint, gameLinks, appearanceToggles, missionToggles };
+        const restoreChangelog = setupChangelog(changelogButton, view, label, updateButton);
+        return { dock, view, label, modeButtons, widthButtons, languageButtons, hint, gameLinks, appearanceToggles, missionToggles, restoreChangelog };
     }
 
     function createFirstResponderSettings() {
@@ -483,19 +489,32 @@
             trigger.setAttribute('aria-expanded', String(open));
         }
 
+        function openChangelog(manual) {
+            const pane = workspace?.tabs.get('view').pane;
+            const target = active === 'view' && pane ? pane : documentBody;
+            if (panel.parentElement !== target) target.append(panel);
+            if (!workspace) view.open = false;
+            setOpen(true);
+            if (manual) {
+                close.focus({ preventScroll: true });
+                if (target !== documentBody) panel.scrollIntoView({ block: 'start' });
+            }
+        }
+
         function dismiss() {
             const restoreFocus = panel.contains(document.activeElement);
             setOpen(false);
-            if (restoreFocus) viewLabel.focus({ preventScroll: true });
+            if (restoreFocus) {
+                const opener = panel.parentElement === documentBody
+                    ? workspace?.tabs.get('view').button ?? viewLabel
+                    : trigger;
+                opener.focus();
+            }
         }
 
-        trigger.addEventListener('click', () => {
-            view.open = false;
-            setOpen(true);
-            close.focus({ preventScroll: true });
-        });
+        trigger.addEventListener('click', () => openChangelog(true));
         view.addEventListener('toggle', () => {
-            if (view.open) setOpen(false);
+            if (view.open && panel.parentElement === documentBody) setOpen(false);
         });
         close.addEventListener('click', dismiss);
         panel.addEventListener('keydown', event => {
@@ -514,12 +533,15 @@
             updateButton.setAttribute('aria-controls', panel.id);
             setupUpdateNotice(updateButton, notes, manual => {
                 if (!manual && view.open) return false;
-                view.open = false;
-                setOpen(true);
-                if (manual) close.focus({ preventScroll: true });
+                openChangelog(manual);
                 return true;
             });
         }
+        return () => {
+            if (panel.parentElement === documentBody) return;
+            setOpen(false);
+            documentBody.append(panel);
+        };
     }
 
     function setupUpdateNotice(button, notes, openNotice) {
@@ -693,15 +715,9 @@
         checkWhenVisible();
     }
 
-    function placeSettings(target) {
-        const focused = settings.view.contains(document.activeElement);
-        target.append(settings.view);
-        settings.dock.hidden = target !== settings.dock;
-        if (focused) settings.label.focus({ preventScroll: true });
-    }
-
     function mount() {
         const focused = /** @type {HTMLElement | null} */ (document.activeElement);
+        const settingsFocused = settings.view.contains(focused);
         const focusedPanel = panels.find(({ node }) => node.contains(focused));
         const shell = document.createElement('div');
         shell.className = 'lssw-workspace';
@@ -733,7 +749,7 @@
         let anchor = mapOuter;
         while (anchor.parentElement !== parent) anchor = anchor.parentElement;
         parent.insertBefore(shell, anchor);
-        placeSettings(toolbar);
+        settings.dock.hidden = true;
 
         const moved = [];
         const marked = [];
@@ -758,7 +774,8 @@
             tag(element, 'lssw-map-fill', marked);
         }
 
-        for (const { id, scrollId, icon, node } of panels) {
+        const viewPanel = { id: 'view', scrollId: '', icon: 'cog', node: settings.view };
+        for (const { id, scrollId, icon, node } of [...panels, viewPanel]) {
             const button = document.createElement('button');
             button.id = `lssw-tab-${id}`;
             button.className = 'lssw-tab';
@@ -781,7 +798,7 @@
             pane.tabIndex = 0;
             sidebar.append(pane);
             move(node, pane);
-            tag(node, 'lssw-outer', marked);
+            if (id !== 'view') tag(node, 'lssw-outer', marked);
 
             const scroll = document.getElementById(scrollId);
             if (scroll && node.contains(scroll)) {
@@ -811,7 +828,7 @@
 
         workspace = { shell, tablist, tabs, moved, marked };
         localizeTabs(workspace);
-        selectPanel(focusedPanel?.id ?? active);
+        selectPanel(settingsFocused ? 'view' : focusedPanel?.id ?? active, settingsFocused);
         if (focusedPanel || mapOuter.contains(focused)) focused.focus({ preventScroll: true });
         dimensions.observe(mapElement);
         if (navbar) dimensions.observe(navbar);
@@ -824,6 +841,8 @@
     function unmount() {
         if (!workspace) return;
         const focused = /** @type {HTMLElement | null} */ (document.activeElement);
+        const viewPane = workspace.tabs.get('view').pane;
+        const settingsFocused = viewPane.contains(focused) || workspace.tabs.get('view').button === focused;
         const restoreFocus = mapOuter.contains(focused) || panels.some(({ node }) => node.contains(focused));
         dimensions.disconnect();
         popout.disconnect();
@@ -832,10 +851,13 @@
         for (const [element, name] of workspace.marked) element.classList.remove(name);
         settings.gameLinks.hidden = true;
         settings.gameLinks.open = false;
-        placeSettings(settings.dock);
+        settings.restoreChangelog();
+        settings.view.open = false;
+        settings.dock.hidden = false;
         workspace.shell.remove();
         workspace = undefined;
         if (restoreFocus) focused.focus({ preventScroll: true });
+        if (settingsFocused) settings.label.focus({ preventScroll: true });
         scheduleDimensions();
     }
 

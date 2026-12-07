@@ -2,6 +2,10 @@
 
 ## Layout
 
+### Unreleased
+
+- Open View as a sidebar tab in the map layout, with settings and the changelog in the same panel. ([#82](https://github.com/JanSuerth/LSS-Redesign/issues/82))
+
 ### 1.8.21
 
 - Mission window: First Responder buttons in the dispatch bar (#85). The vehicle types, the dispatch mode (Alarmieren or Alarmieren und weiter) and an optional shortcut are chosen per game address under View. One press picks the first enabled, unchecked vehicle of an allowed type in the game's list order and presses the game's own dispatch button. The share button uses the game's share-and-continue button, is disabled when the mission cannot be shared and shows a check mark once it is shared. When the player is already involved or no vehicle matches, both go to the next mission. Requires installer 1.8.11.

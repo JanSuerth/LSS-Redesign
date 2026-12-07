@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { prepare, version } from './harness.js';
+import { openView, prepare, version } from './harness.js';
 
 for (const language of ['en', 'de']) {
     for (const framed of [false, true]) {
@@ -164,7 +164,7 @@ for (const bridge of [false, true]) {
         await expect(page.locator('#main_container > footer')).toBeVisible();
         await page.setViewportSize({ width: 1280, height: 900 });
         await expect(page.locator('.lssw-workspace')).toBeVisible();
-        await page.locator('.lssw-view > summary').click();
+        await openView(page);
         await page.getByRole('button', { name: 'Original view', exact: true }).click();
         await expect(page.locator('.lssw-workspace')).toHaveCount(0);
         await expect(page.locator('body')).not.toHaveClass(/lssw-tone/);
@@ -181,10 +181,10 @@ for (const bridge of [false, true]) {
         await expect(second.locator('.lssw-workspace')).toBeVisible();
         await expect(other.locator('.lssw-workspace')).toBeVisible();
         await expect(mission.frameLocator('iframe').locator('.lssw-scheduled-facts')).toBeVisible();
-        await page.locator('.lssw-view > summary').click();
+        await openView(page);
         await page.getByRole('button', { name: 'Wide', exact: true }).click();
         await expect(second.locator('.lssw-workspace')).toHaveAttribute('data-width', 'wide');
-        await second.locator('.lssw-view > summary').click();
+        await openView(second);
         await expect(second.getByRole('button', { name: 'Wide', exact: true })).toHaveAttribute('aria-pressed', 'true');
         await expect(other.locator('.lssw-workspace')).toHaveAttribute('data-width', 'standard');
         await page.getByLabel('Show key details in the header', { exact: true }).uncheck();
@@ -207,7 +207,7 @@ test('Pages bridge queues a manual follow-up and keeps request throttling', asyn
     await page.goto('https://game.test/');
     await expect(page.locator('html')).toHaveAttribute('data-lssw-runtime', 'pages');
     await expect.poll(() => harness.requests.filter(r => r.path === '/installer.user.js').length).toBe(1);
-    await page.locator('.lssw-view > summary').click();
+    await openView(page);
     await page.getByRole('button', { name: 'Check for updates', exact: true }).click();
     harness.releaseFirstUpdate();
     await expect(page.locator('.lssw-update-notice [role="status"]')).toHaveText('LSS-Redesign is up to date.');
@@ -233,7 +233,7 @@ test('individual switches restore native requirements and keep unrelated feature
     await page.goto('https://game.test/');
     await mission.goto('https://game.test/missions/1');
     await expect(mission.locator('.lssw-scheduled-facts')).toBeVisible();
-    await page.locator('.lssw-view > summary').click();
+    await openView(page);
     for (const [label, target, className] of [
         ['Restyle mission cards', page, 'lssw-mission-cards'],
         ['Restyle game buttons', mission, 'lssw-game-buttons'],
@@ -347,7 +347,7 @@ test('mission cards group native requirements and update patient counts in place
         group.lastChild.textContent = ' 5 HazMat';
     });
     await expect(need.locator('dd')).toHaveText(['2', '1', '5', '1,000 gal.']);
-    await page.locator('.lssw-view > summary').click();
+    await openView(page);
     await page.getByRole('button', { name: 'Original view', exact: true }).click();
     await expect(need).toHaveCount(0);
     await expect(card.locator('[data-requirement-type="vehicles"]')).toBeVisible();

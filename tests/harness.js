@@ -29,6 +29,13 @@ const installer = read('installer.user.js.in')
     .replaceAll('__PAGES_PUBLIC_KEY__', JSON.stringify(publicKey.export({ format: 'jwk' })))
     .replaceAll('__FALLBACK_LAYOUT_VERSION__', version);
 
+// Retained layouts and the native overview still open settings from the fallback dock.
+export async function openView(page) {
+    const tab = page.locator('#lssw-tab-view');
+    const entry = tab.or(page.locator('.lssw-view > summary:visible'));
+    if (await entry.getAttribute('aria-selected') !== 'true') await entry.click();
+}
+
 export async function prepare(context, { bridge = false, holdFirstUpdate = false, badModule = false,
     catalogFailure = false, tamperCatalog = false, initialSelection, badPinnedModule = false, invalidSelection = false,
     packageAvailable = false, packageVersion = '1.8.7', pagesReleaseVersion = version, earlyMissionStart = false,

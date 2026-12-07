@@ -779,6 +779,8 @@
         }
         .lssw-tab:hover { color: var(--lssw-text); }
         .lssw-tab[aria-selected="true"] {
+            text-decoration: underline 2px;
+            text-underline-offset: 3px;
             background: var(--lssw-selected);
             border-color: var(--lssw-line);
             color: var(--lssw-text);
@@ -805,11 +807,6 @@
             background: var(--lssw-surface);
             box-shadow: var(--lssw-shadow);
         }
-        .lssw-settings-dock .lssw-choices {
-            inset-block-end: calc(100% + 5px);
-            max-block-size: calc(100dvh - 120px);
-            margin-top: 0;
-        }
         .lssw-view summary {
             display: flex;
             align-items: center;
@@ -833,21 +830,24 @@
         .lssw-view > summary { border-color: var(--lssw-line); }
         .lssw-view summary:hover, .lssw-view details[open] > summary,
         .lssw-view[open] > summary { background: var(--lssw-soft); color: var(--lssw-text); }
-        .lssw-choices {
+        .lssw-choices { overflow-wrap: anywhere; }
+        .lssw-settings-dock .lssw-choices {
             position: absolute;
             inset-inline-end: 0;
+            inset-block-end: calc(100% + 5px);
             z-index: 20;
             inline-size: clamp(235px, 28vw, 320px);
-            max-block-size: max(100px, calc(100dvh - var(--lssw-top, 75px) - 62px));
+            max-block-size: calc(100dvh - 120px);
             overflow-y: auto;
             overscroll-behavior-y: contain;
-            margin-top: 5px;
             padding: 5px;
             background: var(--lssw-surface);
             border: 1px solid var(--lssw-line);
             border-radius: 8px;
-            box-shadow: 0 9px 24px #18181b26;
+            box-shadow: var(--lssw-shadow);
         }
+        #lssw-pane-view .lssw-view > summary { display: none; }
+        #lssw-pane-view .lssw-choices { max-inline-size: 40rem; }
         .lssw-view button { display: block; width: 100%; padding: 8px; text-align: start; }
         .lssw-view button:hover { background: var(--lssw-soft); color: var(--lssw-text); }
         .lssw-setting-group {
@@ -957,6 +957,15 @@
             box-shadow: 0 9px 24px #0004;
             font: 14px/1.5 system-ui, sans-serif;
         }
+        #lssw-pane-view .lssw-changelog {
+            position: static;
+            inline-size: auto;
+            max-inline-size: 40rem;
+            max-block-size: none;
+            margin-block-start: 10px;
+            box-shadow: none;
+        }
+        #lssw-pane-view .lssw-changelog-notes { overflow: visible; }
         .lssw-changelog[hidden] { display: none; }
         @media (max-width: 767px) {
             .lssw-changelog { --lssw-changelog-bottom: 114px; }

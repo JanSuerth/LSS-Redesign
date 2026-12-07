@@ -1,14 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { prepare } from './harness.js';
+import { openView, prepare } from './harness.js';
 
 const languageKey = 'https://game.test:oberflaechenSprache';
-
-const openView = async page => {
-    const close = page.locator('.lssw-changelog-header button');
-    if (await close.isVisible()) await close.click();
-    await page.locator('.lssw-view > summary').click();
-};
 
 test.describe('English browser', () => {
     test.use({ locale: 'en-US' });
@@ -17,7 +11,7 @@ test.describe('English browser', () => {
         const harness = await prepare(context);
         await page.goto('https://game.test/?lang=nl_NL');
         await expect(page.locator('#lssw-tab-missions')).toHaveText('Inzetten');
-        await expect(page.locator('.lssw-view > summary')).toHaveText('Weergave');
+        await expect(page.locator('#lssw-tab-view')).toHaveText('Weergave');
         await expect(page.locator('.lssw-tabs')).toHaveAttribute('lang', 'nl');
         await expect(page.locator('.lssw-settings-dock')).toHaveAttribute('lang', 'nl');
         expect(harness.errors).toEqual([]);
@@ -46,31 +40,32 @@ test.describe('English browser', () => {
         expect(harness.saved[languageKey]).toBe('en');
         await expect(english).toHaveAttribute('aria-pressed', 'true');
         await expect(choices.nth(0)).toHaveAttribute('aria-pressed', 'false');
-        // The menu stays open with focus on the choice, now labelled in English.
+        // Changing the language keeps focus on the choice.
         await expect(english).toBeFocused();
-        await expect(page.locator('.lssw-view')).toHaveAttribute('open', '');
+        await expect(page.locator('#lssw-tab-view')).toHaveAttribute('aria-selected', 'true');
         await expect(group.locator('legend')).toHaveText('Language');
         await expect(choices.nth(0)).toHaveText('Automatic');
-        await expect(page.locator('.lssw-view > summary')).toHaveText('View');
+        await expect(page.locator('#lssw-tab-view')).toHaveText('View');
         await expect(page.locator('#lssw-tab-missions')).toHaveText('Missions');
         await expect(page.locator('.lssw-tabs')).toHaveAttribute('aria-label', 'Sidebar');
         await expect(page.locator('.lssw-tabs')).toHaveAttribute('lang', 'en');
         await expect(page.locator('#lssw-changelog-title')).toHaveText('LSS-Redesign · Changelog');
         await expect(page.locator('#lssw-changelog')).toHaveAttribute('lang', 'en');
-        // In the map layout the menu sits outside the dock, so it carries the language itself.
+        // The settings follow the selected UI language inside the tab.
         await expect(page.locator('.lssw-view')).toHaveAttribute('lang', 'en');
         await expect(page.locator('.lssw-view')).toBeVisible();
         // The Tampermonkey commands are renamed in place.
         expect(await page.evaluate(() => [...window.__menuCommands.keys()].sort())).toEqual([
             'View · Map layout', 'View · Original view', 'View · Restyle only',
         ]);
-        // Names that belong to the game's own controls stay in the game's language.
-        await expect(page.locator('#missions-sortable-select')).toHaveAccessibleName('Inzetten sorteren');
 
         // Automatic returns to the game language.
         await choices.nth(0).click();
         expect(harness.saved[languageKey]).toBe('auto');
         await expect(page.locator('#lssw-tab-missions')).toHaveText('Inzetten');
+        // Names that belong to the game's own controls stay in the game's language.
+        await page.locator('#lssw-tab-missions').click();
+        await expect(page.locator('#missions-sortable-select')).toHaveAccessibleName('Inzetten sorteren');
         expect(harness.errors).toEqual([]);
     });
 
@@ -109,12 +104,13 @@ test.describe('English browser', () => {
     });
 
     for (const theme of ['light', 'dark']) {
-        test(`axe: view menu with the language choice, ${theme}`, async ({ context, page }) => {
+        test(`axe: View tab with the language choice, ${theme}`, async ({ context, page }) => {
             const harness = await prepare(context);
             await page.setViewportSize({ width: 1280, height: 900 });
             await page.goto(`https://game.test/?lang=nl_NL&theme=${theme}`);
             await openView(page);
-            const results = await new AxeBuilder({ page }).include('.lssw-view')
+            await page.getByRole('button', { name: 'Wijzigingen', exact: true }).click();
+            const results = await new AxeBuilder({ page }).include('.lssw-toolbar').include('#lssw-pane-view')
                 .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
             expect(results.violations.flatMap(violation => violation.nodes.map(node => `${violation.id}: ${node.target.join(' ')}`))).toEqual([]);
             expect(harness.errors).toEqual([]);
