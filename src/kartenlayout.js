@@ -37,6 +37,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
     // Our own interface (sidebar tabs, view menu, changelog) follows the player's choice for this game address,
     // otherwise the game's language. Additions inside the game's lists and windows always follow the game, so
     // they match the text around them and the names of its controls. Other editions fall back to the browser.
+    // Police hostnames are the same game, account and vehicles as their main hostname (issue #16), so edition data
+    // is looked up by the main hostname. Preferences stay per origin.
+    const editionHost = location.hostname
+        .replace(/^(?:polizei|police|policie|politi|politie|politiet|poliisi|polizia|policja|policia|polis)\./u, 'www.');
     const uiLanguages = ['de', 'en', 'nl'];
     const preferredLanguages = (navigator.languages.length ? navigator.languages : [navigator.language])
         .map(tag => tag.split('-')[0].toLowerCase());
@@ -2981,9 +2985,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
             const status = createBadge();
             status.id = 'lssw-mission-filter-count';
             toggle.append(label, status);
-            const saved = new Map(['tabindex', 'aria-controls', 'aria-expanded', 'aria-describedby']
+            const saved = new Map(['tabindex', 'aria-controls', 'aria-expanded', 'aria-describedby', 'aria-label']
                 .map(name => [name, toggle.getAttribute(name)]));
             if (toggle.tabIndex < 0) toggle.tabIndex = 0;
+            // The visible label names the toggle (WCAG 2.5.3); the native aria-label returns with restore().
+            toggle.removeAttribute('aria-label');
             if (!panel.id) panel.id = 'lssw-mission-filter-options';
             toggle.setAttribute('aria-controls', panel.id);
             toggle.setAttribute('aria-describedby', [saved.get('aria-describedby'), status.id].filter(Boolean).join(' '));
@@ -5113,7 +5119,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             'www.leitstellenspiel.de': { label: 'LNA', types: [55] },
             'www.meldkamerspel.com': { label: 'OvD-G' },
             'www.missionchief.com': { label: 'EMS Chief' },
-        }[location.hostname];
+        }[editionHost];
     }
 
     // "Wir benötigen: NEF, LNA" → ['NEF', 'LNA']
@@ -5320,7 +5326,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                         [1, 1, [18]], [1, 12, [23]], [1, 2, [35, 36, 40]], [2, 9, [37, 38]]]],
             ],
         };
-        const roles = groups[location.hostname] ?? [];
+        const roles = groups[editionHost] ?? [];
         const used = new Set();
         return entries.map(entry => {
             const role = roles.find(([labels]) => labels.some(label => label.toLowerCase() === entry.label.toLowerCase()));
@@ -6064,7 +6070,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         };
         // Labels with a comma are trusted as one need only when listed here, with or without known types.
         const knownLabels = new Set();
-        for (const [labels, types] of editionTypes[location.hostname] ?? []) {
+        for (const [labels, types] of editionTypes[editionHost] ?? []) {
             for (const label of labels) {
                 knownLabels.add(normalize(label));
                 if (types) typesByLabel.set(normalize(label), [...new Set(types)]);
@@ -6093,7 +6099,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             ],
         };
         const extraRolesByType = new Map();
-        for (const [types, labels] of concurrentRoles[location.hostname] ?? []) {
+        for (const [types, labels] of concurrentRoles[editionHost] ?? []) {
             const roles = new Set(labels.map(normalize));
             for (const type of types) extraRolesByType.set(type, roles);
         }
