@@ -220,3 +220,5 @@ body.dark:not(.bright) .table-striped > tbody > tr:nth-of-type(odd) { background
 body.dark:not(.bright) .table-striped > tbody > tr:nth-of-type(even) { background-color: #323232; }
 body.dark:not(.bright) #mission_reply_content { background-color: #fff; color: #000; }
 body.dark:not(.bright) .alert-danger.fixture-patient-need { background-color: #e74c3c; color: #fff; }
+/* The game sets the mission title in capitals (live game, December 2026). */
+#missionH1 { font-size: 22px; text-transform: uppercase; }
