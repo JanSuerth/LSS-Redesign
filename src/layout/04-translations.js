@@ -1,5 +1,20 @@
     const translations = {
         de: {
+            transfer: {
+                title: 'Einstellungen sichern', export: 'Exportieren', import: 'Importieren',
+                hint: 'Die Datei gilt nur für {edition}.',
+                exported: 'Die Einstellungen für {edition} wurden als Datei gespeichert.',
+                ready: 'Einstellungen in der Datei für {edition}: {count}. „Übernehmen“ ersetzt deine aktuellen Werte.',
+                apply: 'Übernehmen',
+                imported: 'Einstellungen übernommen: {count}. Lade die Spielseite neu, damit alle Fenster sie verwenden.',
+                skipped: 'Übersprungen, weil diese Version sie nicht kennt: {count}.',
+                installer: 'Nicht gespeichert, weil der Installer zu alt ist: {count}. Aktualisiere den Installer und importiere die Datei erneut.',
+                reload: 'Spielseite neu laden',
+                invalid: 'Diese Datei ist keine Einstellungsdatei von LSS-Redesign.',
+                newer: 'Diese Datei stammt aus einer neueren Version von LSS-Redesign. Aktualisiere LSS-Redesign und importiere sie danach erneut.',
+                edition: 'Diese Datei gehört zu {edition}. Importiere sie dort.',
+                empty: 'Die Datei enthält keine Einstellungen, die diese Version übernehmen kann.',
+            },
             firstResponder: {
                 mode: 'Alarmierungsmodus',
                 alarm: 'Alarmieren',
@@ -44,6 +59,21 @@
             legacyLayout: 'Für das Kartenlayout bitte „Layout 1“ und „Redesign 1“ in LSSM v3 deaktivieren.',
         },
         en: {
+            transfer: {
+                title: 'Back up settings', export: 'Export', import: 'Import',
+                hint: 'The file applies to {edition} only.',
+                exported: 'The settings for {edition} were saved as a file.',
+                ready: 'Settings in the file for {edition}: {count}. Apply replaces your current values.',
+                apply: 'Apply',
+                imported: 'Settings restored: {count}. Reload the game page so every window uses them.',
+                skipped: 'Skipped because this version does not recognize them: {count}.',
+                installer: 'Not saved because the installer is too old: {count}. Update the installer, then import the file again.',
+                reload: 'Reload the game page',
+                invalid: 'This is not an LSS-Redesign settings file.',
+                newer: 'This file comes from a newer version of LSS-Redesign. Update LSS-Redesign, then import it again.',
+                edition: 'This file belongs to {edition}. Import it there.',
+                empty: 'The file contains no settings this version can use.',
+            },
             firstResponder: {
                 mode: 'Dispatch mode',
                 alarm: 'Dispatch',
@@ -88,6 +118,21 @@
             legacyLayout: 'Turn off Layout 1 and Redesign 1 in LSSM v3 to use the map layout.',
         },
         nl: {
+            transfer: {
+                title: 'Instellingen bewaren', export: 'Exporteren', import: 'Importeren',
+                hint: 'Het bestand geldt alleen voor {edition}.',
+                exported: 'De instellingen voor {edition} zijn als bestand opgeslagen.',
+                ready: 'Instellingen in het bestand voor {edition}: {count}. Overnemen vervangt je huidige waarden.',
+                apply: 'Overnemen',
+                imported: 'Overgenomen instellingen: {count}. Laad de spelpagina opnieuw zodat alle vensters ze gebruiken.',
+                skipped: 'Overgeslagen omdat deze versie ze niet kent: {count}.',
+                installer: 'Niet opgeslagen omdat de installer te oud is: {count}. Werk de installer bij en importeer het bestand opnieuw.',
+                reload: 'Spelpagina opnieuw laden',
+                invalid: 'Dit is geen instellingenbestand van LSS-Redesign.',
+                newer: 'Dit bestand komt uit een nieuwere versie van LSS-Redesign. Werk LSS-Redesign bij en importeer het daarna opnieuw.',
+                edition: 'Dit bestand hoort bij {edition}. Importeer het daar.',
+                empty: 'Het bestand bevat geen instellingen die deze versie kan overnemen.',
+            },
             firstResponder: {
                 mode: 'Alarmeringsmodus',
                 alarm: 'Alarmeren',

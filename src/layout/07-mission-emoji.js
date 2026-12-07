@@ -953,7 +953,10 @@
             background: var(--lssw-soft);
         }
         .lssw-width-options button { padding: 6px 2px; text-align: center; overflow-wrap: anywhere; }
-        .lssw-width-options.lssw-language-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .lssw-width-options:is(.lssw-language-options, .lssw-transfer-options) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .lssw-settings-transfer > [role="status"]:empty { margin: 0; }
+        .lssw-view .lssw-transfer-next { width: auto; margin: 0 8px 4px; border-color: var(--lssw-control-line); color: var(--lssw-link); }
+        .lssw-transfer-next[hidden] { display: none; }
         .lssw-view button[aria-pressed="true"] {
             background: var(--lssw-selected);
             border-color: var(--lssw-line);
