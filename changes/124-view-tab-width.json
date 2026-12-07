@@ -2,7 +2,7 @@
   "component": "layout",
   "changelog": [
     "View tab: settings, news and info use the full sidebar width. The former 40rem cap was only 400 px in the game, whose root font size is 10px (#124).",
-    "Sidebar: the View tab shows the project name, a blue \"LSS\" mark followed by \"Redesign\", in every language, with the accessible name \"LSS-Redesign\". The mark alone remains when the tab row is too narrow (#124)."
+    "Sidebar: the View tab shows the project name, a blue \"LSS\" mark followed by \"Redesign\", in every language, with the accessible name \"LSS-Redesign\". When the tab row is too narrow, the mark alone reads \"LSSR\" (#124)."
   ],
   "readme": [
     "The View tab uses the full sidebar width.",

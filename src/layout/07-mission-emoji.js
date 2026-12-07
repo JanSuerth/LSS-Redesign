@@ -817,7 +817,10 @@
         #lssw-tab-view { margin-inline-start: auto; }
         .lssw-toolbar { container-type: inline-size; }
         @container (max-width: 400px) {
-            /* Too little room for five labels: the mark alone keeps the row on one line. */
+            /* Too little room for five labels: the mark alone, read as “LSSR”, keeps the row on one line. */
+            .lssw-tab { padding-inline: 4px; }
+            #lssw-tab-view .lssw-brand-mark { padding-inline: 3px; letter-spacing: 0; }
+            #lssw-tab-view .lssw-brand-mark::before { content: 'LSSR' / ''; }
             #lssw-tab-view .lssw-tab-label {
                 position: absolute;
                 inline-size: 1px;
