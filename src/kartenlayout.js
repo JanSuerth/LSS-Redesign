@@ -7771,7 +7771,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
     /**
      * Every setting a file may carry, with its default, its check and whether this installer can store it.
-     * @returns {Array<[string, unknown, (value: unknown) => boolean, boolean]>}
+     * @returns {Array<[string, unknown, (value: any) => boolean, boolean]>}
      */
     function transferableSettings() {
         const isBoolean = value => typeof value === 'boolean';
@@ -7780,7 +7780,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             [widthKey, 'standard', value => widths.includes(value), true],
             [missionStyleKey, true, isBoolean, true],
             ...[missionCardsKey, gameButtonsKey, missionFactsKey, missionNeedsKey]
-                .map(key => /** @type {[string, unknown, (value: unknown) => boolean, boolean]} */ ([key, true, isBoolean, featureSettings])),
+                .map(key => /** @type {[string, unknown, (value: any) => boolean, boolean]} */ ([key, true, isBoolean, featureSettings])),
             [languageKey, 'auto', value => value === 'auto' || uiLanguages.includes(value), languageSetting],
             [firstResponderTypesKey, [], value => Array.isArray(value) && value.length <= 1024 &&
                 value.every(id => Number.isSafeInteger(id) && id >= 0) && new Set(value).size === value.length,
