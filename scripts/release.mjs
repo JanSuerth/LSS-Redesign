@@ -162,7 +162,9 @@ export function release(component, requested = 'auto') {
 export function guard(base) {
     const mergeBase = git(['merge-base', base, 'HEAD']).trim();
     const at = path => git(['show', `${mergeBase}:${path}`]);
-    const layoutHeadings = text => (text.split('## Tampermonkey installer')[0].match(/^### .+$/gm) ?? []).join('\n');
+    // "Unreleased" is not a version, so adding or removing that heading stays allowed.
+    const layoutHeadings = text => (text.split('## Tampermonkey installer')[0].match(/^### .+$/gm) ?? [])
+        .filter(heading => heading !== '### Unreleased').join('\n');
     const checks = [
         ['src/layout/01-core.js', text => text.match(layoutVersionLine)?.[1]],
         ['src/layout/05-release-notes.js', text => (text.match(/^ {12}version: .+$/gm) ?? []).join('\n')],

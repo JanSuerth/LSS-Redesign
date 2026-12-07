@@ -2,10 +2,6 @@
 
 ## Layout
 
-### Unreleased
-
-- Open View as a right-aligned sidebar tab with the LSS-Redesign mark in the map layout. It splits into Settings, What's new (the changelog in place) and About (game links and versions). ([#82](https://github.com/JanSuerth/LSS-Redesign/issues/82))
-
 ### 1.8.21
 
 - Mission window: First Responder buttons in the dispatch bar (#85). The vehicle types, the dispatch mode (Alarmieren or Alarmieren und weiter) and an optional shortcut are chosen per game address under View. One press picks the first enabled, unchecked vehicle of an allowed type in the game's list order and presses the game's own dispatch button. The share button uses the game's share-and-continue button, is disabled when the mission cannot be shared and shows a check mark once it is shared. When the player is already involved or no vehicle matches, both go to the next mission. Requires installer 1.8.11.
@@ -180,10 +176,6 @@
 - Improve buttons, vehicle list width, and dark mission card readability.
 
 ## Tampermonkey installer
-
-### Unreleased
-
-- Remove the layout version choice. The installer always loads the newest verified layout and clears a version pinned by an older installer. ([#82](https://github.com/JanSuerth/LSS-Redesign/issues/82))
 
 ### 1.8.11
 

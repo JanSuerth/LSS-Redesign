@@ -1,0 +1,20 @@
+{
+  "component": "layout",
+  "changelog": [
+    "Mission window: **Clear selection** beside the picked-vehicle chips unticks every picked vehicle through the game's own checkboxes and never dispatches. The chips scroll in their own strip with more space above them. ([#83](https://github.com/JanSuerth/LSS-Redesign/issues/83), [#84](https://github.com/JanSuerth/LSS-Redesign/issues/84))"
+  ],
+  "readme": [
+    "Mission window: Clear selection beside the picked-vehicle chips."
+  ],
+  "notes": {
+    "de": [
+      "Einsatzfenster: „Auswahl aufheben“ neben den gewählten Fahrzeugen wählt alle auf einmal ab. Die Fahrzeug-Chips haben oben mehr Abstand."
+    ],
+    "en": [
+      "Mission window: \"Clear selection\" next to the picked vehicles unticks them all at once. The vehicle chips have more space above them."
+    ],
+    "nl": [
+      "Inzetvenster: „Selectie wissen” naast de gekozen voertuigen maakt ze allemaal tegelijk ongedaan. De voertuigchips hebben meer ruimte erboven."
+    ]
+  }
+}
