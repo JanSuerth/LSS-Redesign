@@ -60,8 +60,8 @@ if (!/^[a-z0-9][a-z0-9-]{0,31}$/u.test(sessionName)) {
 const sessionsDir = local('sessions/');
 const sessionFile = name => `${sessionsDir}${name}.json`;
 const processTitle = name => `lss-extension-browser ${name}`;
-// A visible named session gets a colored window frame and tab strip, so the player can tell the browsers apart.
-// The default session keeps Chromium's own colors. Frame, inactive frame and toolbar as RGB.
+// Every visible session gets a colored window frame and tab strip, so the player can tell the browsers apart and an
+// agent can name the browser by its color. Frame, inactive frame and toolbar as RGB.
 const frameColors = {
     red: [[196, 43, 43], [150, 70, 70], [255, 222, 222]],
     blue: [[33, 97, 196], [70, 100, 150], [220, 232, 255]],
@@ -88,7 +88,7 @@ if (options.list) {
     const open = names.map(name => runningSession(name)).filter(Boolean);
     if (!open.length) console.log('No test browser session is open.');
     for (const record of open) {
-        console.log(`${record.name}\tPID ${record.pid}\t${record.color ? `${record.color} frame` : 'native frame'}\t${record.origin}${record.watch ? '\twatch' : ''}${record.headless ? '\theadless' : ''}\tsince ${record.started}`);
+        console.log(`${record.name}\tPID ${record.pid}\t${record.color ? `${record.color} frame` : 'no window'}\t${record.origin}${record.watch ? '\twatch' : ''}${record.headless ? '\theadless' : ''}\tsince ${record.started}`);
     }
     process.exit(0);
 }
@@ -169,7 +169,7 @@ if (staysOpen) {
         if (open) fail(alreadyOpen(open));
         saveRecord('wx');
     }
-    if (named && !options.headless) {
+    if (!options.headless) {
         // The first color that no other open session uses.
         const taken = new Set(readdirSync(sessionsDir).filter(file => file.endsWith('.json') && file !== `${sessionName}.json`)
             .map(file => runningSession(file.slice(0, -5))?.color));
@@ -243,7 +243,7 @@ if (!staysOpen) {
     saveRecord('w');
     console.log(options.headless ? `Headless session "${sessionName}" is open (PID ${process.pid}).`
         : `Chromium with Tampermonkey is open behind your other windows (session "${sessionName}", PID ${process.pid}, `
-            + `${record.color ? `${record.color} window frame` : 'native window frame'}). `
+            + `${record.color} window frame). `
             + 'Close its window to finish.');
     // macOS draws no window while the screen is locked, so screenshots and clicks would fail. While a visible session
     // runs, keep the display awake so that the screen does not lock itself. --allow-sleep turns this off.
@@ -360,7 +360,7 @@ function watchRequests(closed) {
                 }
                 if (pages.length) await requestAttention(context, pages.at(-1), { focus: ask.focus === true }).catch(() => {});
                 execFile('osascript', ['-e', 'on run argv', '-e', 'display notification (item 1 of argv) with title (item 2 of argv)',
-                    '-e', 'end run', message, `LSS-Redesign test browser${named ? ` ${sessionName}${record.color ? ` (${record.color} frame)` : ''}` : ''}`], () => {});
+                    '-e', 'end run', message, `LSS-Redesign test browser: ${record.color} (${sessionName})`], () => {});
                 console.log(`Asked the player: ${message}${ask.focus === true ? ' (window brought to the front)' : ''}`);
             }
             if (existsSync(request)) {
