@@ -1,0 +1,20 @@
+{
+  "component": "layout",
+  "changelog": [
+    "First Responder: repeated presses of the button or hotkey before the game loads the next page no longer select and dispatch further vehicles. One press dispatches one vehicle."
+  ],
+  "readme": [
+    "First Responder dispatches one vehicle per press, even when pressed repeatedly."
+  ],
+  "notes": {
+    "de": [
+      "Behoben: Mehrfaches Drücken von First Responder (Knopf oder Hotkey), bevor die Seite umspringt, alarmiert keine weiteren Fahrzeuge mehr. Ein Druck alarmiert genau ein Fahrzeug."
+    ],
+    "en": [
+      "Fixed: Pressing First Responder (button or hotkey) several times before the page changes no longer dispatches extra vehicles. One press dispatches exactly one vehicle."
+    ],
+    "nl": [
+      "Opgelost: Meerdere keren op First Responder drukken (knop of sneltoets) voordat de pagina wisselt, alarmeert geen extra voertuigen meer. Eén druk alarmeert precies één voertuig."
+    ]
+  }
+}

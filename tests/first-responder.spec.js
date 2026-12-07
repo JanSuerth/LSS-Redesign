@@ -40,6 +40,26 @@ test('FR selects the first visible eligible vehicle and invokes the first visibl
     expect(harness.unexpected).toEqual([]);
 });
 
+test('FR ignores further presses until the game loads the next page', async ({ context, page }) => {
+    const harness = await prepare(context);
+    harness.saved[key('VehicleTypes')] = [0, 1];
+    harness.saved[key('Hotkey')] = 'j';
+    await page.goto(origin + mission());
+    await expect(alarm(page)).toBeVisible();
+    await alarm(page).click();
+    await alarm(page).click();
+    await share(page).click();
+    await page.keyboard.press('j');
+    await page.keyboard.press('j');
+    expect(await trace(page)).toEqual(['select:5', 'alarmNext']);
+    await expect(page.locator('#vehicle_checkbox_6')).not.toBeChecked();
+    await page.goto(origin + mission());
+    await expect(alarm(page)).toBeVisible();
+    await page.keyboard.press('j');
+    expect(await trace(page)).toEqual(['select:5', 'alarmNext']);
+    expect(harness.unexpected).toEqual([]);
+});
+
 test('FR uses the configured dispatch mode and respects current vehicle filtering', async ({ context, page }) => {
     const harness = await prepare(context);
     harness.saved[key('VehicleTypes')] = [0, 1];
@@ -92,8 +112,10 @@ for (const scenario of ['involved', 'own']) {
         harness.saved[key('VehicleTypes')] = scenario === 'involved' ? [0] : [99];
         await page.goto(origin + mission(scenario));
         await alarm(page).click();
+        expect(await trace(page)).toEqual(['next']);
+        await page.goto(origin + mission(scenario));
         await share(page).click();
-        expect(await trace(page)).toEqual(['next', 'next']);
+        expect(await trace(page)).toEqual(['next']);
         await page.goto(origin + mission(scenario, '&noNext'));
         await alarm(page).click();
         expect(await trace(page)).toEqual([]);
