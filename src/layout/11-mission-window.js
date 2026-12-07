@@ -176,14 +176,18 @@
             }
             /* The status becomes a tile: the game's own status colour fills the cell and the digit is large bold
                text, so the status column scans at a glance. Only the game's label with a lone status span. */
+            /* The label covers the whole cell, however tall the row grows: a percentage height in a table cell
+               resolves differently in Chromium and Firefox, an absolute inset does not. */
             ${vehicleTable} > tbody > tr > td:has(> label > .building_list_fms:only-child) {
-                block-size: 1px;
+                position: relative;
+                block-size: 30px;
                 inline-size: 34px;
                 padding: 0;
             }
             ${vehicleTable} > tbody > tr > td > label:has(> .building_list_fms:only-child) {
+                position: absolute;
+                inset: 0;
                 display: block;
-                block-size: 100%;
                 margin: 0;
             }
             ${vehicleTable} > tbody > tr > td > label > .building_list_fms:only-child {
@@ -192,8 +196,7 @@
                 justify-content: center;
                 box-sizing: border-box;
                 block-size: 100%;
-                min-block-size: 30px;
-                min-inline-size: 34px;
+                inline-size: 100%;
                 padding: 0 4px;
                 border-radius: 0;
                 font-size: 19px;
@@ -205,7 +208,6 @@
             @media (max-width: 767px) {
                 ${vehicleTable} > tbody > tr > td:has(> label > .building_list_fms:only-child) { inline-size: 26px; }
                 ${vehicleTable} > tbody > tr > td > label > .building_list_fms:only-child {
-                    min-inline-size: 26px;
                     padding: 0 2px;
                     font-size: 16px;
                 }
