@@ -10,7 +10,7 @@
         styleMissionWindow();
         return;
     }
-    if (/^\/(?:(?:buildings|vehicles)\/\d+|tasks\/index|aaos|settings\/index)\/?$/.test(location.pathname)) {
+    if (/^\/(?:(?:buildings|vehicles)\/\d+|tasks\/index|aaos|settings\/index|verband(?:\/(?:news|mitglieder|kasse|gebauede|bereitstellungsraume))?|alliance_threads|alliance_messages|schoolings)\/?$/.test(location.pathname)) {
         if (inFrame) {
             try {
                 if (window.top.location.origin !== location.origin) return;

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synthetic alliance members page</title>
+<link rel="stylesheet" href="/fixture/native.css">
+<script src="/fixture/native.js" defer></script>
+<!-- Structure and Bootstrap classes of the game's alliance pages (live, December 2026); names are synthetic. -->
+<style>
+    .navbar { position: relative; min-height: 50px; margin-bottom: 20px; border: 1px solid #a00; border-radius: 4px; background: #c9302c; }
+    .navbar-brand { float: left; padding: 15px; font-size: 18px; line-height: 20px; color: #fff; }
+    .navbar-toggle { display: none; }
+    .navbar-collapse { clear: both; }
+    .navbar-nav { margin: 7.5px 15px; padding: 0; list-style: none; }
+    .navbar-nav > li { float: left; }
+    .navbar-nav > li > a { display: block; padding: 15px; line-height: 19px; color: #fff; text-decoration: none; }
+    .navbar-right { float: right; }
+    .table { width: 100%; border-collapse: collapse; }
+    .table td, .table th { padding: 8px; border-top: 1px solid #ddd; text-align: start; }
+    h5 { font-size: 14px; margin: 10px 0; }
+</style>
+<body class="fixture-window">
+<main>
+<div class="container-fluid" id="iframe-inside-container">
+    <nav class="navbar navbar-default"><div class="container-fluid">
+        <div class="navbar-header"><button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#bs-example-navbar-collapse-alliance" aria-expanded="false"><span class="sr-only">Toggle navigation</span></button><a class="navbar-brand" href="/verband">Example alliance</a></div>
+        <div class="collapse navbar-collapse" id="bs-example-navbar-collapse-alliance"><ul class="nav navbar-nav navbar-right">
+            <li><a href="/verband">Start</a></li><li><a href="/verband/news">News</a></li><li><a href="/verband/mitglieder">Members</a></li><li><a href="/verband/regeln">Rules</a></li><li><a href="/alliance_logfiles">Log</a></li><li><a href="/alliance_threads">Forum</a></li><li><a href="/alliance_messages">Messages</a></li><li><a href="/schoolings">Training</a></li><li><a href="/verband/bereitstellungsraume">Staging areas</a></li><li><a href="/verband/kasse">Treasury</a></li><li><a href="/verband/gebauede">Buildings</a></li>
+        </ul></div>
+    </div></nav>
+    <table class="table table-striped"><thead><tr><th>Name</th><th>Role</th></tr></thead><tbody>
+        <tr><td><a href="/profile/1">Player A</a></td><td>Admin</td></tr>
+        <tr><td><a href="/profile/2">Player B</a></td><td>Member</td></tr>
+        <tr><td><h5><a href="/alliance_threads/1">Synthetic thread</a></h5></td><td>3</td></tr>
+    </tbody></table>
+</div>
+</main>

@@ -99,6 +99,36 @@
                 box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
                 pointer-events: auto;
             }
+            /* Alliance pages (issue #111): the sub-navigation's links sit in one compact, wrapping row of 32 px targets
+               instead of 50 px rows with wide gaps, and links in tables, such as member names and forum threads,
+               reach 24 px. The links, their order and the game's colours stay. */
+            ${scope} .navbar:has(#bs-example-navbar-collapse-alliance) .navbar-nav {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 4px;
+                float: none;
+                margin: 0;
+                padding-block: 0 8px;
+            }
+            ${scope} .navbar:has(#bs-example-navbar-collapse-alliance) .navbar-nav > li { float: none; }
+            /* The bar keeps the game's white text on red in both themes; the window's link colour would fall below 4.5:1. */
+            ${scope} .navbar:has(#bs-example-navbar-collapse-alliance) :is(.navbar-brand, .navbar-nav > li > a) { color: #fff; }
+            ${scope} .navbar:has(#bs-example-navbar-collapse-alliance) .navbar-nav > li > a {
+                display: flex;
+                align-items: center;
+                min-block-size: 32px;
+                padding: 4px 10px;
+                border-radius: 6px;
+                line-height: 1.3;
+            }
+            ${scope} .navbar:has(#bs-example-navbar-collapse-alliance) .navbar-nav > li > a:hover {
+                background-color: rgb(0 0 0 / 18%);
+            }
+            ${scope} .table td :is(a, h5 > a):not(.btn) {
+                display: inline-block;
+                min-block-size: 24px;
+                padding-block: 2px;
+            }
             /* Buttons keep the shared ring inside, which no clipping container can hide; other controls get it outside. */
             ${scope} :is(a, button, input, select, textarea, summary, [tabindex]):not(.btn):focus-visible {
                 outline: 2px solid var(--lssw-focus);
