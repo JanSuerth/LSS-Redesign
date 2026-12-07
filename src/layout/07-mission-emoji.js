@@ -633,11 +633,38 @@
             width: 18px;
             height: 18px;
         }
+        /* Each patient need ("1x Wir benötigen: NEF") is a compact pill in the summary's wrapping row instead of a
+           full-width block, so several needs share a line (issue #21). */
         .lssw-mission-cards #missions_outer [id^="mission_patient_summary_"] > .alert {
-            flex-basis: 100%;
+            flex: none;
+            max-width: 100%;
             margin: 2px 0 0;
-            padding: 3px 6px;
+            padding: 1px 6px;
             border-radius: 5px;
+            overflow-wrap: anywhere;
+        }
+        /* The collapsed "open needs" disclosure sits beside the progress bar rather than below it (issue #21). It
+           takes the full width again when opened, and stays below when the game shows needs we do not group. */
+        .lssw-mission-cards #missions_outer .missionSideBarEntry .row > [class*="col-"]:has(> .mission_progress + [id^="mission_missing_"]:not([id^="mission_missing_short_"]) > .lssw-card-needs) {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            column-gap: 8px;
+        }
+        .lssw-mission-cards #missions_outer .missionSideBarEntry .row > [class*="col-"]:has(> .mission_progress + [id^="mission_missing_"]:not([id^="mission_missing_short_"]) > .lssw-card-needs) > * {
+            flex: 1 1 100%;
+            min-width: 0;
+        }
+        .lssw-mission-cards #missions_outer .missionSideBarEntry .row > [class*="col-"] > .mission_progress:has(+ [id^="mission_missing_"] > .lssw-card-needs:not([open])) {
+            flex: 1 1 120px;
+            margin-block: 0;
+        }
+        .lssw-mission-cards #missions_outer .missionSideBarEntry .row > [class*="col-"] > .mission_progress + [id^="mission_missing_"]:has(> .lssw-card-needs:not([open])):not(:has(> [data-requirement-type]:not(.lssw-card-native-need))) {
+            flex: 0 1 auto;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            background: transparent;
         }
         :is(.lssw-card-needs > summary, .lssw-card-patients):hover { background: var(--lssw-raised); }
         :is(.lssw-card-needs > summary, .lssw-card-patients)::after { margin-inline-end: 3px; }
