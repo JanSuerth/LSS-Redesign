@@ -16,8 +16,10 @@ test('the mission title reads in mixed case and returns to the game style when o
         range.selectNodeContents(node);
         return new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size;
     });
-    expect(await lines()).toBe(1);
+    const styled = await lines();
     await page.evaluate(() => GM_setValue(`${location.origin}:einsatzfensterOptik`, false));
     await expect(title).toHaveCSS('text-transform', 'uppercase');
+    // Fonts differ between systems, so the styled title is compared with the game's own rather than a fixed count.
+    expect(styled).toBeLessThan(await lines());
     expect(harness.errors).toEqual([]);
 });
