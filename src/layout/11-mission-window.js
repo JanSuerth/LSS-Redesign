@@ -968,18 +968,34 @@
             }
             .lssw-first-responder > span { color: var(--lssw-muted); }
             /* The picked vehicles as one row of chips at the start of the dispatch bar. The row scrolls sideways
-               instead of growing, so the bar keeps its height however many vehicles are picked. */
+               instead of growing, so the bar keeps its height however many vehicles are picked. Clearing the
+               selection sits beside the row, outside the scrolling area. The top padding keeps the chips off the
+               bar's edge (issue #84). */
             .lssw-mission #container_navbar_alarm > .lssw-picked {
                 display: flex;
                 flex: 1 0 100%;
-                gap: 6px;
+                align-items: center;
+                gap: 8px;
                 min-width: 0;
                 max-width: 100%;
                 margin-block-end: 6px;
+                padding-block: 8px 2px;
+            }
+            .lssw-mission #container_navbar_alarm > .lssw-picked > .lssw-picked-list {
+                display: flex;
+                flex: 0 1 auto;
+                gap: 6px;
+                min-width: 0;
                 padding-block: 2px;
                 overflow-x: auto;
                 overscroll-behavior-x: contain;
                 scrollbar-width: thin;
+            }
+            .lssw-mission #container_navbar_alarm > .lssw-picked > .lssw-picked-clear {
+                flex: none;
+                min-height: 28px;
+                margin: 0;
+                white-space: nowrap;
             }
             .lssw-mission #container_navbar_alarm > .lssw-picked[hidden] { display: none; }
             /* The game's bar has no padding of its own; its buttons sit 10px in. */
