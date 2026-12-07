@@ -386,6 +386,7 @@ __VERSION_PICKER_SOURCE__
                 onLayoutRelease,
             }, {
                 languageSetting: true,
+                firstResponderSettings: true,
                 getValue: (key, fallback) => GM_getValue(layoutStorageKey(key), fallback),
                 setValue: (key, value) => GM_setValue(layoutStorageKey(key), value),
             });
@@ -402,7 +403,7 @@ __VERSION_PICKER_SOURCE__
         script.referrerPolicy = 'no-referrer';
         script.integrity = source.integrity;
         script.dataset.lsswConfig = JSON.stringify({
-            installerVersion, packageVersion, updateUrl, featureSettings: true, languageSetting: true,
+            installerVersion, packageVersion, updateUrl, featureSettings: true, languageSetting: true, firstResponderSettings: true,
         });
         script.src = source.url;
 
@@ -420,6 +421,11 @@ __VERSION_PICKER_SOURCE__
         const writable = new Map(Object.entries(rules).map(([key, check]) => [scoped(key), check]));
         const featureKeys = ['einsatzEckdaten', 'einsatzFahrzeugbedarf', 'einsatzSpalten', 'einsatzkartenOptik', 'spielbuttonsOptik'];
         for (const key of featureKeys) writable.set(scoped(key), value => typeof value === 'boolean');
+        const firstResponderTypesKey = scoped('firstResponderVehicleTypes');
+        writable.set(firstResponderTypesKey, value => Array.isArray(value) && value.length <= 1024 &&
+            value.every(id => Number.isSafeInteger(id) && id >= 0) && new Set(value).size === value.length);
+        writable.set(scoped('firstResponderMode'), value => value === 'alarm' || value === 'alarmNext');
+        writable.set(scoped('firstResponderHotkey'), value => typeof value === 'string' && /^[a-z0-9]?$/u.test(value));
         writable.set(languageKey, value => value === 'auto' || languages.includes(value));
         writable.set(updateNoticeKey, validVersion);
         writable.set('lssw-update-check-v1', value => value !== null && typeof value === 'object' &&
@@ -466,11 +472,13 @@ __VERSION_PICKER_SOURCE__
 
         // Die Spielseite kann diese Ereignisse auslösen. Der Installer erlaubt nur die hier geprüften Operationen.
         function serve(event) {
-            if (typeof event.detail !== 'string' || event.detail.length > 512) return;
+            if (typeof event.detail !== 'string' || event.detail.length > 18000) return;
             let input;
             try { input = JSON.parse(event.detail); } catch { return; }
             if (!Array.isArray(input)) return;
             const [action, key, value] = input;
+            // A fleet may have more type IDs than fit in a regular bridge request.
+            if (event.detail.length > 512 && (action !== 'set' || key !== firstResponderTypesKey)) return;
             if (action === 'activate' && !finished && script.isConnected) {
                 finished = true;
                 active = true;

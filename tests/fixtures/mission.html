@@ -41,6 +41,15 @@
     </div>
     <div class="fixture-selection"><span></span> <output id="vehicle_amount" aria-live="polite">0</output></div>
 </template>
+<template id="fixture-first-responder">
+    <button type="button" class="btn btn-success alert_next" style="display: none" data-fr-action="hidden-next">Dispatch and continue</button>
+    <button type="button" class="btn btn-success alert_next" data-fr-action="alarmNext">Dispatch and continue</button>
+    <button type="button" class="btn btn-success alert_next" data-fr-action="second-next" style="display: none">Dispatch and continue</button>
+    <button type="button" class="btn btn-success alert_next_alliance" style="display: none" data-fr-action="hidden-alliance">Share and continue</button>
+    <button type="button" class="btn btn-success alert_next_alliance" data-fr-action="alliance">Share and continue</button>
+    <a id="mission_alliance_share_btn" href="/missions/1/alliance" data-fr-action="share-link">Share</a>
+    <button type="button" id="mission_next_mission_btn" class="btn btn-default" data-fr-action="next">Next mission</button>
+</template>
 <template id="fixture-alliance-replies">
     <!-- Same structure as the game's reply form, including its inline styles; the texts are synthetic. -->
     <form class="form-vertical" id="new_mission_reply" action="/mission_replies" method="post">

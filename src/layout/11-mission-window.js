@@ -939,6 +939,33 @@
             .lssw-mission table[id^="vehicle_show_table_"] > tbody > tr:has(input.vehicle_checkbox:checked) > td:first-child {
                 box-shadow: inset 4px 0 0 var(--lssw-on-text);
             }
+            .lssw-mission #container_navbar_alarm > .lssw-first-responder {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 4px 8px;
+                min-inline-size: 0;
+            }
+            .lssw-mission #container_navbar_alarm:has(> .container-fluid) > .lssw-first-responder {
+                margin: 0 10px 6px;
+            }
+            .lssw-first-responder > button {
+                max-inline-size: 100%;
+                white-space: normal;
+                overflow-wrap: anywhere;
+            }
+            .lssw-first-responder > button[data-shared] {
+                border-color: var(--lssw-green);
+                background: var(--lssw-success-surface);
+                color: var(--lssw-on-text);
+            }
+            .lssw-first-responder > button[data-shared]:hover { background: var(--lssw-on-surface); }
+            .lssw-first-responder > button:disabled {
+                background: var(--lssw-soft);
+                color: var(--lssw-muted);
+                cursor: default;
+            }
+            .lssw-first-responder > span { color: var(--lssw-muted); }
             /* The picked vehicles as one row of chips at the start of the dispatch bar. The row scrolls sideways
                instead of growing, so the bar keeps its height however many vehicles are picked. */
             .lssw-mission #container_navbar_alarm > .lssw-picked {
@@ -1107,6 +1134,7 @@
         let removeStationTitles;
         let removeTravelTimes;
         let removePicked;
+        let removeFirstResponder;
         let removePanes;
         let removeDistance;
         let removeBriefing;
@@ -1130,6 +1158,7 @@
                 removeStationTitles ??= mountStationTitles();
                 removeTravelTimes ??= mountTravelTimes();
                 removePicked ??= mountPickedVehicles();
+                if (firstResponderSettings) removeFirstResponder ??= mountFirstResponder();
                 removePanes ??= mountMissionPanes(columns);
                 removeDistance ??= mountDistanceMenu();
             } else {
@@ -1147,6 +1176,8 @@
                 removeTravelTimes = undefined;
                 removePicked?.();
                 removePicked = undefined;
+                removeFirstResponder?.();
+                removeFirstResponder = undefined;
             }
             const nextFacts = enabled && featureEnabled(missionFactsKey);
             const nextNeeds = enabled && featureEnabled(missionNeedsKey);

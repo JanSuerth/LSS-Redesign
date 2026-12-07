@@ -12,10 +12,11 @@
         getMap = () => unsafeWindow.map,
         featureSettings = true,
         languageSetting = true,
+        firstResponderSettings = platform == null,
     } = platform ?? {};
     // Layout-Referenzen: LSSM v3 Layout 01 und Redesign 01 (LSS-Manager/lss-manager-v3).
     // Richtlinie: https://forum.leitstellenspiel.de/index.php?thread/30427-skript-vs-bot-was-ist-erlaubt-was-nicht/
-    // Das Skript arbeitet mit vorhandenen Seitenelementen und speichert nur Ansichtsoptionen.
+    // Spielaktionen erfolgen nur nach einem bewussten Klick oder Tastendruck.
     const documentBody = document.body;
     const modeKey = 'ansichtsmodus';
     const widthKey = 'seitenleistenbreite';
@@ -23,6 +24,9 @@
     const missionFactsKey = 'einsatzEckdaten';
     const missionNeedsKey = 'einsatzFahrzeugbedarf';
     const missionCardsKey = 'einsatzkartenOptik';
+    const firstResponderTypesKey = 'firstResponderVehicleTypes';
+    const firstResponderModeKey = 'firstResponderMode';
+    const firstResponderHotkeyKey = 'firstResponderHotkey';
     const gameButtonsKey = 'spielbuttonsOptik';
     const settingKey = name => `${location.origin}:${name}`;
     const getSetting = (name, fallback) => getValue(settingKey(name), getValue(name, fallback));

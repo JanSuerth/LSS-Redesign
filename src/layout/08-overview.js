@@ -258,6 +258,7 @@
             localize(() => { updateHint.textContent = strings.featureSettingsUpdate; });
             choices.append(updateHint);
         }
+        if (firstResponderSettings) choices.append(createFirstResponderSettings());
         // Language names stay in their own language, so a player can always find theirs.
         const languageNames = { de: 'Deutsch', en: 'English', nl: 'Nederlands' };
         const languageButtons = languageSetting ? addGroup('language', ['auto', ...uiLanguages], choice => {
@@ -319,6 +320,114 @@
         documentBody.append(dock);
         setupChangelog(changelogButton, view, label, updateButton);
         return { dock, view, label, modeButtons, widthButtons, languageButtons, hint, gameLinks, appearanceToggles, missionToggles };
+    }
+
+    function createFirstResponderSettings() {
+        const group = document.createElement('fieldset');
+        group.className = 'lssw-setting-group';
+        const legend = document.createElement('legend');
+        legend.textContent = 'First Responder';
+        group.append(legend);
+
+        function addSelect(key, title, values, selected, optionName) {
+            const label = document.createElement('label');
+            label.className = 'lssw-first-responder-select';
+            const name = document.createTextNode('');
+            const select = document.createElement('select');
+            for (const value of values) {
+                const option = document.createElement('option');
+                option.value = value;
+                select.append(option);
+            }
+            localize(() => {
+                name.data = strings.firstResponder[title];
+                for (const option of select.options) option.textContent = optionName(option.value);
+            });
+            select.value = selected;
+            select.addEventListener('change', () => setSetting(key, select.value));
+            label.append(name, select);
+            group.append(label);
+        }
+
+        const mode = getSetting(firstResponderModeKey, 'alarmNext');
+        addSelect(firstResponderModeKey, 'mode', ['alarm', 'alarmNext'], mode === 'alarm' ? 'alarm' : 'alarmNext',
+            value => strings.firstResponder[value]);
+        addSelect(firstResponderHotkeyKey, 'hotkey', ['', ...'abcdefghijklmnopqrstuvwxyz0123456789'], firstResponderHotkey(),
+            value => value ? value.toUpperCase() : strings.firstResponder.hotkeyOff);
+
+        const types = document.createElement('details');
+        types.className = 'lssw-first-responder-types';
+        const summary = document.createElement('summary');
+        const status = document.createElement('p');
+        status.className = 'lssw-view-hint';
+        status.setAttribute('role', 'status');
+        const retry = createButton('');
+        retry.hidden = true;
+        const list = document.createElement('div');
+        types.append(summary, status, retry, list);
+        group.append(types);
+
+        let state = 'idle';
+        const renderStatus = () => { status.textContent = strings.firstResponder[state] ?? ''; };
+        localize(() => {
+            summary.textContent = strings.firstResponder.types;
+            retry.textContent = strings.firstResponder.retry;
+            renderStatus();
+        });
+
+        async function loadTypes() {
+            state = 'loading';
+            retry.hidden = true;
+            renderStatus();
+            try {
+                const response = await fetch('/api/vehicles', { mode: 'same-origin', redirect: 'error' });
+                if (!response.ok) throw new Error();
+                const fleet = await response.json();
+                if (!Array.isArray(fleet)) throw new Error();
+                const captions = new Map();
+                for (const vehicle of fleet) {
+                    const id = vehicle?.vehicle_type;
+                    const caption = vehicle?.vehicle_type_caption;
+                    if (Number.isSafeInteger(id) && id >= 0 && typeof caption === 'string' && caption.trim() && !captions.has(id)) {
+                        captions.set(id, caption.trim());
+                    }
+                }
+                if (fleet.length && !captions.size) throw new Error();
+
+                const byName = new Intl.Collator(gameTextLanguage(), { numeric: true, sensitivity: 'base' });
+                const options = [...captions].sort((a, b) => byName.compare(a[1], b[1]));
+                const selected = firstResponderVehicleTypes();
+                for (const [id, caption] of options) {
+                    const label = document.createElement('label');
+                    label.className = 'lssw-feature-toggle';
+                    const input = document.createElement('input');
+                    input.type = 'checkbox';
+                    input.checked = selected.has(id);
+                    input.addEventListener('change', () => {
+                        const choices = firstResponderVehicleTypes();
+                        if (input.checked) choices.add(id);
+                        else choices.delete(id);
+                        setSetting(firstResponderTypesKey, [...choices]);
+                    });
+                    label.append(input, caption);
+                    list.append(label);
+                }
+                state = options.length ? 'ready' : 'empty';
+            } catch {
+                state = 'error';
+                retry.hidden = false;
+            }
+            renderStatus();
+        }
+
+        types.addEventListener('toggle', () => {
+            if (types.open && state === 'idle') void loadTypes();
+        });
+        retry.addEventListener('click', () => {
+            summary.focus({ preventScroll: true });
+            void loadTypes();
+        });
+        return group;
     }
 
     function setupChangelog(trigger, view, viewLabel, updateButton) {

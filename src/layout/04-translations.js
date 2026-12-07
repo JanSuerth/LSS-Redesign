@@ -1,5 +1,17 @@
     const translations = {
         de: {
+            firstResponder: {
+                mode: 'Alarmierungsmodus',
+                alarm: 'Alarmieren',
+                alarmNext: 'Alarmieren und weiter',
+                hotkey: 'Tastenkürzel für FR alarmieren',
+                hotkeyOff: 'Aus',
+                types: 'Fahrzeugtypen auswählen',
+                loading: 'Fahrzeugtypen werden geladen …',
+                empty: 'Du besitzt noch keine Fahrzeuge.',
+                error: 'Die Fahrzeugtypen konnten nicht geladen werden.',
+                retry: 'Erneut versuchen',
+            },
             missions: 'Einsätze', buildings: 'Gebäude', chat: 'Chat', radio: 'Funk',
             unreadChat: 'Neue Chatnachrichten', unreadRadio: 'Neue Sprechwünsche',
             tabs: 'Seitenleiste', view: 'Ansicht', layout: 'Kartenlayout',
@@ -29,6 +41,18 @@
             legacyLayout: 'Für das Kartenlayout bitte „Layout 1“ und „Redesign 1“ in LSSM v3 deaktivieren.',
         },
         en: {
+            firstResponder: {
+                mode: 'Dispatch mode',
+                alarm: 'Dispatch',
+                alarmNext: 'Dispatch and continue',
+                hotkey: 'Shortcut for FR dispatch',
+                hotkeyOff: 'Off',
+                types: 'Choose vehicle types',
+                loading: 'Loading vehicle types …',
+                empty: 'You don’t own any vehicles yet.',
+                error: 'Could not load vehicle types.',
+                retry: 'Try again',
+            },
             missions: 'Missions', buildings: 'Buildings', chat: 'Chat', radio: 'Radio',
             unreadChat: 'New chat messages', unreadRadio: 'New radio requests',
             tabs: 'Sidebar', view: 'View', layout: 'Map layout',
@@ -58,6 +82,18 @@
             legacyLayout: 'Turn off Layout 1 and Redesign 1 in LSSM v3 to use the map layout.',
         },
         nl: {
+            firstResponder: {
+                mode: 'Alarmeringsmodus',
+                alarm: 'Alarmeren',
+                alarmNext: 'Alarmeren en verder',
+                hotkey: 'Sneltoets voor FR alarmeren',
+                hotkeyOff: 'Uit',
+                types: 'Voertuigtypen kiezen',
+                loading: 'Voertuigtypen laden …',
+                empty: 'Je bezit nog geen voertuigen.',
+                error: 'De voertuigtypen konden niet worden geladen.',
+                retry: 'Opnieuw proberen',
+            },
             missions: 'Inzetten', buildings: 'Gebouwen', chat: 'Chat', radio: 'Radio',
             unreadChat: 'Nieuwe chatberichten', unreadRadio: 'Nieuwe spreekwensen',
             tabs: 'Zijbalk', view: 'Weergave', layout: 'Kaartindeling',
@@ -88,3 +124,27 @@
         },
     };
     let strings = translations[language];
+
+    // Mission buttons use the game's language, even when the View menu uses a different language.
+    function firstResponderLabels(locale) {
+        return {
+            de: {
+                alarm: 'FR alarmieren',
+                share: 'FR alarmieren + teilen',
+                shared: 'Bereits im Verband geteilt',
+                unavailable: 'Dieser Einsatz kann nicht im Verband geteilt werden.',
+            },
+            en: {
+                alarm: 'FR dispatch',
+                share: 'FR dispatch + share',
+                shared: 'Already shared with the alliance',
+                unavailable: 'This mission cannot be shared with the alliance.',
+            },
+            nl: {
+                alarm: 'FR alarmeren',
+                share: 'FR alarmeren + delen',
+                shared: 'Al gedeeld met het team',
+                unavailable: 'Deze inzet kan niet met het team worden gedeeld.',
+            },
+        }[locale];
+    }
