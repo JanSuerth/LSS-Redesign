@@ -14,6 +14,8 @@ Ein Tampermonkey-Skript für Karte, Einsatzliste und Einsatzfenster in Leitstell
 
 Layout-Updates kommen signiert von GitHub Pages. Bestätige **Spielseite mit neuem Layout laden**, sobald der Button erscheint. Tampermonkey aktualisiert den Installer separat. Die [Versionshistorie](../../../CHANGELOG.md) führt Layout und Installer getrennt.
 
+Wenn etwas nicht wie erwartet aussieht, hilft die [Fehlerbehebung](fehlerbehebung.md): Spieladresse und Versionen prüfen, nach Updates suchen und das Einsatzfenster mit und ohne LSSM v4 vergleichen.
+
 ## Mitwirken
 
 - [Melde einen Fehler oder schlage eine Änderung vor](https://github.com/JanSuerth/LSS-Redesign/issues/new/choose). Deutsch und andere Sprachen sind willkommen. Eine kurze englische Zusammenfassung hilft, wenn sie dir möglich ist.
