@@ -46,6 +46,10 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Layout 1.8.21 and installer 1.8.11
+
+- Mission window: First Responder buttons that select the first matching vehicle and dispatch it, optionally sharing the mission with the alliance.
+
 ### Layout 1.8.20
 
 - Mission window: faster vehicle list while travel times change.

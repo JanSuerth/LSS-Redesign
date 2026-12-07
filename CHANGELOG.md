@@ -2,6 +2,10 @@
 
 ## Layout
 
+### 1.8.21
+
+- Mission window: First Responder buttons in the dispatch bar (#85). The vehicle types, the dispatch mode (Alarmieren or Alarmieren und weiter) and an optional shortcut are chosen per game address under View. One press picks the first enabled, unchecked vehicle of an allowed type in the game's list order and presses the game's own dispatch button. The share button uses the game's share-and-continue button, is disabled when the mission cannot be shared and shows a check mark once it is shared. When the player is already involved or no vehicle matches, both go to the next mission. Requires installer 1.8.11.
+
 ### 1.8.20
 
 - Mission window: the vehicle tables are marked with their column layout by the script instead of a table-wide CSS `:has()`, so a changing travel time no longer recalculates the styles of the whole table (about four times less style work in a synthetic 48-vehicle benchmark). No visual change.
@@ -172,6 +176,10 @@
 - Improve buttons, vehicle list width, and dark mission card readability.
 
 ## Tampermonkey installer
+
+### 1.8.11
+
+- Allow the First Responder settings (vehicle types, dispatch mode, shortcut) through the settings bridge, with validation.
 
 ### 1.8.10
 
