@@ -174,19 +174,22 @@ test('a column added by another script lets station names wrap so vehicle names 
             else row.insertCell(4).textContent = row.parentElement.tagName === 'THEAD' ? 'Crew' : '6 of 9 crew';
         }
     });
-    const result = await table.evaluate(node => {
-        const label = [...node.querySelectorAll('.mission_vehicle_label')].find(item => item.textContent === 'Engine 12-131');
-        const station = node.tBodies[0].rows[3].cells[5].querySelector('a');
-        return {
-            label: label.getBoundingClientRect().height,
-            line: parseFloat(getComputedStyle(label).lineHeight),
-            stationWraps: getComputedStyle(station).whiteSpace === 'normal',
-            overflow: node.scrollWidth - node.parentElement.clientWidth,
-        };
-    });
-    expect(result.label).toBeLessThanOrEqual(result.line + 1);
-    expect(result.stationWraps).toBe(true);
-    expect(result.overflow).toBeLessThanOrEqual(0);
+    // The layout marks the new column on its next frame, so the measurements are retried until it has.
+    await expect(async () => {
+        const result = await table.evaluate(node => {
+            const label = [...node.querySelectorAll('.mission_vehicle_label')].find(item => item.textContent === 'Engine 12-131');
+            const station = node.tBodies[0].rows[3].cells[5].querySelector('a');
+            return {
+                label: label.getBoundingClientRect().height,
+                line: parseFloat(getComputedStyle(label).lineHeight),
+                stationWraps: getComputedStyle(station).whiteSpace === 'normal',
+                overflow: node.scrollWidth - node.parentElement.clientWidth,
+            };
+        });
+        expect(result.label).toBeLessThanOrEqual(result.line + 1);
+        expect(result.stationWraps).toBe(true);
+        expect(result.overflow).toBeLessThanOrEqual(0);
+    }).toPass({ timeout: 3000 });
     expect(harness.errors).toEqual([]);
 });
 
