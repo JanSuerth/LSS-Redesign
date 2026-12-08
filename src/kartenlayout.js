@@ -1,7 +1,7 @@
 function lssRedesignStart(installerVersion, updates, platform) {
     'use strict';
 
-    const releaseVersion = '1.12.0';
+    const releaseVersion = '1.13.0';
     const {
         getValue = (key, fallback) => GM_getValue(key, fallback),
         setValue = (key, value) => GM_setValue(key, value),
@@ -705,6 +705,33 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const releases = [
         {
             version: releaseVersion,
+            de: [
+                'Neu im SimModus: Nach „Alarmieren und weiter“ zeigt ein Streifen unter der oberen Leiste kurz die Meldung des Spiels, zum Beispiel welches Fahrzeug informiert wurde. Erfolg verschwindet nach fünf Sekunden, ein Fehler bleibt, bis du ihn schließt.',
+                'Neu: Unter Layout wählst du das Einsatzfenster-Layout: Standard (Anordnung des Spiels), Custom (LSS-Redesign mit einklappbaren Bereichen und Eckdaten) oder SimModus. Jedes Layout lässt sich mit jedem Design kombinieren.',
+                'Neu: Unter Redesign wählst du das Einsatzfenster-Design getrennt von der Ansicht unter Layout: Standard (wie im Spiel), Custom (LSS-Redesign) oder SimModus. Jedes Fenster kann jedes Design tragen. Die Auswahl ersetzt den Schalter „Einsatzfenster gestalten“.',
+                'SimModus: Die AAO-Leiste zeigt eine Zeile mit „N weitere“ und hält ihren Platz, bis das Spiel die passenden AAO berechnet hat. Die Fahrzeugliste darunter springt beim Öffnen nicht mehr.',
+                'SimModus: Vorschlag, Alarmieren und die übrigen Buttons im Tab Fahrzeuge bleiben rechtsbündig an ihrem Platz, egal wie viel noch fehlt. Eine lange Fehlt-Liste wird gekürzt. In sehr schmalen Fenstern stehen die Buttons in einer eigenen Zeile am rechten Rand.',
+                'SimModus: Fehlt nach dem Vorschlag noch etwas und lädst du mit „Mehr laden“ weitere Fahrzeuge, ergänzt ein erneuter Druck auf „Vorschlag“ die nun passenden Fahrzeuge. Ist nichts mehr zu ergänzen, nimmt er den Vorschlag wie bisher zurück.',
+            ],
+            en: [
+                'New in sim mode: after “Dispatch and next”, a strip under the top bar briefly shows the game\'s message, for example which vehicle was informed. A confirmation leaves after five seconds; an error stays until you close it.',
+                'New: under Layout you choose the mission window layout: Standard (the game\'s arrangement), Custom (LSS-Redesign with collapsible sections and key details) or Sim mode. Every layout works with every design.',
+                'New: under Redesign you choose the mission window design apart from the view under Layout: Standard (as in the game), Custom (LSS-Redesign) or Sim mode. Each window can wear each design. The choice replaces the “Restyle mission windows” switch.',
+                'SimModus: the ARR bar shows one row with “N more” and keeps its place until the game has worked out the matching rules. The vehicle list below no longer jumps when the window opens.',
+                'Sim mode: Suggest, Dispatch and the other buttons in the Vehicles tab stay right-aligned in their place, however much is missing. A long missing list is shortened. In very narrow windows the buttons get a row of their own at the right edge.',
+                'Sim mode: if something is still missing after the suggestion and you load more vehicles, pressing “Suggest” again adds the vehicles that now fit. With nothing left to add, it takes the suggestion back as before.',
+            ],
+            nl: [
+                'Nieuw in de simmodus: na „Alarmeren en volgende” toont een strook onder de bovenste balk kort de melding van het spel, bijvoorbeeld welk voertuig is geïnformeerd. Een bevestiging verdwijnt na vijf seconden, een fout blijft staan tot je hem sluit.',
+                'Nieuw: onder Layout kies je de indeling van het inzetvenster: Standaard (indeling van het spel), Custom (LSS-Redesign met inklapbare delen en kerngegevens) of SimModus. Elke indeling werkt met elk ontwerp.',
+                'Nieuw: onder Redesign kies je het ontwerp van het inzetvenster los van de weergave onder Layout: Standaard (zoals in het spel), Custom (LSS-Redesign) of SimModus. Elk venster kan elk ontwerp dragen. De keuze vervangt de schakelaar ‘Inzetvensters opmaken’.',
+                'SimModus: de balk met uitrukvoorstellen toont één rij met „N meer” en houdt zijn plaats vast tot het spel de passende voorstellen heeft berekend. De voertuiglijst eronder verspringt niet meer bij het openen.',
+                'SimModus: Voorstel, Alarmeren en de andere knoppen in het tabblad Voertuigen blijven rechts uitgelijnd op hun plek, hoeveel er ook ontbreekt. Een lange lijst met ontbrekende voertuigen wordt ingekort. In zeer smalle vensters krijgen de knoppen een eigen regel aan de rechterrand.',
+                'SimModus: ontbreekt er na het voorstel nog iets en laad je met „Meer laden” extra voertuigen, dan vult een nieuwe druk op „Voorstel” aan met de voertuigen die nu passen. Valt er niets meer aan te vullen, dan neemt hij het voorstel zoals voorheen terug.',
+            ],
+        },
+        {
+            version: '1.12.0',
             de: [
                 'Neu: Die Einstellungen trennen drei Bereiche, die du einzeln schaltest: Redesign (Farben und Effekte), Layout (Anordnung, z. B. das Kartenlayout, die SimModus-Ansicht und der einklappbare Bedarf in der Einsatzliste) und Features (z. B. First Responder sowie Fahrzeugvorschlag und Rückmeldevorlagen im SimModus). First Responder funktioniert jetzt auch ohne gestaltetes Einsatzfenster.',
             ],

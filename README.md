@@ -46,6 +46,15 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Layout 1.13.0
+
+- SimModus: the game's dispatch message shows briefly under the top bar.
+- Mission window: three layouts (Standard, Custom, Sim mode), each in each design.
+- Mission window: choose the design (Standard, Custom or Sim mode) apart from the window arrangement.
+- SimModus mission window: a one-row AAO bar that keeps its place while the game loads availability.
+- SimModus: the dispatch buttons keep their place at the right edge.
+- SimModus: complete the vehicle suggestion after loading more vehicles.
+
 ### Installer 1.9.0
 
 - The installer stores the Redesign, Layout and Features areas.
