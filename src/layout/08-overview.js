@@ -294,7 +294,7 @@
         // One group per area: its switch, what it covers, and its options. An option's details follow its switch.
         /** @type {Map<string, HTMLInputElement>} */
         const areaToggles = new Map();
-        /** @type {Map<string, {toggle: HTMLInputElement, note?: HTMLElement}>} */
+        /** @type {Map<string, {toggle: HTMLInputElement | HTMLSelectElement, note?: HTMLElement, describeNeed: () => boolean}>} */
         const optionToggles = new Map();
         const hint = document.createElement('p');
         hint.className = 'lssw-view-hint';
