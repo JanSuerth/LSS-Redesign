@@ -3,34 +3,39 @@
 //   npm run extension:open                         synthetic mission fixture, visible browser
 //   npm run extension:open -- --url 'https://game.test/frame?lang=de'
 //   npm run extension:open -- --headless --screenshot .local/extension.png --width 390
-//   npm run extension:open -- --url https://www.leitstellenspiel.de/
-//                                                  real game in a persistent local test profile
+//   npm run extension:open -- --session review --purpose 'Check the mission list' --url https://www.leitstellenspiel.de/
+//                                                  real game in a persistent test profile of that session
 //
 // Synthetic hosts (game.test, other-game.test) are served from tests/fixtures and every other request
 // is blocked. A real game URL uses the real network: the player signs in and performs every game action.
 // Screenshots and detailed page errors are limited to synthetic hosts unless the player opts in with --watch.
 //
-//   npm run extension:open -- --url https://www.leitstellenspiel.de/ --watch
-//                                                  real game with the player's consent: each `.local/live/request`
-//                                                  file runs optional navigation steps (see runSteps) and saves a
-//                                                  screenshot and a structural report of the focused tab in
-//                                                  .local/live/ (ignored, local only). Game actions are refused.
-//                                                  `.local/live/attention` ({"message": "...", "focus": false}) asks the
+//   ... --watch                                    real game with the player's consent: each `request` file in the
+//                                                  session's watch directory runs optional navigation steps (see
+//                                                  runSteps) and saves a screenshot and a structural report of the
+//                                                  focused tab there. Game actions are refused.
+//                                                  `attention` ({"message": "...", "focus": false}) asks the
 //                                                  player to act: the Dock icon bounces and a notification appears;
 //                                                  "focus": true brings the window to the front.
-//   npm run extension:open -- --session two --detach --url https://www.leitstellenspiel.de/ --watch
-//                                                  a second, independent session (own profile and watch directory)
-//   npm run extension:open -- --list               lists the open sessions with their PIDs
-//   npm run extension:open -- --session two --stop stops exactly that session
+//   npm run extension:open -- --session two --detach --purpose '...' --url https://www.leitstellenspiel.de/ --watch
+//                                                  a second, independent session in the background
+//   npm run extension:open -- --list               lists the open sessions of all checkouts
+//   npm run extension:open -- --session two --stop stops that session, only from the thread that started it
 //
-// Sessions: every run that stays open belongs to a session, `default` unless --session names another. The default
-// session keeps `.local/extension-profile/` and `.local/live/`; a named session uses `.local/sessions/<name>/profile/`
-// and `.local/sessions/<name>/live/`. `.local/sessions/<name>.json` records the launcher's PID while the session
-// runs, so a second start of the same session stops with a message, and --stop ends exactly that process.
-// The launcher's process title is `lss-extension-browser <name>`. --detach starts the session in the background with
-// its output in `.local/sessions/<name>.log`, so it keeps running after the agent's turn or shell ends.
+// Sessions: every run that stays open belongs to a session, `default` unless --session names another. All checkouts
+// share one session registry outside the repository: `$XDG_STATE_HOME/lss-redesign/test-browsers/` (by default
+// `~/.local/state/…`, `LSS_TEST_BROWSER_STATE` overrides it). It holds `<name>.json` (PID, owner thread, checkout,
+// purpose, frame color, last player focus), `<name>.log`, `<name>/profile|live|theme/` and `events.log`, which records
+// every start and end with its reason. A session name and a frame color are unique across all checkouts. Only the
+// thread that started a session (T3CODE_THREAD_ID, CODEX_THREAD_ID or CLAUDE_CODE_SESSION_ID; `player` without one)
+// can stop it; the player ends any session by closing its window. The launcher's process title is
+// `lss-extension-browser <name>`. --detach starts the session in the background, so it keeps running after the
+// agent's turn or shell ends.
 import { execFile, execFileSync, spawn } from 'node:child_process';
-import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, statSync, unlinkSync,
+    writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -42,6 +47,7 @@ const { values: options } = parseArgs({ options: {
     watch: { type: 'boolean', default: false },
     'allow-sleep': { type: 'boolean', default: false },
     session: { type: 'string', default: 'default' },
+    purpose: { type: 'string', default: '' },
     detach: { type: 'boolean', default: false },
     stop: { type: 'boolean', default: false },
     list: { type: 'boolean', default: false },
@@ -52,14 +58,28 @@ const fail = message => {
     console.error(message);
     process.exit(1);
 };
-const local = path => fileURLToPath(new URL(`../.local/${path}`, import.meta.url));
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const stamp = () => new Date().toISOString();
 const sessionName = options.session;
 if (!/^[a-z0-9][a-z0-9-]{0,31}$/u.test(sessionName)) {
     fail('A session name uses 1 to 32 lowercase letters, digits and hyphens, for example --session review.');
 }
-const sessionsDir = local('sessions/');
+const checkout = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/u, '');
+const sessionsDir = `${process.env.LSS_TEST_BROWSER_STATE
+    || join(process.env.XDG_STATE_HOME || join(homedir(), '.local/state'), 'lss-redesign/test-browsers')}/`;
 const sessionFile = name => `${sessionsDir}${name}.json`;
+const stopFile = name => `${sessionsDir}${name}.stop`;
 const processTitle = name => `lss-extension-browser ${name}`;
+// The agent thread that runs this command. A session belongs to the thread that started it.
+const owner = process.env.T3CODE_THREAD_ID || process.env.CODEX_THREAD_ID || process.env.CLAUDE_CODE_SESSION_ID || 'player';
+const event = text => {
+    try {
+        mkdirSync(sessionsDir, { recursive: true });
+        appendFileSync(`${sessionsDir}events.log`, `${stamp()} ${text}\n`);
+    } catch {}
+};
+const describe = record => `session "${record.name}" (PID ${record.pid}${record.color ? `, ${record.color} frame` : ''}, `
+    + `owner ${record.owner}, checkout ${record.checkout})`;
 // Every visible session gets a colored window frame and tab strip, so the player can tell the browsers apart and an
 // agent can name the browser by its color. Frame, inactive frame and toolbar as RGB.
 const frameColors = {
@@ -71,7 +91,8 @@ const frameColors = {
     teal: [[10, 128, 128], [60, 115, 115], [215, 242, 242]],
 };
 
-// The recorded session, or null when no launcher of that session runs (a stale record is removed).
+// The recorded session, or null when no launcher of that session runs. A record whose launcher ended without
+// removing it (SIGKILL, crash, power loss) is removed, and events.log notes that the end has no recorded reason.
 function runningSession(name) {
     let record;
     try { record = JSON.parse(readFileSync(sessionFile(name), 'utf8')); } catch { return null; }
@@ -79,65 +100,90 @@ function runningSession(name) {
     try { command = execFileSync('ps', ['-p', String(record.pid), '-o', 'command='], { encoding: 'utf8' }); } catch {}
     // A reused PID belongs to another program: only a process with this session's title counts.
     if (command.trim() === processTitle(name)) return record;
-    rmSync(sessionFile(name), { force: true });
+    try {
+        unlinkSync(sessionFile(name));
+        event(`ended without a recorded reason (killed with SIGKILL, crashed or the computer stopped): ${describe(record)}`);
+    } catch {}
     return null;
 }
 
-if (options.list) {
+// Launchers of earlier versions keep their record in their checkout's `.local/sessions/`. They are listed, their
+// color counts as taken, and they are never stopped from here.
+function olderSessions(known) {
+    let lines = '';
+    try { lines = execFileSync('ps', ['-axo', 'pid=,command='], { encoding: 'utf8' }); } catch {}
+    const found = [];
+    for (const line of lines.split('\n')) {
+        const match = line.trim().match(/^(\d+)\s+lss-extension-browser ([a-z0-9][a-z0-9-]{0,31})$/u);
+        if (!match || known.some(record => record.pid === Number(match[1]))) continue;
+        const [, pid, name] = match;
+        let cwd = '';
+        try {
+            cwd = execFileSync('lsof', ['-a', '-p', pid, '-d', 'cwd', '-Fn'], { encoding: 'utf8' })
+                .split('\n').find(entry => entry.startsWith('n'))?.slice(1) ?? '';
+        } catch {}
+        let old = {};
+        try { old = JSON.parse(readFileSync(join(cwd, '.local/sessions', `${name}.json`), 'utf8')); } catch {}
+        // A launcher of this version that has not written its record yet has no older record either.
+        if (Number(old.pid) !== Number(pid) && existsSync(sessionFile(name))) continue;
+        found.push({ ...old, name, pid: Number(pid), owner: 'unknown', checkout: cwd || 'unknown', older: true });
+    }
+    return found;
+}
+
+const openSessions = () => {
     const names = existsSync(sessionsDir) ? readdirSync(sessionsDir).filter(file => file.endsWith('.json')).map(file => file.slice(0, -5)) : [];
-    const open = names.map(name => runningSession(name)).filter(Boolean);
+    const records = names.map(name => runningSession(name)).filter(Boolean);
+    return [...records, ...olderSessions(records)];
+};
+
+if (options.list) {
+    const open = openSessions();
     if (!open.length) console.log('No test browser session is open.');
     for (const record of open) {
-        console.log(`${record.name}\tPID ${record.pid}\t${record.color ? `${record.color} frame` : 'no window'}\t${record.origin}${record.watch ? '\twatch' : ''}${record.headless ? '\theadless' : ''}\tsince ${record.started}`);
+        const focused = record.playerFocusAt ? (Date.now() - Date.parse(record.playerFocusAt)) / 1000 : Infinity;
+        console.log(`${record.color ?? 'no window'}\t${record.name}\tPID ${record.pid}\t${record.origin ?? ''}`
+            + `${record.watch ? '\twatch' : ''}${record.headless ? '\theadless' : ''}${focused < 120 ? '\tPLAYER ACTIVE' : ''}`
+            + `${record.started ? `\tsince ${record.started}` : ''}`);
+        console.log(`\towner ${record.owner}${record.owner === owner ? ' (this thread)' : ''}`
+            + `${record.older ? ' (older launcher: never stop it from a thread)' : ''}`);
+        console.log(`\tcheckout ${record.checkout}${record.branch ? ` (${record.branch})` : ''}`);
+        if (record.purpose) console.log(`\tpurpose ${record.purpose}`);
+        if (Number.isFinite(focused)) console.log(`\tplayer last focused it ${Math.round(focused)} s ago`);
     }
     process.exit(0);
 }
 
+const notYours = record => `Refused: ${describe(record)} belongs to another thread${record.purpose ? ` (purpose: ${record.purpose})` : ''}. `
+    + 'Only the thread that started it stops it, and the player ends it by closing its window. '
+    + 'Leave it open and use your own session with --session <name>.';
+
 if (options.stop) {
+    const older = olderSessions([]).find(record => record.name === sessionName && !existsSync(sessionFile(sessionName)));
     const record = runningSession(sessionName);
     if (!record) {
+        if (older) fail(notYours(older));
         console.log(`Session "${sessionName}" is not open.`);
         process.exit(0);
     }
+    if (record.owner !== owner) fail(notYours(record));
+    writeFileSync(stopFile(sessionName), JSON.stringify({ target: record.pid, by: owner, pid: process.pid, at: stamp() }));
     process.kill(record.pid, 'SIGTERM');
     const deadline = Date.now() + 15000;
-    while (runningSession(sessionName) && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 200));
+    while (runningSession(sessionName) && Date.now() < deadline) await sleep(200);
     if (runningSession(sessionName)) fail(`Session "${sessionName}" (PID ${record.pid}) did not stop within 15 seconds.`);
     console.log(`Stopped session "${sessionName}" (PID ${record.pid}).`);
     process.exit(0);
 }
 
-const alreadyOpen = record => `Session "${sessionName}" is already open (PID ${record.pid}, ${record.origin}). `
-    + `Use it, stop it with \`npm run extension:open -- --session ${sessionName} --stop\`, or start another with --session <name>.`;
+const alreadyOpen = record => `Session "${sessionName}" is already open: ${describe(record)}`
+    + `${record.purpose ? `, purpose: ${record.purpose}` : ''}. `
+    + (record.owner === owner
+        ? `Use it, or stop it with \`npm run extension:open -- --session ${sessionName} --stop\`.`
+        : 'It belongs to another thread: start your own with --session <name>.');
 
-if (options.detach) {
-    const open = runningSession(sessionName);
-    if (open) fail(alreadyOpen(open));
-    mkdirSync(sessionsDir, { recursive: true });
-    const logPath = `${sessionsDir}${sessionName}.log`;
-    const log = openSync(logPath, 'w');
-    const args = process.argv.slice(1).filter(arg => arg !== '--detach');
-    if (!args.includes('--session') && !args.some(arg => arg.startsWith('--session='))) args.push('--session', sessionName);
-    const child = spawn(process.execPath, args, { detached: true, stdio: ['ignore', log, log] });
-    closeSync(log);
-    let exited = null;
-    child.on('exit', code => { exited = code ?? 1; });
-    const deadline = Date.now() + 90000;
-    while (exited === null && !runningSession(sessionName)?.ready && Date.now() < deadline) {
-        await new Promise(resolve => setTimeout(resolve, 250));
-    }
-    const record = runningSession(sessionName);
-    if (exited !== null || !record?.ready) {
-        console.error(readFileSync(logPath, 'utf8').trim().split('\n').slice(-15).join('\n'));
-        throw new Error(`Session "${sessionName}" did not start${exited !== null ? ` (exit code ${exited})` : ' within 90 seconds'}. Log: ${logPath}`);
-    }
-    child.unref();
-    console.log(`Session "${sessionName}" runs in the background (PID ${record.pid}${record.color ? `, ${record.color} window frame` : ''}). Log: ${logPath}`);
-    console.log(`Stop it with \`npm run extension:open -- --session ${sessionName} --stop\`.`);
-    process.exit(0);
-}
-
-const { developmentScript, installUserScript, launchWithTampermonkey, openPage, requestAttention, routeFixtures, testOrigins }
+const { developmentScript, installUserScript, launchWithTampermonkey, openPage, requestAttention, routeFixtures, testOrigins,
+    windowFocused }
     = await import('../tests/extension/userscript-manager.js');
 const target = new URL(options.url);
 const synthetic = testOrigins.includes(target.origin);
@@ -146,46 +192,124 @@ if (!synthetic && (options.screenshot || options.headless)) {
 }
 if (options.screenshot && options.watch) throw new Error('Use either --screenshot or --watch.');
 if (synthetic) target.searchParams.set('loader', 'extension');
-
 // A run that stays open (visible, or headless with --watch) holds its session until it ends.
 const staysOpen = !options.screenshot && (!options.headless || options.watch);
-const named = sessionName !== 'default';
-const liveDir = named ? local(`sessions/${sessionName}/live/`) : local('live/');
-// Real game sessions keep their sign-in in an ignored local profile per session. Fixture sessions use a temporary one.
-const profile = named ? local(`sessions/${sessionName}/profile/`) : local('extension-profile/');
-const themeDir = local(`sessions/${sessionName}/theme/`);
-const record = { name: sessionName, pid: process.pid, origin: target.origin, watch: options.watch,
-    headless: options.headless, started: new Date().toISOString(), ready: false };
+if (staysOpen && !synthetic && !options.purpose.trim()) {
+    fail('Name what the player tests in this browser with --purpose, for example --purpose "Check the mission list". '
+        + '--list shows it to other threads.');
+}
+
+if (options.detach) {
+    const open = runningSession(sessionName) ?? olderSessions([]).find(record => record.name === sessionName);
+    if (open) fail(alreadyOpen(open));
+    mkdirSync(sessionsDir, { recursive: true });
+    const logPath = `${sessionsDir}${sessionName}.log`;
+    // The log is continued, so an earlier run and its end stay readable.
+    appendFileSync(logPath, `\n${stamp()} --- start of session "${sessionName}" by ${owner} from ${checkout}\n`);
+    const logSize = statSync(logPath).size;
+    const log = openSync(logPath, 'a');
+    const args = process.argv.slice(1).filter(arg => arg !== '--detach');
+    if (!args.includes('--session') && !args.some(arg => arg.startsWith('--session='))) args.push('--session', sessionName);
+    const child = spawn(process.execPath, args, { detached: true, stdio: ['ignore', log, log] });
+    closeSync(log);
+    let exited = null;
+    child.on('exit', code => { exited = code ?? 1; });
+    const deadline = Date.now() + 90000;
+    while (exited === null && !runningSession(sessionName)?.ready && Date.now() < deadline) await sleep(250);
+    const record = runningSession(sessionName);
+    if (exited !== null || !record?.ready) {
+        console.error(readFileSync(logPath, 'utf8').slice(logSize).trim().split('\n').slice(-15).join('\n'));
+        throw new Error(`Session "${sessionName}" did not start${exited !== null ? ` (exit code ${exited})` : ' within 90 seconds'}. Log: ${logPath}`);
+    }
+    child.unref();
+    console.log(`Session "${sessionName}" runs in the background (PID ${record.pid}${record.color ? `, ${record.color} window frame` : ''}). Log: ${logPath}`);
+    console.log(`Stop it with \`npm run extension:open -- --session ${sessionName} --stop\`.`);
+    process.exit(0);
+}
+
+const sessionDir = `${sessionsDir}${sessionName}/`;
+const liveDir = `${sessionDir}live/`;
+// Real game sessions keep their sign-in in a profile per session in the registry, so it outlives any checkout.
+// Fixture sessions use a temporary one.
+const profile = `${sessionDir}profile/`;
+const themeDir = `${sessionDir}theme/`;
+let branch = '';
+try { branch = execFileSync('git', ['-C', checkout, 'rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch {}
+const record = { name: sessionName, pid: process.pid, owner, checkout, branch, purpose: options.purpose.trim(), origin: target.origin,
+    watch: options.watch, headless: options.headless, started: stamp(), ready: false };
 const saveRecord = flag => writeFileSync(sessionFile(sessionName), JSON.stringify(record, null, 2), { flag });
 let stopping = () => process.exit(0);
+// Why the session ends; logged on exit.
+let endReason = null;
+const end = reason => { endReason ??= reason; };
 if (staysOpen) {
+    // Output carries a time, so the log shows when a session ended.
+    for (const method of ['log', 'error']) {
+        const write = console[method].bind(console);
+        console[method] = (...args) => write(stamp(), ...args);
+    }
     mkdirSync(sessionsDir, { recursive: true });
     process.title = processTitle(sessionName);
-    try {
-        saveRecord('wx');
-    } catch (error) {
-        if (error.code !== 'EEXIST') throw error;
-        const open = runningSession(sessionName);
-        if (open) fail(alreadyOpen(open));
-        saveRecord('wx');
+    // Name and color are chosen under a lock, so two checkouts starting at once never get the same color.
+    const lock = `${sessionsDir}lock`;
+    let locked = false;
+    process.on('exit', () => { if (locked) rmSync(lock, { force: true }); });
+    const deadline = Date.now() + 15000;
+    while (!locked) {
+        try {
+            closeSync(openSync(lock, 'wx'));
+            locked = true;
+        } catch (error) {
+            if (error.code !== 'EEXIST') throw error;
+            try { if (Date.now() - statSync(lock).mtimeMs > 30000) rmSync(lock, { force: true }); } catch {}
+            if (Date.now() > deadline) fail(`The session registry is locked (${lock}). Try again in a moment.`);
+            await sleep(100);
+        }
     }
+    const open = openSessions().filter(other => other.pid !== process.pid);
+    const same = open.find(other => other.name === sessionName);
+    if (same) fail(alreadyOpen(same));
     if (!options.headless) {
-        // The first color that no other open session uses.
-        const taken = new Set(readdirSync(sessionsDir).filter(file => file.endsWith('.json') && file !== `${sessionName}.json`)
-            .map(file => runningSession(file.slice(0, -5))?.color));
-        const names = Object.keys(frameColors);
-        record.color = names.find(color => !taken.has(color)) ?? names[sessionName.length % names.length];
+        const taken = new Set(open.map(other => other.color));
+        record.color = Object.keys(frameColors).find(color => !taken.has(color));
+        if (!record.color) fail(`All ${Object.keys(frameColors).length} frame colors are in use. Stop one of your own sessions first (--list).`);
         const [frame, inactive, toolbar] = frameColors[record.color];
         mkdirSync(themeDir, { recursive: true });
         writeFileSync(`${themeDir}manifest.json`, JSON.stringify({ manifest_version: 3, name: `LSS test session ${sessionName}`,
             version: '1', theme: { colors: { frame, frame_inactive: inactive, toolbar, tab_background_text: [255, 255, 255] } } }, null, 2));
-        saveRecord('w');
     }
-    process.on('exit', () => {
+    rmSync(stopFile(sessionName), { force: true });
+    saveRecord('w');
+    rmSync(lock, { force: true });
+    locked = false;
+    event(`started: ${describe(record)}, ${record.origin}${record.purpose ? `, purpose: ${record.purpose}` : ''}`);
+    process.on('exit', code => {
+        const reason = endReason ?? `the launcher exited (code ${code})`;
+        console.log(`Session "${sessionName}" ended: ${reason}.`);
+        event(`ended: ${describe(record)}: ${reason}`);
         try { if (JSON.parse(readFileSync(sessionFile(sessionName), 'utf8')).pid === process.pid) rmSync(sessionFile(sessionName)); } catch {}
+        rmSync(stopFile(sessionName), { force: true });
     });
-    // --stop sends SIGTERM: close the browser of this session only, then end.
-    for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(signal, () => stopping());
+    // --stop writes who asked before it sends SIGTERM. Any other signal comes from kill, pkill or a system shutdown.
+    for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP']) {
+        process.on(signal, () => {
+            let stop = null;
+            try { stop = JSON.parse(readFileSync(stopFile(sessionName), 'utf8')); } catch {}
+            end(stop?.target === process.pid ? `stopped with --stop by ${stop.by} (PID ${stop.pid})`
+                : `${signal} from another process, not --stop (kill, pkill, a closed terminal or a system shutdown)`);
+            stopping();
+        });
+    }
+    process.on('uncaughtException', error => {
+        end(`uncaught error: ${error.message}`);
+        console.error(error);
+        process.exit(1);
+    });
+    process.on('unhandledRejection', error => {
+        end(`unhandled error: ${error?.message ?? error}`);
+        console.error(error);
+        process.exit(1);
+    });
 }
 if (!synthetic) mkdirSync(profile, { recursive: true });
 const { context, extensionId } = await launchWithTampermonkey({
@@ -254,11 +378,32 @@ if (!staysOpen) {
         console.log('Keeping the display awake while the browser is open (--allow-sleep to turn off).');
     }
     // On macOS the browser keeps running without windows, so the last closed tab ends the session.
-    const closeWhenEmpty = () => setTimeout(() => { if (!context.pages().length) context.close().catch(() => {}); }, 500);
+    const closeWhenEmpty = () => setTimeout(() => {
+        if (context.pages().length) return;
+        end('the player closed the last tab or window');
+        context.close().catch(() => {});
+    }, 500);
     for (const open of context.pages()) open.on('close', closeWhenEmpty);
     context.on('page', added => added.on('close', closeWhenEmpty));
+    // Whether the player works in this browser: --list shows a window that had the focus in the last two minutes.
+    if (!options.headless) watchFocus(closed);
     if (options.watch) watchRequests(closed);
     await closed;
+    end('the browser quit or crashed (Quit in its menu, a crash, or its process was ended)');
+}
+
+function watchFocus(closed) {
+    let open = true;
+    closed.then(() => { open = false; });
+    (async () => {
+        while (open) {
+            if (open && await windowFocused(context)) {
+                record.playerFocusAt = stamp();
+                try { saveRecord('w'); } catch {}
+            }
+            await sleep(3000);
+        }
+    })();
 }
 
 // Navigation steps for UI inspection. Game actions (alarm, dispatch, forms, purchases) are refused.
