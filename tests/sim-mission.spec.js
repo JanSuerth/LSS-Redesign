@@ -45,6 +45,36 @@ test('SimModus draws its own window over the hidden game window and leaves it un
     expect(harness.unexpected).toEqual([]);
 });
 
+test('SimModus is a layout choice, and its suggestion and templates are features that can be off', async ({ context, page }) => {
+    const harness = await prepare(context, { bridge: true });
+    harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
+    harness.saved[`${origin}:area.redesign`] = false;
+    harness.saved[`${origin}:option.vehicleSuggestion`] = false;
+    harness.saved[`${origin}:option.replyTemplates`] = false;
+    await page.goto(missionUrl());
+    const shell = page.getByRole('region', { name: 'SimModus-Einsatzfenster' });
+    await expect(shell).toBeVisible();
+    await expect(page.locator('body')).not.toHaveClass(/lssw-mission/u);
+    const suggest = page.locator('#lssw-sim .sm-actbar > button', { hasText: 'Vorschlag' });
+    const templates = page.locator('#lssw-sim .sm-cr > button', { hasText: 'Vorlagen' });
+    await expect(suggest).toHaveCount(0);
+    await expect(templates).toHaveCount(0);
+    // Turning a feature on builds the window again with it.
+    await page.evaluate(() => GM_setValue(`${location.origin}:option.vehicleSuggestion`, true));
+    await expect(suggest).toHaveCount(1);
+    await expect(templates).toHaveCount(0);
+    await page.evaluate(() => GM_setValue(`${location.origin}:option.replyTemplates`, true));
+    await expect(templates).toHaveCount(1);
+    // Without the Features area both stay out.
+    await page.evaluate(() => GM_setValue(`${location.origin}:area.features`, false));
+    await expect(suggest).toHaveCount(0);
+    await expect(templates).toHaveCount(0);
+    await expect(shell).toBeVisible();
+    expect(await nativeActions(page)).toBe(0);
+    expect(harness.errors).toEqual([]);
+    expect(harness.unexpected).toEqual([]);
+});
+
 test('the assigned vehicles come from the game tables, with requests to speak first', async ({ context, page }) => {
     const harness = await prepare(context);
     harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
@@ -270,9 +300,11 @@ test('the standard window button and the menu switch windows and keep the native
     await expect(body).toHaveClass(/(^|\s)lssw-mission(\s|$)/u);
     await expect(page.locator('#missionH1')).toBeFocused();
     expect(harness.saved[`${origin}:einsatzfensterModus`]).toBe('standard');
-    // Without mission styling, neither window runs.
+    // The SimModus window is a layout choice: it stays without the restyled window and leaves with the Layout area.
     await choose(page, 'sim');
     await page.evaluate(() => GM_setValue(`${location.origin}:einsatzfensterOptik`, false));
+    await expect(page.locator('#lssw-sim')).toHaveCount(1);
+    await page.evaluate(() => GM_setValue(`${location.origin}:area.layout`, false));
     await expect(body).not.toHaveClass(/lssw-sim|lssw-mission/u);
     await expect(page.locator('#lssw-sim')).toHaveCount(0);
     expect(await nativeActions(page)).toBe(0);
@@ -477,21 +509,29 @@ test.describe('view menu', () => {
         const harness = await prepare(context, { bridge: true });
         await page.goto(`${origin}/`);
         await openView(page, 'settings');
-        const group = page.getByRole('group', { name: 'Mission windows' });
+        // The window choice is part of the Layout area; the SimModus tools are features that need it.
+        const group = page.getByRole('group', { name: 'Layout' });
         const select = group.getByRole('combobox', { name: 'Mission window view' });
+        const facts = page.getByRole('checkbox', { name: 'Show key details in the header' });
+        const suggestion = page.getByRole('checkbox', { name: 'Vehicle suggestion' });
         await expect(select).toHaveValue('standard');
         await expect(select.locator('option')).toHaveText(['Standard', 'Sim mode']);
+        await expect(suggestion).toHaveAccessibleDescription('Needs “Mission window view: Sim mode” under Layout.');
         await select.selectOption('sim');
         await expect.poll(() => harness.saved[`${origin}:einsatzfensterModus`]).toBe('sim');
         expect(harness.saved['https://other-game.test:einsatzfensterModus']).toBeUndefined();
-        // Key details and the collapsible requirements belong to the standard window.
-        await expect(group.getByRole('checkbox', { name: 'Show key details in the header' })).toBeDisabled();
-        await expect(group.getByRole('checkbox', { name: 'Restyle mission windows' })).toBeEnabled();
-        await group.getByRole('checkbox', { name: 'Restyle mission windows' }).uncheck();
+        // Key details and the collapsible requirements belong to the standard window and say so.
+        await expect(facts).toHaveAccessibleDescription('Needs “Mission window view: Standard” under Layout.');
+        await expect(suggestion).not.toHaveAttribute('aria-describedby');
+        // The choice needs the Layout area, not the redesign.
+        await page.getByRole('checkbox', { name: 'Use the redesign', exact: true }).uncheck();
+        await expect(select).toBeEnabled();
+        await page.getByRole('checkbox', { name: 'Use the layout', exact: true }).uncheck();
         await expect(select).toBeDisabled();
-        await group.getByRole('checkbox', { name: 'Restyle mission windows' }).check();
+        await page.getByRole('checkbox', { name: 'Use the layout', exact: true }).check();
+        await page.getByRole('checkbox', { name: 'Use the redesign', exact: true }).check();
         await select.selectOption('standard');
-        await expect(group.getByRole('checkbox', { name: 'Show key details in the header' })).toBeEnabled();
+        await expect(facts).not.toHaveAttribute('aria-describedby');
         expect(harness.errors).toEqual([]);
         expect(harness.unexpected).toEqual([]);
     });
@@ -501,8 +541,9 @@ test.describe('view menu', () => {
         harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
         await page.goto(`${origin}/`);
         await openView(page, 'settings');
-        await expect(page.getByRole('group', { name: 'Mission windows' })).toBeVisible();
+        await expect(page.getByRole('group', { name: 'Layout' })).toBeVisible();
         await expect(page.getByRole('combobox', { name: 'Mission window view' })).toHaveCount(0);
+        await expect(page.getByRole('checkbox', { name: 'Vehicle suggestion' })).toHaveCount(0);
         await page.goto(missionUrl());
         await expect(page.locator('body')).toHaveClass(/(^|\s)lssw-mission(\s|$)/u);
         await expect(page.locator('#lssw-sim')).toHaveCount(0);

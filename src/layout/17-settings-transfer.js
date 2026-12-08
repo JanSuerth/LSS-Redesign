@@ -3,11 +3,33 @@
     // settings controls apply. Unknown, retired and invalid entries are skipped and the current value stays, so an
     // old file can never write a value a newer release does not understand.
     // The overview builds its settings before this part runs, so the rules are a function, not constants.
+    /**
+     * Derives the areas and the map layout from the view mode of a file that has none, as a schema 1 file or a file
+     * from an installer without area storage. Under schema 1, First Responder ran only in restyled mission windows,
+     * so the features follow the mode as well.
+     * @param {Record<string, unknown>} settings
+     */
+    function areasFromMode(settings) {
+        const mode = settings[modeKey];
+        const hasAreas = [...settingAreas.map(areaKey), mapLayoutKey].some(key => Object.hasOwn(settings, key));
+        if (hasAreas || typeof mode !== 'string' || !viewModes.includes(mode)) return settings;
+        return {
+            ...settings,
+            [areaKey('redesign')]: mode !== 'off',
+            [areaKey('layout')]: mode !== 'off',
+            [areaKey('features')]: mode !== 'off',
+            [mapLayoutKey]: mode === 'layout',
+        };
+    }
+
     function settingsFileRules() {
         // Entry n turns schema n + 1 into schema n + 2. Add an entry with each change of meaning and never remove one;
         // the schema number follows from the list.
         /** @type {Array<(settings: Record<string, unknown>) => Record<string, unknown>>} */
-        const migrations = [];
+        const migrations = [
+            // Schema 2 splits the view mode into the Redesign, Layout and Features areas and the map layout option.
+            areasFromMode,
+        ];
         return {
             format: 'lss-redesign-settings',
             schema: migrations.length + 1,
@@ -25,12 +47,14 @@
         const isBoolean = value => typeof value === 'boolean';
         return [
             [modeKey, 'layout', value => modes.includes(value), true],
+            ...settingAreas.map(area => /** @type {[string, unknown, (value: any) => boolean, boolean]} */ (
+                [areaKey(area), true, isBoolean, optionSettings])),
             [widthKey, 'standard', value => widths.includes(value), true],
-            [missionStyleKey, true, isBoolean, true],
-            [missionLayoutKey, 'standard', value => missionLayouts.includes(value), missionLayoutSetting],
+            ...settingOptions.filter(option => option.available !== false).map(option =>
+                /** @type {[string, unknown, (value: any) => boolean, boolean]} */ (option.choices
+                    ? [option.key, option.choices[0], value => option.choices.includes(value), option.stored]
+                    : [option.key, true, isBoolean, option.stored])),
             [simTemplatesKey, [], validSimTemplates, missionLayoutSetting],
-            ...[missionCardsKey, gameButtonsKey, missionFactsKey, missionNeedsKey]
-                .map(key => /** @type {[string, unknown, (value: any) => boolean, boolean]} */ ([key, true, isBoolean, featureSettings])),
             [languageKey, 'auto', value => value === 'auto' || uiLanguages.includes(value), languageSetting],
             [firstResponderTypesKey, [], value => Array.isArray(value) && value.length <= 1024 &&
                 value.every(id => Number.isSafeInteger(id) && id >= 0) && new Set(value).size === value.length,
@@ -47,7 +71,11 @@
         for (const [key, fallback, valid, stored] of transferableSettings()) {
             if (!stored) continue;
             // The type list drops broken entries instead of the whole list, like the First Responder code does.
-            const value = key === firstResponderTypesKey ? [...firstResponderVehicleTypes()].slice(0, 1024) : getSetting(key, fallback);
+            // Areas and options without a stored choice export what is in effect, which may follow the view mode.
+            const area = settingAreas.find(name => areaKey(name) === key);
+            const option = settingOptions.find(entry => entry.key === key);
+            const value = key === firstResponderTypesKey ? [...firstResponderVehicleTypes()].slice(0, 1024)
+                : area ? areaOn(area) : option ? (option.choices ? optionChoice(option.id) : optionChecked(option.id)) : getSetting(key, fallback);
             settings[key] = valid(value) ? value : fallback;
         }
         return {
@@ -77,15 +105,22 @@
         if (fileEdition !== rules.edition) return { error: 'edition', edition: fileEdition.slice(0, 64) || '?' };
         let settings = { ...file.settings };
         for (const migrate of rules.migrations.slice(file.schema - 1)) settings = migrate(settings);
+        // A schema 2 file from an installer without area storage carries only the view mode.
+        settings = areasFromMode(settings);
         /** @type {Array<[string, unknown]>} */
         const values = [];
         let unsupported = 0;
+        let covered = 0;
+        // An installer without area storage keeps the areas in the view mode, so they need no report of their own.
+        const inMode = key => !optionSettings && Object.hasOwn(settings, modeKey) &&
+            (key === mapLayoutKey || settingAreas.some(area => areaKey(area) === key));
         for (const [key, , valid, stored] of transferableSettings()) {
             if (!Object.hasOwn(settings, key) || !valid(settings[key])) continue;
             if (stored) values.push([key, settings[key]]);
+            else if (inMode(key)) covered++;
             else unsupported++;
         }
-        const skipped = Object.keys(settings).length - values.length - unsupported;
+        const skipped = Object.keys(settings).length - values.length - unsupported - covered;
         return values.length ? { values, skipped, unsupported } : { error: 'empty' };
     }
 
@@ -193,20 +228,14 @@
             const values = pending;
             pending = null;
             appliedAt = performance.now();
-            // The mode goes last and through the mode switch, so the view moves to the dock at once if needed.
+            // The view follows at once, so it moves to the dock if the map layout ends.
             let saved = 0;
             const same = (key, value) => JSON.stringify(getSetting(key, null)) === JSON.stringify(value);
             for (const [key, value] of values) {
-                if (key === modeKey) continue;
                 setSetting(key, value);
                 if (same(key, value)) saved++;
             }
-            const nextMode = values.find(([key]) => key === modeKey)?.[1];
-            if (nextMode !== undefined) {
-                if (nextMode !== mode) setMode(nextMode);
-                else setSetting(modeKey, nextMode);
-                if (same(modeKey, nextMode)) saved++;
-            }
+            applyMode();
             /** @type {Array<[string, Record<string, unknown>]>} */
             const parts = [['imported', { count: saved }]];
             // An older installer can refuse a value this layout accepts.

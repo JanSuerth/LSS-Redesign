@@ -55,7 +55,7 @@ test('overview layout runs in Tampermonkey and survives a reload', async () => {
     const view = page.getByRole('tab', { name: 'LSSR', exact: true });
     const pane = page.getByRole('tabpanel', { name: 'LSSR', exact: true });
     await view.click();
-    await expect(pane.getByRole('button', { name: 'Map layout' })).toBeVisible();
+    await expect(pane.getByRole('checkbox', { name: 'Map layout with sidebar' })).toBeChecked();
     await pane.getByRole('tab', { name: "What's new", exact: true }).click();
     await expect(pane.locator('.lssw-changelog-header')).toBeVisible();
     await page.reload();

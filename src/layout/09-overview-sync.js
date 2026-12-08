@@ -494,39 +494,47 @@
     let stopNavbarNames;
     let stopMissionCardNames;
     function syncFeatures() {
-        const styled = documentBody.classList.contains('lssw-tone');
+        const styled = documentBody.classList.contains('lssw-ui');
         if (styled && navbar) stopNavbarNames ??= mountNavbarNames(navbar);
         else if (stopNavbarNames) {
             stopNavbarNames();
             stopNavbarNames = undefined;
         }
-        const missionStyled = featureEnabled(missionStyleKey);
-        for (const [key, toggle] of settings.appearanceToggles) {
-            toggle.checked = featureEnabled(key);
-            toggle.disabled = key === gameButtonsKey ? mode === 'off' || (!styled && !missionStyled) : !styled;
-        }
-        // Key details and the collapsible requirements belong to the standard window.
-        const simWindow = missionLayout() === 'sim';
-        for (const [key, toggle] of settings.missionToggles) {
-            toggle.checked = featureEnabled(key);
-            toggle.disabled = mode === 'off' || (key !== missionStyleKey && (!missionStyled || simWindow));
-        }
-        if (settings.missionLayoutSelect) {
-            settings.missionLayoutSelect.value = missionLayout();
-            settings.missionLayoutSelect.disabled = mode === 'off' || !missionStyled;
-        }
-        const cards = styled && featureEnabled(missionCardsKey);
+        syncSettingControls();
+        const tone = documentBody.classList.contains('lssw-tone');
+        const cards = tone && optionOn('missionCards');
         documentBody.classList.toggle('lssw-mission-cards', cards);
-        if (cards) stopOverviewNeeds ??= mountOverviewNeeds(missionsOuter);
+        const sections = styled && optionOn('missionCardSections');
+        documentBody.classList.toggle('lssw-card-sections', sections);
+        if (sections) stopOverviewNeeds ??= mountOverviewNeeds(missionsOuter);
         else if (stopOverviewNeeds) {
             stopOverviewNeeds();
             stopOverviewNeeds = undefined;
         }
-        documentBody.classList.toggle('lssw-game-buttons', styled && featureEnabled(gameButtonsKey));
+        documentBody.classList.toggle('lssw-game-buttons', tone && optionOn('gameButtons'));
         if (styled) stopMissionCardNames ??= mountMissionCardNames(missionsOuter);
         else if (stopMissionCardNames) {
             stopMissionCardNames();
             stopMissionCardNames = undefined;
+        }
+    }
+
+    // The switches and choices show what is stored. An option is off limits while its area is off; one that builds on
+    // another option or choice says so while that is not in effect.
+    function syncSettingControls() {
+        for (const [area, toggle] of settings.areaToggles) toggle.checked = areaOn(area);
+        for (const [id, { toggle, note, describeNeed }] of settings.optionToggles) {
+            const option = optionById.get(id);
+            const areaActive = areaOn(option.area);
+            const blocked = describeNeed();
+            if (toggle instanceof HTMLSelectElement) toggle.value = optionChoice(id);
+            else toggle.checked = optionChecked(id);
+            toggle.disabled = !areaActive;
+            if (note) {
+                note.hidden = !areaActive || !blocked;
+                if (note.hidden) toggle.removeAttribute('aria-describedby');
+                else toggle.setAttribute('aria-describedby', note.id);
+            }
         }
     }
 
@@ -631,18 +639,23 @@
     function applyMode() {
         nativeWindows = documentBody.classList.contains('bigMap');
         legacyActive = Boolean(document.querySelector(legacy));
-        const styled = mode !== 'off' && !legacyActive;
-        documentBody.classList.toggle('lssw-tone', styled);
-        syncOverviewAccessibility(styled);
-        syncChatAccessibility(styled);
-        syncRadioLabels(styled);
-        setPressed(settings.modeButtons, mode);
+        // Redesign recolours the game's panels; the layout only needs our tokens for the sidebar around them.
+        const redesign = areaOn('redesign') && !legacyActive;
+        const mapLayout = optionOn('mapLayout');
+        const styled = (redesign || areaOn('layout')) && !legacyActive;
+        documentBody.classList.toggle('lssw-ui', styled);
+        documentBody.classList.toggle('lssw-tone', redesign);
+        // Names and states that go with the restyled lists follow the redesign.
+        syncOverviewAccessibility(redesign);
+        syncChatAccessibility(redesign);
+        syncRadioLabels(redesign);
+        setPressed(settings.modeButtons, legacyMode());
         syncFeatures();
-        const hint = mode !== 'layout' ? '' : legacyActive ? strings.legacyLayout
+        const hint = !mapLayout ? '' : legacyActive ? strings.legacyLayout
             : nativeWindows ? strings.windowDesign : !desktop.matches ? strings.narrowScreen : '';
         settings.hint.hidden = !hint;
         settings.hint.textContent = hint;
-        if (styled && mode === 'layout' && desktop.matches && !nativeWindows) {
+        if (styled && mapLayout && desktop.matches && !nativeWindows) {
             if (!workspace) mount();
         } else {
             unmount();
@@ -669,15 +682,13 @@
     });
     layoutChanges.observe(documentBody, { attributes: true, attributeFilter: ['class'] });
     layoutChanges.observe(document.head, { childList: true });
-    for (const key of [...settings.appearanceToggles.keys(), ...settings.missionToggles.keys()]) {
-        addValueChangeListener(settingKey(key), syncFeatures);
+    // Another tab or window may change a setting; the area switches and the map layout change what is mounted.
+    for (const id of settings.optionToggles.keys()) {
+        if (id !== 'mapLayout') addValueChangeListener(settingKey(optionById.get(id).key), syncFeatures);
     }
-    if (missionLayoutSetting) addValueChangeListener(settingKey(missionLayoutKey), syncFeatures);
-    addValueChangeListener(settingKey(modeKey), () => {
-        const saved = getSetting(modeKey, 'layout');
-        mode = modes.includes(saved) ? saved : 'layout';
-        applyMode();
-    });
+    for (const key of [modeKey, mapLayoutKey, ...settingAreas.map(areaKey)]) {
+        if (key === modeKey || optionSettings) addValueChangeListener(settingKey(key), applyMode);
+    }
     if (languageSetting) addValueChangeListener(settingKey(languageKey), applyLanguage);
     addValueChangeListener(settingKey(widthKey), () => {
         const saved = getSetting(widthKey, 'standard');

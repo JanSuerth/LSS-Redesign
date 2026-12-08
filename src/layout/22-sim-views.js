@@ -541,7 +541,9 @@
         share.title = texts.dispatchShare;
         share.setAttribute('aria-label', texts.dispatchShare);
         const separator = h('span', 'sm-vsep');
-        bar.append(h('span', 'sm-t', texts.selected), count, after, h('span', 'sm-sp'), suggest, clear, dispatchAura, next, share);
+        // The suggestion is a feature of its own (issue #132); without it the button stays out of the bar.
+        bar.append(h('span', 'sm-t', texts.selected), count, after, h('span', 'sm-sp'), ...optionOn('vehicleSuggestion') ? [suggest] : [], clear,
+            dispatchAura, next, share);
         dispatch.addEventListener('click', act(() => readSimModel().controls.alarm));
         const keys = simGameKeys();
         simKeyHint(dispatch, keys.dispatch);
@@ -550,7 +552,7 @@
         next.addEventListener('click', act(() => readSimModel().controls.alarmNext));
         share.addEventListener('click', act(() => readSimModel().controls.shareNext));
         let removeResponder;
-        if (firstResponderSettings) {
+        if (optionOn('firstResponder')) {
             bar.append(separator);
             removeResponder = mountFirstResponder({ host: bar, compact: true });
             if (!removeResponder) separator.remove();
@@ -1294,7 +1296,8 @@
         const sendKey = h('span', '', texts.sendKey);
         const send = h('button', 'sm-btn sm-b', icon('paper-plane-tilt'), h('span'));
         const sendAura = h('span', 'sm-aura', send);
-        row.append(allianceToggle, templatesButton, sendKey, sendAura);
+        // Reply templates are a feature of their own (issue #132); without them the composer has no templates button.
+        row.append(allianceToggle, ...optionOn('replyTemplates') ? [templatesButton] : [], sendKey, sendAura);
         compose.append(templatesBox, area, row);
         pane.append(doc, compose);
 

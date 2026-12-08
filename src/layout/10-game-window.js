@@ -494,14 +494,13 @@
             }
         };
         const sync = () => {
-            enabled = getSetting(modeKey, 'layout') !== 'off';
+            enabled = areaOn('redesign');
             documentBody.classList.toggle('lssw-window', enabled);
-            documentBody.classList.toggle('lssw-game-buttons', enabled && featureEnabled(gameButtonsKey));
+            documentBody.classList.toggle('lssw-game-buttons', optionOn('gameButtons'));
             describe();
             observe();
         };
-        addValueChangeListener(settingKey(modeKey), sync);
-        if (featureSettings) addValueChangeListener(settingKey(gameButtonsKey), sync);
+        for (const key of optionWatchKeys('gameButtons')) addValueChangeListener(settingKey(key), sync);
         sync();
     }
 

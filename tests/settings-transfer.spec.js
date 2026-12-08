@@ -32,9 +32,12 @@ test.describe('settings files', () => {
         ]);
         expect(download.suggestedFilename()).toMatch(/^lss-redesign-game\.test-\d{4}-\d{2}-\d{2}\.json$/u);
         const file = JSON.parse(readFileSync(await download.path(), 'utf8'));
-        expect(file).toMatchObject({ format: 'lss-redesign-settings', schema: 1, edition: 'game.test' });
+        expect(file).toMatchObject({ format: 'lss-redesign-settings', schema: 2, edition: 'game.test' });
         expect(file.settings).toEqual({
-            ansichtsmodus: 'layout', seitenleistenbreite: 'narrow', einsatzfensterOptik: true, einsatzfensterModus: 'standard', einsatzVorlagen: [],
+            ansichtsmodus: 'layout', 'area.redesign': true, 'area.layout': true, 'area.features': true,
+            'option.mapLayout': true, 'option.missionCardSections': true,
+            'option.firstResponder': true, 'option.vehicleSuggestion': true, 'option.replyTemplates': true,
+            seitenleistenbreite: 'narrow', einsatzfensterOptik: true, einsatzfensterModus: 'standard', einsatzVorlagen: [],
             einsatzkartenOptik: true, spielbuttonsOptik: true, einsatzEckdaten: true, einsatzFahrzeugbedarf: true,
             oberflaechenSprache: 'auto', firstResponderVehicleTypes: [3, 1], firstResponderMode: 'alarmNext',
             firstResponderHotkey: '',
@@ -52,7 +55,7 @@ test.describe('settings files', () => {
         const before = { ...harness.saved };
         await importFile(page, schemaOne);
         const group = page.locator('.lssw-settings-transfer');
-        await expect(group.getByRole('status')).toHaveText('Settings in the file for game.test: 11. Apply replaces your current values.');
+        await expect(group.getByRole('status')).toHaveText('Settings in the file for game.test: 15. Apply replaces your current values.');
         // Nothing changes before the player confirms.
         expect(harness.saved).toEqual(before);
         const apply = group.getByRole('button', { name: 'Apply' });
@@ -60,13 +63,16 @@ test.describe('settings files', () => {
         for (const [key, value] of Object.entries(JSON.parse(String(schemaOne)).settings)) {
             expect(harness.saved[`${origin}:${key}`], key).toEqual(value);
         }
+        // Schema 2 turns the view mode into areas: Restyle only keeps every area and drops the map layout.
+        for (const area of ['redesign', 'layout', 'features']) expect(harness.saved[`${origin}:area.${area}`], area).toBe(true);
+        expect(harness.saved[`${origin}:option.mapLayout`]).toBe(false);
         // The file switches to Restyle only and Dutch: the sidebar closes, the view stays open in the dock
         // and focus stays on the follow-up button, so the result remains readable.
         await expect(page.locator('.lssw-workspace')).toHaveCount(0);
         await expect(page.locator('.lssw-settings-dock .lssw-view')).toHaveAttribute('open', '');
         await expect(page.locator('.lssw-settings-dock .lssw-view > summary')).toHaveText('Weergave');
         await expect(group.getByRole('status')).toHaveText(
-            'Overgenomen instellingen: 11. Laad de spelpagina opnieuw zodat alle vensters ze gebruiken.');
+            'Overgenomen instellingen: 15. Laad de spelpagina opnieuw zodat alle vensters ze gebruiken.');
         await expect(group.locator('.lssw-transfer-next')).toHaveText('Spelpagina opnieuw laden');
         await expect(group.locator('.lssw-transfer-next')).toBeFocused();
         expect(harness.errors).toEqual([]);
@@ -115,7 +121,7 @@ test.describe('settings files', () => {
         for (const [content, message] of [
             [{ format: 'lss-redesign-settings', schema: 1, edition: 'www.meldkamerspel.com', settings },
                 'This file belongs to meldkamerspel.com. Import it there.'],
-            [{ format: 'lss-redesign-settings', schema: 2, edition: 'game.test', settings },
+            [{ format: 'lss-redesign-settings', schema: 3, edition: 'game.test', settings },
                 'This file comes from a newer version of LSS-Redesign. Update LSS-Redesign, then import it again.'],
             [{ format: 'lss-redesign-settings', schema: 1, edition: 'game.test', settings: { retiredSetting: 1 } },
                 'The file contains no settings this version can use.'],

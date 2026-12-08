@@ -13,6 +13,7 @@
         featureSettings = true,
         languageSetting = true,
         firstResponderSettings = platform == null,
+        optionSettings = platform == null,
         missionLayoutSetting = platform == null,
     } = platform ?? {};
     // Layout-Referenzen: LSSM v3 Layout 01 und Redesign 01 (LSS-Manager/lss-manager-v3).
@@ -38,12 +39,122 @@
     const settingKey = name => `${location.origin}:${name}`;
     const getSetting = (name, fallback) => getValue(settingKey(name), getValue(name, fallback));
     const setSetting = (name, value) => setValue(settingKey(name), value);
-    const missionLayout = () => {
-        const saved = missionLayoutSetting ? getSetting(missionLayoutKey, 'standard') : 'standard';
-        return missionLayouts.includes(saved) ? saved : 'standard';
+
+    // Settings areas (issue #132). The player turns each area on or off separately:
+    //   redesign: colours, surfaces and effects of the game's own elements,
+    //   layout:   changes that move, regroup or collapse elements,
+    //   features: added functions, each started by a deliberate player action.
+    // Every option belongs to one area and works only while that area is on. To add an option, add an entry to
+    // `settingOptions`, its name under `strings.options` in every language, and ask `optionOn(id)` where it applies.
+    // A choice between views lists its `choices` (names under `strings.choices`); ask `optionValue(id)` for it.
+    // `requires` names options this one builds on, or a choice with the value it needs.
+    // Installers with `optionSettings` store every `area.*` and `option.*` key holding a boolean or a short word, so a
+    // new option needs no installer release. With older installers the areas follow the stored view mode, and only
+    // the options with keys that installer already knows can be changed.
+    const viewModes = ['layout', 'appearance', 'off'];
+    const settingAreas = ['redesign', 'layout', 'features'];
+    const areaKey = area => `area.${area}`;
+    const mapLayoutKey = 'option.mapLayout';
+    const firstResponderKey = 'option.firstResponder';
+    const cardSectionsKey = 'option.missionCardSections';
+    const legacyMode = () => {
+        const saved = getSetting(modeKey, 'layout');
+        return viewModes.includes(saved) ? saved : 'layout';
     };
-    const featureEnabled = key => key === missionStyleKey ? getSetting(key, true) !== false
-        : !featureSettings || getValue(settingKey(key), true) !== false;
+    /**
+     * @typedef {object} SettingOption
+     * @property {string} id the option's name in `strings.options` and for `optionOn`
+     * @property {string} area
+     * @property {string} key storage key
+     * @property {boolean} stored whether this installer can store the key
+     * @property {(string | {id: string, value: string})[]} [requires] options or choices this one builds on
+     * @property {string[]} [choices] the values of a choice, the first one being the default
+     * @property {() => boolean} [fallback] a switch's value while nothing is stored, `true` otherwise
+     * @property {boolean} [available] false when this installer cannot run the option at all
+     */
+    const standardWindow = { id: 'missionWindow', value: 'standard' };
+    const simWindow = { id: 'missionWindow', value: 'sim' };
+    /** @type {SettingOption[]} */
+    const settingOptions = [
+        { id: 'missionCards', area: 'redesign', key: missionCardsKey, stored: featureSettings },
+        { id: 'gameButtons', area: 'redesign', key: gameButtonsKey, stored: featureSettings },
+        { id: 'missionStyle', area: 'redesign', key: missionStyleKey, stored: true },
+        { id: 'mapLayout', area: 'layout', key: mapLayoutKey, stored: optionSettings, fallback: () => legacyMode() === 'layout' },
+        // Collapsible needs and patients in the mission list. Until chosen it follows the restyled cards it came with.
+        { id: 'missionCardSections', area: 'layout', key: cardSectionsKey, stored: optionSettings,
+            fallback: () => optionChecked('missionCards') },
+        // The SimModus window (issue #131) replaces the game's mission window with its own arrangement.
+        { id: 'missionWindow', area: 'layout', key: missionLayoutKey, stored: missionLayoutSetting, available: missionLayoutSetting,
+            choices: missionLayouts },
+        { id: 'missionFacts', area: 'layout', key: missionFactsKey, stored: featureSettings, requires: ['missionStyle', standardWindow] },
+        { id: 'missionNeeds', area: 'layout', key: missionNeedsKey, stored: featureSettings, requires: ['missionStyle', standardWindow] },
+        // Older installers have no First Responder switch; there it keeps to the restyled mission window as before.
+        { id: 'firstResponder', area: 'features', key: firstResponderKey, stored: optionSettings, available: firstResponderSettings,
+            requires: optionSettings ? undefined : ['missionStyle'] },
+        { id: 'vehicleSuggestion', area: 'features', key: 'option.vehicleSuggestion', stored: optionSettings, available: missionLayoutSetting,
+            requires: [simWindow] },
+        { id: 'replyTemplates', area: 'features', key: 'option.replyTemplates', stored: optionSettings, available: missionLayoutSetting,
+            requires: [simWindow] },
+    ];
+    const optionById = new Map(settingOptions.map(option => [option.id, option]));
+    const savedFlag = (key, fallback) => {
+        const saved = getSetting(key, null);
+        return typeof saved === 'boolean' ? saved : fallback();
+    };
+    /** Whether an area is on. Without a stored choice it follows the older view mode. */
+    const areaOn = area => (optionSettings ? savedFlag(areaKey(area), () => legacyMode() !== 'off') : legacyMode() !== 'off');
+    /** The option's own switch, regardless of its area. */
+    const optionChecked = id => {
+        const option = optionById.get(id);
+        const fallback = option.fallback ?? (() => true);
+        return option.stored ? savedFlag(option.key, fallback) : fallback();
+    };
+    /** The chosen value of a choice, regardless of its area. */
+    const optionChoice = id => {
+        const { key, stored, choices } = optionById.get(id);
+        const saved = stored ? getSetting(key, choices[0]) : choices[0];
+        return choices.includes(saved) ? saved : choices[0];
+    };
+    /** The value of a choice in effect: its default while unavailable or while its area is off. */
+    const optionValue = id => {
+        const option = optionById.get(id);
+        return option.available !== false && areaOn(option.area) ? optionChoice(id) : option.choices[0];
+    };
+    /** Whether a requirement is met: an option in effect, or a choice set to the value. */
+    const requirementMet = requirement => (typeof requirement === 'string' ? optionOn(requirement)
+        : optionValue(requirement.id) === requirement.value);
+    /** Whether an option takes effect: available, its area on, its switch on and what it builds on in effect. */
+    const optionOn = id => {
+        const option = optionById.get(id);
+        return Boolean(option) && option.available !== false && areaOn(option.area) && optionChecked(id) &&
+            (option.requires ?? []).every(requirementMet);
+    };
+    /** The stored keys whose change can switch an option, for change listeners. */
+    const optionWatchKeys = id => {
+        const option = optionById.get(id);
+        const keys = [modeKey];
+        if (optionSettings) keys.push(areaKey(option.area));
+        if (option.stored) keys.push(option.key);
+        for (const requirement of option.requires ?? []) {
+            keys.push(...optionWatchKeys(typeof requirement === 'string' ? requirement : requirement.id));
+        }
+        return [...new Set(keys)];
+    };
+    /**
+     * Stores the three areas and the map layout together, with the matching view mode for older readers such as the
+     * installer's mission start, so nothing falls back to a mode that no longer fits.
+     * @param {{redesign: boolean, layout: boolean, features: boolean, mapLayout: boolean}} view
+     */
+    function storeView(view) {
+        if (optionSettings) {
+            for (const area of settingAreas) setSetting(areaKey(area), view[area]);
+            setSetting(mapLayoutKey, view.mapLayout);
+        }
+        setSetting(modeKey, view.redesign || view.layout ? (view.layout && view.mapLayout ? 'layout' : 'appearance') : 'off');
+    }
+    const currentView = () => ({
+        redesign: areaOn('redesign'), layout: areaOn('layout'), features: areaOn('features'), mapLayout: optionChecked('mapLayout'),
+    });
     // Our own interface (sidebar tabs, view menu, changelog) follows the player's choice for this game address,
     // otherwise the game's language. Additions inside the game's lists and windows always follow the game, so
     // they match the text around them and the names of its controls. Other editions fall back to the browser.

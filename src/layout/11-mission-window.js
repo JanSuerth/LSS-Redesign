@@ -964,14 +964,14 @@
             :is(.lssw-mission, .lssw-sim) table[id^="vehicle_show_table_"] > tbody > tr:has(input.vehicle_checkbox:checked) > td:first-child {
                 box-shadow: inset 4px 0 0 var(--lssw-on-text);
             }
-            :is(.lssw-mission, .lssw-sim) #container_navbar_alarm > .lssw-first-responder {
+            #container_navbar_alarm > .lssw-first-responder {
                 display: flex;
                 flex-wrap: wrap;
                 align-items: center;
                 gap: 4px 8px;
                 min-inline-size: 0;
             }
-            :is(.lssw-mission, .lssw-sim) #container_navbar_alarm:has(> .container-fluid) > .lssw-first-responder {
+            #container_navbar_alarm:has(> .container-fluid) > .lssw-first-responder {
                 margin: 0 10px 6px;
             }
             .lssw-first-responder > button {
@@ -1184,18 +1184,23 @@
         let showFacts;
         let showNeeds;
         let removeSim;
+        let mountedSimFeatures;
         const syncStyle = () => {
-            const styled = getSetting(modeKey, 'layout') !== 'off' && featureEnabled(missionStyleKey);
-            // One window at a time: the SimModus window leaves before the standard one mounts, and arrives after it left.
-            const sim = styled && missionLayout() === 'sim';
-            const enabled = styled && !sim;
-            if (!sim) {
+            // One window at a time: the SimModus window (a layout choice) leaves before the standard one mounts, and
+            // arrives after it left. First Responder is a feature of its own and also runs in the game's unstyled window.
+            const sim = optionValue('missionWindow') === 'sim';
+            const enabled = optionOn('missionStyle') && !sim;
+            const firstResponder = optionOn('firstResponder');
+            // The SimModus window builds its features in once, so it is built again when one of them changes.
+            const simFeatures = ['firstResponder', 'vehicleSuggestion', 'replyTemplates'].map(id => optionOn(id)).join();
+            if (!sim || simFeatures !== mountedSimFeatures) {
                 removeSim?.();
                 removeSim = undefined;
             }
             documentBody.classList.toggle('lssw-sim', sim);
             documentBody.classList.toggle('lssw-mission', enabled);
-            documentBody.classList.toggle('lssw-game-buttons', enabled && featureEnabled(gameButtonsKey));
+            documentBody.classList.toggle('lssw-ui', enabled || firstResponder);
+            documentBody.classList.toggle('lssw-game-buttons', enabled && optionOn('gameButtons'));
             if (enabled) {
                 removePatients ??= mountMissionPatients(document.getElementById('iframe-inside-container') ?? documentBody);
                 removeNames ??= mountMissionNames(document.getElementById('iframe-inside-container') ?? documentBody, header);
@@ -1229,13 +1234,13 @@
                 removePicked = undefined;
             }
             // First Responder sits in the game's own dispatch bar. The SimModus window mounts it in its own action bar.
-            if (firstResponderSettings && enabled) removeFirstResponder ??= mountFirstResponder();
+            if (firstResponder && !sim) removeFirstResponder ??= mountFirstResponder();
             else {
                 removeFirstResponder?.();
                 removeFirstResponder = undefined;
             }
-            const nextFacts = enabled && featureEnabled(missionFactsKey);
-            const nextNeeds = enabled && featureEnabled(missionNeedsKey);
+            const nextFacts = optionOn('missionFacts');
+            const nextNeeds = optionOn('missionNeeds');
             if (showFacts !== nextFacts || showNeeds !== nextNeeds) {
                 const wasOpen = scheduledSummary?.details?.open;
                 removeVehicleNeeds?.();
@@ -1252,14 +1257,14 @@
             if (enabled) headerSize?.observe(header);
             else headerSize?.disconnect();
             refreshStickyHeader();
+            mountedSimFeatures = simFeatures;
             if (sim) removeSim ??= mountSimMission(() => {
                 setSetting(missionLayoutKey, 'standard');
                 syncStyle();
             });
         };
-        const watchKeys = [modeKey, missionStyleKey];
-        if (missionLayoutSetting) watchKeys.push(missionLayoutKey);
-        if (featureSettings) watchKeys.push(missionFactsKey, missionNeedsKey, gameButtonsKey);
+        const watchKeys = new Set(['missionWindow', 'missionStyle', 'firstResponder', 'missionFacts', 'missionNeeds', 'gameButtons', 'vehicleSuggestion',
+            'replyTemplates'].flatMap(optionWatchKeys));
         for (const key of watchKeys) {
             addValueChangeListener(settingKey(key), syncStyle);
         }

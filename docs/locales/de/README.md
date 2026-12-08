@@ -10,7 +10,7 @@ Ein Tampermonkey-Skript für Karte, Einsatzliste und Einsatzfenster in Leitstell
 2. Öffne den [LSS-Redesign-Installer](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js) und bestätige die Installation.
 3. Lade die Spielübersicht neu. Unter **Ansicht** findest du Einstellungen, beide Versionsnummern und **Nach Updates suchen**.
 
-**Kartenlayout** zeigt ab 992 Pixeln Karte und Seitenleiste nebeneinander. **Nur Optik** gestaltet die vorhandene Anordnung, und **Originalansicht** stellt die Spielansicht wieder her. Einsatzkarten, Spielbuttons und Teile des Einsatzfensters lassen sich einzeln umschalten. Das Layout folgt dem Farbschema des Spiels und speichert Einstellungen pro Spieladresse.
+Unter **Ansicht** → **Einstellungen** schaltest du drei Bereiche getrennt: **Redesign** (Farben, Flächen und Effekte der Spielelemente), **Layout** (ordnet Elemente neu an, zum Beispiel **Kartenlayout mit Seitenleiste** ab 992 Pixeln) und **Features** (Zusatzfunktionen wie First Responder). Jeder Bereich hat eigene Schalter. Im Tampermonkey-Menü schaltet **Kartenlayout** alle Bereiche ein, **Nur Optik** behält das Redesign ohne Layout, und **Originalansicht** schaltet alle Bereiche aus. Das Layout folgt dem Farbschema des Spiels und speichert Einstellungen pro Spieladresse.
 
 Layout-Updates kommen signiert von GitHub Pages. Bestätige **Spielseite mit neuem Layout laden**, sobald der Button erscheint. Tampermonkey aktualisiert den Installer separat. Die [Versionshistorie](../../../CHANGELOG.md) führt Layout und Installer getrennt.
 

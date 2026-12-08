@@ -63,6 +63,7 @@
         featureSettings: config.featureSettings === true,
         languageSetting: config.languageSetting === true,
         firstResponderSettings: config.firstResponderSettings === true,
+        optionSettings: config.optionSettings === true,
         missionLayoutSetting: config.missionLayoutSetting === true,
         getValue: (key, fallback) => call('get', key) ?? fallback,
         setValue: (key, value) => call('set', key, value),

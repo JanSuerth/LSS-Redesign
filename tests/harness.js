@@ -36,10 +36,19 @@ export async function openView(page, section) {
     if (section && await part.isVisible() && await part.getAttribute('aria-selected') !== 'true') await part.click();
 }
 
+// Turns every settings area off, the way "Original view" in the Tampermonkey menu does. The layout goes last, so the
+// view stays in the sidebar until then.
+export async function turnAreasOff(page) {
+    for (const name of ['Use the redesign', 'Use the features', 'Use the layout']) {
+        await page.getByRole('checkbox', { name, exact: true }).uncheck();
+    }
+}
+
 export async function prepare(context, { bridge = false, holdFirstUpdate = false, badModule = false,
     initialSelection,
     packageAvailable = false, packageVersion = '1.8.7', pagesReleaseVersion = version, earlyMissionStart = false,
-    gameOrigin, moduleDelay = 0, recentAutomaticFailure = false, beforeFirstResponder = false, beforeMissionLayout = false } = {}) {
+    gameOrigin, moduleDelay = 0, recentAutomaticFailure = false, beforeFirstResponder = false, beforeAreas = beforeFirstResponder,
+    beforeMissionLayout = false } = {}) {
     const saved = { 'lssw-pages-release-v1': manifest, 'lssw-pages-checked-v1': Date.now() };
     if (initialSelection) saved['https://game.test:lssw-layout-selection-v1'] = historical.find(release => release.version === initialSelection);
     if (recentAutomaticFailure) saved[`lssw-pages-load-failure-v1:${gameOrigin ?? 'https://game.test'}`] = { version, at: Date.now() };
@@ -157,9 +166,11 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
             if (url.pathname === '/frame') return fulfill(`<!doctype html><html><title>Synthetic frame host</title><link rel="stylesheet" href="/fixture/native.css"><iframe title="Mission" src="/missions/1${url.search}"></iframe></html>`, 'text/html');
             if (url.pathname === '/layout.js') return fulfill(layout);
             if (url.pathname === '/installer.js') {
-                const source = beforeFirstResponder ? installer.replace(', firstResponderSettings: true', '') : installer;
-                const offered = beforeMissionLayout ? source.replaceAll(/\n\s*missionLayoutSetting: true,/gu, '') : source;
-                return fulfill(offered.replaceAll('__PACKAGE_VERSION__', packageVersion));
+                // Older installers: without area storage, and also without First Responder settings.
+                let source = beforeAreas ? installer.replace('\n            optionSettings: true,', '') : installer;
+                if (beforeFirstResponder) source = source.replace(', firstResponderSettings: true', '');
+                if (beforeMissionLayout) source = source.replaceAll(/\n\s*missionLayoutSetting: true,/gu, '');
+                return fulfill(source.replaceAll('__PACKAGE_VERSION__', packageVersion));
             }
             if (url.pathname === '/fixture/native.js') return fulfill(read('tests/fixtures/native.js'));
             if (url.pathname === '/fixture/native.css') return fulfill(read('tests/fixtures/native.css'), 'text/css');
