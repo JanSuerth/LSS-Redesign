@@ -1,6 +1,0 @@
-{
-  "component": "installer",
-  "bump": "minor",
-  "changelog": ["Settings bridge: stores the per-origin settings areas and options (`area.*`, `option.*`) with a boolean or a short word, so new layout options need no installer release (#132). The mission start reads the Redesign area."],
-  "readme": ["The installer stores the Redesign, Layout and Features areas."]
-}

@@ -46,6 +46,10 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Installer 1.9.0
+
+- The installer stores the Redesign, Layout and Features areas.
+
 ### Layout 1.12.0
 
 - Settings: Redesign, Layout and Features are separate areas, each with its own switches.
