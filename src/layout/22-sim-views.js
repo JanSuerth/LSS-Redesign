@@ -81,12 +81,61 @@
         const allianceIcon = h('span', 'sm-lk sm-ok-ic', icon('check'));
         alliance.box.append(allianceIcon);
         const patientsField = field(texts.patients);
+        const credits = field(texts.credits);
+        const missionType = field(texts.missionType);
+        const typeLink = h('a');
+        missionType.value.append(typeLink);
         mission.box.append(factGrid);
         const origin = field(texts.origin, true);
         const originLink = h('a');
         origin.value.append(originLink);
         origin.box.append(h('span', 'sm-lk', icon('buildings')));
         mission.box.append(origin.box);
+        // What the game's mission type list adds: possible patients, optional vehicles, expansions and follow-ups.
+        const typePatients = field(texts.possiblePatients, true);
+        const typeChances = field(texts.chances, true);
+        const typeExpansions = field(texts.expansions, true);
+        const typeFollowups = field(texts.followups, true);
+        // They are secondary, so they stay folded until the player opens them; the choice holds for the session.
+        // The header bar follows SimDispatcher's folding form sections (daisyUI collapse-arrow).
+        const typeRows = [typePatients, typeChances, typeExpansions, typeFollowups];
+        const typeMore = h('div', 'sm-tmore');
+        typeMore.id = 'lssw-sim-type-more';
+        const typeToggle = h('button', 'sm-ttoggle', h('span', '', texts.typeMore), h('span', 'sm-ic2'));
+        typeToggle.type = 'button';
+        typeToggle.setAttribute('aria-controls', typeMore.id);
+        let typeOpen = context.session.get('type-more', '0') === '1';
+        const showTypeMore = () => {
+            typeToggle.setAttribute('aria-expanded', String(typeOpen));
+            // As SimDispatcher's folding sections: the arrow on the right points down while closed, up while open.
+            typeToggle.lastElementChild.replaceChildren(icon(typeOpen ? 'caret-up' : 'caret-down'));
+            typeMore.hidden = !typeOpen;
+        };
+        typeToggle.addEventListener('click', () => {
+            typeOpen = !typeOpen;
+            context.session.set('type-more', typeOpen ? '1' : '0');
+            showTypeMore();
+        });
+        showTypeMore();
+        for (const row of typeRows) {
+            row.box.hidden = true;
+            typeMore.append(row.box);
+        }
+        typeToggle.hidden = true;
+        mission.box.append(typeToggle, typeMore);
+        const missionLinks = (row, ids, types) => {
+            const known = ids.filter(id => types[id]?.name);
+            row.box.hidden = !known.length;
+            const key = known.join();
+            if (row.value.dataset.key === key) return;
+            row.value.dataset.key = key;
+            row.value.replaceChildren(...known.flatMap((id, index) => {
+                const link = h('a', '', types[id].name);
+                link.href = `/einsaetze/${id}`;
+                return index ? [' · ', link] : [link];
+            }));
+            row.box.title = known.map(id => types[id].name).join(' · ');
+        };
 
         // Requirements.
         const legend = h('small', '', h('span', 'sm-miss', icon('x-circle'), ` ${texts.missing}`), ' · ',
@@ -227,8 +276,46 @@
                 place.box.hidden = !model.address;
                 const facts = model.facts.filter(fact => fact.label && !/^(?:benötigte?|benodigde?|required|vereist)/iu.test(fact.label)
                     && !/start|beginn|begint/iu.test(fact.label) && fact.value !== model.countdown);
+                // The mission type and its data in the game's mission type list, which loads after the window.
+                const typeKey = simMissionTypeKey(model);
+                const types = typeKey ? simMissionTypes(context.refresh) : null;
+                // A variant has its own numbers: the base type's would look right and be wrong.
+                const type = types?.[typeKey] ?? null;
+                missionType.box.hidden = !typeKey;
+                const variant = typeKey.slice(model.typeId.length);
+                simSetText(typeLink, `#${model.typeId}${variant.startsWith('/') ? ` + ${variant.slice(1).toUpperCase()}` : variant}`);
+                const helpHref = model.controls.help?.getAttribute('href');
+                typeLink.href = helpHref && /^\/einsaetze\/\d+/u.test(helpHref) ? helpHref : `/einsaetze/${model.typeId}`
+                    + (model.overlays ? `?additive_overlays=${model.overlays}` : model.overlayIndex ? `?overlay_index=${model.overlayIndex}` : '');
+                typeLink.title = texts.openHelp;
+                const factor = simCreditFactor();
+                credits.box.hidden = !typeKey || (types !== undefined && !Number.isFinite(type?.credits));
+                simSetText(credits.value, Number.isFinite(type?.credits) ? `${type.credits.toLocaleString(gameTextLanguage())}${factor ? ` ${factor}` : ''}` : '…');
+                credits.box.title = Number.isFinite(type?.credits) ? [texts.creditsTitle, factor && texts.creditsEvent(factor)].filter(Boolean).join(' · ') : texts.loadingType;
+                const names = simChanceNames();
+                const patientChances = ['nef', 'helicopter', 'patient_other_treatment', 'patient_critical_care']
+                    .filter(name => type?.chances[name] && names[name]).map(name => `${names[name]} ${type.chances[name]} %`);
+                if (type?.chances.patient_transport) patientChances.push(`${texts.transport} ${type.chances.patient_transport} %`);
+                const patientRange = !type?.patients ? '' : type.patientsMin && type.patientsMin < type.patients
+                    ? `${type.patientsMin}–${type.patients}` : type.patientsMin ? String(type.patients) : texts.upTo(type.patients);
+                const patientText = [patientRange, ...patientChances].filter(Boolean).join(' · ');
+                typePatients.box.hidden = !patientText;
+                simSetText(typePatients.value, patientText);
+                typePatients.box.title = patientText;
+                const vehicleText = Object.entries(type?.chances ?? {})
+                    .filter(([name]) => !/^(?:nef|helicopter|patient_)/u.test(name) && names[name])
+                    .map(([name, chance]) => `${names[name]} ${chance} %`).join(' · ');
+                typeChances.box.hidden = !vehicleText;
+                simSetText(typeChances.value, vehicleText);
+                typeChances.box.title = vehicleText;
+                missionLinks(typeExpansions, type?.expansions ?? [], types ?? {});
+                missionLinks(typeFollowups, type?.followups ?? [], types ?? {});
+                const typeShown = typeRows.filter(row => !row.box.hidden).map(row => row.box.firstElementChild.textContent);
+                typeToggle.hidden = !typeShown.length;
+                typeToggle.title = typeShown.join(' · ');
                 simSync(factGrid, [...facts.map(fact => ({ key: fact.label, ...fact })),
-                    { key: 'alliance', box: alliance.box }, { key: 'patients', box: patientsField.box }],
+                    { key: 'alliance', box: alliance.box }, { key: 'patients', box: patientsField.box },
+                    { key: 'type', box: missionType.box }, { key: 'credits', box: credits.box }],
                 item => item.key,
                 (item) => item.box ?? h('div', 'sm-fld', h('span', 'sm-l'), h('span')),
                 (box, item) => {
