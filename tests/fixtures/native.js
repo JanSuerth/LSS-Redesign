@@ -325,8 +325,10 @@
     // (issue #131). Names are synthetic.
     if (left && query.has('patients')) {
         const need = { de: 'Wir benötigen', nl: 'Wij hebben nodig', en: 'We need' }[language] ?? 'We need';
-        const card = (id, name, width, missing) => `<div class="col-sm-4 col-xs-6 mission_patient"><small>${name}</small>`
+        // As live: the name is the card's own text, the details are pairs of labels in a small block.
+        const card = (id, name, width, missing) => `<div class="col-sm-4 col-xs-6 mission_patient"> ${name} `
             + `<div class="progress patient_progress"><div id="mission_patients_${id}" class="progress-bar progress-bar-danger" style="width: ${width}%"></div></div>`
+            + '<small><span class="label label-default label-left">Transport:</span> <span class="label label-warning label-right">Ja</span></small>'
             + (missing ? `<div class="alert alert-danger">${need}: ${missing}</div>` : '') + '</div>';
         left.insertAdjacentHTML('afterbegin', '<div id="patient_button_form"><span id="patient_button_text"><strong>3</strong></span>'
             + ' <input type="button" id="toggle_button" class="btn btn-default btn-xs" value="Toggle"></div>'
@@ -334,8 +336,11 @@
             + `<div id="patient_full_view">${card(1, 'Sample A.', 60, 'NEF')}${card(2, 'Sample B.', 100)}${card(3, 'Sample C.', 30, 'RTW')}</div>`
             + '<div class="clearfix"></div>');
         const care = { de: 'Betroffene müssen versorgt werden', nl: 'Getroffenen moeten verzorgd worden', en: 'Affected people need care' }[language];
+        const [staff, helpers, and, cooks] = { de: ['Benötigtes Personal', 'Betreuungshelfer', 'und', 'Verpflegungshelfer'],
+            nl: ['Benodigd personeel', 'Verzorgers', 'en', 'Koks'] }[language] ?? ['Required personnel', 'Care helpers', 'and', 'Cooks'];
         document.querySelector('.mission_header_info').insertAdjacentHTML('afterend', '<div class="flex-row flex-nowrap justify-between align-items-center">'
-            + `<div class="alert alert-danger"><span id="tooltip-affected_people">12</span> ${care}</div></div>`);
+            + `<div class="alert alert-danger"><div class="col-md-11"><div>12 ${care}.</div><div>${staff}: 3 ${helpers} ${and} 1 ${cooks}</div></div>`
+            + '<div class="col-md-1"><div id="tooltip-affected_people"></div></div></div></div>');
     }
     // The head's creation time sits in the title's tooltip; the state picture names its state in the file name.
     if (left && query.has('missionMeta')) {

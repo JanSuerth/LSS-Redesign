@@ -8906,12 +8906,16 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const careNumbers = [...careText.matchAll(/\d+(?:[.,]\d{3})*/gu)].map(match => readCount(match[0]));
         // "148 Betroffene und 202 Einsatzkräfte müssen versorgt werden. Benötigtes Personal: 22 Betreuungshelfer und
         // 4 Verpflegungshelfer. Benötigte …ausstattung: 2" – each sentence with a colon names needs.
-        const careNeeds = careText.split(/\.(?!\d)\s*/u).flatMap(sentence => {
-            const match = /^(.+?)[:：]\s*(.+)$/u.exec(sentence.trim());
+        // Live, each sentence is a line of its own without a full stop; older pages join them with full stops.
+        const careLines = [...careNode?.querySelectorAll('div') ?? []].filter(line => !line.querySelector('div')).map(simText).filter(Boolean);
+        const careNeeds = (careLines.length ? careLines : careText.split(/\.(?!\d)\s*/u)).flatMap(sentence => {
+            const match = /^(.+?)[:：]\s*(.+)$/u.exec(sentence.trim().replace(/\.$/u, ''));
             if (!match) return [];
-            return match[2].split(/\s*(?:,|\bund\b|\ben\b|\band\b)\s*/u).map(part => {
+            // "und" splits items only before a number: "Betreuungs- und Verpflegungsausstattung" stays whole.
+            return match[2].split(/\s*,\s*|\s+(?:und|en|and)\s+(?=\d)/u).map(part => {
                 const item = /^(\d+(?:[.,]\d{3})*)\s*(.*)$/u.exec(part.trim());
-                return item ? { label: item[2] || match[1].trim(), amount: readCount(item[1]) } : undefined;
+                const label = item?.[2] || match[1].trim().replace(/^(?:benötigte?s?|benodigde?|required|needed)\s+/iu, '');
+                return item ? { label, amount: readCount(item[1]) } : undefined;
             }).filter(Boolean);
         });
 
@@ -8921,8 +8925,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
             const progress = card.querySelector('.progress-bar');
             const needAlert = card.querySelector('.alert-danger, .alert-warning');
             const nameCopy = card.cloneNode(true);
-            for (const remove of nameCopy.querySelectorAll('.progress, .alert, script, style')) remove.remove();
-            const details = simText(card.querySelector('.patient_detail, .small, table'));
+            // Live, the name is the card's own text; the details are pairs of labels in a small block.
+            for (const remove of nameCopy.querySelectorAll('.progress, .alert, script, style, .label, small:has(.label)')) remove.remove();
+            const pairs = [...card.querySelectorAll('.label-left')].map(left => `${simText(left)} ${simText(left.nextElementSibling)}`.trim());
+            const details = pairs.length ? pairs.join(' · ') : simText(card.querySelector('.patient_detail, .small, table'));
             const needText = simText(needAlert).replace(/^[^:：]*[:：]\s*/u, '');
             return {
                 key: progress?.id || String(index),

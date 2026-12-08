@@ -154,6 +154,21 @@ test('a planned mission counts its assigned vehicles against what it needs', asy
     expect(harness.errors).toEqual([]);
 });
 
+test('patients and care read the game\'s live markup', async ({ context, page }) => {
+    const harness = await prepare(context);
+    harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
+    await page.goto(missionUrl());
+    const column = page.locator('#lssw-sim-column');
+    await expect(column).toContainText('12 Betroffene müssen versorgt werden');
+    await expect(column.locator('.sm-care ~ table tr')).toHaveText([/^Betreuungshelfer.*3$/u, /^Verpflegungshelfer.*1$/u]);
+    await page.locator('#lssw-sim-tab-patients').click();
+    const panel = page.locator('#lssw-sim-panel-patients');
+    // The name is the card's own text; the detail labels stay out of it.
+    await expect(panel.getByText('Sample A.', { exact: true })).toBeVisible();
+    await expect(panel.getByText(/Sample A\. Transport/u)).toHaveCount(0);
+    expect(harness.errors).toEqual([]);
+});
+
 test('the top bar names the creation time, state and number', async ({ context, page }) => {
     const harness = await prepare(context);
     harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
