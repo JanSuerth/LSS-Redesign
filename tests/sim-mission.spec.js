@@ -174,6 +174,20 @@ test('the back button and the menu switch windows and keep the native state', as
     expect(harness.errors).toEqual([]);
 });
 
+test('First Responder stays in the game\'s dispatch bar in SimModus', async ({ context, page }) => {
+    const harness = await prepare(context);
+    harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
+    await page.goto(`${origin}/missions/1?kind=own&lang=en&vehicleTable&firstResponder=own`);
+    await expect(page.locator('#lssw-sim')).toHaveCount(1);
+    const actions = page.locator('#container_navbar_alarm > .lssw-first-responder');
+    await expect(actions.getByRole('button')).toHaveCount(2);
+    await expect(actions).toBeVisible();
+    await choose(page, 'standard');
+    await expect(page.locator('#container_navbar_alarm > .lssw-first-responder')).toHaveCount(1);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+    expect(harness.errors).toEqual([]);
+});
+
 test('an unknown saved value falls back to the standard window', async ({ context, page }) => {
     const harness = await prepare(context, { bridge: true });
     harness.saved[`${origin}:einsatzfensterModus`] = 'classic';

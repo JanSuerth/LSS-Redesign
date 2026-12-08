@@ -5357,20 +5357,20 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
             .lssw-mission.lssw-game-buttons #lightbox_close_inside { border-radius: 7px; }
             /* Picked vehicles: the row gets the soft "on" tint and a bar at its start, which also shows without colour. */
-            .lssw-mission table[id^="vehicle_show_table_"] > tbody > tr:has(input.vehicle_checkbox:checked) > td {
+            :is(.lssw-mission, .lssw-sim) table[id^="vehicle_show_table_"] > tbody > tr:has(input.vehicle_checkbox:checked) > td {
                 background-color: var(--lssw-on-surface);
             }
-            .lssw-mission table[id^="vehicle_show_table_"] > tbody > tr:has(input.vehicle_checkbox:checked) > td:first-child {
+            :is(.lssw-mission, .lssw-sim) table[id^="vehicle_show_table_"] > tbody > tr:has(input.vehicle_checkbox:checked) > td:first-child {
                 box-shadow: inset 4px 0 0 var(--lssw-on-text);
             }
-            .lssw-mission #container_navbar_alarm > .lssw-first-responder {
+            :is(.lssw-mission, .lssw-sim) #container_navbar_alarm > .lssw-first-responder {
                 display: flex;
                 flex-wrap: wrap;
                 align-items: center;
                 gap: 4px 8px;
                 min-inline-size: 0;
             }
-            .lssw-mission #container_navbar_alarm:has(> .container-fluid) > .lssw-first-responder {
+            :is(.lssw-mission, .lssw-sim) #container_navbar_alarm:has(> .container-fluid) > .lssw-first-responder {
                 margin: 0 10px 6px;
             }
             .lssw-first-responder > button {
@@ -5609,7 +5609,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 removeStationTitles ??= mountStationTitles();
                 removeTravelTimes ??= mountTravelTimes();
                 removePicked ??= mountPickedVehicles();
-                if (firstResponderSettings) removeFirstResponder ??= mountFirstResponder();
                 removePanes ??= mountMissionPanes(columns);
                 removeDistance ??= mountDistanceMenu();
             } else {
@@ -5627,6 +5626,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 removeTravelTimes = undefined;
                 removePicked?.();
                 removePicked = undefined;
+            }
+            // First Responder sits in the game's own dispatch bar, which both windows keep in place.
+            if (firstResponderSettings && (enabled || sim)) removeFirstResponder ??= mountFirstResponder();
+            else {
                 removeFirstResponder?.();
                 removeFirstResponder = undefined;
             }
