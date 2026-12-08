@@ -1,0 +1,11 @@
+{
+  "component": "layout",
+  "bump": "minor",
+  "changelog": ["Mission list: a SimModus layout (#146) shows each mission as one SimDispatcher row (state cell with the mission icon, name and address, patients, time and the Alarm link, a progress line along the bottom), grouped by state under headings with counts. The grouping and a compact one-line row are options. Missing requirements open below a row on hover or focus and close with Escape. New missions flash briefly. It works in the Standard, Custom and SimModus designs and keeps the game's sorting, filters and counters."],
+  "readme": ["Mission list: a SimModus layout with one row per mission, grouped by state."],
+  "notes": {
+    "de": ["Neu: SimModus-Layout für die Einsatzliste – jeder Einsatz eine Zeile, nach Status gruppiert, wahlweise kompakt."],
+    "en": ["New: Sim mode layout for the mission list – one row per mission, grouped by state, optionally compact."],
+    "nl": ["Nieuw: SimModus-indeling voor de inzetlijst – één regel per inzet, gegroepeerd op status, optioneel compact."]
+  }
+}

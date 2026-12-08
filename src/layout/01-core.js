@@ -89,7 +89,8 @@
     const missionDesigns = ['standard', 'custom', 'sim'];
     // The mission list (issue #146) takes its own layout and design: the game's own, LSS-Redesign's ("Custom") and,
     // for the design, the SimDispatcher look. Until chosen both keep what the redesign showed before: Custom.
-    const missionLists = ['standard', 'custom'];
+    const missionLists = optionSettings ? ['standard', 'custom', 'sim'] : ['standard', 'custom'];
+    const simList = { id: 'missionList', value: 'sim' };
     const missionListDesigns = ['standard', 'custom', 'sim'];
     const customList = { id: 'missionList', value: 'custom' };
     /** @type {SettingOption[]} */
@@ -109,6 +110,11 @@
         // Collapsible needs and patients in the mission list. Until chosen it follows the restyled cards it came with.
         { id: 'missionCardSections', area: 'layout', key: cardSectionsKey, stored: optionSettings,
             fallback: () => optionChecked('missionCards'), requires: optionSettings ? [customList] : undefined },
+        // The SimModus list: missions grouped by state, and how many lines a mission takes.
+        { id: 'missionListGroups', area: 'layout', key: 'option.missionListGroups', stored: optionSettings, available: optionSettings,
+            requires: [simList] },
+        { id: 'missionListDensity', area: 'layout', key: 'option.missionListDensity', stored: optionSettings, available: optionSettings,
+            choices: ['comfortable', 'compact'], requires: [simList] },
         // The SimModus window (issue #131) replaces the game's mission window with its own arrangement.
         // Until chosen it keeps what the player saw: the SimModus window, or the restyled window while the restyle is on.
         { id: 'missionWindow', area: 'layout', key: layoutChoice ? 'option.missionWindow' : missionLayoutKey,

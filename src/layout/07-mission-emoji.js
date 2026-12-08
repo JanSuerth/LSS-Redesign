@@ -19,6 +19,7 @@
         ${buttonStyles}
         ${uiStyles}
         ${missionListSimStyles()}
+        ${missionListLayoutStyles()}
         body.lssw-tone.lssw-mission-cards #missions_outer .missionSideBarEntry > .panel {
             border-radius: 8px;
             box-shadow: none;

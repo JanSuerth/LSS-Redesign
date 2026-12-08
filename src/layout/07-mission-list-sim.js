@@ -4,7 +4,8 @@
     function missionListSimStyles() {
         const list = 'body[data-lssw-list-design="sim"] #missions_outer';
         // Two ids, so these rules outrank the game's own and its dark theme rules for the same elements.
-        const entry = `${list} #missions-panel-body .missionSideBarEntry > .panel`;
+        // The SimModus list layout draws its own rows (07-mission-list-layout.js), so the cards are styled only without it.
+        const entry = `body[data-lssw-list-design="sim"]:not(.lssw-list-sim) #missions_outer #missions-panel-body .missionSideBarEntry > .panel`;
         return `
             ${missionSkinTokens(id => `body[data-lssw-list-design="${id}"]`)}
             ${list} {
