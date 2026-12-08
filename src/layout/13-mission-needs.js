@@ -1,4 +1,6 @@
-    function mountMissionVehicleNeeds(planned) {
+    // The vehicle types that can fill each named requirement in this edition, shared by the needs table and the
+    // SimModus suggestion.
+    function missionVehicleTypes() {
         // Vehicle type IDs and eligibility differ by edition. Keep each mapping origin-specific.
         // Reference: LSSM v4 extendedCallWindow/i18n, vehiclesByRequirement.
         const fireEngines = [0, 1, 6, 7, 8, 9, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
@@ -130,6 +132,13 @@
                 if (types) typesByLabel.set(normalize(label), [...new Set(types)]);
             }
         }
+        return { typesByLabel, knownLabels, normalize, germanRescueLabels, dutchSurfaceRescue, dutchFireOfficer,
+            usBattalionChief, usPlatformTruck, usHeavyRescue, usWaterTanker };
+    }
+
+    function mountMissionVehicleNeeds(planned) {
+        const { typesByLabel, knownLabels, normalize, germanRescueLabels, dutchSurfaceRescue, dutchFireOfficer,
+            usBattalionChief, usPlatformTruck, usHeavyRescue, usWaterTanker } = missionVehicleTypes();
         // Only grant a second slot when the edition documents simultaneous service.
         // https://wiki.leitstellenspiel.de/index.php?title=ELW
         // https://wiki.leitstellenspiel.de/index.php?title=Hilfeleistungsl%C3%B6schgruppenfahrzeug

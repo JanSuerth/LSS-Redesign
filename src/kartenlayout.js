@@ -34,6 +34,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
     // that cannot store the choice always get the standard window.
     const missionLayoutKey = 'einsatzfensterModus';
     const missionLayouts = ['standard', 'sim'];
+    // Reply templates of the SimModus window, per game address.
+    const simTemplatesKey = 'einsatzVorlagen';
     const settingKey = name => `${location.origin}:${name}`;
     const getSetting = (name, fallback) => getValue(settingKey(name), getValue(name, fallback));
     const setSetting = (name, value) => setValue(settingKey(name), value);
@@ -6506,7 +6508,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
         });
     }
 
-    function mountMissionVehicleNeeds(planned) {
+    // The vehicle types that can fill each named requirement in this edition, shared by the needs table and the
+    // SimModus suggestion.
+    function missionVehicleTypes() {
         // Vehicle type IDs and eligibility differ by edition. Keep each mapping origin-specific.
         // Reference: LSSM v4 extendedCallWindow/i18n, vehiclesByRequirement.
         const fireEngines = [0, 1, 6, 7, 8, 9, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
@@ -6638,6 +6642,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 if (types) typesByLabel.set(normalize(label), [...new Set(types)]);
             }
         }
+        return { typesByLabel, knownLabels, normalize, germanRescueLabels, dutchSurfaceRescue, dutchFireOfficer,
+            usBattalionChief, usPlatformTruck, usHeavyRescue, usWaterTanker };
+    }
+
+    function mountMissionVehicleNeeds(planned) {
+        const { typesByLabel, knownLabels, normalize, germanRescueLabels, dutchSurfaceRescue, dutchFireOfficer,
+            usBattalionChief, usPlatformTruck, usHeavyRescue, usWaterTanker } = missionVehicleTypes();
         // Only grant a second slot when the edition documents simultaneous service.
         // https://wiki.leitstellenspiel.de/index.php?title=ELW
         // https://wiki.leitstellenspiel.de/index.php?title=Hilfeleistungsl%C3%B6schgruppenfahrzeug
@@ -7918,6 +7929,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             [widthKey, 'standard', value => widths.includes(value), true],
             [missionStyleKey, true, isBoolean, true],
             [missionLayoutKey, 'standard', value => missionLayouts.includes(value), missionLayoutSetting],
+            [simTemplatesKey, [], validSimTemplates, missionLayoutSetting],
             ...[missionCardsKey, gameButtonsKey, missionFactsKey, missionNeedsKey]
                 .map(key => /** @type {[string, unknown, (value: any) => boolean, boolean]} */ ([key, true, isBoolean, featureSettings])),
             [languageKey, 'auto', value => value === 'auto' || uiLanguages.includes(value), languageSetting],
@@ -8272,6 +8284,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 min-width: 0;
             }
             body.lssw-sim .lssw-sim-messages:not(:has(*)) { display: none; }
+            body.lssw-sim .lssw-sim-messages { padding: 8px 10px 0; }
+            body.lssw-sim .lssw-sim-messages > .alert { margin: 0 0 6px; }
             body.lssw-sim .lssw-sim-tabs {
                 display: flex;
                 flex-wrap: wrap;
@@ -8389,7 +8403,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 body.lssw-sim .lssw-sim-side-toggle { display: flex; }
                 body.lssw-sim .lssw-sim-side[data-collapsed] > .lssw-sim-section { display: none; }
             }
-        `;
+        ` + simMissionToolStyles();
     }
 
     /**
@@ -8398,6 +8412,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
      */
     function mountSimMission(leave) {
         const texts = simMissionTexts();
+        const tools = simToolTexts();
         const container = document.getElementById('iframe-inside-container') ?? documentBody;
         const byId = id => document.getElementById(id);
         const element = (tag, className, text) => {
@@ -8410,7 +8425,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const moved = [];
         const cleanup = [];
         const move = (node, target) => {
-            if (!node || node.parentElement?.closest('#lssw-sim')) return false;
+            if (!node || node === shell) return false;
+            // A node already in the frame changes place inside it; its marker stays where the game had it.
+            if (moved.some(([, other]) => other === node)) {
+                target.append(node);
+                return true;
+            }
             const marker = document.createComment('lssw-sim');
             node.before(marker);
             moved.push([marker, node]);
@@ -8437,7 +8457,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
             title?.focus({ preventScroll: true });
         });
-        top.append(progress, back);
+        // The creation time, the mission state and the mission number, from the game's title, picture and address.
+        const meta = element('div', 'lssw-sim-meta');
+        const created = element('span', 'lssw-sim-created');
+        const state = element('span', 'lssw-sim-state');
+        const missionNumber = element('span', 'lssw-sim-number');
+        missionNumber.title = tools.number;
+        meta.append(created, state, missionNumber);
+        top.append(progress, meta, back);
 
         const side = element('div', 'lssw-sim-side');
         side.id = 'lssw-sim-side';
@@ -8491,6 +8518,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         units.tab.append(speak);
         const vehicles = addTab('vehicles', texts.vehicles);
         const patients = addTab('patients', texts.patients);
+        const actions = addTab('actions', tools.actions);
         const log = addTab('log', texts.log);
 
         // Header: the mission data on the side, the progress, countdown and creation time at the top.
@@ -8565,6 +8593,30 @@ function lssRedesignStart(installerVersion, updates, platform) {
         }
         if (header?.parentElement === container) header.after(shell);
         else container.prepend(shell);
+        // Now that the frame is in the page, the game's ids resolve again.
+        // Actions: the distance limits of the vehicle list and the prisoner transport controls.
+        for (const node of document.querySelectorAll('[id="group_max_distance"], [id="group_aircraft_max_distance"], #prisons-load-error, #prisons-load-control')) {
+            move(node, actions.panel);
+        }
+        cleanup.push(mountSimSuggestion(vehicles.panel));
+        cleanup.push(mountSimReplyTools(log.panel, missionLayoutSetting));
+        // Whatever else the game or another script shows in the window keeps a place: the game's notices above the
+        // tabs, anything else in a disclosure, so nothing gets lost. Empty wrappers, the close button and scripts stay
+        // where they are.
+        const more = element('details', 'lssw-sim-more');
+        const moreSummary = element('summary', 'lssw-disclosure', tools.more);
+        more.append(moreSummary);
+        const skipped = new Set(['toast_layer', 'lightbox_close_inside']);
+        for (const node of [...container.children]) {
+            if (node === shell || node === header || skipped.has(node.id) || node.matches('script, style, .clearfix')) continue;
+            if (node.matches('#container_navbar_alarm, #iframe-bottom-content') || node.querySelector('#col_left, #col_right, #container_navbar_alarm')) continue;
+            const look = getComputedStyle(node);
+            if (look.display === 'none' || look.position === 'fixed' || look.position === 'sticky') continue;
+            if (!node.textContent.trim() && !node.querySelector('img, input, button, select, a, svg')) continue;
+            // The game's own notices, like a request to speak, stay in sight above the tabs.
+            move(node, node.matches('.alert') ? messages : more);
+        }
+        if (more.childElementCount > 1) actions.panel.append(more);
 
         // Tabs: one is open, arrow keys move between them, and the choice lasts for this browser tab.
         const storageKey = 'lssw-sim-tab';
@@ -8619,6 +8671,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
             setCount('log', log.panel.querySelectorAll('#mission_replies > li').length);
             log.tab.hidden = !log.panel.childElementCount;
             units.tab.hidden = !units.panel.childElementCount;
+            actions.tab.hidden = !actions.panel.childElementCount;
+            const head = readSimMissionMeta();
+            if (created.textContent !== head.created) created.textContent = head.created;
+            if (state.textContent !== (head.state ? tools.state[head.state] : '')) state.textContent = head.state ? tools.state[head.state] : '';
+            state.dataset.state = head.state;
+            state.title = head.stateName;
+            if (missionNumber.textContent !== (head.number && `#${head.number}`)) missionNumber.textContent = head.number && `#${head.number}`;
             // The game hides its needs box once every vehicle is there.
             const missing = byId('missing_text');
             needsBox.hidden = !missing || getComputedStyle(missing).display === 'none';
@@ -8635,7 +8694,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             });
         };
         const watcher = new MutationObserver(schedule);
-        watcher.observe(shell, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+        watcher.observe(shell, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'src', 'data-original-title'] });
         shell.addEventListener('change', schedule);
         refresh();
         let saved;
@@ -8650,6 +8709,346 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 else container.append(node);
             }
             shell.remove();
+        };
+    }
+    // Tools of the SimModus mission window (issue #131): the head's mission state, the vehicle suggestion and the
+    // reply helpers. Like the window itself they are function declarations with their own texts, because the mission
+    // window starts before the later parts run. None of them dispatches: a suggestion only ticks the game's own vehicle
+    // checkboxes, and a reply helper only writes into the reply field.
+    function simToolTexts() {
+        const english = {
+            state: { rot: 'Unattended', gelb: 'Needs open', gruen: 'Needs met' },
+            number: 'Mission number',
+            actions: 'Actions',
+            more: 'More game content',
+            suggest: 'Suggest',
+            suggestTitle: 'Selects free vehicles of the open requirements. Does not dispatch.',
+            clear: 'Clear selection',
+            picked: (picked, unknown) => [`${picked} ${picked === 1 ? 'vehicle' : 'vehicles'} selected`,
+                unknown ? `${unknown} ${unknown === 1 ? 'requirement' : 'requirements'} without a known vehicle type` : ''],
+            nothing: 'No open vehicle requirement found.',
+            reply: name => `Reply to ${name}`,
+            templates: 'Templates',
+            save: 'Save as template',
+            remove: text => `Delete template “${text}”`,
+            empty: 'No templates yet. Type a message and save it as a template.',
+        };
+        return {
+            de: {
+                state: { rot: 'Unbearbeitet', gelb: 'Bedarf offen', gruen: 'Bedarf gedeckt' },
+                number: 'Einsatznummer',
+                actions: 'Maßnahmen',
+                more: 'Weitere Inhalte des Spiels',
+                suggest: 'Vorschlag',
+                suggestTitle: 'Wählt freie Fahrzeuge für den offenen Bedarf aus. Alarmiert nicht.',
+                clear: 'Auswahl aufheben',
+                picked: (picked, unknown) => [`${picked} ${picked === 1 ? 'Fahrzeug' : 'Fahrzeuge'} ausgewählt`,
+                    unknown ? `${unknown} ${unknown === 1 ? 'Anforderung' : 'Anforderungen'} ohne bekannten Fahrzeugtyp` : ''],
+                nothing: 'Kein offener Fahrzeugbedarf gefunden.',
+                reply: name => `Antwort an ${name}`,
+                templates: 'Vorlagen',
+                save: 'Als Vorlage speichern',
+                remove: text => `Vorlage „${text}“ löschen`,
+                empty: 'Noch keine Vorlagen. Schreib eine Nachricht und speichere sie als Vorlage.',
+            },
+            en: english,
+            nl: {
+                state: { rot: 'Onverwerkt', gelb: 'Nog niet compleet', gruen: 'Compleet' },
+                number: 'Inzetnummer',
+                actions: 'Maatregelen',
+                more: 'Meer inhoud van het spel',
+                suggest: 'Voorstel',
+                suggestTitle: 'Selecteert vrije voertuigen voor wat nog nodig is. Alarmeert niet.',
+                clear: 'Selectie wissen',
+                picked: (picked, unknown) => [`${picked} ${picked === 1 ? 'voertuig' : 'voertuigen'} geselecteerd`,
+                    unknown ? `${unknown} ${unknown === 1 ? 'vereiste' : 'vereisten'} zonder bekend voertuigtype` : ''],
+                nothing: 'Geen openstaande voertuigbehoefte gevonden.',
+                reply: name => `Antwoord aan ${name}`,
+                templates: 'Sjablonen',
+                save: 'Opslaan als sjabloon',
+                remove: text => `Sjabloon „${text}” verwijderen`,
+                empty: 'Nog geen sjablonen. Typ een bericht en sla het op als sjabloon.',
+            },
+        }[language] ?? english;
+    }
+
+    /** Valid saved reply templates: up to 20 distinct texts of 1 to 200 characters. */
+    function validSimTemplates(value) {
+        return Array.isArray(value) && value.length <= 20 && new Set(value).size === value.length
+            && value.every(text => typeof text === 'string' && text.trim() === text && text.length > 0 && text.length <= 200);
+    }
+
+    function simMissionToolStyles() {
+        return `
+            body.lssw-sim .lssw-sim-meta {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 4px 10px;
+                color: var(--lssw-muted);
+            }
+            body.lssw-sim .lssw-sim-state {
+                padding: 1px 8px;
+                border: 1px solid var(--lssw-line);
+                border-radius: 999px;
+                color: var(--lssw-text);
+                font-weight: 600;
+            }
+            body.lssw-sim .lssw-sim-state[data-state="rot"] { border-color: var(--lssw-off-line); background: var(--lssw-off-surface); color: var(--lssw-off-text); }
+            body.lssw-sim .lssw-sim-state[data-state="gelb"] { border-color: var(--lssw-pause-line); background: var(--lssw-pause-surface); color: var(--lssw-pause-text); }
+            body.lssw-sim .lssw-sim-state[data-state="gruen"] { border-color: var(--lssw-on-line); background: var(--lssw-on-surface); color: var(--lssw-on-text); }
+            body.lssw-sim .lssw-sim-number { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--lssw-text); }
+            body.lssw-sim :is(.lssw-sim-state, .lssw-sim-created, .lssw-sim-number):empty { display: none; }
+            body.lssw-sim .lssw-sim-tool-row {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 6px 8px;
+                margin: 0 0 8px;
+            }
+            body.lssw-sim .lssw-sim-tool-row > [role="status"] { color: var(--lssw-muted); }
+            body.lssw-sim .lssw-sim-templates {
+                margin: 8px 0;
+                padding: 6px 8px;
+                border: 1px solid var(--lssw-line);
+                border-radius: 6px;
+            }
+            body.lssw-sim .lssw-sim-templates > h3 {
+                margin: 0 0 6px;
+                color: var(--lssw-muted);
+                font: 600 12px/1.3 system-ui, sans-serif;
+            }
+            body.lssw-sim .lssw-sim-template-list {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 4px 6px;
+                margin: 0 0 6px;
+                padding: 0;
+                list-style: none;
+            }
+            body.lssw-sim .lssw-sim-template-list > li { display: inline-flex; }
+            body.lssw-sim .lssw-sim-template-list .lssw-button {
+                max-width: 32ch;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            body.lssw-sim .lssw-sim-template-list .lssw-button:first-child { border-start-end-radius: 0; border-end-end-radius: 0; }
+            body.lssw-sim .lssw-sim-template-list .lssw-button + .lssw-button {
+                border-inline-start: 0;
+                border-start-start-radius: 0;
+                border-end-start-radius: 0;
+            }
+            body.lssw-sim .lssw-sim-template-empty { margin: 0 0 6px; color: var(--lssw-muted); }
+            body.lssw-sim .lssw-sim-reply-to {
+                min-block-size: 24px;
+                margin-inline-end: 4px;
+                padding: 0 6px;
+            }
+            body.lssw-sim .lssw-sim-more > summary {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                min-height: 30px;
+                color: var(--lssw-text);
+                font-weight: 600;
+            }
+        `;
+    }
+
+    /** The head's creation time, mission state and number, read from the game's markup. */
+    function readSimMissionMeta() {
+        const title = document.getElementById('missionH1');
+        const created = title?.getAttribute('data-original-title') || title?.getAttribute('title') || '';
+        const picture = [...document.querySelectorAll('#mission_general_info img')]
+            .find(image => /_(rot|gelb|gruen)\.(?:png|svg|gif)(?:\?.*)?$/u.test(image.getAttribute('src') ?? ''));
+        // Graphic sets of their own do not name the state. Then it follows the game's rule: no vehicle yet is red,
+        // vehicles with needs still open are yellow, all needs met is green.
+        const assigned = [...document.querySelectorAll('#mission_vehicle_driving tbody tr, #mission_vehicle_at_mission tbody tr')]
+            .some(row => row.querySelector('td'));
+        const missing = document.getElementById('missing_text');
+        const open = Boolean(missing && getComputedStyle(missing).display !== 'none' && missing.textContent.trim());
+        const state = /_(rot|gelb|gruen)\./u.exec(picture?.getAttribute('src') ?? '')?.[1]
+            ?? (document.getElementById('missionH1') ? !assigned ? 'rot' : open ? 'gelb' : 'gruen' : '');
+        const number = /^\/missions\/(\d+)/u.exec(location.pathname)?.[1] ?? '';
+        return { created: created.trim(), state, stateName: state ? missionStateName(`_${state}.png`, gameTextLanguage()) : '', number };
+    }
+
+    /**
+     * Ticks the game's checkboxes of free vehicles for the open vehicle requirements, nearest first as the game lists
+     * them. Vehicles the player already picked count towards their requirement. Returns what happened.
+     * @param {ParentNode} root
+     */
+    function suggestSimVehicles(root) {
+        const source = document.querySelector('#missing_text [data-requirement-type="vehicles"]');
+        const entries = source ? parseNativeNeeds(source).filter(Boolean) : [];
+        if (!entries.length) return undefined;
+        const { typesByLabel, normalize } = missionVehicleTypes();
+        const boxes = [...root.querySelectorAll('#mission-form input.vehicle_checkbox[vehicle_type_id]:enabled')]
+            .filter(box => box instanceof HTMLInputElement);
+        const typeOf = box => Number(box.getAttribute('vehicle_type_id'));
+        const counted = new Set();
+        let picked = 0;
+        let unknown = 0;
+        // Requirements with fewer vehicle types first, so a flexible one does not take a vehicle a strict one needs.
+        const known = entries.map(entry => ({ ...entry, types: typesByLabel.get(normalize(entry.label)) }));
+        unknown = known.filter(entry => !entry.types).length;
+        for (const entry of known.filter(entry => entry.types).sort((a, b) => a.types.length - b.types.length)) {
+            const fits = box => !counted.has(box) && entry.types.includes(typeOf(box));
+            let open = entry.amount;
+            for (const box of boxes) {
+                if (open <= 0) break;
+                if (box.checked && fits(box)) {
+                    counted.add(box);
+                    open--;
+                }
+            }
+            for (const box of boxes) {
+                if (open <= 0) break;
+                if (box.checked || !fits(box)) continue;
+                counted.add(box);
+                // The game's own checkbox handler updates its counters and dispatch buttons.
+                box.click();
+                if (box.checked) {
+                    picked++;
+                    open--;
+                }
+            }
+        }
+        return { picked, unknown };
+    }
+
+    /**
+     * Adds the suggestion row to the Vehicles tab and returns its teardown.
+     * @param {HTMLElement} panel
+     */
+    function mountSimSuggestion(panel) {
+        const texts = simToolTexts();
+        const row = document.createElement('div');
+        row.className = 'lssw-sim-tool-row lssw-sim-vehicle-tools';
+        const suggest = createButton(texts.suggest, 'lssw-sim-suggest');
+        suggest.title = texts.suggestTitle;
+        const clear = createButton(texts.clear, 'lssw-sim-clear');
+        const status = document.createElement('span');
+        status.setAttribute('role', 'status');
+        suggest.addEventListener('click', event => {
+            // Only the player's own press selects vehicles.
+            if (!event.isTrusted) return;
+            const result = suggestSimVehicles(panel);
+            status.textContent = result ? texts.picked(result.picked, result.unknown).filter(Boolean).join(' · ') : texts.nothing;
+        });
+        clear.addEventListener('click', event => {
+            if (!event.isTrusted) return;
+            for (const box of panel.querySelectorAll('#mission-form input.vehicle_checkbox:checked:enabled')) {
+                if (box instanceof HTMLInputElement) box.click();
+            }
+            status.textContent = '';
+        });
+        row.append(suggest, clear, status);
+        panel.prepend(row);
+        return () => row.remove();
+    }
+
+    /**
+     * Adds "@" reply buttons to the game's replies and saved templates to the reply form. Returns the teardown.
+     * @param {HTMLElement} panel
+     * @param {boolean} storable whether the installer can keep templates
+     */
+    function mountSimReplyTools(panel, storable) {
+        const texts = simToolTexts();
+        const field = /** @type {HTMLInputElement | null} */ (document.getElementById('mission_reply_content'));
+        if (!field) return () => {};
+        const insert = text => {
+            const value = field.value.trim();
+            field.value = value ? `${value} ${text}` : text;
+            field.focus();
+            field.setSelectionRange(field.value.length, field.value.length);
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+
+        // "@" before each author: starts the reply with the author's name.
+        const replies = document.getElementById('mission_replies');
+        const addReplyButtons = () => {
+            for (const author of replies?.querySelectorAll(':scope > li a[href*="/profile/"]') ?? []) {
+                if (author.previousElementSibling?.classList.contains('lssw-sim-reply-to')) continue;
+                const name = author.textContent.trim().replace(/:$/u, '');
+                if (!name) continue;
+                const button = createButton('@', 'lssw-sim-reply-to');
+                button.setAttribute('aria-label', texts.reply(name));
+                button.title = texts.reply(name);
+                button.addEventListener('click', () => {
+                    const mention = `@${name}`;
+                    if (!field.value.includes(mention)) {
+                        field.value = field.value.trim() ? `${mention} ${field.value.trim()}` : `${mention} `;
+                    }
+                    field.focus();
+                    field.setSelectionRange(field.value.length, field.value.length);
+                });
+                author.before(button);
+            }
+        };
+        addReplyButtons();
+        const watcher = replies ? new MutationObserver(addReplyButtons) : undefined;
+        watcher?.observe(replies, { childList: true });
+
+        // Templates: one press writes a saved text into the field; sending stays the game's button.
+        let box;
+        if (storable) {
+            box = document.createElement('section');
+            box.className = 'lssw-sim-templates';
+            const heading = document.createElement('h3');
+            heading.textContent = texts.templates;
+            const list = document.createElement('ul');
+            list.className = 'lssw-sim-template-list';
+            const empty = document.createElement('p');
+            empty.className = 'lssw-sim-template-empty';
+            empty.textContent = texts.empty;
+            const save = createButton(texts.save, 'lssw-sim-template-save');
+            const read = () => {
+                const saved = getSetting(simTemplatesKey, []);
+                return validSimTemplates(saved) ? saved : [];
+            };
+            const render = () => {
+                const templates = read();
+                list.replaceChildren(...templates.map(text => {
+                    const item = document.createElement('li');
+                    const use = createButton(text);
+                    use.title = text;
+                    use.addEventListener('click', () => insert(text));
+                    const remove = createButton('×');
+                    remove.setAttribute('aria-label', texts.remove(text));
+                    remove.title = texts.remove(text);
+                    remove.addEventListener('click', () => {
+                        setSetting(simTemplatesKey, read().filter(other => other !== text));
+                        render();
+                        save.focus();
+                    });
+                    item.append(use, remove);
+                    return item;
+                }));
+                list.hidden = !templates.length;
+                empty.hidden = templates.length > 0;
+                save.disabled = templates.length >= 20;
+            };
+            save.addEventListener('click', () => {
+                const text = field.value.trim().slice(0, 200);
+                const templates = read();
+                if (!text || templates.includes(text) || templates.length >= 20) return;
+                setSetting(simTemplatesKey, [...templates, text]);
+                render();
+            });
+            render();
+            box.append(heading, list, empty, save);
+            const form = document.getElementById('new_mission_reply');
+            if (form?.parentElement === panel) form.after(box);
+            else panel.prepend(box);
+            // Another tab may change the templates. A listener cannot be removed, so it stops once the box is gone.
+            addValueChangeListener(settingKey(simTemplatesKey), () => { if (box?.isConnected) render(); });
+        }
+        return () => {
+            watcher?.disconnect();
+            for (const button of replies?.querySelectorAll('.lssw-sim-reply-to') ?? []) button.remove();
+            box?.remove();
         };
     }
 }

@@ -33,6 +33,8 @@
     // that cannot store the choice always get the standard window.
     const missionLayoutKey = 'einsatzfensterModus';
     const missionLayouts = ['standard', 'sim'];
+    // Reply templates of the SimModus window, per game address.
+    const simTemplatesKey = 'einsatzVorlagen';
     const settingKey = name => `${location.origin}:${name}`;
     const getSetting = (name, fallback) => getValue(settingKey(name), getValue(name, fallback));
     const setSetting = (name, value) => setValue(settingKey(name), value);

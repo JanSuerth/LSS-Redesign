@@ -34,7 +34,7 @@ test('SimModus takes the game nodes into its frame and gives them back unchanged
     await expect(shell.locator('.lssw-sim-side #tooltip-affected_people')).toBeVisible();
     await expect(shell.locator('.lssw-sim-side #amount_of_people')).toBeVisible();
     await expect(shell.locator('.lssw-sim-top #mission_bar_1')).toBeVisible();
-    await expect(simTabs(shell)).toHaveText(['Im Einsatz\n7\nSprechwunsch', 'Fahrzeuge', 'Patienten\n3', 'Dokumentation\n1'], visibleText);
+    await expect(simTabs(shell)).toHaveText(['Im Einsatz\n7\nSprechwunsch', 'Fahrzeuge', 'Patienten\n3', 'Maßnahmen', 'Dokumentation\n1'], visibleText);
     await expect(activeTab(page)).toHaveText('Fahrzeuge');
     await expect(shell.locator('#lssw-sim-panel-vehicles #mission-form')).toBeVisible();
     await expect(shell.locator('#lssw-sim-panel-vehicles #mission-aao-group')).toBeVisible();
@@ -179,12 +179,94 @@ test('First Responder stays in the game\'s dispatch bar in SimModus', async ({ c
     harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
     await page.goto(`${origin}/missions/1?kind=own&lang=en&vehicleTable&firstResponder=own`);
     await expect(page.locator('#lssw-sim')).toHaveCount(1);
+    expect(harness.errors).toEqual([]);
     const actions = page.locator('#container_navbar_alarm > .lssw-first-responder');
     await expect(actions.getByRole('button')).toHaveCount(2);
     await expect(actions).toBeVisible();
     await choose(page, 'standard');
     await expect(page.locator('#container_navbar_alarm > .lssw-first-responder')).toHaveCount(1);
     expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+    expect(harness.errors).toEqual([]);
+});
+
+test('the top bar names the creation time, state and number', async ({ context, page }) => {
+    const harness = await prepare(context);
+    harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
+    await page.goto(missionUrl('light', 'de', origin, '&missionMeta'));
+    const meta = page.locator('#lssw-sim .lssw-sim-meta');
+    await expect(meta.locator('.lssw-sim-created')).toHaveText('Einsatz eingegangen: 06. Dezember, 20:59 Uhr');
+    await expect(meta.locator('.lssw-sim-state')).toHaveText('Bedarf offen');
+    await expect(meta.locator('.lssw-sim-state')).toHaveAttribute('title', 'In Bearbeitung, nicht alle Anforderungen erfüllt');
+    await expect(meta.locator('.lssw-sim-number')).toHaveText('#1');
+    expect(harness.errors).toEqual([]);
+});
+
+test('the suggestion ticks free vehicles for the open needs and never dispatches', async ({ context, page }) => {
+    const host = 'https://www.leitstellenspiel.de';
+    const harness = await prepare(context, { gameOrigin: host });
+    harness.saved[`${host}:einsatzfensterModus`] = 'sim';
+    // The needs fixture's vehicle list, whose checkboxes carry vehicle types.
+    await page.goto(`${host}/missions/1?kind=own&lang=de&theme=light&gameFrame&vehicleNeeds`);
+    const panel = page.locator('#lssw-sim-panel-vehicles');
+    await panel.getByRole('button', { name: 'Vorschlag' }).click();
+    // Drehleiter, ELW 2 and 2 ELW 1 from the game's needs text, nearest vehicle of each type first.
+    await expect(panel.getByRole('status')).toHaveText('4 Fahrzeuge ausgewählt');
+    await expect(panel.locator('input.vehicle_checkbox:checked')).toHaveCount(4);
+    await expect(page.locator('#vehicle_amount')).toHaveText('4');
+    await expect(page.locator('#lssw-sim-tab-vehicles .lssw-sim-count')).toHaveText('4');
+    // A second press finds the needs covered and selects nothing more.
+    await panel.getByRole('button', { name: 'Vorschlag' }).click();
+    await expect(panel.getByRole('status')).toHaveText('0 Fahrzeuge ausgewählt');
+    await panel.getByRole('button', { name: 'Auswahl aufheben' }).click();
+    await expect(panel.locator('input.vehicle_checkbox:checked')).toHaveCount(0);
+    // Script clicks do nothing: only the player's own press selects.
+    await panel.getByRole('button', { name: 'Vorschlag' }).evaluate(button => button.click());
+    await expect(panel.locator('input.vehicle_checkbox:checked')).toHaveCount(0);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+    expect(harness.errors).toEqual([]);
+});
+
+test('the log answers an author and keeps reply templates per game address', async ({ context, page }) => {
+    const harness = await prepare(context, { bridge: true });
+    harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
+    await page.goto(missionUrl());
+    await page.locator('#lssw-sim-tab-log').click();
+    const panel = page.locator('#lssw-sim-panel-log');
+    const field = panel.locator('#mission_reply_content');
+    await panel.getByRole('button', { name: 'Antwort an Coordinator' }).click();
+    await expect(field).toHaveValue('@Coordinator ');
+    await expect(field).toBeFocused();
+
+    await expect(panel.getByText('Noch keine Vorlagen.', { exact: false })).toBeVisible();
+    await field.fill('RTW auf Anfahrt');
+    await panel.getByRole('button', { name: 'Als Vorlage speichern' }).click();
+    await expect.poll(() => harness.saved[`${origin}:einsatzVorlagen`]).toEqual(['RTW auf Anfahrt']);
+    await field.fill('@Coordinator');
+    await panel.getByRole('button', { name: 'RTW auf Anfahrt', exact: true }).click();
+    await expect(field).toHaveValue('@Coordinator RTW auf Anfahrt');
+    await panel.getByRole('button', { name: 'Vorlage „RTW auf Anfahrt“ löschen' }).click();
+    await expect.poll(() => harness.saved[`${origin}:einsatzVorlagen`]).toEqual([]);
+    await expect(panel.getByRole('button', { name: 'Als Vorlage speichern' })).toBeFocused();
+    // Leaving the window removes the helpers from the game's replies.
+    await choose(page, 'standard');
+    await expect(page.locator('.lssw-sim-reply-to, .lssw-sim-templates')).toHaveCount(0);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+    expect(harness.errors).toEqual([]);
+});
+
+test('the actions tab holds the distance limits and content of other scripts', async ({ context, page }) => {
+    const harness = await prepare(context);
+    harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
+    await page.goto(missionUrl('light', 'de', origin, '&extraContent'));
+    // The game's notice stays in sight above the tabs.
+    await expect(page.locator('#lssw-sim .lssw-sim-messages > .fixture-speak')).toBeVisible();
+    await page.locator('#lssw-sim-tab-actions').click();
+    const panel = page.locator('#lssw-sim-panel-actions');
+    await expect(panel.locator('#group_max_distance').first()).toBeAttached();
+    await panel.getByText('Weitere Inhalte des Spiels').click();
+    await expect(panel.locator('.fixture-extra')).toBeVisible();
+    await choose(page, 'standard');
+    await expect(page.locator('#iframe-inside-container > .fixture-extra')).toHaveCount(1);
     expect(harness.errors).toEqual([]);
 });
 
@@ -200,9 +282,9 @@ test('an unknown saved value falls back to the standard window', async ({ contex
 // The editions the issue names, on their own addresses: German, Dutch and US English texts, and the special-rights
 // switch of the Dutch and US games, which stays inside the dispatch form so that it is still sent.
 for (const [host, lang, tabs, region] of [
-    ['https://www.leitstellenspiel.de', 'de', ['Im Einsatz\n7\nSprechwunsch', 'Fahrzeuge', 'Patienten\n3', 'Dokumentation\n1'], 'SimModus-Einsatzfenster'],
-    ['https://www.meldkamerspel.com', 'nl', ['Ingezet\n7\nSpraakaanvraag', 'Voertuigen', 'Patiënten\n3', 'Logboek\n1'], 'SimModus-inzetvenster'],
-    ['https://www.missionchief.com', 'en', ['Assigned\n7\nRequest to speak', 'Vehicles', 'Patients\n3', 'Log\n1'], 'Sim mode mission window'],
+    ['https://www.leitstellenspiel.de', 'de', ['Im Einsatz\n7\nSprechwunsch', 'Fahrzeuge', 'Patienten\n3', 'Maßnahmen', 'Dokumentation\n1'], 'SimModus-Einsatzfenster'],
+    ['https://www.meldkamerspel.com', 'nl', ['Ingezet\n7\nSpraakaanvraag', 'Voertuigen', 'Patiënten\n3', 'Maatregelen', 'Logboek\n1'], 'SimModus-inzetvenster'],
+    ['https://www.missionchief.com', 'en', ['Assigned\n7\nRequest to speak', 'Vehicles', 'Patients\n3', 'Actions', 'Log\n1'], 'Sim mode mission window'],
 ]) {
     test(`SimModus on ${new URL(host).hostname}`, async ({ context, page }) => {
         const harness = await prepare(context, { gameOrigin: host });
@@ -283,14 +365,15 @@ for (const theme of ['light', 'dark']) {
             const harness = await prepare(context);
             harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
             await page.setViewportSize({ width, height: 800 });
-            await page.goto(missionUrl(theme, 'de', origin, '&speak'));
+            await page.goto(missionUrl(theme, 'de', origin, '&speak&missionMeta&extraContent'));
             const shell = page.locator('#lssw-sim');
             await expect(shell).toBeVisible();
-            for (const name of ['Im Einsatz', 'Fahrzeuge', 'Patienten', 'Dokumentation']) {
+            for (const name of ['Im Einsatz', 'Fahrzeuge', 'Patienten', 'Maßnahmen', 'Dokumentation']) {
                 await shell.getByRole('tab', { name: new RegExp(`^${name}`, 'u') }).click();
                 // Only our own frame is checked: the game's markup inside it is the game's.
                 const results = await new AxeBuilder({ page }).include('#lssw-sim')
-                    .exclude('#lssw-sim [role="tabpanel"] > *').exclude('#lssw-sim .lssw-sim-side .lssw-sim-section > :not(h2, .lssw-sim-patients)')
+                    .exclude('#lssw-sim [role="tabpanel"] > :not(.lssw-sim-tool-row, .lssw-sim-templates, .lssw-sim-aao-toggle, .lssw-sim-more)')
+                    .exclude('#lssw-sim .lssw-sim-more > :not(summary)').exclude('#lssw-sim .lssw-sim-side .lssw-sim-section > :not(h2, .lssw-sim-patients)')
                     .exclude('#lssw-sim .lssw-sim-progress')
                     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
                 expect(results.violations).toEqual([]);

@@ -335,6 +335,17 @@
         document.querySelector('.mission_header_info').insertAdjacentHTML('afterend', '<div class="flex-row flex-nowrap justify-between align-items-center">'
             + `<div class="alert alert-danger"><span id="tooltip-affected_people">12</span> ${care}</div></div>`);
     }
+    // The head's creation time sits in the title's tooltip; the state picture names its state in the file name.
+    if (left && query.has('missionMeta')) {
+        const title = document.getElementById('missionH1');
+        title.setAttribute('data-original-title', { de: 'Einsatz eingegangen: 06. Dezember, 20:59 Uhr', nl: 'Inzet begonnen: 07 dec 19:29' }[language] ?? 'Created at: 07 Dec 13:24');
+        document.querySelector('#mission_general_info img').src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=#mission_gelb.png';
+    }
+    // Content another script adds to the window, outside the game's columns.
+    if (left && query.has('extraContent')) {
+        document.getElementById('iframe-inside-container').insertAdjacentHTML('beforeend', '<div class="fixture-extra">Extra script panel</div>'
+            + '<div class="alert alert-danger fixture-speak">Ein Fahrzeug hat einen Sprechwunsch!</div>');
+    }
     if (left && query.has('speak')) {
         document.querySelector('#mission_vehicle_at_mission tbody .building_list_fms')?.classList.replace('building_list_fms_4', 'building_list_fms_5');
     }

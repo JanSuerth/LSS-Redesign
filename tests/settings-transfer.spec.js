@@ -34,7 +34,7 @@ test.describe('settings files', () => {
         const file = JSON.parse(readFileSync(await download.path(), 'utf8'));
         expect(file).toMatchObject({ format: 'lss-redesign-settings', schema: 1, edition: 'game.test' });
         expect(file.settings).toEqual({
-            ansichtsmodus: 'layout', seitenleistenbreite: 'narrow', einsatzfensterOptik: true, einsatzfensterModus: 'standard',
+            ansichtsmodus: 'layout', seitenleistenbreite: 'narrow', einsatzfensterOptik: true, einsatzfensterModus: 'standard', einsatzVorlagen: [],
             einsatzkartenOptik: true, spielbuttonsOptik: true, einsatzEckdaten: true, einsatzFahrzeugbedarf: true,
             oberflaechenSprache: 'auto', firstResponderVehicleTypes: [3, 1], firstResponderMode: 'alarmNext',
             firstResponderHotkey: '',

@@ -163,6 +163,8 @@
                 min-width: 0;
             }
             body.lssw-sim .lssw-sim-messages:not(:has(*)) { display: none; }
+            body.lssw-sim .lssw-sim-messages { padding: 8px 10px 0; }
+            body.lssw-sim .lssw-sim-messages > .alert { margin: 0 0 6px; }
             body.lssw-sim .lssw-sim-tabs {
                 display: flex;
                 flex-wrap: wrap;
@@ -280,7 +282,7 @@
                 body.lssw-sim .lssw-sim-side-toggle { display: flex; }
                 body.lssw-sim .lssw-sim-side[data-collapsed] > .lssw-sim-section { display: none; }
             }
-        `;
+        ` + simMissionToolStyles();
     }
 
     /**
@@ -289,6 +291,7 @@
      */
     function mountSimMission(leave) {
         const texts = simMissionTexts();
+        const tools = simToolTexts();
         const container = document.getElementById('iframe-inside-container') ?? documentBody;
         const byId = id => document.getElementById(id);
         const element = (tag, className, text) => {
@@ -301,7 +304,12 @@
         const moved = [];
         const cleanup = [];
         const move = (node, target) => {
-            if (!node || node.parentElement?.closest('#lssw-sim')) return false;
+            if (!node || node === shell) return false;
+            // A node already in the frame changes place inside it; its marker stays where the game had it.
+            if (moved.some(([, other]) => other === node)) {
+                target.append(node);
+                return true;
+            }
             const marker = document.createComment('lssw-sim');
             node.before(marker);
             moved.push([marker, node]);
@@ -328,7 +336,14 @@
             }
             title?.focus({ preventScroll: true });
         });
-        top.append(progress, back);
+        // The creation time, the mission state and the mission number, from the game's title, picture and address.
+        const meta = element('div', 'lssw-sim-meta');
+        const created = element('span', 'lssw-sim-created');
+        const state = element('span', 'lssw-sim-state');
+        const missionNumber = element('span', 'lssw-sim-number');
+        missionNumber.title = tools.number;
+        meta.append(created, state, missionNumber);
+        top.append(progress, meta, back);
 
         const side = element('div', 'lssw-sim-side');
         side.id = 'lssw-sim-side';
@@ -382,6 +397,7 @@
         units.tab.append(speak);
         const vehicles = addTab('vehicles', texts.vehicles);
         const patients = addTab('patients', texts.patients);
+        const actions = addTab('actions', tools.actions);
         const log = addTab('log', texts.log);
 
         // Header: the mission data on the side, the progress, countdown and creation time at the top.
@@ -456,6 +472,30 @@
         }
         if (header?.parentElement === container) header.after(shell);
         else container.prepend(shell);
+        // Now that the frame is in the page, the game's ids resolve again.
+        // Actions: the distance limits of the vehicle list and the prisoner transport controls.
+        for (const node of document.querySelectorAll('[id="group_max_distance"], [id="group_aircraft_max_distance"], #prisons-load-error, #prisons-load-control')) {
+            move(node, actions.panel);
+        }
+        cleanup.push(mountSimSuggestion(vehicles.panel));
+        cleanup.push(mountSimReplyTools(log.panel, missionLayoutSetting));
+        // Whatever else the game or another script shows in the window keeps a place: the game's notices above the
+        // tabs, anything else in a disclosure, so nothing gets lost. Empty wrappers, the close button and scripts stay
+        // where they are.
+        const more = element('details', 'lssw-sim-more');
+        const moreSummary = element('summary', 'lssw-disclosure', tools.more);
+        more.append(moreSummary);
+        const skipped = new Set(['toast_layer', 'lightbox_close_inside']);
+        for (const node of [...container.children]) {
+            if (node === shell || node === header || skipped.has(node.id) || node.matches('script, style, .clearfix')) continue;
+            if (node.matches('#container_navbar_alarm, #iframe-bottom-content') || node.querySelector('#col_left, #col_right, #container_navbar_alarm')) continue;
+            const look = getComputedStyle(node);
+            if (look.display === 'none' || look.position === 'fixed' || look.position === 'sticky') continue;
+            if (!node.textContent.trim() && !node.querySelector('img, input, button, select, a, svg')) continue;
+            // The game's own notices, like a request to speak, stay in sight above the tabs.
+            move(node, node.matches('.alert') ? messages : more);
+        }
+        if (more.childElementCount > 1) actions.panel.append(more);
 
         // Tabs: one is open, arrow keys move between them, and the choice lasts for this browser tab.
         const storageKey = 'lssw-sim-tab';
@@ -510,6 +550,13 @@
             setCount('log', log.panel.querySelectorAll('#mission_replies > li').length);
             log.tab.hidden = !log.panel.childElementCount;
             units.tab.hidden = !units.panel.childElementCount;
+            actions.tab.hidden = !actions.panel.childElementCount;
+            const head = readSimMissionMeta();
+            if (created.textContent !== head.created) created.textContent = head.created;
+            if (state.textContent !== (head.state ? tools.state[head.state] : '')) state.textContent = head.state ? tools.state[head.state] : '';
+            state.dataset.state = head.state;
+            state.title = head.stateName;
+            if (missionNumber.textContent !== (head.number && `#${head.number}`)) missionNumber.textContent = head.number && `#${head.number}`;
             // The game hides its needs box once every vehicle is there.
             const missing = byId('missing_text');
             needsBox.hidden = !missing || getComputedStyle(missing).display === 'none';
@@ -526,7 +573,7 @@
             });
         };
         const watcher = new MutationObserver(schedule);
-        watcher.observe(shell, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+        watcher.observe(shell, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'src', 'data-original-title'] });
         shell.addEventListener('change', schedule);
         refresh();
         let saved;
