@@ -120,7 +120,10 @@
                     button.className = 'btn btn-xs btn-default aao aao_searchable aao_btn';
                     button.dataset.nativeAction = '';
                     if (background) button.style.cssText = `background-color: ${background}; color: ${color ?? '#000'};`;
-                    button.innerHTML = `<span class="label ${available ? 'label-success' : 'label-danger'}"><span class="glyphicon ${available ? 'glyphicon-ok' : 'glyphicon-remove'}"></span></span>`;
+                    // With aaoPending the game has not worked out availability yet: grey labels, as the page arrives.
+                    const label = query.has('aaoPending') ? 'label-default' : available ? 'label-success' : 'label-danger';
+                    button.dataset.fixtureAvailable = String(available);
+                    button.innerHTML = `<span class="label ${label}"><span class="glyphicon ${available ? 'glyphicon-ok' : 'glyphicon-remove'}"></span></span>`;
                     button.append(` ${name}`);
                     button.addEventListener('click', event => event.preventDefault());
                     column.append(button, ' ');

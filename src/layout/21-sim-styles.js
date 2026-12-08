@@ -227,7 +227,19 @@
             ${root} :is(.sm-as, .sm-search) input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--sm-tx); font: inherit; outline: none; }
             ${root} :is(.sm-as, .sm-search):focus-within { outline: 2px solid var(--sm-primary); outline-offset: -1px; }
             ${root} .sm-aao-collapse { margin-left: auto; }
-            ${root} .sm-abx { display: flex; flex-wrap: wrap; gap: 5px; padding: 7px 10px; }
+            /* One row of rules until the player shows more, so the list below never moves when the rules arrive. */
+            ${root} .sm-abx { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-height: 40px; padding: 7px 10px; }
+            /* Rules past the row stay rendered so their hotkeys keep working, but out of sight and out of the tab order. */
+            ${root} .sm-abx > .sm-off { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+            ${root} .sm-aem { color: var(--sm-mut); font-size: 12px; }
+            ${root} .sm-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+            ${root} .sm-spin { display: inline-block; width: 11px; height: 11px; flex: none; border: 2px solid color-mix(in oklab, var(--sm-tx) 15%, transparent); border-top-color: var(--sm-primary); border-radius: 50%; animation: sm-spin .8s linear infinite; }
+            ${root} .sm-spin[hidden] { display: none; }
+            @keyframes sm-spin { to { transform: rotate(1turn); } }
+            ${root} .sm-sk { display: block; height: 10px; border-radius: 5px; --sm-sk: color-mix(in oklab, var(--sm-tx) 9%, transparent); background: linear-gradient(90deg, var(--sm-sk) 0 30%, color-mix(in oklab, var(--sm-tx) 18%, transparent) 50%, var(--sm-sk) 70% 100%) 0 0 / 300% 100%; animation: sm-sk 1.4s linear infinite; }
+            @keyframes sm-sk { from { background-position: 100% 0; } to { background-position: 0 0; } }
+            ${root} .sm-skr { flex: 1; display: flex; align-items: center; height: 26px; }
+            ${root} .sm-skr .sm-sk { width: 100%; }
             ${root} .sm-ab1 { height: 26px; max-width: 250px; display: inline-flex; align-items: center; gap: 6px; padding: 0 4px 0 8px; border: 0; white-space: nowrap; cursor: pointer;
                 background: color-mix(in oklab, var(--sm-tx) 10%, transparent); color: var(--sm-tx); font: 500 12px "Noto Sans", system-ui, sans-serif; }
             ${root} .sm-ab1 .sm-nm { overflow: hidden; text-overflow: ellipsis; }
@@ -429,7 +441,8 @@
 
             @media (prefers-reduced-motion: reduce) {
                 ${root} .sm-aura[data-live], ${root} .sm-aura[data-live]::before, ${root} .sm-aura[data-live]::after,
-                ${root} .sm-tab[data-alarm] > :is(.lssw-sim-icon, .sm-lb), ${root} .sm-u.sm-s5row { animation: none; }
+                ${root} .sm-tab[data-alarm] > :is(.lssw-sim-icon, .sm-lb), ${root} .sm-u.sm-s5row, ${root} .sm-sk { animation: none; }
+                ${root} .sm-spin { animation: none; border-top-color: color-mix(in oklab, var(--sm-tx) 15%, transparent); }
             }
             /* Under 1200 px: a narrower column, icon-only navigation and tabs. */
             @container sim-window (max-width: 1199px) {
