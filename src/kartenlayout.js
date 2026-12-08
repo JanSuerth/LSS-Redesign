@@ -8482,7 +8482,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             clear: 'Clear selection', dispatch: 'Dispatch', dispatchNext: 'Dispatch and next', dispatchShare: 'Dispatch and share with the alliance',
             suggestionTag: 'Suggestion', forNeed: label => `for ${label}`, notLoaded: 'not among the loaded vehicles', loadMore: 'Load more',
             rules: 'ARR', matching: 'Matching', all: 'All', filterRules: 'Filter ARR …', more: count => `${count} more`, less: 'Show less',
-            collapse: 'Hide ARR', expandRules: 'Show ARR',
+            collapse: 'Hide ARR', expandRules: 'Show ARR', loadingRules: 'loading …', noMatchingRules: 'No ARR fits the free vehicles right now.', noRulesFound: 'No ARR found.',
             available: 'Available', fits: 'Matches requirements', fitsMark: '✓ matches · ', search: 'Search vehicle or station',
             vehicle: 'Vehicle', station: 'Station', travel: 'Response', add: name => `Select ${name}`, remove: name => `Deselect ${name}`,
             limited: 'Vehicle list limited', freeVehicles: 'free vehicles loaded', loaded: count => `${count} vehicles loaded, the game holds back more`,
@@ -8546,7 +8546,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             clear: 'Auswahl leeren', dispatch: 'Alarmieren', dispatchNext: 'Alarmieren und weiter', dispatchShare: 'Alarmieren und im Verband freigeben',
             suggestionTag: 'Vorschlag', forNeed: label => `für ${label}`, notLoaded: 'nicht unter den geladenen Fahrzeugen', loadMore: 'Mehr laden',
             rules: 'AAO', matching: 'Passend', all: 'Alle', filterRules: 'AAO filtern …', more: count => `${count} weitere`, less: 'Weniger zeigen',
-            collapse: 'AAO ausblenden', expandRules: 'AAO einblenden',
+            collapse: 'AAO ausblenden', expandRules: 'AAO einblenden', loadingRules: 'wird geladen …', noMatchingRules: 'Gerade passt keine AAO zu den freien Fahrzeugen.', noRulesFound: 'Keine AAO gefunden.',
             available: 'Verfügbar', fits: 'Passt zum Bedarf', fitsMark: '✓ passt · ', search: 'Fahrzeug oder Wache suchen',
             vehicle: 'Fahrzeug', station: 'Wache', travel: 'Anfahrt', add: name => `${name} vormerken`, remove: name => `${name} nicht mehr vormerken`,
             limited: 'Fahrzeuganzeige begrenzt', freeVehicles: 'freie Fahrzeuge geladen', loaded: count => `${count} Fahrzeuge geladen, das Spiel hält weitere zurück`,
@@ -8610,7 +8610,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             clear: 'Selectie wissen', dispatch: 'Alarmeren', dispatchNext: 'Alarmeren en volgende', dispatchShare: 'Alarmeren en met het team delen',
             suggestionTag: 'Voorstel', forNeed: label => `voor ${label}`, notLoaded: 'niet bij de geladen voertuigen', loadMore: 'Meer laden',
             rules: 'Uitrukvoorstel', matching: 'Passend', all: 'Alle', filterRules: 'Uitrukvoorstellen filteren …', more: count => `${count} meer`, less: 'Minder tonen',
-            collapse: 'Uitrukvoorstellen verbergen', expandRules: 'Uitrukvoorstellen tonen',
+            collapse: 'Uitrukvoorstellen verbergen', expandRules: 'Uitrukvoorstellen tonen', loadingRules: 'wordt geladen …', noMatchingRules: 'Er past nu geen uitrukvoorstel bij de vrije voertuigen.', noRulesFound: 'Geen uitrukvoorstel gevonden.',
             available: 'Beschikbaar', fits: 'Past bij benodigdheden', fitsMark: '✓ past · ', search: 'Voertuig of post zoeken',
             vehicle: 'Voertuig', station: 'Post', travel: 'Aanrijden', add: name => `${name} selecteren`, remove: name => `${name} deselecteren`,
             limited: 'Voertuigweergave beperkt', freeVehicles: 'vrije voertuigen geladen', loaded: count => `${count} voertuigen geladen, het spel houdt er meer achter`,
@@ -9310,7 +9310,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
             const button = /** @type {HTMLElement} */ (node);
             const id = button.getAttribute('aao_id') ?? button.id.replace(/^aao_/u, '');
             // The game marks availability in a label with the AAO's id, inside or next to the button.
-            const available = (id ? byId(`available_aao_${id}`) : null) ?? button.querySelector('.label-success, .label-danger, .label-warning');
+            const available = (id ? byId(`available_aao_${id}`) : null) ?? button.querySelector('.label-success, .label-danger, .label-warning') ??
+                button.querySelector('.label-default');
             const pane = button.closest('.tab-pane, [id^="aao_category_"]');
             return {
                 key: button.id || id || `aao-${index}`,
@@ -9319,9 +9320,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 accesskey: button.getAttribute('accesskey') ?? '',
                 background: button.style.backgroundColor,
                 color: button.style.color,
-                available: !available ? 'unknown' : available.classList.contains('label-success') ? 'ok'
+                available: !available || available.classList.contains('label-default') ? 'unknown' : available.classList.contains('label-success') ? 'ok'
                     : available.classList.contains('label-danger') ? 'no' : 'part',
                 category: pane?.id ?? '',
+                // The game renders the labels grey (label-default) and greys the buttons out while it works out which
+                // rules the free vehicles can serve. Its first pass ends shortly after the window opens.
+                pending: button.classList.contains('aao_btn-disabled') || Boolean(available?.classList.contains('label-default')),
             };
         });
 
@@ -9507,6 +9511,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             vehicles,
             vehicleTabs,
             aao,
+            aaoPending: aao.some(rule => rule.pending),
             aaoCategories,
             replies,
             controls,
@@ -9907,7 +9912,17 @@ function lssRedesignStart(installerVersion, updates, platform) {
             ${root} :is(.sm-as, .sm-search) input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--sm-tx); font: inherit; outline: none; }
             ${root} :is(.sm-as, .sm-search):focus-within { outline: 2px solid var(--sm-primary); outline-offset: -1px; }
             ${root} .sm-aao-collapse { margin-left: auto; }
-            ${root} .sm-abx { display: flex; flex-wrap: wrap; gap: 5px; padding: 7px 10px; }
+            /* One row of rules until the player shows more, so the list below never moves when the rules arrive. */
+            ${root} .sm-abx { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-height: 40px; padding: 7px 10px; }
+            /* Rules past the row stay rendered so their hotkeys keep working, but out of sight and out of the tab order. */
+            ${root} .sm-abx > .sm-off { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); pointer-events: none; }
+            ${root} .sm-aem { color: var(--sm-mut); font-size: 12px; }
+            ${root} .sm-spin { display: inline-block; width: 11px; height: 11px; flex: none; border: 2px solid color-mix(in oklab, var(--sm-tx) 15%, transparent); border-top-color: var(--sm-primary); border-radius: 50%; animation: sm-spin .8s linear infinite; }
+            @keyframes sm-spin { to { transform: rotate(1turn); } }
+            ${root} .sm-sk { display: block; height: 10px; border-radius: 5px; --sm-sk: color-mix(in oklab, var(--sm-tx) 9%, transparent); background: linear-gradient(90deg, var(--sm-sk) 0 30%, color-mix(in oklab, var(--sm-tx) 18%, transparent) 50%, var(--sm-sk) 70% 100%) 0 0 / 300% 100%; animation: sm-sk 1.4s linear infinite; }
+            @keyframes sm-sk { from { background-position: 100% 0; } to { background-position: 0 0; } }
+            ${root} .sm-skr { flex: 1; display: flex; align-items: center; height: 26px; }
+            ${root} .sm-skr .sm-sk { width: 100%; }
             ${root} .sm-ab1 { height: 26px; max-width: 250px; display: inline-flex; align-items: center; gap: 6px; padding: 0 4px 0 8px; border: 0; white-space: nowrap; cursor: pointer;
                 background: color-mix(in oklab, var(--sm-tx) 10%, transparent); color: var(--sm-tx); font: 500 12px "Noto Sans", system-ui, sans-serif; }
             ${root} .sm-ab1 .sm-nm { overflow: hidden; text-overflow: ellipsis; }
@@ -10107,8 +10122,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
             @media (prefers-reduced-motion: reduce) {
                 ${root} .sm-aura[data-live], ${root} .sm-aura[data-live]::before, ${root} .sm-aura[data-live]::after,
                 ${root} .sm-tab[data-alarm] > :is(.lssw-sim-icon, .sm-lb), ${root} .sm-u.sm-s5row,
-                ${root} .sm-note { animation: none; }
+                ${root} .sm-note, ${root} .sm-sk { animation: none; }
                 ${root} .sm-note[data-run]::after { display: none; }
+                ${root} .sm-spin { animation: none; border-top-color: color-mix(in oklab, var(--sm-tx) 15%, transparent); }
             }
             /* Under 1200 px: a narrower column, icon-only navigation and tabs. */
             @container sim-window (max-width: 1199px) {
@@ -10758,10 +10774,24 @@ function lssRedesignStart(installerVersion, updates, platform) {
         ruleInput.setAttribute('aria-label', texts.filterRules);
         ruleSearch.append(ruleInput);
         const collapse = h('button', 'sm-at sm-aao-collapse', icon('caret-up'));
+        // Until the game's first availability pass ends, a loading state holds the rules' place.
+        // The tabs stand from the start; their counts turn while the game still works them out.
+        const rulesLoading = h('span', 'sm-vh');
+        rulesLoading.setAttribute('role', 'status');
         rulesHead.append(ruleTabs, ruleSearch, collapse);
         const ruleBox = h('div', 'sm-abx');
         const moreRules = h('button', 'sm-ab1 sm-more', icon('caret-down'), h('span'));
+        const ruleSkeleton = h('span', 'sm-skr', h('i', 'sm-sk'));
+        ruleSkeleton.setAttribute('aria-hidden', 'true');
+        const ruleEmpty = h('span', 'sm-aem');
         rules.append(rulesHead, ruleBox);
+        let rulesReady = false;
+        const readyTimer = setTimeout(() => {
+            rulesReady = true;
+            fitted = '';
+            context.refresh();
+        }, 5000);
+        context.cleanup.push(() => clearTimeout(readyTimer));
         let ruleTab = session.get('aao-tab', 'matching');
         let rulesOpen = false;
         let rulesCollapsed = false;
@@ -10789,6 +10819,60 @@ function lssRedesignStart(installerVersion, updates, platform) {
             session.set('aao-tab', ruleTab);
             context.refresh();
         });
+        // One row: the rules that fit, then "N more". The rest stay rendered out of sight for their hotkeys.
+        let fitted = '';
+        const hideRule = (chip, off) => {
+            chip.classList.toggle('sm-off', off);
+            chip.tabIndex = off ? -1 : 0;
+            if (off) chip.setAttribute('aria-hidden', 'true');
+            else chip.removeAttribute('aria-hidden');
+        };
+        // A hotkey focuses a rule out of sight: it shows until the next change, with its focus ring.
+        ruleBox.addEventListener('focusin', event => {
+            if (event.target instanceof HTMLElement && event.target.classList.contains('sm-off')) hideRule(event.target, false);
+        });
+        const fitRules = () => {
+            const chips = [...ruleBox.querySelectorAll('[data-aao]')];
+            const fold = !rulesOpen && !ruleInput.value.trim() && moreRules.isConnected;
+            const width = ruleBox.clientWidth;
+            const signature = [width, fold, chips.map(chip => chip.dataset.aao).join()].join('|');
+            // While the tab is hidden nothing can be measured; its chips may be rebuilt meanwhile, so fit again later.
+            if (!width) {
+                fitted = '';
+                return;
+            }
+            if (signature === fitted) return;
+            fitted = signature;
+            // Until availability arrives every chip waits out of sight, so its hotkey already works.
+            if (!rulesReady) {
+                for (const chip of chips) hideRule(chip, true);
+                return;
+            }
+            for (const chip of chips) hideRule(chip, false);
+            moreRules.hidden = false;
+            if (!fold || !chips.length) return;
+            const top = chips[0].offsetTop;
+            let cut = chips.findIndex(chip => chip.offsetTop > top);
+            if (cut < 0) {
+                moreRules.hidden = true;
+                return;
+            }
+            // The button's own label counts, so it is set before each measurement.
+            for (const chip of chips.slice(cut)) hideRule(chip, true);
+            simSetText(moreRules.lastElementChild, texts.more(chips.length - cut));
+            while (cut > 1 && moreRules.offsetTop > top) {
+                hideRule(chips[--cut], true);
+                simSetText(moreRules.lastElementChild, texts.more(chips.length - cut));
+            }
+        };
+        // Chip widths change once the window's fonts arrive.
+        document.fonts?.ready.then(() => {
+            fitted = '';
+            fitRules();
+        });
+        const ruleWidth = new ResizeObserver(fitRules);
+        ruleWidth.observe(ruleBox);
+        context.cleanup.push(() => ruleWidth.disconnect());
         const aaoByKey = new Map();
         ruleBox.addEventListener('click', event => {
             const chip = event.target instanceof Element ? event.target.closest('[data-aao]') : null;
@@ -10824,7 +10908,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
         moreButton.addEventListener('click', act(() => readSimModel().controls.loadMore));
         simKeyHint(moreButton, simGameKeys().loadMore);
         list.append(listHead, listRows);
-        scroll.append(rules, picked, gaps, filter, list, noVehicles, more);
+        // The status stays outside the busy region, so screen readers announce it.
+        scroll.append(rulesLoading, rules, picked, gaps, filter, list, noVehicles, more);
         let vehicleFilter = session.get('vehicle-filter', 'fits');
         chips.addEventListener('click', event => {
             const chip = event.target instanceof Element ? event.target.closest('[data-filter]') : null;
@@ -10931,6 +11016,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
                 // Dispatch rules.
                 rules.hidden = !model.aao.length;
+                if (!model.aaoPending && !rulesReady) {
+                    rulesReady = true;
+                    fitted = '';
+                }
+                if (rulesReady) rules.removeAttribute('aria-busy');
+                else rules.setAttribute('aria-busy', 'true');
+                simSetText(rulesLoading, rulesReady ? '' : `${texts.rules}: ${texts.loadingRules}`);
+                ruleInput.disabled = !rulesReady;
                 aaoByKey.clear();
                 for (const rule of model.aao) aaoByKey.set(rule.key, rule);
                 const tabsList = [
@@ -10939,25 +11032,32 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     { key: 'all', label: texts.all, rules: model.aao },
                 ].filter(tab => tab.key === 'all' || tab.rules.length || tab.key === 'matching');
                 if (!tabsList.some(tab => tab.key === ruleTab)) ruleTab = tabsList.some(tab => tab.key === 'matching' && tab.rules.length) ? 'matching' : 'all';
-                simSync(ruleTabs, tabsList, tab => tab.key, () => h('button', 'sm-at', h('span'), h('small')), (button, tab) => {
+                simSync(ruleTabs, tabsList, tab => tab.key, () => h('button', 'sm-at', h('span'), h('small'), h('i', 'sm-spin')), (button, tab) => {
+                    const [label, number, spin] = button.children;
                     button.dataset.ruleTab = tab.key;
-                    simSetText(button.firstElementChild, tab.label);
-                    simSetText(button.lastElementChild, String(tab.rules.length));
+                    simSetText(label, tab.label);
+                    simSetText(number, String(tab.rules.length));
+                    number.hidden = !rulesReady;
+                    spin.hidden = rulesReady;
                     button.setAttribute('aria-pressed', String(tab.key === ruleTab));
                 });
                 const term = ruleInput.value.trim().toLowerCase();
                 const shown = (tabsList.find(tab => tab.key === ruleTab)?.rules ?? []).filter(rule => !term || rule.name.toLowerCase().includes(term));
-                const limit = rulesOpen || term ? shown.length : Math.min(shown.length, 16);
-                const items = shown.slice(0, limit).map(rule => ({ key: rule.key, rule }));
-                if (shown.length > 16 && !term) items.push({ key: 'more' });
+                const items = !rulesReady ? [{ key: 'loading' }, ...model.aao.map(rule => ({ key: rule.key, rule }))]
+                    : shown.length ? shown.map(rule => ({ key: rule.key, rule })) : [{ key: 'empty' }];
+                if (rulesReady && shown.length && !term) items.push({ key: 'more' });
+                simSetText(ruleEmpty, term ? texts.noRulesFound : texts.noMatchingRules);
                 simSync(ruleBox, items, item => item.key, item => {
+                    if (item.key === 'loading') return ruleSkeleton;
+                    if (item.key === 'empty') return ruleEmpty;
                     if (!item.rule) return moreRules;
                     const chip = h('button', 'sm-ab1', h('i', 'sm-dot'), h('span', 'sm-nm'), h('kbd'));
                     chip.dataset.aao = item.key;
                     return chip;
                 }, (chip, item) => {
+                    if (item.key === 'loading' || item.key === 'empty') return;
                     if (!item.rule) {
-                        simSetText(chip.lastElementChild, rulesOpen ? texts.less : texts.more(shown.length - limit));
+                        if (rulesOpen) simSetText(chip.lastElementChild, texts.less);
                         chip.setAttribute('aria-expanded', String(rulesOpen));
                         chip.firstElementChild.replaceWith(icon(rulesOpen ? 'caret-up' : 'caret-down'));
                         return;
@@ -10975,6 +11075,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     else chip.removeAttribute('accesskey');
                     chip.toggleAttribute('data-na', rule.available === 'no');
                 });
+                fitRules();
 
                 // The selection, then the gaps the suggestion could not fill.
                 const needOf = new Map(plan.picks.map(pick => [pick.vehicle.key, pick.label]));
