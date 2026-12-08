@@ -55,6 +55,7 @@
             maxDistance: 'Maximum distance', change: 'Change', onlyAvailable: 'Available only', showDone: 'Show done', distanceHint: 'The vehicle list reloads with this limit.',
             loadMoreHint: 'The vehicle list is limited', openHelp: 'Open help', helpHint: 'Requirements, credits, expansions',
             finishHint: 'Own and event missions only · the game asks in the browser', shareHint: 'Share with the alliance',
+            noteClose: 'Close message',
             sharedHint: 'Shared with the alliance', standardHint: 'Shows the game\'s mission window with the standard layout',
             reload: 'Mission updated', reloadButton: 'Reload', noActions: 'No action matches.',
             write: 'Write a reply …', allianceChat: 'Post in alliance chat', templates: 'Templates', reply: 'Reply',
@@ -118,6 +119,7 @@
             maxDistance: 'Maximale Entfernung', change: 'Ändern', onlyAvailable: 'Nur verfügbare', showDone: 'Erledigte zeigen', distanceHint: 'Die Fahrzeugliste lädt mit dieser Grenze neu.',
             loadMoreHint: 'Fahrzeuganzeige ist begrenzt', openHelp: 'Hilfe öffnen', helpHint: 'Anforderungen, Credits, Erweiterungen',
             finishHint: 'Nur eigene und Event-Einsätze · Spiel fragt im Browser nach', shareHint: 'Im Verband freigeben',
+            noteClose: 'Meldung schließen',
             sharedHint: 'Im Verband freigegeben', standardHint: 'Zeigt das Einsatzfenster des Spiels im Standard-Layout',
             reload: 'Einsatz aktualisiert', reloadButton: 'Neu laden', noActions: 'Keine Maßnahme passt.',
             write: 'Rückmeldung schreiben …', allianceChat: 'Im Verbandschat posten', templates: 'Vorlagen', reply: 'Antworten',
@@ -181,6 +183,7 @@
             maxDistance: 'Maximale afstand', change: 'Wijzigen', onlyAvailable: 'Alleen beschikbaar', showDone: 'Afgeronde tonen', distanceHint: 'De voertuiglijst laadt opnieuw met deze grens.',
             loadMoreHint: 'Voertuigweergave is beperkt', openHelp: 'Hulp openen', helpHint: 'Benodigdheden, credits, uitbreidingen',
             finishHint: 'Alleen eigen en evenementinzetten · het spel vraagt het in de browser', shareHint: 'Met het team delen',
+            noteClose: 'Melding sluiten',
             sharedHint: 'Met het team gedeeld', standardHint: 'Toont het inzetvenster van het spel in de standaardweergave',
             reload: 'Inzet bijgewerkt', reloadButton: 'Opnieuw laden', noActions: 'Geen maatregel past.',
             write: 'Terugmelding schrijven …', allianceChat: 'In teamchat plaatsen', templates: 'Sjablonen', reply: 'Beantwoorden',
@@ -319,6 +322,7 @@
         };
 
         const top = simTopBar(context);
+        const notes = simGameNotes(container);
         const left = simMissionColumn(context);
         const right = h('div', 'sm-right');
         const tabList = h('div', 'sm-tabs');
@@ -383,6 +387,8 @@
             model = readSimModel();
             shell.dataset.tone = model.state;
             top.update(model);
+            const note = notes.read();
+            if (note) top.note(note);
             if (/** @type {HTMLElement | null} */ (tabList.querySelector('[aria-selected="true"]'))?.hidden) select('vehicles');
             left.update(model);
             for (const { tab, view, counts, label } of tabs.values()) {
@@ -493,11 +499,69 @@
         standard.title = texts.standardTitle;
         standard.setAttribute('aria-label', texts.standardTitle);
         standard.addEventListener('click', leave);
-        node.append(previous, next, share, finish, progressMeta, planMeta, createdMeta, state, number, standard);
+        // The game's message after a dispatch, for a moment in a strip under the top bar (see simGameNotes). The box stays in
+        // the page while empty, so screen readers know its live region before the message arrives.
+        const note = h('div', 'sm-note');
+        const noteMessage = h('span', 'sm-note-m');
+        noteMessage.setAttribute('aria-atomic', 'true');
+        noteMessage.setAttribute('aria-live', 'polite');
+        const noteText = h('span', 'sm-note-t');
+        const noteClose = h('button', 'sm-note-x', icon('x'));
+        noteClose.title = texts.noteClose;
+        noteClose.setAttribute('aria-label', texts.noteClose);
+        noteClose.hidden = true;
+        note.append(noteMessage, noteClose);
+        let noteTimer = 0;
+        let noteLeft = 0;
+        let noteStarted = 0;
+        const clearNote = () => {
+            clearTimeout(noteTimer);
+            noteLeft = 0;
+            const focused = note.contains(document.activeElement);
+            note.removeAttribute('data-tone');
+            note.removeAttribute('data-run');
+            noteMessage.replaceChildren();
+            noteClose.hidden = true;
+            // Keep the keyboard in the window when the closed message held it.
+            if (focused) /** @type {HTMLElement | null} */ (node.closest('#lssw-sim')?.querySelector('[role="tab"][aria-selected="true"]') ?? null)?.focus();
+        };
+        const runNote = () => {
+            if (!noteLeft) return;
+            noteStarted = Date.now();
+            noteTimer = window.setTimeout(clearNote, noteLeft);
+        };
+        const holdNote = () => {
+            if (!noteLeft || !noteTimer) return;
+            clearTimeout(noteTimer);
+            noteTimer = 0;
+            noteLeft = Math.max(500, noteLeft - (Date.now() - noteStarted));
+        };
+        noteClose.addEventListener('click', clearNote);
+        note.addEventListener('pointerenter', holdNote);
+        note.addEventListener('focusin', holdNote);
+        note.addEventListener('pointerleave', () => { if (!note.contains(document.activeElement)) runNote(); });
+        note.addEventListener('focusout', event => { if (!note.contains(/** @type {Node | null} */ (event.relatedTarget)) && !note.matches(':hover')) runNote(); });
+        node.append(previous, next, share, finish, note, progressMeta, planMeta, createdMeta, state, number, standard);
 
         let lastState = '';
         return {
             node,
+            /** @param {{ tone: 'g' | 'r' | 'b', text: string }} message */
+            note({ tone, text }) {
+                clearNote();
+                // Errors interrupt; confirmations wait for a pause.
+                noteMessage.setAttribute('aria-live', tone === 'r' ? 'assertive' : 'polite');
+                note.dataset.tone = tone;
+                noteClose.hidden = false;
+                noteText.textContent = text;
+                noteMessage.replaceChildren(icon({ g: 'check-circle', r: 'warning-circle' }[tone] ?? 'info'), noteText);
+                // A confirmation leaves after five seconds; an error stays until closed or the next mission.
+                if (tone !== 'r') {
+                    noteLeft = 5000;
+                    note.dataset.run = '';
+                    if (!note.matches(':hover') && !note.contains(document.activeElement)) runNote();
+                }
+            },
             update(model) {
                 const { controls } = model;
                 previous.hidden = !controls.previous;
@@ -549,6 +613,32 @@
                 }
                 state.title = missionStateName(`_${{ r: 'rot', y: 'gelb', g: 'gruen' }[model.state] ?? ''}.png`, gameTextLanguage()) || texts.state[model.state] || '';
                 simSetText(number, model.number ? `#${model.number}` : '');
+            },
+        };
+    }
+
+    /**
+     * The game's answer to a dispatch (issue #131). After "Dispatch and next" the game loads the next mission and
+     * reports the result there, in a message slot the SimModus window hides (live: "<vehicle> wurde erfolgreich
+     * informiert." in #infoBox). The same slot answers other actions, such as a handled request to speak. Each new
+     * message shows once in the top bar; the window never claims a dispatch itself.
+     * @param {Element} container the game's window
+     */
+    function simGameNotes(container) {
+        const seen = new WeakSet();
+        return {
+            read() {
+                const fresh = [...container.querySelectorAll(':is(#flash_insert_point, #infoBox) .alert')].filter(node => !seen.has(node));
+                for (const node of fresh) seen.add(node);
+                const alert = fresh.at(-1);
+                if (!alert) return null;
+                const copy = /** @type {Element} */ (alert.cloneNode(true));
+                for (const extra of copy.querySelectorAll('button, .close, script, style')) extra.remove();
+                const text = simText(copy);
+                if (!text) return null;
+                const names = alert.classList;
+                const tone = names.contains('alert-success') ? 'g' : names.contains('alert-danger') || names.contains('alert-warning') ? 'r' : 'b';
+                return { tone, text };
             },
         };
     }

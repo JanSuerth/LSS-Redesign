@@ -97,6 +97,97 @@ test('the assigned vehicles come from the game tables, with requests to speak fi
     expect(harness.errors).toEqual([]);
 });
 
+test('the game\'s message after a dispatch shows for a moment under the top bar', async ({ context, page }) => {
+    const harness = await prepare(context);
+    harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
+    await page.goto(missionUrl());
+    const note = page.locator('#lssw-sim .sm-note');
+    await expect(note).not.toHaveAttribute('data-tone');
+    await expect(page.locator('#lssw-sim .sm-pw')).toBeVisible();
+    // As in the live game: the answer lands in #infoBox, a slot the window hides.
+    const flash = (kind, text) => page.evaluate(([kind, text]) => {
+        const container = document.getElementById('iframe-inside-container');
+        let box = document.getElementById('infoBox');
+        if (!box) {
+            box = document.createElement('div');
+            box.id = 'infoBox';
+            container.prepend(box);
+        }
+        box.insertAdjacentHTML('beforeend', `<div class="alert fade in alert-${kind}"><button class="close" data-dismiss="alert">×</button>${text}</div>`);
+    }, [kind, text]);
+    await flash('success', 'Löschfahrzeug 1 wurde erfolgreich informiert.');
+    await expect(note).toHaveAttribute('data-tone', 'g');
+    await expect(note.locator('[aria-live="polite"]')).toHaveText('Löschfahrzeug 1 wurde erfolgreich informiert.');
+    await expect(note.getByRole('link')).toHaveCount(0);
+    // The strip spans the window under the top bar; the navigation and progress stay free.
+    await expect(page.locator('#lssw-sim .sm-pw')).toBeVisible();
+    const [strip, bar, shell] = await Promise.all(['#lssw-sim .sm-note', '#lssw-sim .sm-top', '#lssw-sim'].map(selector => page.locator(selector).boundingBox()));
+    expect(Math.abs(strip.width - shell.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(strip.y - (bar.y + bar.height))).toBeLessThanOrEqual(1);
+    // A shortened message shows in full while the keyboard is on the strip.
+    await flash('success', 'Langer Text '.repeat(60));
+    const message = note.locator('.sm-note-t');
+    const clamped = await message.evaluate(node => node.clientHeight);
+    await note.getByRole('button', { name: 'Meldung schließen' }).focus();
+    expect(await message.evaluate(node => node.clientHeight)).toBeGreaterThan(clamped);
+    expect(await message.evaluate(node => node.scrollHeight - node.clientHeight)).toBeLessThanOrEqual(1);
+    for (const theme of ['light', 'dark']) {
+        await page.evaluate(theme => document.body.classList.toggle('dark', theme === 'dark'), theme);
+        const scan = await new AxeBuilder({ page }).include('#lssw-sim .sm-note').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+        expect(scan.violations.map(violation => `${theme}: ${violation.id}`)).toEqual([]);
+    }
+    await page.evaluate(() => document.body.classList.remove('dark'));
+    await page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement)?.blur());
+    // Five seconds, then it leaves.
+    await expect(note).not.toHaveAttribute('data-tone', { timeout: 8000 });
+
+    // An error stays until closed and speaks at once.
+    await flash('danger', 'Ein Fahrzeug ist nicht mehr verfügbar.');
+    await expect(note).toHaveAttribute('data-tone', 'r');
+    await expect(note.locator('[aria-live="assertive"]')).toHaveText('Ein Fahrzeug ist nicht mehr verfügbar.');
+    await page.waitForTimeout(5500);
+    await expect(note).toHaveAttribute('data-tone', 'r');
+    const close = note.getByRole('button', { name: 'Meldung schließen' });
+    await close.focus();
+    await page.keyboard.press('Enter');
+    await expect(note).not.toHaveAttribute('data-tone');
+    await expect(activeTab(page)).toBeFocused();
+    expect(await nativeActions(page)).toBe(0);
+    expect(harness.errors).toEqual([]);
+});
+
+test('the game\'s answer in its message slot shows on load', async ({ context, page }) => {
+    const harness = await prepare(context);
+    harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
+    await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+        const box = document.createElement('div');
+        box.id = 'infoBox';
+        box.innerHTML = '<div class="alert fade in alert-success"><button class="close" data-dismiss="alert">×</button>Fahrzeug wurde erfolgreich informiert.</div>';
+        document.getElementById('iframe-inside-container')?.prepend(box);
+    }));
+    await page.goto(missionUrl());
+    const note = page.locator('#lssw-sim .sm-note');
+    await expect(note).toHaveAttribute('data-tone', 'g');
+    await expect(note).toContainText('Fahrzeug wurde erfolgreich informiert.');
+    expect(harness.errors).toEqual([]);
+});
+
+test('notes of the mission itself stay out of the top bar', async ({ context, page }) => {
+    const harness = await prepare(context);
+    harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
+    await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+        const alert = document.createElement('div');
+        alert.className = 'alert alert-info';
+        alert.textContent = 'Synthetic notice';
+        document.getElementById('iframe-inside-container')?.prepend(alert);
+    }));
+    await page.goto(missionUrl());
+    await expect(page.locator('#lssw-sim')).toBeVisible();
+    await page.waitForTimeout(300);
+    await expect(page.locator('#lssw-sim .sm-note')).not.toHaveAttribute('data-tone');
+    expect(harness.errors).toEqual([]);
+});
+
 test('tabs follow the keyboard and keep their choice in this browser tab', async ({ context, page }) => {
     const harness = await prepare(context);
     harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
