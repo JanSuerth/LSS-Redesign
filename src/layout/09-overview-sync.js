@@ -288,10 +288,9 @@
         for (const control of controls) {
             const wrapped = control.querySelector(':scope > .lssw-count-unattended');
             if (!styled) {
-                if (wrapped) {
-                    wrapped.replaceWith(wrapped.textContent);
-                    control.normalize();
-                }
+                const parts = control.querySelectorAll(':scope > :is(.lssw-count-unattended, .lssw-count-total)');
+                for (const part of parts) part.replaceWith(part.textContent);
+                if (parts.length) control.normalize();
                 clearMissionCountChange(control);
                 missionCounts.delete(control);
                 continue;
@@ -307,6 +306,11 @@
                     text.replaceWith(part);
                     part.append(text);
                     total.before(part);
+                    // The total gets its own element, so a layout can show it as a count badge.
+                    const totalPart = document.createElement('span');
+                    totalPart.className = 'lssw-count-total';
+                    total.replaceWith(totalPart);
+                    totalPart.append(total);
                 }
             }
             const [unattended, total] = control.textContent.replace(/\s+/gu, '').match(/(\d+)\/(\d+)/u)?.slice(1) ?? [];
@@ -364,11 +368,13 @@
         overviewAccessibility.disconnect();
         const labels = overviewLabels[gameTextLanguage()];
         const arranged = documentBody.classList.contains('lssw-list-custom');
+        // The SimModus list layout shows the type totals as tab counts, so it splits the counts as well.
+        const counted = arranged || documentBody.classList.contains('lssw-list-sim');
         syncMissionFilters(arranged, labels);
         syncMissionActions(arranged);
         missionFilters?.actionsMenu.name(labels);
         syncMissionSpeed(arranged);
-        syncMissionCounts(arranged, labels);
+        syncMissionCounts(counted, labels);
         for (const { target, attributeName } of records) {
             // External writes take ownership, even if they repeat the current value.
             ownedOverviewAttributes.get(target)?.delete(attributeName);
@@ -411,7 +417,7 @@
         }
 
         applyOwnedAttributes(ownedOverviewAttributes, wanted);
-        if (!styled && !arranged) return;
+        if (!styled && !counted) return;
         for (const root of [mapOuter, missionsOuter].filter(Boolean)) {
             overviewAccessibility.observe(root, {
                 subtree: true, childList: true, characterData: true,
@@ -500,7 +506,14 @@
         const arranged = layout === 'custom';
         const sim = layout === 'sim';
         const design = own && areaOn('redesign') ? optionValue('missionListDesign') : 'standard';
-        const changed = documentBody.classList.contains('lssw-list-custom') !== arranged;
+        const changed = documentBody.classList.contains('lssw-list-custom') !== arranged ||
+            documentBody.classList.contains('lssw-list-sim') !== sim;
+        // The SimModus layout leaves before the Custom arrangement returns, and the Custom arrangement leaves before
+        // the SimModus layout moves the head's nodes: both put the same native nodes in places of their own.
+        if (!sim && stopSimMissionList) {
+            stopSimMissionList();
+            stopSimMissionList = undefined;
+        }
         documentBody.classList.toggle('lssw-list-custom', arranged);
         documentBody.classList.toggle('lssw-list-sim', sim);
         documentBody.classList.toggle('lssw-list-grouped', sim && optionOn('missionListGroups'));
@@ -509,11 +522,8 @@
         // The SimModus layout takes its colours from the design's skin tokens, so it needs them for every design.
         if (design === 'sim' || sim) documentBody.dataset.lsswListDesign = design;
         else delete documentBody.dataset.lsswListDesign;
+        if (changed) syncOverviewAccessibility(documentBody.classList.contains('lssw-tone'));
         if (sim) stopSimMissionList ??= mountSimMissionList(missionsOuter);
-        else if (stopSimMissionList) {
-            stopSimMissionList();
-            stopSimMissionList = undefined;
-        }
         return changed;
     }
 
@@ -529,7 +539,7 @@
         }
         syncSettingControls();
         const tone = documentBody.classList.contains('lssw-tone');
-        if (syncListClasses()) syncOverviewAccessibility(tone);
+        syncListClasses();
         const cards = documentBody.classList.contains('lssw-list-look') && !documentBody.classList.contains('lssw-list-sim') &&
             optionOn('missionCards');
         documentBody.classList.toggle('lssw-mission-cards', cards);

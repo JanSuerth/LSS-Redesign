@@ -152,6 +152,40 @@ test('the SimModus layout shows one row per mission, grouped by state, and leave
     expect(harness.unexpected).toEqual([]);
 });
 
+test('the SimModus layout arranges the head in rows, adds a footer and returns every node on switching away', async ({ context, page }) => {
+    const harness = await open(context, page, { layout: 'sim', design: 'sim' });
+    await addMissions(page);
+    const tools = page.locator(`${head} > #missions-panel-main + .lssw-list-tools`);
+    await expect(tools).toHaveCount(1);
+    // Search, sorting and speed share the row below the tabs, in that order; the filters follow it.
+    expect(await tools.evaluate(row => [...row.children].map(node => node.id || node.className))).toEqual(
+        ['search_input_field_missions', 'mission-sorting', 'dropdown']);
+    await expect(page.locator(`${head} > .lssw-list-tools + #mission-filters-block`)).toHaveCount(1);
+    await expect(page.locator(`${head} .filters-display-control`)).toBeHidden();
+    // The type filters are tabs with their total as a count; a click still reaches the game.
+    const firstType = page.locator('#missions-panel-main > .mission_selection').first();
+    await expect(firstType.locator('.lssw-count-total')).toHaveText('1');
+    await expect(firstType.locator('.lssw-count-unattended')).toBeHidden();
+    expect(await firstType.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(24);
+    const before = await page.evaluate(() => window.__nativeActions);
+    await firstType.click();
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(before + 1);
+    // The footer counts the listed missions (the fixture's own and the three added) and their patients.
+    const foot = page.locator('#missions-panel-body + .lssw-list-foot');
+    await expect(foot).toHaveText(/4\s+(missions|Einsätze)\s*2\s+(patients|Patienten)/u);
+    await setOption(page, 'missionList', 'custom');
+    await expect(tools).toHaveCount(0);
+    await expect(foot).toHaveCount(0);
+    await expect(page.locator(`${head} + .lssw-mission-search #search_input_field_missions`)).toHaveCount(1);
+    await setOption(page, 'missionList', 'standard');
+    await expect(page.locator('#mission-filters-block > #search_input_field_missions')).toHaveCount(1);
+    await expect(page.locator('#mission-filters-block .mission-sorting')).toHaveCount(1);
+    await expect(page.locator('#missions-panel-main > .dropdown')).toHaveCount(1);
+    await expect(page.locator('.lssw-count-total, .lssw-count-unattended')).toHaveCount(0);
+    expect(harness.errors).toEqual([]);
+    expect(harness.unexpected).toEqual([]);
+});
+
 test('the SimModus layout can drop the groups and the address line', async ({ context, page }) => {
     await open(context, page, { layout: 'sim', design: 'standard' });
     await addMissions(page);
