@@ -9,7 +9,9 @@ const flags = 'unitTables&vehicleTable&aaoGrid&gameFrame&distance&vehicleNeeds&p
 const missionUrl = (theme = 'light', lang = 'de', host = origin, extra = '') =>
     `${host}/missions/1?kind=own&lang=${lang}&theme=${theme}&${flags}${extra}`;
 const choose = (page, value) => page.evaluate(value => GM_setValue(`${location.origin}:einsatzfensterModus`, value), value);
-const nativeMarkup = page => page.locator('#iframe-inside-container').evaluate(node => node.innerHTML);
+// The game's live countdowns keep ticking between two reads, so their times are left out of the comparison.
+const nativeMarkup = page => page.locator('#iframe-inside-container')
+    .evaluate(node => node.innerHTML.replace(/\b\d{2}:\d{2}:\d{2}\b/gu, '--:--:--'));
 const activeTab = page => page.locator('#lssw-sim [role="tab"][aria-selected="true"]');
 const nativeActions = page => page.evaluate(() => window.__nativeActions ?? 0);
 
