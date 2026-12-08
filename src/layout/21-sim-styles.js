@@ -9,14 +9,6 @@
             body.lssw-sim #iframe-bottom-content { display: none !important; }
             body.lssw-sim #lightbox_close_inside { position: fixed; top: 6px; right: 8px; z-index: 1001; }
             ${root} {
-                --sm-b100: oklch(97% .008 260); --sm-b200: oklch(93% .013 260); --sm-b300: oklch(88% .018 260);
-                --sm-tx: oklch(25% .038 260); --sm-mut: color-mix(in oklab, var(--sm-tx) 76%, transparent);
-                --sm-line: #0000001a; --sm-field: #00000030;
-                --sm-primary: oklch(50% .175 260); --sm-primary-c: oklch(97% .006 260);
-                --sm-warning: oklch(65% .158 73); --sm-warning-c: oklch(18% .05 73); --sm-warning-t: oklch(46% .12 68);
-                --sm-success: oklch(50% .15 145); --sm-success-c: oklch(97% .006 145);
-                --sm-error: oklch(50% .205 25); --sm-error-c: oklch(97% .006 25);
-                --sm-info: oklch(52% .155 220); --sm-info-t: oklch(40% .155 220);
                 --sm-badge: #c81e1e;
                 position: fixed;
                 inset: 0;
@@ -27,22 +19,14 @@
                 overflow: hidden;
                 background: var(--sm-b100);
                 color: var(--sm-tx);
-                font: 14px/1.4 "Noto Sans", system-ui, sans-serif;
+                font-size: 14px;
+                line-height: 1.4;
+                font-family: var(--sm-font, inherit);
                 container: sim-window / inline-size;
                 color-scheme: light;
                 text-align: start;
             }
-            body.lssw-sim${nativeDark} #lssw-sim {
-                --sm-b100: oklch(25.33% .016 252.42); --sm-b200: oklch(23.26% .014 253.1); --sm-b300: oklch(21.15% .012 254.09);
-                --sm-tx: oklch(97.807% .029 256.847); --sm-mut: color-mix(in oklab, var(--sm-tx) 64%, transparent);
-                --sm-line: #ffffff12; --sm-field: #ffffff33;
-                --sm-primary: #2f73a7; --sm-primary-c: oklch(98% .006 260);
-                --sm-warning: oklch(82% .189 84.429); --sm-warning-c: oklch(13% .022 73); --sm-warning-t: var(--sm-warning);
-                --sm-success: oklch(76% .177 163.223); --sm-success-c: oklch(13% .022 145);
-                --sm-error: oklch(70% .191 22.216); --sm-error-c: oklch(0% 0 0);
-                --sm-info: oklch(74% .16 232.661); --sm-info-t: var(--sm-info);
-                color-scheme: dark;
-            }
+            body.lssw-sim${nativeDark} #lssw-sim { color-scheme: dark; }
             ${root} *, ${root} *::before, ${root} *::after { box-sizing: border-box; }
             ${root} :is(h2, h3, p, ul, ol, table) { margin: 0; }
             ${root} a { color: inherit; }

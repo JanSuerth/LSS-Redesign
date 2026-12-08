@@ -68,18 +68,28 @@ function lssRedesignStart(installerVersion, updates, platform) {
      * @property {string} area
      * @property {string} key storage key
      * @property {boolean} stored whether this installer can store the key
-     * @property {(string | {id: string, value: string})[]} [requires] options or choices this one builds on
+     * @property {(string | {id: string, value: string | string[]})[]} [requires] options or choices this one builds on;
+     * a choice may list several values that each meet the need
      * @property {string[]} [choices] the values of a choice, the first one being the default
-     * @property {() => boolean} [fallback] a switch's value while nothing is stored, `true` otherwise
+     * @property {() => (boolean | string)} [fallback] the value while nothing is stored: `true` for a switch, the first
+     * choice for a choice, unless this says otherwise
      * @property {boolean} [available] false when this installer cannot run the option at all
+     * @property {boolean} [hidden] true when the settings show another option in its place
      */
     const standardWindow = { id: 'missionWindow', value: 'standard' };
     const simWindow = { id: 'missionWindow', value: 'sim' };
+    // The mission window designs ("skins"): the game's own look, LSS-Redesign's ("Custom") and the SimDispatcher look.
+    // Each one is a set of skin tokens in 21-mission-designs.js, which also says how to add one.
+    const missionDesigns = ['standard', 'custom', 'sim'];
+    // Additions to the standard window that build on its restyle. With the design choice, either restyled look will do.
+    const restyledWindow = optionSettings ? { id: 'missionDesign', value: ['custom', 'sim'] } : 'missionStyle';
     /** @type {SettingOption[]} */
     const settingOptions = [
         { id: 'missionCards', area: 'redesign', key: missionCardsKey, stored: featureSettings },
         { id: 'gameButtons', area: 'redesign', key: gameButtonsKey, stored: featureSettings },
-        { id: 'missionStyle', area: 'redesign', key: missionStyleKey, stored: true },
+        // The older restyle switch. With the design choice the settings show that choice instead and keep this key in
+        // step with it, since the installer's mission start reads it.
+        { id: 'missionStyle', area: 'redesign', key: missionStyleKey, stored: true, hidden: optionSettings },
         { id: 'mapLayout', area: 'layout', key: mapLayoutKey, stored: optionSettings, fallback: () => legacyMode() === 'layout' },
         // Collapsible needs and patients in the mission list. Until chosen it follows the restyled cards it came with.
         { id: 'missionCardSections', area: 'layout', key: cardSectionsKey, stored: optionSettings,
@@ -87,8 +97,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
         // The SimModus window (issue #131) replaces the game's mission window with its own arrangement.
         { id: 'missionWindow', area: 'layout', key: missionLayoutKey, stored: missionLayoutSetting, available: missionLayoutSetting,
             choices: missionLayouts },
-        { id: 'missionFacts', area: 'layout', key: missionFactsKey, stored: featureSettings, requires: ['missionStyle', standardWindow] },
-        { id: 'missionNeeds', area: 'layout', key: missionNeedsKey, stored: featureSettings, requires: ['missionStyle', standardWindow] },
+        // The look of either mission window (redesign), apart from its arrangement (layout). Until chosen it keeps what
+        // each window showed before: SimDispatcher for the SimModus window, the restyle switch for the standard one.
+        { id: 'missionDesign', area: 'redesign', key: 'option.missionDesign', stored: optionSettings, choices: missionDesigns,
+            fallback: () => (optionValue('missionWindow') === 'sim' ? 'sim' : optionChecked('missionStyle') ? 'custom' : 'standard') },
+        { id: 'missionFacts', area: 'layout', key: missionFactsKey, stored: featureSettings, requires: [restyledWindow, standardWindow] },
+        { id: 'missionNeeds', area: 'layout', key: missionNeedsKey, stored: featureSettings, requires: [restyledWindow, standardWindow] },
         // Older installers have no First Responder switch; there it keeps to the restyled mission window as before.
         { id: 'firstResponder', area: 'features', key: firstResponderKey, stored: optionSettings, available: firstResponderSettings,
             requires: optionSettings ? undefined : ['missionStyle'] },
@@ -112,9 +126,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
     };
     /** The chosen value of a choice, regardless of its area. */
     const optionChoice = id => {
-        const { key, stored, choices } = optionById.get(id);
-        const saved = stored ? getSetting(key, choices[0]) : choices[0];
-        return choices.includes(saved) ? saved : choices[0];
+        const { key, stored, choices, fallback } = optionById.get(id);
+        const saved = stored ? getSetting(key, null) : null;
+        if (choices.includes(saved)) return saved;
+        const assumed = fallback?.();
+        return typeof assumed === 'string' && choices.includes(assumed) ? assumed : choices[0];
     };
     /** The value of a choice in effect: its default while unavailable or while its area is off. */
     const optionValue = id => {
@@ -123,7 +139,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
     };
     /** Whether a requirement is met: an option in effect, or a choice set to the value. */
     const requirementMet = requirement => (typeof requirement === 'string' ? optionOn(requirement)
-        : optionValue(requirement.id) === requirement.value);
+        : [requirement.value].flat().includes(optionValue(requirement.id)));
     /** Whether an option takes effect: available, its area on, its switch on and what it builds on in effect. */
     const optionOn = id => {
         const option = optionById.get(id);
@@ -460,9 +476,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 mapLayout: 'Kartenlayout mit Seitenleiste', missionCardSections: 'Bedarf und Patienten in der Einsatzliste einklappbar',
                 missionFacts: 'Eckdaten in den Einsatzkopf',
                 missionNeeds: 'Fahrzeugbedarf einklappbar', firstResponder: 'First Responder',
-                missionWindow: 'Einsatzfenster-Ansicht', vehicleSuggestion: 'Fahrzeugvorschlag', replyTemplates: 'Rückmeldevorlagen',
+                missionWindow: 'Einsatzfenster-Ansicht', missionDesign: 'Einsatzfenster-Design', vehicleSuggestion: 'Fahrzeugvorschlag', replyTemplates: 'Rückmeldevorlagen',
             },
-            choices: { missionWindow: { standard: 'Standard', sim: 'SimModus' } },
+            choices: {
+                missionWindow: { standard: 'Standard', sim: 'SimModus' },
+                missionDesign: { standard: 'Standard', custom: 'Custom', sim: 'SimModus' },
+            },
             optionRequires: 'Braucht „{name}“ unter {area}.',
             featureSettingsUpdate: 'Für einzelne Schalter ist ein Installer-Update nötig.',
             areaSettingsUpdate: 'Um Redesign, Layout und Features einzeln zu schalten, aktualisiere den Installer.',
@@ -531,9 +550,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 mapLayout: 'Map layout with sidebar', missionCardSections: 'Collapsible needs and patients in the mission list',
                 missionFacts: 'Show key details in the header',
                 missionNeeds: 'Collapsible vehicle requirements', firstResponder: 'First Responder',
-                missionWindow: 'Mission window view', vehicleSuggestion: 'Vehicle suggestion', replyTemplates: 'Reply templates',
+                missionWindow: 'Mission window view', missionDesign: 'Mission window design', vehicleSuggestion: 'Vehicle suggestion', replyTemplates: 'Reply templates',
             },
-            choices: { missionWindow: { standard: 'Standard', sim: 'Sim mode' } },
+            choices: {
+                missionWindow: { standard: 'Standard', sim: 'Sim mode' },
+                missionDesign: { standard: 'Standard', custom: 'Custom', sim: 'Sim mode' },
+            },
             optionRequires: 'Needs “{name}” under {area}.',
             featureSettingsUpdate: 'Update the installer to use individual switches.',
             areaSettingsUpdate: 'Update the installer to switch Redesign, Layout and Features separately.',
@@ -602,9 +624,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 mapLayout: 'Kaartindeling met zijbalk', missionCardSections: 'Inklapbare behoeften en patiënten in de inzetlijst',
                 missionFacts: 'Kerngegevens in de inzetkop',
                 missionNeeds: 'Inklapbare voertuigvereisten', firstResponder: 'First Responder',
-                missionWindow: 'Weergave inzetvenster', vehicleSuggestion: 'Voertuigvoorstel', replyTemplates: 'Terugmeldingssjablonen',
+                missionWindow: 'Weergave inzetvenster', missionDesign: 'Ontwerp inzetvenster', vehicleSuggestion: 'Voertuigvoorstel', replyTemplates: 'Terugmeldingssjablonen',
             },
-            choices: { missionWindow: { standard: 'Standaard', sim: 'SimModus' } },
+            choices: {
+                missionWindow: { standard: 'Standaard', sim: 'SimModus' },
+                missionDesign: { standard: 'Standaard', custom: 'Custom', sim: 'SimModus' },
+            },
             optionRequires: 'Vereist ‘{name}’ onder {area}.',
             featureSettingsUpdate: 'Werk de installer bij voor afzonderlijke schakelaars.',
             areaSettingsUpdate: 'Werk de installer bij om Redesign, Lay-out en Functies apart te schakelen.',
@@ -2732,12 +2757,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
             list.className = 'lssw-area-options';
             group.append(list);
             for (const option of settingOptions) {
-                if (option.area !== area || option.available === false || !option.stored) continue;
+                if (option.area !== area || option.available === false || !option.stored || option.hidden) continue;
                 let toggle;
                 if (option.choices) {
                     const field = createSelectField('lssw-setting-select', () => strings.options[option.id], option.choices,
                         optionChoice(option.id), value => strings.choices[option.id][value], value => {
                             setSetting(option.key, value);
+                            // The installer's mission start still reads the older restyle switch.
+                            if (option.id === 'missionDesign') setSetting(missionStyleKey, value !== 'standard');
                             syncFeatures();
                         });
                     list.append(field.label);
@@ -2766,7 +2793,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     if (!note || !unmet) return false;
                     const required = optionById.get(typeof unmet === 'string' ? unmet : unmet.id);
                     const name = typeof unmet === 'string' ? strings.options[unmet]
-                        : `${strings.options[unmet.id]}: ${strings.choices[unmet.id][unmet.value]}`;
+                        : `${strings.options[unmet.id]}: ${[unmet.value].flat().map(value => strings.choices[unmet.id][value]).join(' / ')}`;
                     note.textContent = strings.optionRequires.replace('{name}', name).replace('{area}', strings.areas[required.area].name);
                     return true;
                 };
@@ -5861,7 +5888,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
             // One window at a time: the SimModus window (a layout choice) leaves before the standard one mounts, and
             // arrives after it left. First Responder is a feature of its own and also runs in the game's unstyled window.
             const sim = optionValue('missionWindow') === 'sim';
-            const enabled = optionOn('missionStyle') && !sim;
+            // The design (redesign) is chosen apart from the window (layout). "Standard" is the game's own look.
+            const design = optionValue('missionDesign');
+            const enabled = design !== 'standard' && !sim;
             const firstResponder = optionOn('firstResponder');
             // The SimModus window builds its features in once, so it is built again when one of them changes.
             const simFeatures = ['firstResponder', 'vehicleSuggestion', 'replyTemplates'].map(id => optionOn(id)).join();
@@ -5870,6 +5899,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 removeSim = undefined;
             }
             documentBody.classList.toggle('lssw-sim', sim);
+            // The design's skin tokens (21-mission-designs.js) apply while a styled window shows.
+            if (sim || enabled) documentBody.dataset.lsswDesign = design;
+            else delete documentBody.dataset.lsswDesign;
             documentBody.classList.toggle('lssw-mission', enabled);
             documentBody.classList.toggle('lssw-ui', enabled || firstResponder);
             documentBody.classList.toggle('lssw-game-buttons', enabled && optionOn('gameButtons'));
@@ -5935,7 +5967,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 syncStyle();
             });
         };
-        const watchKeys = new Set(['missionWindow', 'missionStyle', 'firstResponder', 'missionFacts', 'missionNeeds', 'gameButtons', 'vehicleSuggestion',
+        const watchKeys = new Set(['missionWindow', 'missionDesign', 'missionStyle', 'firstResponder', 'missionFacts', 'missionNeeds', 'gameButtons', 'vehicleSuggestion',
             'replyTemplates'].flatMap(optionWatchKeys));
         for (const key of watchKeys) {
             addValueChangeListener(settingKey(key), syncStyle);
@@ -8650,7 +8682,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
     /** Styles of the SimModus window, added once with the mission styles and scoped to body.lssw-sim. */
     function simMissionStyles() {
-        return simWindowStyles();
+        return missionDesignStyles() + simWindowStyles();
     }
 
     /**
@@ -9664,6 +9696,90 @@ function lssRedesignStart(installerVersion, updates, platform) {
         svg.append(path);
         return svg;
     }
+    // Mission window designs ("skins", issue #132). A design only colours: every window layout reads the same skin
+    // tokens, so each layout can wear each design. The player picks the design under Redesign and the layout under
+    // Layout; syncStyle names the design in `data-lssw-design` on the body while a styled window shows.
+    //
+    // Skin tokens (light by default, with a dark set for the game's dark design where it differs):
+    //   --sm-b100, --sm-b200, --sm-b300           base, secondary and raised surfaces
+    //   --sm-tx, --sm-mut                         text and supporting text
+    //   --sm-line, --sm-field                     separators and control borders
+    //   --sm-primary, --sm-success, --sm-error, --sm-warning, --sm-info   accents, with
+    //   --sm-*-c (text on the accent) and --sm-warning-t, --sm-info-t (accent as text on a surface)
+    //   --sm-font                                 optional; without it the window keeps the game's font
+    //
+    // To add a design: add its id to `missionDesigns` (01-core.js), its name under `strings.choices.missionDesign` in
+    // every language, and a block below that sets every skin token for body[data-lssw-design="<id>"]. A layout uses
+    // only these tokens for colour, so a new design needs no change in any layout, and a new layout none in any design.
+    function missionDesignStyles() {
+        const design = id => `body[data-lssw-design="${id}"]`;
+        return `
+            /* Standard: the game's own colours (its Bootstrap 3 palette and its dark theme, read from the game's
+               application stylesheet) and the game's font. Contrast is the game's. */
+            ${design('standard')} {
+                --sm-b100: #fff; --sm-b200: #f5f5f5; --sm-b300: #e8e8e8;
+                --sm-tx: #333; --sm-mut: #777;
+                --sm-line: #ddd; --sm-field: #ccc;
+                --sm-primary: #337ab7; --sm-primary-c: #fff;
+                --sm-warning: #f0ad4e; --sm-warning-c: #fff; --sm-warning-t: #8a6d3b;
+                --sm-success: #5cb85c; --sm-success-c: #fff;
+                --sm-error: #d9534f; --sm-error-c: #fff;
+                --sm-info: #5bc0de; --sm-info-t: #31708f;
+            }
+            ${design('standard')}${nativeDark} {
+                --sm-b100: #505050; --sm-b200: #404040; --sm-b300: #2b2b2b;
+                --sm-tx: #fff; --sm-mut: #ddd;
+                --sm-line: #3a3a3a; --sm-field: #252525;
+                --sm-warning-t: #f0ad4e;
+                --sm-error: #e74c3c;
+                --sm-info: #3498db; --sm-info-t: #5bc0de;
+            }
+            /* Custom: LSS-Redesign's own palette (the shared --lssw-* tokens of 02-ui.js) and the game's font. */
+            ${design('custom')} {
+                --sm-b100: var(--lssw-surface); --sm-b200: var(--lssw-soft); --sm-b300: var(--lssw-raised);
+                --sm-tx: var(--lssw-text); --sm-mut: var(--lssw-muted);
+                --sm-line: var(--lssw-line); --sm-field: var(--lssw-control-line);
+                --sm-primary: var(--lssw-focus); --sm-primary-c: var(--lssw-surface);
+                --sm-warning: #f0ad4e; --sm-warning-c: #2b1d00; --sm-warning-t: var(--lssw-pause-text);
+                --sm-success: var(--lssw-green); --sm-success-c: var(--lssw-surface);
+                --sm-error: var(--lssw-red); --sm-error-c: var(--lssw-surface);
+                --sm-info: #5bc0de; --sm-info-t: var(--lssw-link);
+            }
+            /* SimModus: the SimDispatcher palette and font of the approved mockup (issue #131). */
+            ${design('sim')} {
+                --sm-b100: oklch(97% .008 260); --sm-b200: oklch(93% .013 260); --sm-b300: oklch(88% .018 260);
+                --sm-tx: oklch(25% .038 260); --sm-mut: color-mix(in oklab, var(--sm-tx) 76%, transparent);
+                --sm-line: #0000001a; --sm-field: #00000030;
+                --sm-primary: oklch(50% .175 260); --sm-primary-c: oklch(97% .006 260);
+                --sm-warning: oklch(65% .158 73); --sm-warning-c: oklch(18% .05 73); --sm-warning-t: oklch(46% .12 68);
+                --sm-success: oklch(50% .15 145); --sm-success-c: oklch(97% .006 145);
+                --sm-error: oklch(50% .205 25); --sm-error-c: oklch(97% .006 25);
+                --sm-info: oklch(52% .155 220); --sm-info-t: oklch(40% .155 220);
+                --sm-font: "Noto Sans", system-ui, sans-serif;
+            }
+            ${design('sim')}${nativeDark} {
+                --sm-b100: oklch(25.33% .016 252.42); --sm-b200: oklch(23.26% .014 253.1); --sm-b300: oklch(21.15% .012 254.09);
+                --sm-tx: oklch(97.807% .029 256.847); --sm-mut: color-mix(in oklab, var(--sm-tx) 64%, transparent);
+                --sm-line: #ffffff12; --sm-field: #ffffff33;
+                --sm-primary: #2f73a7; --sm-primary-c: oklch(98% .006 260);
+                --sm-warning: oklch(82% .189 84.429); --sm-warning-c: oklch(13% .022 73); --sm-warning-t: var(--sm-warning);
+                --sm-success: oklch(76% .177 163.223); --sm-success-c: oklch(13% .022 145);
+                --sm-error: oklch(70% .191 22.216); --sm-error-c: oklch(0% 0 0);
+                --sm-info: oklch(74% .16 232.661); --sm-info-t: var(--sm-info);
+            }
+            /* The restyled standard window is drawn with the shared --lssw-* tokens. Every design but Custom, whose
+               skin tokens come from them, hands its skin tokens down to them. */
+            body.lssw-mission[data-lssw-design]:not([data-lssw-design="custom"]),
+            body.lssw-mission[data-lssw-design]:not([data-lssw-design="custom"])${nativeDark} {
+                --lssw-surface: var(--sm-b100); --lssw-soft: var(--sm-b200); --lssw-raised: var(--sm-b300);
+                --lssw-text: var(--sm-tx); --lssw-muted: var(--sm-mut); --lssw-line: var(--sm-field);
+                --lssw-focus: var(--sm-primary);
+                --lssw-red: var(--sm-error); --lssw-green: var(--sm-success); --lssw-yellow: var(--sm-warning-t);
+                background: var(--sm-b200);
+                font-family: var(--sm-font, inherit);
+            }
+        `;
+    }
     // Styles of the SimModus mission window (issue #131), following the approved mockup (design/sim-mode/mockup.html,
     // v7 with the audit fixes). Tokens follow the game's theme: the light set by default, the dark set with the game's
     // dark design. Status tiles keep the game's own building_list_fms_N colours.
@@ -9675,14 +9791,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
             body.lssw-sim #iframe-bottom-content { display: none !important; }
             body.lssw-sim #lightbox_close_inside { position: fixed; top: 6px; right: 8px; z-index: 1001; }
             ${root} {
-                --sm-b100: oklch(97% .008 260); --sm-b200: oklch(93% .013 260); --sm-b300: oklch(88% .018 260);
-                --sm-tx: oklch(25% .038 260); --sm-mut: color-mix(in oklab, var(--sm-tx) 76%, transparent);
-                --sm-line: #0000001a; --sm-field: #00000030;
-                --sm-primary: oklch(50% .175 260); --sm-primary-c: oklch(97% .006 260);
-                --sm-warning: oklch(65% .158 73); --sm-warning-c: oklch(18% .05 73); --sm-warning-t: oklch(46% .12 68);
-                --sm-success: oklch(50% .15 145); --sm-success-c: oklch(97% .006 145);
-                --sm-error: oklch(50% .205 25); --sm-error-c: oklch(97% .006 25);
-                --sm-info: oklch(52% .155 220); --sm-info-t: oklch(40% .155 220);
                 --sm-badge: #c81e1e;
                 position: fixed;
                 inset: 0;
@@ -9693,22 +9801,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 overflow: hidden;
                 background: var(--sm-b100);
                 color: var(--sm-tx);
-                font: 14px/1.4 "Noto Sans", system-ui, sans-serif;
+                font-size: 14px;
+                line-height: 1.4;
+                font-family: var(--sm-font, inherit);
                 container: sim-window / inline-size;
                 color-scheme: light;
                 text-align: start;
             }
-            body.lssw-sim${nativeDark} #lssw-sim {
-                --sm-b100: oklch(25.33% .016 252.42); --sm-b200: oklch(23.26% .014 253.1); --sm-b300: oklch(21.15% .012 254.09);
-                --sm-tx: oklch(97.807% .029 256.847); --sm-mut: color-mix(in oklab, var(--sm-tx) 64%, transparent);
-                --sm-line: #ffffff12; --sm-field: #ffffff33;
-                --sm-primary: #2f73a7; --sm-primary-c: oklch(98% .006 260);
-                --sm-warning: oklch(82% .189 84.429); --sm-warning-c: oklch(13% .022 73); --sm-warning-t: var(--sm-warning);
-                --sm-success: oklch(76% .177 163.223); --sm-success-c: oklch(13% .022 145);
-                --sm-error: oklch(70% .191 22.216); --sm-error-c: oklch(0% 0 0);
-                --sm-info: oklch(74% .16 232.661); --sm-info-t: var(--sm-info);
-                color-scheme: dark;
-            }
+            body.lssw-sim${nativeDark} #lssw-sim { color-scheme: dark; }
             ${root} *, ${root} *::before, ${root} *::after { box-sizing: border-box; }
             ${root} :is(h2, h3, p, ul, ol, table) { margin: 0; }
             ${root} a { color: inherit; }

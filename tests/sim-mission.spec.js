@@ -9,7 +9,9 @@ const flags = 'unitTables&vehicleTable&aaoGrid&gameFrame&distance&vehicleNeeds&p
 const missionUrl = (theme = 'light', lang = 'de', host = origin, extra = '') =>
     `${host}/missions/1?kind=own&lang=${lang}&theme=${theme}&${flags}${extra}`;
 const choose = (page, value) => page.evaluate(value => GM_setValue(`${location.origin}:einsatzfensterModus`, value), value);
-const nativeMarkup = page => page.locator('#iframe-inside-container').evaluate(node => node.innerHTML);
+// The game's live countdowns keep ticking between two reads, so their times are left out of the comparison.
+const nativeMarkup = page => page.locator('#iframe-inside-container')
+    .evaluate(node => node.innerHTML.replace(/\b\d{2}:\d{2}:\d{2}\b/gu, '--:--:--'));
 const activeTab = page => page.locator('#lssw-sim [role="tab"][aria-selected="true"]');
 const nativeActions = page => page.evaluate(() => window.__nativeActions ?? 0);
 
@@ -74,6 +76,76 @@ test('SimModus is a layout choice, and its suggestion and templates are features
     expect(harness.errors).toEqual([]);
     expect(harness.unexpected).toEqual([]);
 });
+
+test('the design is a redesign choice apart from the window: the game\'s look, Custom or SimModus', async ({ context, page }) => {
+    const harness = await prepare(context, { bridge: true });
+    harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
+    await page.goto(missionUrl());
+    const body = page.locator('body');
+    const shell = page.locator('#lssw-sim');
+    const background = () => shell.evaluate(node => getComputedStyle(node).backgroundColor);
+    const text = () => shell.evaluate(node => getComputedStyle(node).color);
+    const font = () => shell.evaluate(node => getComputedStyle(node).fontFamily);
+    const design = value => page.evaluate(value => GM_setValue(`${location.origin}:option.missionDesign`, value), value);
+    // Until chosen, the design keeps what the window showed before: SimDispatcher for the SimModus window.
+    await expect(body).toHaveAttribute('data-lssw-design', 'sim');
+    const simLook = await background();
+    expect(await font()).toContain('Noto Sans');
+
+    // SimModus arrangement in the game's own look: its colours and its font.
+    await design('standard');
+    await expect(body).toHaveAttribute('data-lssw-design', 'standard');
+    await expect(shell).toBeVisible();
+    await expect.poll(text).toBe('rgb(51, 51, 51)');
+    expect(await font()).not.toContain('Noto Sans');
+
+    // SimModus arrangement in the Custom look: the layout's own palette.
+    await design('custom');
+    await expect(body).toHaveAttribute('data-lssw-design', 'custom');
+    await expect.poll(text).toBe('rgb(32, 44, 60)');
+
+    // The standard window in the SimModus look: the layout's restyle with the SimDispatcher values.
+    await choose(page, 'standard');
+    await design('sim');
+    await expect(shell).toHaveCount(0);
+    await expect(body).toHaveClass(/lssw-mission/u);
+    await expect(body).toHaveAttribute('data-lssw-design', 'sim');
+    expect(await page.locator('.mission_header_info').first().evaluate(node => getComputedStyle(node).backgroundColor)).toBe(simLook);
+
+    // The standard window in the game's own look: no restyle and no SimModus palette. Custom is the layout's restyle.
+    await design('standard');
+    await expect(body).not.toHaveClass(/lssw-mission/u);
+    await expect(body).not.toHaveAttribute('data-lssw-design');
+    await design('custom');
+    await expect(body).toHaveClass(/lssw-mission/u);
+    await expect(body).toHaveAttribute('data-lssw-design', 'custom');
+
+    // The SimModus window in the game's look takes the game's dark surface in its dark theme.
+    await choose(page, 'sim');
+    await design('standard');
+    await page.goto(missionUrl('dark'));
+    await expect.poll(background).toBe('rgb(80, 80, 80)');
+    expect(await nativeActions(page)).toBe(0);
+    expect(harness.errors).toEqual([]);
+    expect(harness.unexpected).toEqual([]);
+});
+
+// Contrast of the restyled designs. The game's own look keeps the game's colours and contrast, as the game shows them.
+for (const theme of ['light', 'dark']) {
+    for (const [window, design] of [['standard', 'sim'], ['sim', 'custom']]) {
+        test(`axe: the ${window} window in the ${design} design, ${theme}`, async ({ context, page }) => {
+            const harness = await prepare(context, { bridge: true });
+            harness.saved[`${origin}:einsatzfensterModus`] = window;
+            harness.saved[`${origin}:option.missionDesign`] = design;
+            await page.goto(missionUrl(theme));
+            await expect(page.locator('body')).toHaveAttribute('data-lssw-design', design);
+            const results = await new AxeBuilder({ page }).include(window === 'sim' ? '#lssw-sim' : '#iframe-inside-container')
+                .withRules(['color-contrast']).analyze();
+            expect(results.violations).toEqual([]);
+            expect(harness.errors).toEqual([]);
+        });
+    }
+}
 
 test('the assigned vehicles come from the game tables, with requests to speak first', async ({ context, page }) => {
     const harness = await prepare(context);
