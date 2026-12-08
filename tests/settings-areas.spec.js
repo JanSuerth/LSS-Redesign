@@ -176,6 +176,55 @@ test.describe('settings areas', () => {
             .toEqual([`${origin}:option.futureChoice`, `${origin}:option.futureSwitch`]);
     });
 
+    test('a schema 2 file without areas takes them from its view mode', async ({ context, page }) => {
+        const harness = await prepare(context);
+        harness.saved[area('redesign')] = true;
+        await page.goto(`${origin}/`);
+        await openView(page, 'settings');
+        await page.locator('.lssw-settings-transfer input[type="file"]').setInputFiles({
+            name: 'settings.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({
+                format: 'lss-redesign-settings', schema: 2, edition: 'game.test', settings: { ansichtsmodus: 'off' },
+            })),
+        });
+        await page.locator('.lssw-transfer-next').click();
+        for (const name of ['redesign', 'layout', 'features']) expect(harness.saved[area(name)], name).toBe(false);
+        await expect(page.locator('body')).not.toHaveClass(/lssw-tone/u);
+        expect(harness.errors).toEqual([]);
+    });
+
+    test('with an installer without area storage, First Responder keeps to the restyled mission window',
+        async ({ context, page }) => {
+            const harness = await prepare(context, { bridge: true, beforeAreas: true });
+            harness.saved[`${origin}:einsatzfensterOptik`] = false;
+            await page.goto(`${origin}/missions/1?kind=own&vehicleTable&firstResponder=own`);
+            await expect(page.locator('html')).toHaveAttribute('data-lssw-runtime', 'pages');
+            await expect(page.locator('body')).not.toHaveClass(/lssw-mission/u);
+            await expect(page.locator('.lssw-first-responder')).toHaveCount(0);
+            expect(harness.errors).toEqual([]);
+        });
+
+    test('the Pages bridge caps the number of area and option keys per game address', async ({ context, page }) => {
+        const harness = await prepare(context, { bridge: true });
+        await page.goto(`${origin}/`);
+        await expect(page.locator('html')).toHaveAttribute('data-lssw-runtime', 'pages');
+        const kept = await page.evaluate(() => {
+            const target = document.getElementById('lss-redesign-pages-runtime');
+            function call(...args) {
+                delete target.dataset.lsswReply;
+                target.dispatchEvent(new CustomEvent('lssw-pages-request', { detail: JSON.stringify(args) }));
+                return JSON.parse(target.dataset.lsswReply ?? 'null');
+            }
+            for (let index = 0; index < 100; index++) call('set', `${location.origin}:option.spam${index}`, true);
+            // A known key can still change once the cap is reached.
+            call('set', `${location.origin}:option.spam0`, false);
+            return call('get', `${location.origin}:option.spam0`);
+        });
+        expect(kept).toBe(false);
+        const stored = Object.keys(harness.saved).filter(key => key.startsWith(`${origin}:option.spam`));
+        expect(stored.length).toBeLessThanOrEqual(64);
+        expect(harness.saved[`${origin}:option.spam99`]).toBeUndefined();
+    });
+
     for (const theme of ['light', 'dark']) {
         test(`axe: settings areas with an area off, ${theme}`, async ({ context, page }) => {
             const harness = await prepare(context);

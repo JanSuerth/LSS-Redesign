@@ -3,24 +3,32 @@
     // settings controls apply. Unknown, retired and invalid entries are skipped and the current value stays, so an
     // old file can never write a value a newer release does not understand.
     // The overview builds its settings before this part runs, so the rules are a function, not constants.
+    /**
+     * Derives the areas and the map layout from the view mode of a file that has none, as a schema 1 file or a file
+     * from an installer without area storage. Under schema 1, First Responder ran only in restyled mission windows,
+     * so the features follow the mode as well.
+     * @param {Record<string, unknown>} settings
+     */
+    function areasFromMode(settings) {
+        const mode = settings[modeKey];
+        const hasAreas = [...settingAreas.map(areaKey), mapLayoutKey].some(key => Object.hasOwn(settings, key));
+        if (hasAreas || typeof mode !== 'string' || !viewModes.includes(mode)) return settings;
+        return {
+            ...settings,
+            [areaKey('redesign')]: mode !== 'off',
+            [areaKey('layout')]: mode !== 'off',
+            [areaKey('features')]: mode !== 'off',
+            [mapLayoutKey]: mode === 'layout',
+        };
+    }
+
     function settingsFileRules() {
         // Entry n turns schema n + 1 into schema n + 2. Add an entry with each change of meaning and never remove one;
         // the schema number follows from the list.
         /** @type {Array<(settings: Record<string, unknown>) => Record<string, unknown>>} */
         const migrations = [
             // Schema 2 splits the view mode into the Redesign, Layout and Features areas and the map layout option.
-            // Under schema 1, First Responder ran only in restyled mission windows, so features follow the mode.
-            settings => {
-                const mode = settings[modeKey];
-                if (typeof mode !== 'string' || !viewModes.includes(mode)) return settings;
-                return {
-                    ...settings,
-                    [areaKey('redesign')]: mode !== 'off',
-                    [areaKey('layout')]: mode !== 'off',
-                    [areaKey('features')]: mode !== 'off',
-                    [mapLayoutKey]: mode === 'layout',
-                };
-            },
+            areasFromMode,
         ];
         return {
             format: 'lss-redesign-settings',
@@ -94,6 +102,8 @@
         if (fileEdition !== rules.edition) return { error: 'edition', edition: fileEdition.slice(0, 64) || '?' };
         let settings = { ...file.settings };
         for (const migrate of rules.migrations.slice(file.schema - 1)) settings = migrate(settings);
+        // A schema 2 file from an installer without area storage carries only the view mode.
+        settings = areasFromMode(settings);
         /** @type {Array<[string, unknown]>} */
         const values = [];
         let unsupported = 0;

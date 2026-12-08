@@ -406,6 +406,18 @@
         const optionKey = key => typeof key === 'string' && key.startsWith(`${location.origin}:`) &&
             /^(?:area|option)\.[a-z][A-Za-z0-9]{0,39}$/u.test(key.slice(location.origin.length + 1));
         const optionValue = value => typeof value === 'boolean' || (typeof value === 'string' && /^[a-z][a-z0-9-]{0,31}$/u.test(value));
+        // The game page can send these requests too, so the names stored under the shared rule are counted per
+        // origin and capped, and so are the watched keys.
+        const optionIndexKey = `${location.origin}:lssw-option-keys-v1`;
+        const optionLimit = 64;
+        function admitOption(key) {
+            const saved = GM_getValue(optionIndexKey, []);
+            const known = Array.isArray(saved) ? saved.filter(name => typeof name === 'string') : [];
+            if (known.includes(key)) return true;
+            if (known.length >= optionLimit) return false;
+            GM_setValue(optionIndexKey, [...known, key]);
+            return true;
+        }
         const watches = new Set();
         // Mode command ids, so a language change updates the existing entries in place.
         const menu = new Map();
@@ -463,9 +475,11 @@
             if (action === 'get' && (readable.has(key) || optionKey(key))) {
                 const saved = GM_getValue(layoutStorageKey(key), null);
                 reply((readable.get(key) ?? optionValue)(saved) ? saved : null);
-            } else if (action === 'set' && !windowPage && (writable.get(key) ?? (optionKey(key) ? optionValue : null))?.(value)) {
+            } else if (action === 'set' && !windowPage && (writable.has(key) ? writable.get(key)(value)
+                : optionKey(key) && optionValue(value) && admitOption(key))) {
                 GM_setValue(layoutStorageKey(key), value);
-            } else if (action === 'watch' && (watchable.includes(key) || optionKey(key)) && !watches.has(key)) {
+            } else if (action === 'watch' && (watchable.includes(key) || (optionKey(key) && watches.size < optionLimit * 2)) &&
+                !watches.has(key)) {
                 watches.add(key);
                 GM_addValueChangeListener(key, () => signal('change', key));
             } else if (action === 'menu' && homePage && modes.includes(key) && !menu.has(key)) {

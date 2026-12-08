@@ -69,7 +69,9 @@
         { id: 'mapLayout', area: 'layout', key: mapLayoutKey, stored: optionSettings, fallback: () => legacyMode() === 'layout' },
         { id: 'missionFacts', area: 'layout', key: missionFactsKey, stored: featureSettings, requires: 'missionStyle' },
         { id: 'missionNeeds', area: 'layout', key: missionNeedsKey, stored: featureSettings, requires: 'missionStyle' },
-        { id: 'firstResponder', area: 'features', key: firstResponderKey, stored: optionSettings, available: firstResponderSettings },
+        // Older installers have no First Responder switch; there it keeps to the restyled mission window as before.
+        { id: 'firstResponder', area: 'features', key: firstResponderKey, stored: optionSettings, available: firstResponderSettings,
+            requires: optionSettings ? undefined : 'missionStyle' },
     ];
     const optionById = new Map(settingOptions.map(option => [option.id, option]));
     const savedFlag = (key, fallback) => {
