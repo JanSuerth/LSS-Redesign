@@ -451,6 +451,9 @@
         const share = tb('share-network', texts.share, () => readSimModel().controls.share);
         const coin = h('span', 'sm-coin', icon('coins-fill'), texts.coins);
         const finish = tb('flag-checkered', texts.finish, () => document.getElementById('mission_finish_now_btn'), coin);
+        const keys = simGameKeys();
+        simKeyHint(previous, keys.previous);
+        simKeyHint(next, keys.next);
 
         const progressMeta = h('div', 'sm-meta sm-pw');
         const bar = h('div', 'sm-prog');
@@ -503,6 +506,8 @@
                 const shareLabel = model.shared ? texts.shared : texts.share;
                 simSetText(share.querySelector('.sm-lb'), shareLabel);
                 share.title = shareLabel;
+                if (shareable) simKeyHint(share, keys.share);
+                else share.removeAttribute('aria-keyshortcuts');
                 finish.disabled = !controls.finish;
                 finish.title = controls.finish ? `${texts.finish} · ${controls.finish.getAttribute('title') || texts.finishTitle}` : texts.finishNo;
 

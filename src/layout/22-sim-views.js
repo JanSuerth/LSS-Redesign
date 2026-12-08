@@ -488,6 +488,10 @@
         const separator = h('span', 'sm-vsep');
         bar.append(h('span', 'sm-t', texts.selected), count, after, h('span', 'sm-sp'), suggest, clear, dispatchAura, next, share);
         dispatch.addEventListener('click', act(() => readSimModel().controls.alarm));
+        const keys = simGameKeys();
+        simKeyHint(dispatch, keys.dispatch);
+        simKeyHint(next, keys.dispatchNext);
+        simKeyHint(share, keys.dispatchShare);
         next.addEventListener('click', act(() => readSimModel().controls.alarmNext));
         share.addEventListener('click', act(() => readSimModel().controls.shareNext));
         let removeResponder;
@@ -599,6 +603,7 @@
         const moreButton = h('button', 'sm-btn', icon('arrow-clockwise'), texts.loadMoreVehicles);
         more.append(moreButton);
         moreButton.addEventListener('click', act(() => readSimModel().controls.loadMore));
+        simKeyHint(moreButton, simGameKeys().loadMore);
         list.append(listHead, listRows);
         scroll.append(rules, picked, gaps, filter, list, noVehicles, more);
         let vehicleFilter = session.get('vehicle-filter', 'fits');
@@ -757,6 +762,7 @@
                     const load = h('button', 'sm-btn', icon('arrow-clockwise'), texts.loadMore);
                     load.style.height = '24px';
                     load.addEventListener('click', act(() => readSimModel().controls.loadMore));
+                    simKeyHint(load, simGameKeys().loadMore);
                     row.children[3].append(load);
                     return row;
                 }, (row, entry) => {

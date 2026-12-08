@@ -8593,6 +8593,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const share = tb('share-network', texts.share, () => readSimModel().controls.share);
         const coin = h('span', 'sm-coin', icon('coins-fill'), texts.coins);
         const finish = tb('flag-checkered', texts.finish, () => document.getElementById('mission_finish_now_btn'), coin);
+        const keys = simGameKeys();
+        simKeyHint(previous, keys.previous);
+        simKeyHint(next, keys.next);
 
         const progressMeta = h('div', 'sm-meta sm-pw');
         const bar = h('div', 'sm-prog');
@@ -8645,6 +8648,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 const shareLabel = model.shared ? texts.shared : texts.share;
                 simSetText(share.querySelector('.sm-lb'), shareLabel);
                 share.title = shareLabel;
+                if (shareable) simKeyHint(share, keys.share);
+                else share.removeAttribute('aria-keyshortcuts');
                 finish.disabled = !controls.finish;
                 finish.title = controls.finish ? `${texts.finish} · ${controls.finish.getAttribute('title') || texts.finishTitle}` : texts.finishNo;
 
@@ -8707,6 +8712,26 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const copy = node.cloneNode(true);
         for (const hidden of copy.querySelectorAll('.visible-xs, script, style, .glyphicon')) hidden.remove();
         return simText(copy);
+    }
+
+    /**
+     * The game's own one-key shortcuts on a mission page (its `checkCombinations`). They keep working while SimModus
+     * hides the game's window, so SimModus names them instead of adding keys of its own that could clash.
+     * @returns {Record<string, string>}
+     */
+    function simGameKeys() {
+        simGameKeys.found ??= [...document.scripts].some(script => script.textContent?.includes('function checkCombinations'));
+        return simGameKeys.found ? { dispatch: 'X', dispatchNext: 'S', share: 'W', dispatchShare: 'E', loadMore: 'N', previous: 'A', next: 'D' } : {};
+    }
+    /** @type {boolean | undefined} */
+    simGameKeys.found = undefined;
+
+    /** Names a game shortcut in a control's tooltip and for assistive technology. */
+    function simKeyHint(node, key) {
+        if (!key || !(node instanceof HTMLElement)) return;
+        const label = node.title || node.textContent?.trim() || '';
+        node.title = `${label.replace(/ \([A-Z]\)$/u, '')} (${key})`;
+        node.setAttribute('aria-keyshortcuts', key);
     }
 
     function simVisible(node) {
@@ -10100,6 +10125,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const separator = h('span', 'sm-vsep');
         bar.append(h('span', 'sm-t', texts.selected), count, after, h('span', 'sm-sp'), suggest, clear, dispatchAura, next, share);
         dispatch.addEventListener('click', act(() => readSimModel().controls.alarm));
+        const keys = simGameKeys();
+        simKeyHint(dispatch, keys.dispatch);
+        simKeyHint(next, keys.dispatchNext);
+        simKeyHint(share, keys.dispatchShare);
         next.addEventListener('click', act(() => readSimModel().controls.alarmNext));
         share.addEventListener('click', act(() => readSimModel().controls.shareNext));
         let removeResponder;
@@ -10211,6 +10240,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const moreButton = h('button', 'sm-btn', icon('arrow-clockwise'), texts.loadMoreVehicles);
         more.append(moreButton);
         moreButton.addEventListener('click', act(() => readSimModel().controls.loadMore));
+        simKeyHint(moreButton, simGameKeys().loadMore);
         list.append(listHead, listRows);
         scroll.append(rules, picked, gaps, filter, list, noVehicles, more);
         let vehicleFilter = session.get('vehicle-filter', 'fits');
@@ -10369,6 +10399,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     const load = h('button', 'sm-btn', icon('arrow-clockwise'), texts.loadMore);
                     load.style.height = '24px';
                     load.addEventListener('click', act(() => readSimModel().controls.loadMore));
+                    simKeyHint(load, simGameKeys().loadMore);
                     row.children[3].append(load);
                     return row;
                 }, (row, entry) => {
