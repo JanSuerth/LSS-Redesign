@@ -8191,10 +8191,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
             name: 'Name', treatment: 'Treatment', weNeed: 'We need', running: 'running', stopped: 'stopped', waiting: 'waiting', cared: '✓ cared for',
             grouped: 'Grouped by need', single: 'Single', waitsFor: 'waiting for', moreInGroup: count => `… ${count} more in this group`,
             affected: 'affected', responders: 'responders on scene', toCare: 'to care for', searchPatient: 'Search patient …',
-            allActions: 'All', open: 'Open', speakRequests: 'Transport requests', recallGroup: 'Recall', vehicleGroup: 'Vehicles', allianceGroup: 'Alliance', missionGroup: 'Mission',
+            allActions: 'All', open: 'Open', speakRequests: 'Transport requests', speakRequest: 'Transport request', recallGroup: 'Recall', vehicleGroup: 'Vehicles', allianceGroup: 'Alliance', missionGroup: 'Mission',
             searchActions: 'Search actions …', mustDo: 'must be done', oneAction: 'one game action per press', forDispatch: 'settings for this dispatch',
             since: 'waiting', availableState: 'available', done: 'done', paid: 'costs coins', perVehicle: 'per vehicle',
-            maxDistance: 'Maximum distance', distanceHint: 'The vehicle list reloads with this limit.',
+            maxDistance: 'Maximum distance', change: 'Change', onlyAvailable: 'Available only', showDone: 'Show done', distanceHint: 'The vehicle list reloads with this limit.',
             loadMoreHint: 'The vehicle list is limited', openHelp: 'Open help', helpHint: 'Requirements, credits, expansions',
             finishHint: 'Own and event missions only · the game asks in the browser', shareHint: 'Share with the alliance',
             sharedHint: 'Shared with the alliance', standardHint: 'Shows the game\'s mission window with the standard layout',
@@ -8254,10 +8254,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
             name: 'Name', treatment: 'Behandlung', weNeed: 'Wir benötigen', running: 'läuft', stopped: 'gestoppt', waiting: 'wartet', cared: '✓ versorgt',
             grouped: 'Gruppiert nach Bedarf', single: 'Einzeln', waitsFor: 'wartet auf', moreInGroup: count => `… ${count} weitere in dieser Gruppe`,
             affected: 'Betroffene', responders: 'Einsatzkräfte vor Ort', toCare: 'zu versorgen', searchPatient: 'Patient suchen …',
-            allActions: 'Alle', open: 'Offen', speakRequests: 'Sprechwünsche', recallGroup: 'Rückalarm', vehicleGroup: 'Fahrzeuge', allianceGroup: 'Verband', missionGroup: 'Einsatz',
+            allActions: 'Alle', open: 'Offen', speakRequests: 'Sprechwünsche', speakRequest: 'Sprechwunsch', recallGroup: 'Rückalarm', vehicleGroup: 'Fahrzeuge', allianceGroup: 'Verband', missionGroup: 'Einsatz',
             searchActions: 'Maßnahme suchen …', mustDo: 'muss erledigt werden', oneAction: 'je Klick genau eine Spielaktion', forDispatch: 'Einstellungen für diese Alarmierung',
             since: 'wartet', availableState: 'verfügbar', done: 'erledigt', paid: 'kostenpflichtig', perVehicle: 'pro Fahrzeug',
-            maxDistance: 'Maximale Entfernung', distanceHint: 'Die Fahrzeugliste lädt mit dieser Grenze neu.',
+            maxDistance: 'Maximale Entfernung', change: 'Ändern', onlyAvailable: 'Nur verfügbare', showDone: 'Erledigte zeigen', distanceHint: 'Die Fahrzeugliste lädt mit dieser Grenze neu.',
             loadMoreHint: 'Fahrzeuganzeige ist begrenzt', openHelp: 'Hilfe öffnen', helpHint: 'Anforderungen, Credits, Erweiterungen',
             finishHint: 'Nur eigene und Event-Einsätze · Spiel fragt im Browser nach', shareHint: 'Im Verband freigeben',
             sharedHint: 'Im Verband freigegeben', standardHint: 'Zeigt das Einsatzfenster des Spiels im Standard-Layout',
@@ -8317,10 +8317,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
             name: 'Naam', treatment: 'Behandeling', weNeed: 'Wij hebben nodig', running: 'loopt', stopped: 'gestopt', waiting: 'wacht', cared: '✓ verzorgd',
             grouped: 'Gegroepeerd op behoefte', single: 'Afzonderlijk', waitsFor: 'wacht op', moreInGroup: count => `… nog ${count} in deze groep`,
             affected: 'getroffenen', responders: 'hulpverleners ter plaatse', toCare: 'te verzorgen', searchPatient: 'Patiënt zoeken …',
-            allActions: 'Alle', open: 'Open', speakRequests: 'Spraakaanvragen', recallGroup: 'Terugalarmeren', vehicleGroup: 'Voertuigen', allianceGroup: 'Team', missionGroup: 'Inzet',
+            allActions: 'Alle', open: 'Open', speakRequests: 'Spraakaanvragen', speakRequest: 'Spraakaanvraag', recallGroup: 'Terugalarmeren', vehicleGroup: 'Voertuigen', allianceGroup: 'Team', missionGroup: 'Inzet',
             searchActions: 'Maatregel zoeken …', mustDo: 'moet worden afgehandeld', oneAction: 'per klik precies één spelactie', forDispatch: 'instellingen voor deze alarmering',
             since: 'wacht', availableState: 'beschikbaar', done: 'afgehandeld', paid: 'kost coins', perVehicle: 'per voertuig',
-            maxDistance: 'Maximale afstand', distanceHint: 'De voertuiglijst laadt opnieuw met deze grens.',
+            maxDistance: 'Maximale afstand', change: 'Wijzigen', onlyAvailable: 'Alleen beschikbaar', showDone: 'Afgeronde tonen', distanceHint: 'De voertuiglijst laadt opnieuw met deze grens.',
             loadMoreHint: 'Voertuigweergave is beperkt', openHelp: 'Hulp openen', helpHint: 'Benodigdheden, credits, uitbreidingen',
             finishHint: 'Alleen eigen en evenementinzetten · het spel vraagt het in de browser', shareHint: 'Met het team delen',
             sharedHint: 'Met het team gedeeld', standardHint: 'Toont het inzetvenster van het spel in de standaardweergave',
@@ -8668,8 +8668,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 simSetText(planStart, startFact?.value ?? '');
                 simSetText(planIn, model.start);
 
-                simSetText(createdTime, model.created);
-                created.title = model.createdLabel || texts.created;
+                // Compact like the mockup: the time alone today, otherwise the game's date without its clock word.
+                const clock = /(\d{1,2}:\d{2})(?!.*\d{1,2}:\d{2})/u.exec(model.created)?.[1];
+                const day = Number(/^\D*(\d{1,2})\b/u.exec(model.created)?.[1]);
+                const today = !day || day === new Date().getDate();
+                simSetText(createdTime, clock && today ? clock : model.created.replace(/\s*(?:Uhr|u\.?)\s*$/u, ''));
+                created.title = [model.createdLabel || texts.created, model.created].filter(Boolean).join(': ');
                 creator.hidden = !model.creator;
                 if (model.creator) {
                     creator.href = model.creator.getAttribute('href') ?? '#';
@@ -9481,6 +9485,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
             ${root} .sm-u.sm-gap .sm-s { background: var(--sm-b300); color: var(--sm-mut); }
             ${root} .sm-vtag { margin-left: 6px; padding: 0 5px; background: color-mix(in oklab, var(--sm-primary) 25%, transparent); color: var(--sm-tx); font: 600 10.5px system-ui; vertical-align: 1px; }
             ${root} .sm-cell { display: contents; }
+            /* The game's dark theme colours every table; ours take their colours from the tokens. */
+            ${root} :is(table, tbody, tr, td, th) { background: transparent; color: inherit; }
             ${root} .sm-grp { min-height: 26px; display: flex; align-items: center; padding: 0 10px; background: var(--sm-b200); border-bottom: 1px solid var(--sm-line); color: var(--sm-mut); font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; }
             ${root} .sm-filt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; padding: 6px 10px; border-top: 4px solid var(--sm-b300); border-bottom: 1px solid var(--sm-line); background: var(--sm-b200); }
             ${root} .sm-chip { min-height: 24px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border: 0; background: none; color: var(--sm-mut); font-size: 12px; cursor: pointer; }
@@ -9582,6 +9588,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
             ${root} .sm-dist { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; }
             ${root} .sm-dist .sm-btn { height: 24px; padding: 0 8px; font-weight: 500; }
             ${root} .sm-dist .sm-btn[aria-current] { background: var(--sm-primary); color: var(--sm-primary-c); }
+            ${root} .sm-ftg.sm-btn[aria-pressed="true"] { background: var(--sm-primary); color: var(--sm-primary-c); }
+            ${root} .sm-ftg.sm-tlink[aria-pressed="true"] { color: var(--sm-tx); }
+            ${root} .sm-mtool .sm-search { flex: 1 1 220px; }
 
             /* log */
             ${root} .sm-docpane { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
@@ -10702,7 +10711,23 @@ function lssRedesignStart(installerVersion, updates, platform) {
         searchInput.placeholder = texts.searchActions;
         searchInput.setAttribute('aria-label', texts.searchActions);
         search.append(searchInput);
-        tool.append(search);
+        // Filters as in the mockup: actions that cannot run now, and actions already done.
+        let onlyAvailable = context.session.get('actions-available', '1') === '1';
+        let showDone = context.session.get('actions-done', '1') === '1';
+        const availableToggle = h('button', 'sm-btn sm-ftg', texts.onlyAvailable);
+        const doneToggle = h('button', 'sm-tlink sm-ftg', icon('check'), texts.showDone);
+        availableToggle.addEventListener('click', () => {
+            onlyAvailable = !onlyAvailable;
+            context.session.set('actions-available', onlyAvailable ? '1' : '0');
+            context.refresh();
+        });
+        doneToggle.addEventListener('click', () => {
+            showDone = !showDone;
+            context.session.set('actions-done', showDone ? '1' : '0');
+            context.refresh();
+        });
+        tool.append(search, availableToggle, doneToggle);
+        let distanceOpen = false;
         const items = h('div');
         const empty = h('p', 'sm-empty', texts.noActions);
         list.append(tool, items, empty);
@@ -10726,7 +10751,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             const entries = [];
             const add = (group, key, iconName, title, sub, status, control, extra = {}) => entries.push({ group, key, iconName, title, sub, status, control, ...extra });
             for (const vehicle of model.assigned.filter(item => item.fms === '5')) {
-                add('open', `speak-${vehicle.key}`, 'chat-circle-dots', `${texts.speakRequests.replace(/e$/u, '')}: ${vehicle.name}`, vehicle.type, texts.since,
+                add('open', `speak-${vehicle.key}`, 'chat-circle-dots', `${texts.speakRequest}: ${vehicle.name}`, vehicle.type, texts.since,
                     () => button('chat-circle-dots', texts.speak, () => readSimModel().assigned.find(item => item.key === vehicle.key)?.link, 'r'), { must: true, also: 'speak' });
             }
             for (const [index, link] of model.controls.recallAll.entries()) {
@@ -10740,16 +10765,29 @@ function lssRedesignStart(installerVersion, updates, platform) {
                     () => button('arrow-u-up-left', texts.recallGroup, () => readSimModel().assigned.find(item => item.key === vehicle.key)?.recall));
             }
             if (model.controls.distance.length) {
-                add('vehicles', 'distance', 'ruler', texts.maxDistance, texts.distanceHint, '', () => {
-                    const group = h('span', 'sm-dist');
+                // The current limit and “Change”, which unfolds the game's choices; each choice is one game action.
+                const current = model.controls.distance.find(link => link.classList.contains('btn-success') || link.classList.contains('active'));
+                add('vehicles', 'distance', 'ruler', texts.maxDistance, texts.distanceHint, simText(current), () => {
+                    const box = h('span', 'sm-dist');
+                    const change = h('button', 'sm-btn', texts.change);
+                    change.setAttribute('aria-expanded', String(distanceOpen));
+                    change.addEventListener('click', () => {
+                        distanceOpen = !distanceOpen;
+                        context.refresh();
+                    });
+                    if (!distanceOpen) {
+                        box.append(change);
+                        return box;
+                    }
                     for (const [index, link] of model.controls.distance.entries()) {
                         const choice = h('button', 'sm-btn', simText(link));
-                        if (link.classList.contains('btn-success') || link.classList.contains('active')) choice.setAttribute('aria-current', 'true');
-                        choice.addEventListener('click', act(() => readSimModel().controls.distance[index]));
-                        group.append(choice);
+                        if (link === current) choice.setAttribute('aria-current', 'true');
+                        choice.addEventListener('click', act(() => readSimModel().controls.distance[index], () => { distanceOpen = false; }));
+                        box.append(choice);
                     }
-                    return group;
-                }, { refreshKey: model.controls.distance.map(link => link.className).join() });
+                    box.append(change);
+                    return box;
+                }, { refreshKey: `${model.controls.distance.map(link => link.className).join()}|${distanceOpen}` });
             }
             if (model.controls.loadMore) {
                 add('vehicles', 'load', 'arrow-clockwise', texts.loadMoreVehicles, texts.loadMoreHint, texts.availableState,
@@ -10771,7 +10809,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 node.append(h('span', 'sm-coin', icon('coins-fill'), texts.coins));
                 node.disabled = !model.controls.finish;
                 return node;
-            }, { refreshKey: String(Boolean(model.controls.finish)) });
+            }, { refreshKey: String(Boolean(model.controls.finish)), unavailable: !model.controls.finish });
             if (model.controls.help) add('mission', 'help', 'question', texts.help, texts.helpHint, '', () => button('question', texts.openHelp, () => readSimModel().controls.help));
             add('mission', 'standard', 'app-window', texts.standard, texts.standardHint, '', () => {
                 const node = h('button', 'sm-btn', icon('app-window'), texts.standard);
@@ -10811,7 +10849,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 });
                 if (category !== 'all' && !counts[category]) category = 'all';
                 const term = searchInput.value.trim().toLowerCase();
+                availableToggle.setAttribute('aria-pressed', String(onlyAvailable));
+                doneToggle.setAttribute('aria-pressed', String(showDone));
+                doneToggle.firstElementChild?.toggleAttribute('hidden', !showDone);
                 const visible = entries.filter(entry => (category === 'all' || entry.group === category || entry.also === category)
+                    && (!onlyAvailable || !entry.unavailable) && (showDone || !entry.done)
                     && (!term || `${entry.title} ${entry.sub}`.toLowerCase().includes(term)));
                 const rows = [];
                 for (const [key] of groups.slice(1)) {

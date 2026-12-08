@@ -49,10 +49,10 @@
             name: 'Name', treatment: 'Treatment', weNeed: 'We need', running: 'running', stopped: 'stopped', waiting: 'waiting', cared: '✓ cared for',
             grouped: 'Grouped by need', single: 'Single', waitsFor: 'waiting for', moreInGroup: count => `… ${count} more in this group`,
             affected: 'affected', responders: 'responders on scene', toCare: 'to care for', searchPatient: 'Search patient …',
-            allActions: 'All', open: 'Open', speakRequests: 'Transport requests', recallGroup: 'Recall', vehicleGroup: 'Vehicles', allianceGroup: 'Alliance', missionGroup: 'Mission',
+            allActions: 'All', open: 'Open', speakRequests: 'Transport requests', speakRequest: 'Transport request', recallGroup: 'Recall', vehicleGroup: 'Vehicles', allianceGroup: 'Alliance', missionGroup: 'Mission',
             searchActions: 'Search actions …', mustDo: 'must be done', oneAction: 'one game action per press', forDispatch: 'settings for this dispatch',
             since: 'waiting', availableState: 'available', done: 'done', paid: 'costs coins', perVehicle: 'per vehicle',
-            maxDistance: 'Maximum distance', distanceHint: 'The vehicle list reloads with this limit.',
+            maxDistance: 'Maximum distance', change: 'Change', onlyAvailable: 'Available only', showDone: 'Show done', distanceHint: 'The vehicle list reloads with this limit.',
             loadMoreHint: 'The vehicle list is limited', openHelp: 'Open help', helpHint: 'Requirements, credits, expansions',
             finishHint: 'Own and event missions only · the game asks in the browser', shareHint: 'Share with the alliance',
             sharedHint: 'Shared with the alliance', standardHint: 'Shows the game\'s mission window with the standard layout',
@@ -112,10 +112,10 @@
             name: 'Name', treatment: 'Behandlung', weNeed: 'Wir benötigen', running: 'läuft', stopped: 'gestoppt', waiting: 'wartet', cared: '✓ versorgt',
             grouped: 'Gruppiert nach Bedarf', single: 'Einzeln', waitsFor: 'wartet auf', moreInGroup: count => `… ${count} weitere in dieser Gruppe`,
             affected: 'Betroffene', responders: 'Einsatzkräfte vor Ort', toCare: 'zu versorgen', searchPatient: 'Patient suchen …',
-            allActions: 'Alle', open: 'Offen', speakRequests: 'Sprechwünsche', recallGroup: 'Rückalarm', vehicleGroup: 'Fahrzeuge', allianceGroup: 'Verband', missionGroup: 'Einsatz',
+            allActions: 'Alle', open: 'Offen', speakRequests: 'Sprechwünsche', speakRequest: 'Sprechwunsch', recallGroup: 'Rückalarm', vehicleGroup: 'Fahrzeuge', allianceGroup: 'Verband', missionGroup: 'Einsatz',
             searchActions: 'Maßnahme suchen …', mustDo: 'muss erledigt werden', oneAction: 'je Klick genau eine Spielaktion', forDispatch: 'Einstellungen für diese Alarmierung',
             since: 'wartet', availableState: 'verfügbar', done: 'erledigt', paid: 'kostenpflichtig', perVehicle: 'pro Fahrzeug',
-            maxDistance: 'Maximale Entfernung', distanceHint: 'Die Fahrzeugliste lädt mit dieser Grenze neu.',
+            maxDistance: 'Maximale Entfernung', change: 'Ändern', onlyAvailable: 'Nur verfügbare', showDone: 'Erledigte zeigen', distanceHint: 'Die Fahrzeugliste lädt mit dieser Grenze neu.',
             loadMoreHint: 'Fahrzeuganzeige ist begrenzt', openHelp: 'Hilfe öffnen', helpHint: 'Anforderungen, Credits, Erweiterungen',
             finishHint: 'Nur eigene und Event-Einsätze · Spiel fragt im Browser nach', shareHint: 'Im Verband freigeben',
             sharedHint: 'Im Verband freigegeben', standardHint: 'Zeigt das Einsatzfenster des Spiels im Standard-Layout',
@@ -175,10 +175,10 @@
             name: 'Naam', treatment: 'Behandeling', weNeed: 'Wij hebben nodig', running: 'loopt', stopped: 'gestopt', waiting: 'wacht', cared: '✓ verzorgd',
             grouped: 'Gegroepeerd op behoefte', single: 'Afzonderlijk', waitsFor: 'wacht op', moreInGroup: count => `… nog ${count} in deze groep`,
             affected: 'getroffenen', responders: 'hulpverleners ter plaatse', toCare: 'te verzorgen', searchPatient: 'Patiënt zoeken …',
-            allActions: 'Alle', open: 'Open', speakRequests: 'Spraakaanvragen', recallGroup: 'Terugalarmeren', vehicleGroup: 'Voertuigen', allianceGroup: 'Team', missionGroup: 'Inzet',
+            allActions: 'Alle', open: 'Open', speakRequests: 'Spraakaanvragen', speakRequest: 'Spraakaanvraag', recallGroup: 'Terugalarmeren', vehicleGroup: 'Voertuigen', allianceGroup: 'Team', missionGroup: 'Inzet',
             searchActions: 'Maatregel zoeken …', mustDo: 'moet worden afgehandeld', oneAction: 'per klik precies één spelactie', forDispatch: 'instellingen voor deze alarmering',
             since: 'wacht', availableState: 'beschikbaar', done: 'afgehandeld', paid: 'kost coins', perVehicle: 'per voertuig',
-            maxDistance: 'Maximale afstand', distanceHint: 'De voertuiglijst laadt opnieuw met deze grens.',
+            maxDistance: 'Maximale afstand', change: 'Wijzigen', onlyAvailable: 'Alleen beschikbaar', showDone: 'Afgeronde tonen', distanceHint: 'De voertuiglijst laadt opnieuw met deze grens.',
             loadMoreHint: 'Voertuigweergave is beperkt', openHelp: 'Hulp openen', helpHint: 'Benodigdheden, credits, uitbreidingen',
             finishHint: 'Alleen eigen en evenementinzetten · het spel vraagt het in de browser', shareHint: 'Met het team delen',
             sharedHint: 'Met het team gedeeld', standardHint: 'Toont het inzetvenster van het spel in de standaardweergave',
@@ -526,8 +526,12 @@
                 simSetText(planStart, startFact?.value ?? '');
                 simSetText(planIn, model.start);
 
-                simSetText(createdTime, model.created);
-                created.title = model.createdLabel || texts.created;
+                // Compact like the mockup: the time alone today, otherwise the game's date without its clock word.
+                const clock = /(\d{1,2}:\d{2})(?!.*\d{1,2}:\d{2})/u.exec(model.created)?.[1];
+                const day = Number(/^\D*(\d{1,2})\b/u.exec(model.created)?.[1]);
+                const today = !day || day === new Date().getDate();
+                simSetText(createdTime, clock && today ? clock : model.created.replace(/\s*(?:Uhr|u\.?)\s*$/u, ''));
+                created.title = [model.createdLabel || texts.created, model.created].filter(Boolean).join(': ');
                 creator.hidden = !model.creator;
                 if (model.creator) {
                     creator.href = model.creator.getAttribute('href') ?? '#';

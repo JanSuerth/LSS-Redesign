@@ -189,7 +189,8 @@ test('the top bar names the creation time, state and number', async ({ context, 
     harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
     await page.goto(missionUrl('light', 'de', origin, '&missionMeta'));
     const top = page.locator('#lssw-sim .sm-top');
-    await expect(top).toContainText('06. Dezember, 20:59 Uhr');
+    // Another day keeps the game's date, without its clock word.
+    await expect(top).toContainText('06. Dezember, 20:59');
     await expect(top.getByRole('status')).toHaveText('In Bearbeitung');
     await expect(top).toContainText('#1');
     await expect(top.getByRole('progressbar')).toHaveAttribute('aria-valuemax', '100');
@@ -355,7 +356,15 @@ test('the actions tab lists the game actions and filters them', async ({ context
     await page.locator('#lssw-sim-tab-actions').click();
     const panel = page.locator('#lssw-sim-panel-actions');
     await expect(panel).toContainText('Maximale Entfernung');
+    // The limit folds into one line; “Ändern” unfolds the game's choices.
+    await expect(panel.getByRole('button', { name: '1 km' })).toHaveCount(0);
+    await panel.getByRole('button', { name: 'Ändern' }).click();
+    await expect(panel.getByRole('button', { name: 'Ändern' })).toHaveAttribute('aria-expanded', 'true');
     await expect(panel.getByRole('button', { name: '1 km' })).toBeVisible();
+    // Finishing is not possible on this mission, so “Nur verfügbare” hides it until the player turns the filter off.
+    await expect(panel).not.toContainText('Bei Verbandseinsätzen nicht möglich');
+    await panel.getByRole('button', { name: 'Nur verfügbare' }).click();
+    await expect(panel.getByRole('button', { name: 'Nur verfügbare' })).toHaveAttribute('aria-pressed', 'false');
     await panel.getByPlaceholder('Maßnahme suchen …').fill('Standard');
     await expect(panel.getByRole('button', { name: 'Standardfenster' })).toBeVisible();
     await expect(panel).not.toContainText('Maximale Entfernung');

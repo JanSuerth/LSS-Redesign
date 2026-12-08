@@ -1038,7 +1038,23 @@
         searchInput.placeholder = texts.searchActions;
         searchInput.setAttribute('aria-label', texts.searchActions);
         search.append(searchInput);
-        tool.append(search);
+        // Filters as in the mockup: actions that cannot run now, and actions already done.
+        let onlyAvailable = context.session.get('actions-available', '1') === '1';
+        let showDone = context.session.get('actions-done', '1') === '1';
+        const availableToggle = h('button', 'sm-btn sm-ftg', texts.onlyAvailable);
+        const doneToggle = h('button', 'sm-tlink sm-ftg', icon('check'), texts.showDone);
+        availableToggle.addEventListener('click', () => {
+            onlyAvailable = !onlyAvailable;
+            context.session.set('actions-available', onlyAvailable ? '1' : '0');
+            context.refresh();
+        });
+        doneToggle.addEventListener('click', () => {
+            showDone = !showDone;
+            context.session.set('actions-done', showDone ? '1' : '0');
+            context.refresh();
+        });
+        tool.append(search, availableToggle, doneToggle);
+        let distanceOpen = false;
         const items = h('div');
         const empty = h('p', 'sm-empty', texts.noActions);
         list.append(tool, items, empty);
@@ -1062,7 +1078,7 @@
             const entries = [];
             const add = (group, key, iconName, title, sub, status, control, extra = {}) => entries.push({ group, key, iconName, title, sub, status, control, ...extra });
             for (const vehicle of model.assigned.filter(item => item.fms === '5')) {
-                add('open', `speak-${vehicle.key}`, 'chat-circle-dots', `${texts.speakRequests.replace(/e$/u, '')}: ${vehicle.name}`, vehicle.type, texts.since,
+                add('open', `speak-${vehicle.key}`, 'chat-circle-dots', `${texts.speakRequest}: ${vehicle.name}`, vehicle.type, texts.since,
                     () => button('chat-circle-dots', texts.speak, () => readSimModel().assigned.find(item => item.key === vehicle.key)?.link, 'r'), { must: true, also: 'speak' });
             }
             for (const [index, link] of model.controls.recallAll.entries()) {
@@ -1076,16 +1092,29 @@
                     () => button('arrow-u-up-left', texts.recallGroup, () => readSimModel().assigned.find(item => item.key === vehicle.key)?.recall));
             }
             if (model.controls.distance.length) {
-                add('vehicles', 'distance', 'ruler', texts.maxDistance, texts.distanceHint, '', () => {
-                    const group = h('span', 'sm-dist');
+                // The current limit and “Change”, which unfolds the game's choices; each choice is one game action.
+                const current = model.controls.distance.find(link => link.classList.contains('btn-success') || link.classList.contains('active'));
+                add('vehicles', 'distance', 'ruler', texts.maxDistance, texts.distanceHint, simText(current), () => {
+                    const box = h('span', 'sm-dist');
+                    const change = h('button', 'sm-btn', texts.change);
+                    change.setAttribute('aria-expanded', String(distanceOpen));
+                    change.addEventListener('click', () => {
+                        distanceOpen = !distanceOpen;
+                        context.refresh();
+                    });
+                    if (!distanceOpen) {
+                        box.append(change);
+                        return box;
+                    }
                     for (const [index, link] of model.controls.distance.entries()) {
                         const choice = h('button', 'sm-btn', simText(link));
-                        if (link.classList.contains('btn-success') || link.classList.contains('active')) choice.setAttribute('aria-current', 'true');
-                        choice.addEventListener('click', act(() => readSimModel().controls.distance[index]));
-                        group.append(choice);
+                        if (link === current) choice.setAttribute('aria-current', 'true');
+                        choice.addEventListener('click', act(() => readSimModel().controls.distance[index], () => { distanceOpen = false; }));
+                        box.append(choice);
                     }
-                    return group;
-                }, { refreshKey: model.controls.distance.map(link => link.className).join() });
+                    box.append(change);
+                    return box;
+                }, { refreshKey: `${model.controls.distance.map(link => link.className).join()}|${distanceOpen}` });
             }
             if (model.controls.loadMore) {
                 add('vehicles', 'load', 'arrow-clockwise', texts.loadMoreVehicles, texts.loadMoreHint, texts.availableState,
@@ -1107,7 +1136,7 @@
                 node.append(h('span', 'sm-coin', icon('coins-fill'), texts.coins));
                 node.disabled = !model.controls.finish;
                 return node;
-            }, { refreshKey: String(Boolean(model.controls.finish)) });
+            }, { refreshKey: String(Boolean(model.controls.finish)), unavailable: !model.controls.finish });
             if (model.controls.help) add('mission', 'help', 'question', texts.help, texts.helpHint, '', () => button('question', texts.openHelp, () => readSimModel().controls.help));
             add('mission', 'standard', 'app-window', texts.standard, texts.standardHint, '', () => {
                 const node = h('button', 'sm-btn', icon('app-window'), texts.standard);
@@ -1147,7 +1176,11 @@
                 });
                 if (category !== 'all' && !counts[category]) category = 'all';
                 const term = searchInput.value.trim().toLowerCase();
+                availableToggle.setAttribute('aria-pressed', String(onlyAvailable));
+                doneToggle.setAttribute('aria-pressed', String(showDone));
+                doneToggle.firstElementChild?.toggleAttribute('hidden', !showDone);
                 const visible = entries.filter(entry => (category === 'all' || entry.group === category || entry.also === category)
+                    && (!onlyAvailable || !entry.unavailable) && (showDone || !entry.done)
                     && (!term || `${entry.title} ${entry.sub}`.toLowerCase().includes(term)));
                 const rows = [];
                 for (const [key] of groups.slice(1)) {

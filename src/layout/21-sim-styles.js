@@ -270,6 +270,8 @@
             ${root} .sm-u.sm-gap .sm-s { background: var(--sm-b300); color: var(--sm-mut); }
             ${root} .sm-vtag { margin-left: 6px; padding: 0 5px; background: color-mix(in oklab, var(--sm-primary) 25%, transparent); color: var(--sm-tx); font: 600 10.5px system-ui; vertical-align: 1px; }
             ${root} .sm-cell { display: contents; }
+            /* The game's dark theme colours every table; ours take their colours from the tokens. */
+            ${root} :is(table, tbody, tr, td, th) { background: transparent; color: inherit; }
             ${root} .sm-grp { min-height: 26px; display: flex; align-items: center; padding: 0 10px; background: var(--sm-b200); border-bottom: 1px solid var(--sm-line); color: var(--sm-mut); font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; }
             ${root} .sm-filt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; padding: 6px 10px; border-top: 4px solid var(--sm-b300); border-bottom: 1px solid var(--sm-line); background: var(--sm-b200); }
             ${root} .sm-chip { min-height: 24px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border: 0; background: none; color: var(--sm-mut); font-size: 12px; cursor: pointer; }
@@ -371,6 +373,9 @@
             ${root} .sm-dist { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; }
             ${root} .sm-dist .sm-btn { height: 24px; padding: 0 8px; font-weight: 500; }
             ${root} .sm-dist .sm-btn[aria-current] { background: var(--sm-primary); color: var(--sm-primary-c); }
+            ${root} .sm-ftg.sm-btn[aria-pressed="true"] { background: var(--sm-primary); color: var(--sm-primary-c); }
+            ${root} .sm-ftg.sm-tlink[aria-pressed="true"] { color: var(--sm-tx); }
+            ${root} .sm-mtool .sm-search { flex: 1 1 220px; }
 
             /* log */
             ${root} .sm-docpane { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
