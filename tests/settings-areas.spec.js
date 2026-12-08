@@ -28,7 +28,7 @@ test.describe('settings areas', () => {
         await expect(design.locator('option')).toHaveText(['Standard', 'Custom', 'Sim mode']);
         await expect(design).toHaveValue('custom');
         await expect(groups.nth(1).locator('.lssw-area-options > .lssw-feature-toggle'))
-            .toHaveText(['Map layout with sidebar', 'Collapsible needs and patients in the mission list',
+            .toHaveText(['Map layout with sidebar', 'Collapsible needs and patients in the mission list', 'Group the mission list by state',
                 'Show key details in the header', 'Collapsible vehicle requirements']);
         await expect(groups.nth(2).locator('.lssw-area-options > .lssw-feature-toggle')).toHaveText(['First Responder', 'Vehicle suggestion', 'Reply templates']);
         await expect(page.getByRole('group', { name: 'First Responder' })).toBeVisible();

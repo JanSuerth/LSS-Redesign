@@ -492,16 +492,28 @@
         chatAccessibility.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     }
 
-    // The mission list's layout and design (issue #146). Says whether the arrangement changed.
+    // The mission list's layout and design (issue #146). Says whether the custom arrangement changed.
+    let stopSimMissionList;
     function syncListClasses() {
         const own = !legacyActive;
-        const arranged = own && optionValue('missionList') === 'custom';
+        const layout = own ? optionValue('missionList') : 'standard';
+        const arranged = layout === 'custom';
+        const sim = layout === 'sim';
         const design = own && areaOn('redesign') ? optionValue('missionListDesign') : 'standard';
         const changed = documentBody.classList.contains('lssw-list-custom') !== arranged;
         documentBody.classList.toggle('lssw-list-custom', arranged);
+        documentBody.classList.toggle('lssw-list-sim', sim);
+        documentBody.classList.toggle('lssw-list-grouped', sim && optionOn('missionListGroups'));
+        documentBody.classList.toggle('lssw-list-compact', sim && optionValue('missionListDensity') === 'compact');
         documentBody.classList.toggle('lssw-list-look', design === 'custom');
-        if (design === 'sim') documentBody.dataset.lsswListDesign = design;
+        // The SimModus layout takes its colours from the design's skin tokens, so it needs them for every design.
+        if (design === 'sim' || sim) documentBody.dataset.lsswListDesign = design;
         else delete documentBody.dataset.lsswListDesign;
+        if (sim) stopSimMissionList ??= mountSimMissionList(missionsOuter);
+        else if (stopSimMissionList) {
+            stopSimMissionList();
+            stopSimMissionList = undefined;
+        }
         return changed;
     }
 
@@ -518,7 +530,8 @@
         syncSettingControls();
         const tone = documentBody.classList.contains('lssw-tone');
         if (syncListClasses()) syncOverviewAccessibility(tone);
-        const cards = documentBody.classList.contains('lssw-list-look') && optionOn('missionCards');
+        const cards = documentBody.classList.contains('lssw-list-look') && !documentBody.classList.contains('lssw-list-sim') &&
+            optionOn('missionCards');
         documentBody.classList.toggle('lssw-mission-cards', cards);
         const sections = styled && optionOn('missionCardSections');
         documentBody.classList.toggle('lssw-card-sections', sections);

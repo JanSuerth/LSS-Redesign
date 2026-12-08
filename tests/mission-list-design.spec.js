@@ -84,3 +84,94 @@ for (const theme of ['light', 'dark']) {
         });
     }
 }
+
+// Synthetic missions the way the game lists them: one per state, the second with patients.
+const addMissions = page => page.evaluate(() => {
+    const body = document.querySelector('#missions-panel-body');
+    const list = document.createElement('div');
+    list.id = 'mission_list';
+    const states = [['unattended', 'red', 'danger'], ['attended', 'yellow', 'warning'], ['finishing', 'green', 'success']];
+    list.innerHTML = states.map(([state, color, bar], index) => `
+        <div class="missionSideBarEntry mission_visibility" data-mission-state-filter="${state}" id="mission_${900 + index}">
+            <div class="panel panel-default mission_panel_${color}">
+                <div class="panel-heading"><a href="#" class="btn btn-default btn-xs mission-alarm-button" data-native-action>Alarm</a>
+                    <span class="glyphicon glyphicon-asterisk${index ? ' hidden' : ''}" id="mission_participant_new_${900 + index}"></span>
+                    <a href="#" class="map_position_mover" id="mission_caption_${900 + index}">Synthetic mission ${index + 1}, <small id="mission_address_${900 + index}">1 Test Street, Testtown</small></a></div>
+                <div class="panel-body"><div class="row"><div class="col-xs-1"><img class="mission_vehicle_state" src="/images/fire_rot.png" alt="${state}"></div>
+                    <div class="col-xs-11"><div class="mission_overview_countdown">${index === 2 ? '' : '12:34'}</div>
+                        <div class="progress mission_progress"><div class="progress-bar progress-bar-${bar}" style="width: ${30 * (index + 1)}%"></div></div>
+                        <div id="mission_missing_${900 + index}" class="alert alert-danger">${index ? '' : '<b>Missing:</b> 1 fire engine'}</div>
+                        <div id="mission_patients_${900 + index}" class="row">${index === 1 ? '<div id="patient_1"></div><div id="patient_2"></div>' : ''}</div>
+                    </div></div></div>
+            </div></div>`).join('');
+    body.append(list);
+});
+
+test('the SimModus layout shows one row per mission, grouped by state, and leaves on switching back', async ({ context, page }) => {
+    const harness = await open(context, page, { layout: 'sim', design: 'sim' });
+    await addMissions(page);
+    const body = page.locator('body');
+    await expect(body).toHaveClass(/(^|\s)lssw-list-sim(\s|$)/u);
+    await expect(body).toHaveClass(/(^|\s)lssw-list-grouped(\s|$)/u);
+    await expect(body).not.toHaveClass(/(^|\s)lssw-list-(custom|look)(\s|$)/u);
+    const groups = page.locator('#missions-panel-body > .lssw-list-group');
+    await expect(groups).toHaveCount(3);
+    await expect(groups.nth(0)).toHaveAttribute('data-count', '1');
+    await expect(groups.nth(0)).toHaveText(/Dispatch needed|Disponierung erforderlich/u);
+    const rows = page.locator('#mission_list .missionSideBarEntry > .panel');
+    const first = await rows.first().evaluate(node => ({ display: getComputedStyle(node).display, height: node.getBoundingClientRect().height }));
+    expect(first.display).toBe('grid');
+    expect(first.height).toBeLessThan(60);
+    // Patients come from the game's patient list; the details stay hidden until the row is hovered.
+    await expect(rows.nth(1)).toHaveAttribute('data-lssw-patients', '2');
+    const missing = page.locator('#mission_missing_900');
+    await expect(missing).toBeHidden();
+    await rows.first().hover();
+    await expect(missing).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(missing).toBeHidden();
+    // Each state's group sits above its missions.
+    const tops = await page.evaluate(() => ['unattended', 'attended', 'finishing'].map(state => [
+        document.querySelector(`.lssw-list-group[data-state="${state}"]`).getBoundingClientRect().top,
+        document.querySelector(`[data-mission-state-filter="${state}"]`).getBoundingClientRect().top,
+    ]).flat());
+    expect([...tops].sort((a, b) => a - b)).toEqual(tops);
+    // A mission the game adds later flashes.
+    await page.evaluate(() => {
+        const copy = document.querySelector('#mission_902').cloneNode(true);
+        copy.id = 'mission_903';
+        document.querySelector('#mission_list').append(copy);
+    });
+    await expect(page.locator('#mission_903 > .panel')).toHaveClass(/lssw-list-new/u);
+    await expect(groups.nth(2)).toHaveAttribute('data-count', '2');
+    await setOption(page, 'missionList', 'standard');
+    await expect(groups).toHaveCount(0);
+    await expect(page.locator('[data-lssw-patients]')).toHaveCount(0);
+    expect(await rows.first().evaluate(node => getComputedStyle(node).display)).toBe('block');
+    expect(harness.errors).toEqual([]);
+    expect(harness.unexpected).toEqual([]);
+});
+
+test('the SimModus layout can drop the groups and the address line', async ({ context, page }) => {
+    await open(context, page, { layout: 'sim', design: 'standard' });
+    await addMissions(page);
+    await expect(page.locator('body')).toHaveAttribute('data-lssw-list-design', 'standard');
+    await setOption(page, 'missionListGroups', false);
+    await setOption(page, 'missionListDensity', 'compact');
+    await expect(page.locator('body')).not.toHaveClass(/(^|\s)lssw-list-grouped(\s|$)/u);
+    await expect(page.locator('.lssw-list-group').first()).toBeHidden();
+    await expect(page.locator('#mission_address_900')).toBeHidden();
+});
+
+for (const theme of ['light', 'dark']) {
+    for (const design of ['standard', 'custom', 'sim']) {
+        test(`axe: SimModus list layout in the ${design} design, ${theme}, has no WCAG A/AA violations`, async ({ context, page }) => {
+            await open(context, page, { layout: 'sim', design, theme });
+            await addMissions(page);
+            await expect(page.locator('.lssw-list-group').first()).toHaveAttribute('data-count', '1');
+            const results = await new AxeBuilder({ page }).include('#missions_outer')
+                .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+            expect(results.violations).toEqual([]);
+        });
+    }
+}
