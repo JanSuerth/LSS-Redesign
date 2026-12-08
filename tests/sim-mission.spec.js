@@ -182,6 +182,24 @@ test('patients and care read the game\'s live markup', async ({ context, page })
     expect(harness.errors).toEqual([]);
 });
 
+test('a mass-casualty incident groups its patients by need', async ({ context, page }) => {
+    const harness = await prepare(context);
+    harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
+    await page.goto(missionUrl('dark', 'de', origin, '&patients=40'));
+    await page.locator('#lssw-sim-tab-patients').click();
+    const panel = page.locator('#lssw-sim-panel-patients');
+    await expect(panel.locator('.sm-manv')).toContainText(/\d+× Wir benötigen: NEF/u);
+    await expect(panel.getByRole('button', { name: 'Gruppiert nach Bedarf' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(panel.locator('.sm-ps').last()).toContainText('40');
+    // Grouped, only the group rows show until one is opened.
+    await expect(panel.getByText('Sample 9.', { exact: true })).toHaveCount(0);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.screenshot({ path: test.info().outputPath('manv.png') });
+    await panel.getByRole('button', { name: 'Einzeln' }).click();
+    await expect(panel.getByText('Sample 9.', { exact: true })).toBeVisible();
+    expect(harness.errors).toEqual([]);
+});
+
 test('the water supply and the log read the game\'s live markup', async ({ context, page }) => {
     const harness = await prepare(context);
     harness.saved[`${origin}:einsatzfensterModus`] = 'sim';

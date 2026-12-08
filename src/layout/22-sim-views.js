@@ -925,7 +925,8 @@
                 stripe.style.background = item.color;
                 simSetText(amount, `${item.count}×`);
                 simSetText(label, item.label);
-                needChips(needs, item.needs);
+                // As in a single row: a waiting group without a named need shows a dash, not "cared for".
+                needChips(needs, item.needs.length || !item.key.startsWith('w-') ? item.needs : ['–']);
                 return;
             }
             if (item.more) return simSetText(node, texts.moreInGroup(item.more));
@@ -1001,7 +1002,7 @@
                     for (const patient of visible) {
                         const key = waiting(patient) ? `w-${patient.needs.join('+')}` : patient.running ? 'r' : 's';
                         const group = groups.get(key) ?? { key, patients: [], needs: patient.needs, color: tone(patient),
-                            label: waiting(patient) ? texts.waitsFor : patient.running ? texts.inTreatment : `${texts.treatment} ${texts.stopped}` };
+                            label: waiting(patient) ? (patient.needs.length ? texts.waitsFor : texts.waiting) : patient.running ? texts.inTreatment : `${texts.treatment} ${texts.stopped}` };
                         group.patients.push(patient);
                         groups.set(key, group);
                     }

@@ -333,7 +333,10 @@
         left.insertAdjacentHTML('afterbegin', '<div id="patient_button_form"><span id="patient_button_text"><strong>3</strong></span>'
             + ' <input type="button" id="toggle_button" class="btn btn-default btn-xs" value="Toggle"></div>'
             + '<div id="patient_missing_requirements" class="alert alert-danger" style="display: none;"></div>'
-            + `<div id="patient_full_view">${card(1, 'Sample A.', 60, 'NEF')}${card(2, 'Sample B.', 100)}${card(3, 'Sample C.', 30, 'RTW')}</div>`
+            + `<div id="patient_full_view">${card(1, 'Sample A.', 60, 'NEF')}${card(2, 'Sample B.', 100)}${card(3, 'Sample C.', 30, 'RTW')}`
+            // "patients=40" adds synthetic casualties for a mass-casualty incident.
+            + Array.from({ length: Math.max(0, ...query.getAll('patients').map(Number)) - 3 }, (_, index) => card(index + 4, `Sample ${index + 4}.`,
+                (index * 37) % 100, ['NEF', 'RTW', '', 'RTH'][index % 4])).join('') + '</div>'
             + '<div class="clearfix"></div>');
         const care = { de: 'Betroffene müssen versorgt werden', nl: 'Getroffenen moeten verzorgd worden', en: 'Affected people need care' }[language];
         const [staff, helpers, and, cooks] = { de: ['Benötigtes Personal', 'Betreuungshelfer', 'und', 'Verpflegungshelfer'],
