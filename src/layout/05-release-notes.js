@@ -3,6 +3,18 @@
         {
             version: releaseVersion,
             de: [
+                'Neu: das SimModus-Einsatzfenster. Du wählst es in der Ansicht unter „Einsatzfenster-Ansicht“. Links stehen die Einsatzdaten mit Bedarf, Anfahrt mit oder ohne Sondersignal, Patienten und Lage vor Ort. Oben siehst du Fortschritt, Restzeit, Eingangszeit, Status und Einsatznummer. Die Tabs heißen Im Einsatz, Fahrzeuge (mit AAO, Vorschlag und First Responder), Patienten, Maßnahmen und Dokumentation. „Vorschlag“ merkt freie Fahrzeuge für den offenen Bedarf vor, alarmiert aber nicht. In der Dokumentation antwortest du mit „@“ und nutzt Vorlagen mit Variablen wie {einsatz} oder {fehlt}. Ein Sprechwunsch lässt den Tab Im Einsatz blinken. Jeder Klick löst genau eine Aktion des Spiels aus. Über „Standardfenster“ geht es zurück.',
+            ],
+            en: [
+                'New: the Sim mode mission window. Choose it in the view menu under “Mission window view”. The mission data is on the left with requirements, response with or without siren, patients and the situation on scene. Progress, remaining time, creation time, state and mission number are at the top. The tabs are Assigned, Vehicles (with dispatch rules, Suggest and First Responder), Patients, Actions and Log. “Suggest” selects free vehicles for the open requirements but does not dispatch. In the log you reply with “@” and use templates with variables such as {mission} or {missing}. A request to speak makes the Assigned tab blink. Each click triggers exactly one action of the game. “Standard window” switches back.',
+            ],
+            nl: [
+                'Nieuw: het SimModus-inzetvenster. Je kiest het in de weergave onder „Weergave inzetvenster”. Links staan de inzetgegevens met benodigdheden, aanrijden met of zonder prio, patiënten en de situatie ter plaatse. Bovenaan zie je voortgang, resterende tijd, begintijd, status en inzetnummer. De tabbladen heten Ingezet, Voertuigen (met uitrukvoorstellen, Voorstel en First Responder), Patiënten, Maatregelen en Documentatie. „Voorstel” selecteert vrije voertuigen voor wat nog ontbreekt, maar alarmeert niet. In de documentatie antwoord je met „@” en gebruik je sjablonen met variabelen zoals {inzet} of {ontbreekt}. Een spraakaanvraag laat het tabblad Ingezet knipperen. Elke klik voert precies één actie van het spel uit. Met „Standaardvenster” ga je terug.',
+            ],
+        },
+        {
+            version: '1.10.1',
+            de: [
                 'Behoben: Mehrfaches Drücken von First Responder (Knopf oder Hotkey), bevor die Seite umspringt, alarmiert keine weiteren Fahrzeuge mehr. Ein Druck alarmiert genau ein Fahrzeug.',
                 'Geändert: First Responder nimmt jetzt wie FirstResponderReloaded auch passende Fahrzeuge, die durch einen Kategorie-Tab oder die Suche in der Fahrzeugliste ausgeblendet sind. Bisher sprang es dann zum nächsten Einsatz.',
             ],

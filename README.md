@@ -45,6 +45,10 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Layout 1.11.0
+
+- Mission window: choose the standard window or the SimModus window with tabs, vehicle suggestion and reply templates in the view menu.
+
 ### Layout 1.10.1
 
 - First Responder dispatches one vehicle per press, even when pressed repeatedly.
