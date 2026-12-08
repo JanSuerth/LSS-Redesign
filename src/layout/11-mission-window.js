@@ -1228,8 +1228,8 @@
                 removePicked?.();
                 removePicked = undefined;
             }
-            // First Responder sits in the game's own dispatch bar, which both windows keep in place.
-            if (firstResponderSettings && (enabled || sim)) removeFirstResponder ??= mountFirstResponder();
+            // First Responder sits in the game's own dispatch bar. The SimModus window mounts it in its own action bar.
+            if (firstResponderSettings && enabled) removeFirstResponder ??= mountFirstResponder();
             else {
                 removeFirstResponder?.();
                 removeFirstResponder = undefined;

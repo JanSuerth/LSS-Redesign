@@ -1,178 +1,61 @@
-    // Tools of the SimModus mission window (issue #131): the head's mission state, the vehicle suggestion and the
-    // reply helpers. Like the window itself they are function declarations with their own texts, because the mission
-    // window starts before the later parts run. None of them dispatches: a suggestion only ticks the game's own vehicle
-    // checkboxes, and a reply helper only writes into the reply field.
-    function simToolTexts() {
-        const english = {
-            state: { rot: 'Unattended', gelb: 'Needs open', gruen: 'Needs met' },
-            number: 'Mission number',
-            actions: 'Actions',
-            more: 'More game content',
-            suggest: 'Suggest',
-            suggestTitle: 'Selects free vehicles of the open requirements. Does not dispatch.',
-            clear: 'Clear selection',
-            picked: (picked, unknown) => [`${picked} ${picked === 1 ? 'vehicle' : 'vehicles'} selected`,
-                unknown ? `${unknown} ${unknown === 1 ? 'requirement' : 'requirements'} without a known vehicle type` : ''],
-            nothing: 'No open vehicle requirement found.',
-            reply: name => `Reply to ${name}`,
-            templates: 'Templates',
-            save: 'Save as template',
-            remove: text => `Delete template “${text}”`,
-            empty: 'No templates yet. Type a message and save it as a template.',
-        };
-        return {
-            de: {
-                state: { rot: 'Unbearbeitet', gelb: 'Bedarf offen', gruen: 'Bedarf gedeckt' },
-                number: 'Einsatznummer',
-                actions: 'Maßnahmen',
-                more: 'Weitere Inhalte des Spiels',
-                suggest: 'Vorschlag',
-                suggestTitle: 'Wählt freie Fahrzeuge für den offenen Bedarf aus. Alarmiert nicht.',
-                clear: 'Auswahl aufheben',
-                picked: (picked, unknown) => [`${picked} ${picked === 1 ? 'Fahrzeug' : 'Fahrzeuge'} ausgewählt`,
-                    unknown ? `${unknown} ${unknown === 1 ? 'Anforderung' : 'Anforderungen'} ohne bekannten Fahrzeugtyp` : ''],
-                nothing: 'Kein offener Fahrzeugbedarf gefunden.',
-                reply: name => `Antwort an ${name}`,
-                templates: 'Vorlagen',
-                save: 'Als Vorlage speichern',
-                remove: text => `Vorlage „${text}“ löschen`,
-                empty: 'Noch keine Vorlagen. Schreib eine Nachricht und speichere sie als Vorlage.',
-            },
-            en: english,
-            nl: {
-                state: { rot: 'Onverwerkt', gelb: 'Nog niet compleet', gruen: 'Compleet' },
-                number: 'Inzetnummer',
-                actions: 'Maatregelen',
-                more: 'Meer inhoud van het spel',
-                suggest: 'Voorstel',
-                suggestTitle: 'Selecteert vrije voertuigen voor wat nog nodig is. Alarmeert niet.',
-                clear: 'Selectie wissen',
-                picked: (picked, unknown) => [`${picked} ${picked === 1 ? 'voertuig' : 'voertuigen'} geselecteerd`,
-                    unknown ? `${unknown} ${unknown === 1 ? 'vereiste' : 'vereisten'} zonder bekend voertuigtype` : ''],
-                nothing: 'Geen openstaande voertuigbehoefte gevonden.',
-                reply: name => `Antwoord aan ${name}`,
-                templates: 'Sjablonen',
-                save: 'Opslaan als sjabloon',
-                remove: text => `Sjabloon „${text}” verwijderen`,
-                empty: 'Nog geen sjablonen. Typ een bericht en sla het op als sjabloon.',
-            },
-        }[language] ?? english;
-    }
+    // Model of the SimModus mission window (issue #131). It reads everything the window shows from the game's own
+    // markup, which stays in the page, hidden, with its forms, inputs and live counters. Every game action stays on
+    // the game's own controls: the window only finds them here and clicks them for one deliberate player action.
+    // Like the window itself these are function declarations, because the mission window starts before the later
+    // parts run.
 
-    /** Valid saved reply templates: up to 20 distinct texts of 1 to 200 characters. */
+    /** Valid saved reply templates: up to 20 distinct names, each with a text of 1 to 500 characters. */
     function validSimTemplates(value) {
-        return Array.isArray(value) && value.length <= 20 && new Set(value).size === value.length
-            && value.every(text => typeof text === 'string' && text.trim() === text && text.length > 0 && text.length <= 200);
+        return Array.isArray(value) && value.length <= 20
+            && value.every(item => item !== null && typeof item === 'object' && !Array.isArray(item)
+                && Object.keys(item).length === 2
+                && typeof item.name === 'string' && item.name.trim() === item.name && item.name.length > 0 && item.name.length <= 60
+                && typeof item.text === 'string' && item.text.trim() === item.text && item.text.length > 0 && item.text.length <= 500)
+            && new Set(value.map(item => item.name)).size === value.length;
     }
 
-    function simMissionToolStyles() {
-        return `
-            body.lssw-sim .lssw-sim-meta {
-                display: flex;
-                flex-wrap: wrap;
-                align-items: center;
-                gap: 4px 10px;
-                color: var(--lssw-muted);
-            }
-            body.lssw-sim .lssw-sim-state {
-                padding: 1px 8px;
-                border: 1px solid var(--lssw-line);
-                border-radius: 999px;
-                color: var(--lssw-text);
-                font-weight: 600;
-            }
-            body.lssw-sim .lssw-sim-state[data-state="rot"] { border-color: var(--lssw-off-line); background: var(--lssw-off-surface); color: var(--lssw-off-text); }
-            body.lssw-sim .lssw-sim-state[data-state="gelb"] { border-color: var(--lssw-pause-line); background: var(--lssw-pause-surface); color: var(--lssw-pause-text); }
-            body.lssw-sim .lssw-sim-state[data-state="gruen"] { border-color: var(--lssw-on-line); background: var(--lssw-on-surface); color: var(--lssw-on-text); }
-            body.lssw-sim .lssw-sim-number { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--lssw-text); }
-            body.lssw-sim :is(.lssw-sim-state, .lssw-sim-created, .lssw-sim-number):empty { display: none; }
-            body.lssw-sim .lssw-sim-tool-row {
-                display: flex;
-                flex-wrap: wrap;
-                align-items: center;
-                gap: 6px 8px;
-                margin: 0 0 8px;
-            }
-            body.lssw-sim .lssw-sim-tool-row > [role="status"] { color: var(--lssw-muted); }
-            body.lssw-sim .lssw-sim-templates {
-                margin: 8px 0;
-                padding: 6px 8px;
-                border: 1px solid var(--lssw-line);
-                border-radius: 6px;
-            }
-            body.lssw-sim .lssw-sim-templates > h3 {
-                margin: 0 0 6px;
-                color: var(--lssw-muted);
-                font: 600 12px/1.3 system-ui, sans-serif;
-            }
-            body.lssw-sim .lssw-sim-template-list {
-                display: flex;
-                flex-wrap: wrap;
-                gap: 4px 6px;
-                margin: 0 0 6px;
-                padding: 0;
-                list-style: none;
-            }
-            body.lssw-sim .lssw-sim-template-list > li { display: inline-flex; }
-            body.lssw-sim .lssw-sim-template-list .lssw-button {
-                max-width: 32ch;
-                overflow: hidden;
-                text-overflow: ellipsis;
-                white-space: nowrap;
-            }
-            body.lssw-sim .lssw-sim-template-list .lssw-button:first-child { border-start-end-radius: 0; border-end-end-radius: 0; }
-            body.lssw-sim .lssw-sim-template-list .lssw-button + .lssw-button {
-                border-inline-start: 0;
-                border-start-start-radius: 0;
-                border-end-start-radius: 0;
-            }
-            body.lssw-sim .lssw-sim-template-empty { margin: 0 0 6px; color: var(--lssw-muted); }
-            body.lssw-sim .lssw-sim-reply-to {
-                min-block-size: 24px;
-                margin-inline-end: 4px;
-                padding: 0 6px;
-            }
-            body.lssw-sim .lssw-sim-more > summary {
-                display: flex;
-                align-items: center;
-                gap: 8px;
-                min-height: 30px;
-                color: var(--lssw-text);
-                font-weight: 600;
-            }
-        `;
+    function simText(node) {
+        return node?.textContent.replace(/\s+/gu, ' ').trim() ?? '';
     }
 
-    /** The head's creation time, mission state and number, read from the game's markup. */
-    function readSimMissionMeta() {
-        const title = document.getElementById('missionH1');
-        const created = title?.getAttribute('data-original-title') || title?.getAttribute('title') || '';
-        const picture = [...document.querySelectorAll('#mission_general_info img')]
-            .find(image => /_(rot|gelb|gruen)\.(?:png|svg|gif)(?:\?.*)?$/u.test(image.getAttribute('src') ?? ''));
-        // Graphic sets of their own do not name the state. Then it follows the game's rule: no vehicle yet is red,
-        // vehicles with needs still open are yellow, all needs met is green.
-        const assigned = [...document.querySelectorAll('#mission_vehicle_driving tbody tr, #mission_vehicle_at_mission tbody tr')]
-            .some(row => row.querySelector('td'));
-        const missing = document.getElementById('missing_text');
-        const open = Boolean(missing && getComputedStyle(missing).display !== 'none' && missing.textContent.trim());
-        const state = /_(rot|gelb|gruen)\./u.exec(picture?.getAttribute('src') ?? '')?.[1]
-            ?? (document.getElementById('missionH1') ? !assigned ? 'rot' : open ? 'gelb' : 'gruen' : '');
-        const number = /^\/missions\/(\d+)/u.exec(location.pathname)?.[1] ?? '';
-        return { created: created.trim(), state, stateName: state ? missionStateName(`_${state}.png`, gameTextLanguage()) : '', number };
+    /** The text of a node without the parts that only narrow screens show. */
+    function simCleanText(node) {
+        if (!node) return '';
+        const copy = node.cloneNode(true);
+        for (const hidden of copy.querySelectorAll('.visible-xs, script, style, .glyphicon')) hidden.remove();
+        return simText(copy);
+    }
+
+    function simVisible(node) {
+        return Boolean(node?.isConnected) && node.style.display !== 'none' && !node.closest('[style*="display: none"], [style*="display:none"]');
     }
 
     /**
-     * Ticks the game's checkboxes of free vehicles for the open vehicle requirements, nearest first as the game lists
-     * them. Vehicles the player already picked count towards their requirement. Returns what happened.
-     * @param {ParentNode} root
+     * Reads the lines of free text the game writes as text nodes and <br>s, as in the facts of planned or shared
+     * missions. A countdown inside a line is read with it.
+     * @param {ChildNode[]} nodes
      */
-    function suggestSimVehicles(root) {
-        const source = document.querySelector('#missing_text [data-requirement-type="vehicles"]');
-        const entries = source ? parseNativeNeeds(source).filter(Boolean) : [];
-        if (!entries.length) return undefined;
+    function simTextLines(nodes) {
+        const lines = [];
+        let line = '';
+        for (const node of nodes) {
+            if (node.nodeName === 'BR') {
+                if (line.trim()) lines.push(line.replace(/\s+/gu, ' ').trim());
+                line = '';
+            } else if (node.nodeType === Node.TEXT_NODE || (node instanceof HTMLElement && !node.matches('script, style, div, table, form, h1, h2, h3, h4, ul'))) {
+                line += node.textContent;
+            }
+        }
+        if (line.trim()) lines.push(line.replace(/\s+/gu, ' ').trim());
+        return lines.map(text => {
+            const match = /^([^:：]{1,60})[:：]\s*(.+)$/u.exec(text);
+            return match ? { label: match[1].trim(), value: match[2].trim() } : { label: '', value: text };
+        });
+    }
+
+    /** The vehicle type ids each requirement label can mean, with exact types where the game's pages name them. */
+    function simVehicleTypes() {
         const { typesByLabel, normalize } = missionVehicleTypes();
-        // Exact vehicle types that a requirement names one to one, read from the game's vehicle pages. They only
-        // propose vehicles; the needs table keeps its own, complete list, as other types may also count there.
         const exact = {
             'www.missionchief.com': [
                 [['Patrol car', 'Patrol cars'], [10]],
@@ -182,170 +65,342 @@
         for (const [labels, types] of exact) {
             for (const label of labels) if (!typesByLabel.has(normalize(label))) typesByLabel.set(normalize(label), types);
         }
-        const boxes = [...root.querySelectorAll('#mission-form input.vehicle_checkbox[vehicle_type_id]:enabled')]
-            .filter(box => box instanceof HTMLInputElement);
-        const typeOf = box => Number(box.getAttribute('vehicle_type_id'));
+        return { typesByLabel, normalize };
+    }
+
+    /** Reads the whole mission window from the game's markup. */
+    function readSimModel() {
+        const byId = id => document.getElementById(id);
+        const all = selector => [...document.querySelectorAll(selector)];
+        const number = /^\/missions\/(\d+)/u.exec(location.pathname)?.[1] ?? '';
+        const info = byId('mission_general_info');
+        const heading = byId('missionH1');
+
+        // Head: title, creation time, state, progress and remaining time.
+        const created = (heading?.getAttribute('data-original-title') || heading?.getAttribute('title') || '').trim();
+        const createdMatch = /^(.*?)[:：]\s*(.+)$/u.exec(created);
+        const picture = info?.querySelector('img');
+        const pictureState = /_(rot|gelb|gruen)\.(?:png|svg|gif)/u.exec(picture?.getAttribute('src') ?? '')?.[1];
+        const bar = all('[id^="mission_bar_"]').find(node => !node.id.startsWith('mission_bar_holder'));
+        // The game's bar draws the work still left; the window shows the progress made.
+        const percent = bar ? missionProgressDone(bar) : undefined;
+        const countdown = byId(`mission_countdown_${number}`) ?? all('[id^="mission_countdown_"]').find(node => !/start/u.test(node.id));
+        const start = all('[id^="mission_countdown_start_in"]')[0];
+
+        // Assigned vehicles: the tables of vehicles en route and at the mission.
+        const readAssigned = (table, driving) => [...table?.tBodies[0]?.rows ?? []].filter(row => row.cells.length > 2).map(row => {
+            const cells = [...row.cells];
+            const status = row.querySelector('.building_list_fms');
+            const link = cells[1]?.querySelector('a[href^="/vehicles/"]');
+            const typeText = simText(cells[1]?.querySelector('small:not(.visible-xs)')).replace(/^\((.*)\)$/u, '$1');
+            const stationCell = cells[2];
+            const stationLink = stationCell?.querySelector('a[href^="/buildings/"]');
+            const owner = row.querySelector('td.hidden-xs a[href^="/profile/"]') ?? row.querySelector('a[href^="/profile/"]');
+            const recall = row.querySelector('a[href*="backalarm"]');
+            const countCell = driving ? cells[4] : cells[3];
+            return {
+                key: row.id || link?.getAttribute('href') || simText(cells[1]),
+                row,
+                driving,
+                fms: /building_list_fms_(\d+)/u.exec(status?.className ?? '')?.[1] ?? simText(status),
+                fmsClass: status?.className ?? '',
+                name: simText(link) || simCleanText(cells[1]),
+                link,
+                type: typeText,
+                typeId: link?.getAttribute('vehicle_type_id') ?? '',
+                station: simCleanText(stationCell),
+                stationTitle: stationCell?.querySelector('[title]')?.getAttribute('title') ?? '',
+                stationLink,
+                eta: driving ? simText(cells[3]) : '',
+                crew: /^\d+$/u.test(simText(countCell)) ? simText(countCell) : '',
+                owner: simText(owner),
+                ownerLink: owner,
+                own: Boolean(recall),
+                recall,
+            };
+        });
+        const assigned = [...readAssigned(byId('mission_vehicle_driving'), true), ...readAssigned(byId('mission_vehicle_at_mission'), false)];
+
+        // Free vehicles: the dispatch form's table and its category tabs.
+        const vehicleTabs = all('#vehicle_list_step #tabs a, #vehicle_list_step .nav-tabs a').map(link => ({
+            key: link.getAttribute('tabload') ?? (link.getAttribute('href') ?? '').replace(/^#/u, ''),
+            label: simText(link),
+            link,
+        })).filter(tab => tab.key && tab.label);
+        const tabKeys = vehicleTabs.map(tab => tab.key).filter(key => key !== 'all' && key !== 'occupied');
+        const vehicles = all('#mission-form input.vehicle_checkbox').filter(box => box instanceof HTMLInputElement).map(box => {
+            const row = box.closest('tr');
+            const cells = [...row?.cells ?? []];
+            const label = row?.querySelector('.mission_vehicle_label');
+            const stationLink = row?.querySelector('td.hidden-xs a[href^="/buildings/"], a.mission_building_label');
+            const timeCell = cells.find(cell => /alarm_distance/u.test(cell.className)) ?? cells[3];
+            return {
+                key: box.value || box.id,
+                box,
+                row,
+                checked: box.checked,
+                disabled: box.disabled,
+                name: simText(label) || row?.getAttribute('vehicle_caption') || box.getAttribute('aria-label') || box.value,
+                type: row?.getAttribute('vehicle_type') ?? '',
+                typeId: Number(box.getAttribute('vehicle_type_id')),
+                station: row?.getAttribute('building') || simText(stationLink),
+                stationId: (box.getAttribute('building_id') ?? '').split('_')[0] || /\/buildings\/(\d+)/u.exec(stationLink?.getAttribute('href') ?? '')?.[1] || '',
+                distance: Number.parseFloat(row?.getAttribute('data-distance') ?? box.getAttribute('data-distance') ?? ''),
+                time: simText(timeCell),
+                fms: box.getAttribute('fms') ?? /building_list_fms_(\d+)/u.exec(row?.querySelector('.building_list_fms')?.className ?? '')?.[1] ?? '',
+                fmsClass: row?.querySelector('.building_list_fms')?.className ?? '',
+                tabs: tabKeys.filter(key => row?.getAttribute(key) === '1'),
+            };
+        });
+
+        // Dispatch rules (AAO): the player's categories, colours, hotkeys and availability.
+        const aaoGroup = byId('mission-aao-group');
+        const aaoCategories = all('#aao-tabs a, #mission-aao-group .nav-tabs a').map(link => ({
+            id: (link.getAttribute('href') ?? '').replace(/^#/u, ''),
+            label: simText(link),
+        })).filter(category => category.id);
+        const aao = [...aaoGroup?.querySelectorAll('a.aao_btn, .aao_btn, a.aao') ?? []]
+            .filter((node, index, list) => node instanceof HTMLElement && list.indexOf(node) === index).map((node, index) => {
+            const button = /** @type {HTMLElement} */ (node);
+            const id = button.getAttribute('aao_id') ?? button.id.replace(/^aao_/u, '');
+            // The game marks availability in a label with the AAO's id, inside or next to the button.
+            const available = (id ? byId(`available_aao_${id}`) : null) ?? button.querySelector('.label-success, .label-danger, .label-warning');
+            const pane = button.closest('.tab-pane, [id^="aao_category_"]');
+            return {
+                key: button.id || id || `aao-${index}`,
+                button,
+                name: button.getAttribute('title') || simText(button),
+                accesskey: button.getAttribute('accesskey') ?? '',
+                background: button.style.backgroundColor,
+                color: button.style.color,
+                available: !available ? 'unknown' : available.classList.contains('label-success') ? 'ok'
+                    : available.classList.contains('label-danger') ? 'no' : 'part',
+                category: pane?.id ?? '',
+            };
+        });
+
+        // Requirements: the game's notice of what is still missing, by kind.
+        const missing = byId('missing_text');
+        const missingShown = Boolean(missing && missing.style.display !== 'none' && simText(missing));
+        const needs = [];
+        if (missingShown) {
+            const blocks = [...missing.querySelectorAll('[data-requirement-type]')];
+            for (const block of blocks.length ? blocks : [missing]) {
+                for (const entry of parseNativeNeeds(block)) {
+                    if (entry) needs.push({ kind: block.getAttribute('data-requirement-type') ?? 'vehicles', label: entry.label, amount: entry.amount, countText: entry.countText });
+                }
+            }
+        }
+
+        // Care for affected people and responders.
+        const careNode = byId('tooltip-affected_people')?.closest('.alert');
+        const careText = simText(careNode);
+        const careNumbers = [...careText.matchAll(/\d+(?:[.,]\d{3})*/gu)].map(match => readCount(match[0]));
+        // "148 Betroffene und 202 Einsatzkräfte müssen versorgt werden. Benötigtes Personal: 22 Betreuungshelfer und
+        // 4 Verpflegungshelfer. Benötigte …ausstattung: 2" – each sentence with a colon names needs.
+        const careNeeds = careText.split(/\.(?!\d)\s*/u).flatMap(sentence => {
+            const match = /^(.+?)[:：]\s*(.+)$/u.exec(sentence.trim());
+            if (!match) return [];
+            return match[2].split(/\s*(?:,|\bund\b|\ben\b|\band\b)\s*/u).map(part => {
+                const item = /^(\d+(?:[.,]\d{3})*)\s*(.*)$/u.exec(part.trim());
+                return item ? { label: item[2] || match[1].trim(), amount: readCount(item[1]) } : undefined;
+            }).filter(Boolean);
+        });
+
+        // Patients.
+        const patientNodes = all('.mission_patient');
+        const patients = patientNodes.map((card, index) => {
+            const progress = card.querySelector('.progress-bar');
+            const needAlert = card.querySelector('.alert-danger, .alert-warning');
+            const nameCopy = card.cloneNode(true);
+            for (const remove of nameCopy.querySelectorAll('.progress, .alert, script, style')) remove.remove();
+            const details = simText(card.querySelector('.patient_detail, .small, table'));
+            const needText = simText(needAlert).replace(/^[^:：]*[:：]\s*/u, '');
+            return {
+                key: progress?.id || String(index),
+                name: simText(nameCopy) || `#${index + 1}`,
+                // Like the mission bar, the patient's bar draws the treatment still left.
+                percent: 100 - Math.max(0, Math.min(100, Number.parseFloat(progress?.style.width ?? '') || 0)),
+                running: Boolean(card.querySelector('.progress-striped-inner-active')),
+                tone: progress?.classList.contains('progress-bar-success') ? 'g' : progress?.classList.contains('progress-bar-warning') ? 'y' : 'r',
+                needs: needText ? needText.split(/\s*,\s*/u).filter(Boolean) : [],
+                details,
+            };
+        });
+        const patientMissing = byId('patient_missing_requirements');
+
+        // People on scene and the water supply.
+        const people = all('#amount_of_people .amount_of_people_label').map(label => {
+            const badge = label.querySelector('.label');
+            const copy = label.cloneNode(true);
+            copy.querySelector('.label')?.remove();
+            return { label: simText(copy), value: simText(badge), tone: badge?.classList.contains('label-danger') ? 'miss' : badge?.classList.contains('label-success') ? 'ok' : '' };
+        });
+        // Water, foam and pumping: the game's bars of what is on scene and en route.
+        const supplies = all('[id^="mission_water_holder_"], [id^="mission_foam_holder_"], [id^="mission_pump_holder_"]').map(holder => ({
+            key: holder.id,
+            kind: /water/u.test(holder.id) ? 'water' : /foam/u.test(holder.id) ? 'foam' : 'pump',
+            text: simText(holder),
+            bars: [...holder.querySelectorAll('.progress-bar')].map(node => ({
+                width: Math.max(0, Math.min(100, Number.parseFloat(node.style.width) || 0)),
+                text: simText(node),
+                striped: node.classList.contains('progress-bar-striped') || /driving|anfahrt/u.test(node.className),
+            })),
+        }));
+
+        // Facts the game writes as lines before the dispatch rules (planned and shared missions).
+        const left = byId('col_left');
+        const leftNodes = [...left?.childNodes ?? []];
+        const aaoIndex = aaoGroup?.parentElement === left ? leftNodes.indexOf(aaoGroup) : -1;
+        const facts = simTextLines(aaoIndex >= 0 ? leftNodes.slice(0, aaoIndex) : leftNodes.filter(node => node.nodeType === Node.TEXT_NODE || node.nodeName === 'BR' || node.nodeName === 'SPAN'));
+
+        // Replies.
+        const replies = all('#mission_replies > li').map((item, index) => {
+            const author = item.querySelector('a[href^="/profile/"]');
+            const time = item.querySelector('.mission_reply_time, time, small, .text-muted');
+            const copy = item.cloneNode(true);
+            for (const remove of copy.querySelectorAll('a[href^="/profile/"], .mission_reply_time, time, small, .text-muted, .lssw-sim-reply-to, script')) remove.remove();
+            return {
+                key: item.id || String(index),
+                author: simText(author).replace(/[:：]$/u, ''),
+                authorLink: author?.getAttribute('href') ?? '',
+                time: simText(time),
+                text: simText(copy).replace(/^[:：]\s*/u, ''),
+                alliance: /alliance|verband/iu.test(item.className),
+            };
+        });
+        const replyForm = byId('new_mission_reply');
+
+        // The game's own controls.
+        const shareButton = byId('mission_alliance_share_btn') ?? document.querySelector('a[href$="/alliance"].btn');
+        /** @type {(node: Element | null | undefined) => HTMLElement | null} */
+        const control = node => (node instanceof HTMLElement ? node : null);
+        const controls = {
+            previous: control(byId('mission_previous_mission_btn')),
+            next: control(byId('mission_next_mission_btn')),
+            share: control(shareButton),
+            shareNext: control(document.querySelector('.alert_next_alliance')),
+            finish: control(byId('mission_finish_now_btn')),
+            help: control(document.querySelector('#mission_help') ?? [...document.querySelectorAll('a[href^="/einsaetze/"]')].find(link => !link.closest('.visible-xs')) ?? document.querySelector('a[href^="/einsaetze/"]')),
+            alarm: control(byId('alert_btn')),
+            alarmNext: control(document.querySelector('#alert_next_btn, .alert_next')),
+            loadMore: control(document.querySelector('.missing_vehicles_load')),
+            reload: control(all('[id^="mission_reload_request_"]').find(simVisible)?.querySelector('a')),
+            siren: control(byId('sonderrechte_switch')),
+            sirenInput: /** @type {HTMLInputElement | null} */ (byId('sonderrechte')),
+            // The game repeats its distance buttons for small screens; the first group is the one it shows.
+            distance: /** @type {HTMLElement[]} */ ([...document.querySelectorAll('[id="group_max_distance"]')[0]?.querySelectorAll('a') ?? []]),
+            aircraftDistance: /** @type {HTMLElement[]} */ ([...document.querySelectorAll('[id="group_aircraft_max_distance"]')[0]?.querySelectorAll('a') ?? []]),
+            vehicleModes: [...document.querySelectorAll('#mission-form [name^="vehicle_mode"]')],
+            recallAll: /** @type {HTMLElement[]} */ (all('a[href*="backalarm"]').filter(link => !link.closest('tr'))),
+            replyField: byId('mission_reply_content'),
+            replyAlliance: /** @type {HTMLInputElement | null} */ (replyForm?.querySelector('input[type="checkbox"]') ?? null),
+            replySubmit: control(replyForm?.querySelector('[type="submit"]') ?? null),
+        };
+
+        const state = start && !assigned.length && !simText(countdown) ? 'b'
+            : pictureState === 'rot' ? 'r' : pictureState === 'gelb' ? 'y' : pictureState === 'gruen' ? 'g'
+                : !assigned.length ? 'r' : missingShown ? 'y' : 'g';
+        return {
+            number,
+            title: simCleanText(heading) || info?.getAttribute('data-mission-title') || '',
+            address: info?.getAttribute('data-address') ?? '',
+            typeId: info?.getAttribute('data-mission-type') ?? '',
+            overlays: info?.getAttribute('data-additive-overlays') ?? '',
+            generatingBuilding: info?.getAttribute('data-generating-building-id') ?? '',
+            picture: picture?.getAttribute('src') ?? '',
+            createdLabel: createdMatch?.[1] ?? '',
+            created: createdMatch?.[2] ?? created,
+            creator: heading?.closest('#mission_general_info')?.querySelector('a[href^="/profile/"]') ?? null,
+            involved: Boolean(heading?.querySelector('.glyphicon-user')),
+            shared: Boolean(replyForm),
+            state,
+            planned: Boolean(start),
+            start: simText(start),
+            percent,
+            countdown: simText(countdown),
+            facts,
+            needs,
+            missingShown,
+            care: { shown: Boolean(careNode), text: careText, numbers: careNumbers, needs: careNeeds },
+            patients,
+            patientSummary: simText(byId('patient_button_text')),
+            patientMissing: patientMissing && simVisible(patientMissing) ? simText(patientMissing) : '',
+            people,
+            supplies,
+            assigned,
+            vehicles,
+            vehicleTabs,
+            aao,
+            aaoCategories,
+            replies,
+            controls,
+        };
+    }
+
+    /**
+     * Plans the vehicles for the open vehicle requirements: vehicles the player already picked count first, then the
+     * nearest free vehicles in the game's order. Picks nothing; returns what fits.
+     * @param {ReturnType<typeof readSimModel>} model
+     */
+    function planSimVehicles(model) {
+        const { typesByLabel, normalize } = simVehicleTypes();
+        const entries = model.needs.filter(need => need.kind === 'vehicles').map(need => ({ ...need, types: typesByLabel.get(normalize(need.label)) }));
         const counted = new Set();
-        let picked = 0;
-        let unknown = 0;
+        const picks = [];
+        const open = [];
         // Requirements with fewer vehicle types first, so a flexible one does not take a vehicle a strict one needs.
-        const known = entries.map(entry => ({ ...entry, types: typesByLabel.get(normalize(entry.label)) }));
-        unknown = known.filter(entry => !entry.types).length;
-        for (const entry of known.filter(entry => entry.types).sort((a, b) => a.types.length - b.types.length)) {
-            const fits = box => !counted.has(box) && entry.types.includes(typeOf(box));
-            let open = entry.amount;
-            for (const box of boxes) {
-                if (open <= 0) break;
-                if (box.checked && fits(box)) {
-                    counted.add(box);
-                    open--;
+        for (const entry of entries.filter(entry => entry.types).sort((a, b) => a.types.length - b.types.length)) {
+            const fits = vehicle => !counted.has(vehicle) && !vehicle.disabled && entry.types.includes(vehicle.typeId);
+            let left = entry.amount;
+            for (const vehicle of model.vehicles) {
+                if (left <= 0) break;
+                if (vehicle.checked && fits(vehicle)) {
+                    counted.add(vehicle);
+                    left--;
                 }
             }
-            for (const box of boxes) {
-                if (open <= 0) break;
-                if (box.checked || !fits(box)) continue;
-                counted.add(box);
-                // The game's own checkbox handler updates its counters and dispatch buttons.
-                box.click();
-                if (box.checked) {
-                    picked++;
-                    open--;
-                }
+            const afterSelection = left;
+            for (const vehicle of model.vehicles) {
+                if (left <= 0) break;
+                if (vehicle.checked || !fits(vehicle)) continue;
+                counted.add(vehicle);
+                picks.push({ vehicle, label: entry.label });
+                left--;
             }
+            open.push({ label: entry.label, afterSelection, afterPicks: left, unknown: false });
         }
-        return { picked, unknown };
+        const unknown = entries.filter(entry => !entry.types).map(entry => ({ label: entry.label, afterSelection: entry.amount, afterPicks: entry.amount, unknown: true }));
+        return { picks, open: [...open, ...unknown], types: entries };
     }
 
     /**
-     * Adds the suggestion row to the Vehicles tab and returns its teardown.
-     * @param {HTMLElement} panel
+     * Fills the variables of a reply template from the mission.
+     * @param {string} text
+     * @param {ReturnType<typeof readSimModel>} model
      */
-    function mountSimSuggestion(panel) {
-        const texts = simToolTexts();
-        const row = document.createElement('div');
-        row.className = 'lssw-sim-tool-row lssw-sim-vehicle-tools';
-        const suggest = createButton(texts.suggest, 'lssw-sim-suggest');
-        suggest.title = texts.suggestTitle;
-        const clear = createButton(texts.clear, 'lssw-sim-clear');
-        const status = document.createElement('span');
-        status.setAttribute('role', 'status');
-        suggest.addEventListener('click', event => {
-            // Only the player's own press selects vehicles.
-            if (!event.isTrusted) return;
-            const result = suggestSimVehicles(panel);
-            status.textContent = result ? texts.picked(result.picked, result.unknown).filter(Boolean).join(' · ') : texts.nothing;
-        });
-        clear.addEventListener('click', event => {
-            if (!event.isTrusted) return;
-            for (const box of panel.querySelectorAll('#mission-form input.vehicle_checkbox:checked:enabled')) {
-                if (box instanceof HTMLInputElement) box.click();
-            }
-            status.textContent = '';
-        });
-        row.append(suggest, clear, status);
-        panel.prepend(row);
-        return () => row.remove();
-    }
-
-    /**
-     * Adds "@" reply buttons to the game's replies and saved templates to the reply form. Returns the teardown.
-     * @param {HTMLElement} panel
-     * @param {boolean} storable whether the installer can keep templates
-     */
-    function mountSimReplyTools(panel, storable) {
-        const texts = simToolTexts();
-        const field = /** @type {HTMLInputElement | null} */ (document.getElementById('mission_reply_content'));
-        if (!field) return () => {};
-        const insert = text => {
-            const value = field.value.trim();
-            field.value = value ? `${value} ${text}` : text;
-            field.focus();
-            field.setSelectionRange(field.value.length, field.value.length);
-            field.dispatchEvent(new Event('input', { bubbles: true }));
+    function fillSimTemplate(text, model) {
+        const own = model.assigned.filter(vehicle => vehicle.own && vehicle.driving);
+        const values = {
+            einsatz: model.title,
+            mission: model.title,
+            ort: model.address,
+            address: model.address,
+            fortschritt: model.percent === undefined ? '' : `${model.percent} %`,
+            progress: model.percent === undefined ? '' : `${model.percent} %`,
+            fehlt: model.needs.map(need => `${need.countText} ${need.label}`).join(', '),
+            missing: model.needs.map(need => `${need.countText} ${need.label}`).join(', '),
+            restzeit: model.countdown,
+            remaining: model.countdown,
+            ankunft: own.map(vehicle => vehicle.eta).filter(Boolean).sort().at(-1) ?? '',
+            arrival: own.map(vehicle => vehicle.eta).filter(Boolean).sort().at(-1) ?? '',
+            patienten: String(model.patients.length),
+            patients: String(model.patients.length),
+            meine_fahrzeuge: own.map(vehicle => vehicle.name).join(', '),
+            my_vehicles: own.map(vehicle => vehicle.name).join(', '),
         };
-
-        // "@" before each author: starts the reply with the author's name.
-        const replies = document.getElementById('mission_replies');
-        const addReplyButtons = () => {
-            for (const author of replies?.querySelectorAll(':scope > li a[href*="/profile/"]') ?? []) {
-                if (author.previousElementSibling?.classList.contains('lssw-sim-reply-to')) continue;
-                const name = author.textContent.trim().replace(/:$/u, '');
-                if (!name) continue;
-                const button = createButton('@', 'lssw-sim-reply-to');
-                button.setAttribute('aria-label', texts.reply(name));
-                button.title = texts.reply(name);
-                button.addEventListener('click', () => {
-                    const mention = `@${name}`;
-                    if (!field.value.includes(mention)) {
-                        field.value = field.value.trim() ? `${mention} ${field.value.trim()}` : `${mention} `;
-                    }
-                    field.focus();
-                    field.setSelectionRange(field.value.length, field.value.length);
-                });
-                author.before(button);
-            }
-        };
-        addReplyButtons();
-        const watcher = replies ? new MutationObserver(addReplyButtons) : undefined;
-        watcher?.observe(replies, { childList: true });
-
-        // Templates: one press writes a saved text into the field; sending stays the game's button.
-        let box;
-        if (storable) {
-            box = document.createElement('section');
-            box.className = 'lssw-sim-templates';
-            const heading = document.createElement('h3');
-            heading.textContent = texts.templates;
-            const list = document.createElement('ul');
-            list.className = 'lssw-sim-template-list';
-            const empty = document.createElement('p');
-            empty.className = 'lssw-sim-template-empty';
-            empty.textContent = texts.empty;
-            const save = createButton(texts.save, 'lssw-sim-template-save');
-            const read = () => {
-                const saved = getSetting(simTemplatesKey, []);
-                return validSimTemplates(saved) ? saved : [];
-            };
-            const render = () => {
-                const templates = read();
-                list.replaceChildren(...templates.map(text => {
-                    const item = document.createElement('li');
-                    const use = createButton(text);
-                    use.title = text;
-                    use.addEventListener('click', () => insert(text));
-                    const remove = createButton('×');
-                    remove.setAttribute('aria-label', texts.remove(text));
-                    remove.title = texts.remove(text);
-                    remove.addEventListener('click', () => {
-                        setSetting(simTemplatesKey, read().filter(other => other !== text));
-                        render();
-                        save.focus();
-                    });
-                    item.append(use, remove);
-                    return item;
-                }));
-                list.hidden = !templates.length;
-                empty.hidden = templates.length > 0;
-                save.disabled = templates.length >= 20;
-            };
-            save.addEventListener('click', () => {
-                const text = field.value.trim().slice(0, 200);
-                const templates = read();
-                if (!text || templates.includes(text) || templates.length >= 20) return;
-                setSetting(simTemplatesKey, [...templates, text]);
-                render();
-            });
-            render();
-            box.append(heading, list, empty, save);
-            const form = document.getElementById('new_mission_reply');
-            if (form?.parentElement === panel) form.after(box);
-            else panel.prepend(box);
-            // Another tab may change the templates. A listener cannot be removed, so it stops once the box is gone.
-            addValueChangeListener(settingKey(simTemplatesKey), () => { if (box?.isConnected) render(); });
-        }
-        return () => {
-            watcher?.disconnect();
-            for (const button of replies?.querySelectorAll('.lssw-sim-reply-to') ?? []) button.remove();
-            box?.remove();
-        };
+        // Dutch names of the same variables.
+        Object.assign(values, { inzet: values.einsatz, locatie: values.ort, voortgang: values.fortschritt, ontbreekt: values.fehlt,
+            resterend: values.restzeit, aankomst: values.ankunft, mijn_voertuigen: values.meine_fahrzeuge });
+        return text.replace(/\{([a-z_]+)\}/gu, (match, name) => (Object.hasOwn(values, name) ? values[name] : match));
     }

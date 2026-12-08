@@ -245,6 +245,8 @@
     if (left && query.has('vehicleNeeds')) {
         const fixture = document.getElementById('fixture-vehicle-needs').content.cloneNode(true);
         if (!kind || query.has('scheduled')) fixture.querySelector('#missing_text').remove();
+        // The full unit tables replace the template's one-line stand-ins: the game has each id once.
+        if (query.has('unitTables')) for (const table of fixture.querySelectorAll('table')) table.remove();
         if (!query.has('scheduled') && kind && language === 'en') {
             fixture.querySelector('[data-requirement-type="vehicles"]').innerHTML = '<b>Required vehicles</b> 2 Fire Engines.';
             fixture.querySelector('[data-requirement-type="personnel"]').innerHTML = '<b>Required personnel</b> 4 firefighters.';
@@ -351,8 +353,10 @@
     }
     if (left && query.has('specialRights')) {
         const label = { nl: 'Prio 1', en: 'Priority' }[language] ?? 'Priority';
-        document.getElementById('mission-form')?.insertAdjacentHTML('afterbegin', `<div id="sonderrechte_switch"><button type="button" class="btn btn-success btn-xs" data-native-action><span id="sonderreche_icon"></span> <span id="sonderrechte_text">${label}</span></button>`
-            + '<input type="hidden" id="sonderrechte" name="sonderrechte" value="1"></div>');
+        // As live: the switch is the link itself, the field beside it.
+        document.getElementById('mission-form')?.insertAdjacentHTML('afterbegin', `<a class="btn btn-success btn-xs" href="#" id="sonderrechte_switch" data-native-action><img alt="" id="sonderreche_icon"> <span id="sonderrechte_text">${label}</span></a>`
+            + '<input type="hidden" id="sonderrechte" name="sonderrechte" value="1">');
+        document.getElementById('sonderrechte_switch')?.addEventListener('click', event => event.preventDefault());
     }
     if (left && query.has('vehicleTable')) {
         const step = document.getElementById('vehicle_list_step');

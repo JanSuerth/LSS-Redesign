@@ -1,289 +1,269 @@
-    // SimModus mission window (issue #131). It runs instead of the restyled window, never next to it, so the two
-    // layouts never move the same native nodes. The window is a frame of our own: a top bar, a column with the mission
-    // data and tabs. The game's own nodes move into it, with their ids, listeners and live counters, and return to their
-    // places when the player leaves the mode. Every game action stays on the game's own controls.
-    // styleMissionWindow() runs before the translations part, so this part uses function declarations and its own
-    // texts, never `strings`. The texts follow the player's interface language.
+    // SimModus mission window (issue #131), built after the approved mockup (design/sim-mode/mockup.html). It runs
+    // instead of the restyled window, never next to it. The game's own window stays in the page, hidden, with its
+    // forms, inputs, hotkey handlers and live counters. The SimModus window draws its own top bar, mission column and
+    // tabs from the game's markup and hands every game action to the game's own control: one deliberate press, one
+    // native click (issue #85). Leaving the mode removes the window and shows the game's window again, untouched.
+    // styleMissionWindow() runs before the translations part, so these parts use function declarations and their own
+    // texts, never `strings`. Like every addition inside the game's windows, the texts follow the game's language.
     function simMissionTexts() {
         const english = {
             region: 'Sim mode mission window',
-            back: 'Standard window',
-            backTitle: 'Back to the standard mission window',
-            details: 'Mission data',
-            mission: 'Mission',
-            needs: 'Requirements',
-            scene: 'On scene',
-            care: 'Care',
-            patients: 'Patients',
-            patientCount: count => `${count} ${count === '1' ? 'patient' : 'patients'}`,
-            toPatients: 'Open the Patients tab',
+            standard: 'Standard window',
+            standardTitle: 'Back to the standard mission window',
+            previous: 'Previous', next: 'Next', share: 'Share', shared: 'Shared', finish: 'Finish now', coins: 'Coins',
+            finishTitle: 'Only own and event missions. The game asks before it spends coins.',
+            finishNo: 'Not possible for alliance missions',
+            progress: percent => `Progress ${percent} %`, timeLeft: 'Time left', start: 'Start', startsIn: 'in', created: 'Created',
+            profile: 'Open profile',
+            state: { r: 'Unattended', y: 'In progress', g: 'Requirements met', b: 'Planned' },
+            number: 'Mission number',
+            mission: 'Mission', help: 'Help for this mission', expansion: 'Expansion',
+            location: 'Location', alliance: 'Alliance', sharedValue: 'shared', notShared: 'not shared', patients: 'Patients',
+            origin: 'Origin at station', openStation: 'Open station',
+            needs: 'Requirements', missing: 'missing', pending: 'en route', met: 'met', allMet: 'All requirements met',
+            needsVehicles: 'Vehicles', needsPersonnel: 'Personnel', needsOther: 'Other',
+            response: 'Response', responseHint: 'applies to the next dispatch', siren: 'Lights and siren', noSiren: 'No lights or siren',
+            toPatients: 'Open Patients tab', total: 'total', inTreatment: 'in treatment', openNeeds: 'with open needs',
+            care: 'Care', careInfo: 'The game sets these needs from the affected people and the responders on scene.',
+            scene: 'Situation on scene', sceneHint: 'on scene + en route', personnel: 'Personnel', water: 'Water', foam: 'Foam', pump: 'Pumping',
+            column: 'Mission data', expand: 'Open the column',
             tabs: 'Mission sections',
-            units: 'Assigned',
-            vehicles: 'Vehicles',
-            log: 'Log',
-            selected: 'selected',
-            speak: 'Request to speak',
+            units: 'Assigned', vehicles: 'Vehicles', actions: 'Actions', log: 'Log',
+            speakCount: count => `${count}× 5`,
+            selected: 'Selected', after: 'still missing then', nothingMissing: 'nothing', suggest: 'Suggest',
+            suggestTitle: 'Selects the nearest free vehicles for the open requirements. Does not dispatch.',
+            clear: 'Clear selection', dispatch: 'Dispatch', dispatchNext: 'Dispatch and next', dispatchShare: 'Dispatch and share with the alliance',
+            suggestionTag: 'Suggestion', forNeed: label => `for ${label}`, notLoaded: 'not among the loaded vehicles', loadMore: 'Load more',
+            rules: 'ARR', matching: 'Matching', all: 'All', filterRules: 'Filter ARR …', more: count => `${count} more`, less: 'Show less',
+            collapse: 'Hide ARR', expandRules: 'Show ARR',
+            available: 'Available', fits: 'Matches requirements', fitsMark: '✓ matches · ', search: 'Search vehicle or station',
+            vehicle: 'Vehicle', station: 'Station', travel: 'Response', add: name => `Select ${name}`, remove: name => `Deselect ${name}`,
+            limited: 'Vehicle list limited', loaded: count => `${count} vehicles loaded, the game holds back more`,
+            loadMoreVehicles: 'Load more vehicles', noVehicles: 'No free vehicle matches.',
+            assigned: 'Assigned', enRoute: 'en route', onScene: 'on scene', personnelCount: 'personnel', recallAll: 'Recall all own units',
+            crew: 'Crew', progressCol: 'Progress', arrives: 'Arrives', speak: 'Handle transport request', recall: name => `Recall ${name}`,
+            owner: 'Owner', planned: time => `Planned mission: every vehicle must be on scene by ${time}, or the mission fails without credits.`,
+            noUnits: 'No vehicle assigned yet.',
+            patientsTitle: 'Patients & affected people', patientsGroup: count => `Patients · ${count} · injured or ill, need EMS`,
+            affectedGroup: count => `Affected · ${count} · unhurt, need care and catering`,
+            name: 'Name', treatment: 'Treatment', weNeed: 'We need', running: 'running', stopped: 'stopped', waiting: 'waiting', cared: '✓ cared for',
+            grouped: 'Grouped by need', single: 'Single', waitsFor: 'waiting for', moreInGroup: count => `… ${count} more in this group`,
+            affected: 'affected', responders: 'responders on scene', toCare: 'to care for', searchPatient: 'Search patient …',
+            allActions: 'All', open: 'Open', speakRequests: 'Transport requests', recallGroup: 'Recall', vehicleGroup: 'Vehicles', allianceGroup: 'Alliance', missionGroup: 'Mission',
+            searchActions: 'Search actions …', mustDo: 'must be done', oneAction: 'one game action per press', forDispatch: 'settings for this dispatch',
+            since: 'waiting', availableState: 'available', done: 'done', paid: 'costs coins', perVehicle: 'per vehicle',
+            maxDistance: 'Maximum distance', distanceHint: 'The vehicle list reloads with this limit.',
+            loadMoreHint: 'The vehicle list is limited', openHelp: 'Open help', helpHint: 'Requirements, credits, expansions',
+            finishHint: 'Own and event missions only · the game asks in the browser', shareHint: 'Share with the alliance',
+            sharedHint: 'Shared with the alliance', standardHint: 'Shows the game\'s mission window with the standard layout',
+            reload: 'Mission updated', reloadButton: 'Reload', noActions: 'No action matches.',
+            write: 'Write a reply …', allianceChat: 'Post in alliance chat', templates: 'Templates', reply: 'Reply',
+            replyTo: name => `Reply to ${name} with a mention`, send: 'Send: mission only', sendAlliance: 'Send: mission + alliance chat',
+            sendKey: 'Ctrl+Enter', you: 'You', noReplies: 'No replies yet.', notSharedLog: 'Replies are possible once the mission is shared.',
+            templatesHint: 'Variables are filled in when inserting', editTemplates: 'Edit templates', doneEditing: 'Done',
+            templateName: 'Name', templateText: 'Text with {mission}, {address}, {missing} …', saveTemplate: 'Save',
+            deleteTemplate: name => `Delete template “${name}”`, noTemplates: 'No templates yet.',
+            variables: 'Variables', variableList: '{mission} {address} {progress} {missing} {remaining} {arrival} {patients} {my_vehicles}',
+            defaultTemplates: [
+                { name: 'Status', text: '{mission} at {address}: {progress} done, still missing {missing}.' },
+                { name: 'On my way', text: '{my_vehicles} en route, arriving in {arrival}.' },
+            ],
         };
-        const rules = { de: 'AAO', en: 'Dispatch rules', nl: 'Uitrukvoorstellen' }[gameTextLanguage()] ?? 'Dispatch rules';
-        return Object.assign({
-            de: {
-                region: 'SimModus-Einsatzfenster',
-                back: 'Standardfenster',
-                backTitle: 'Zurück zum Standard-Einsatzfenster',
-                details: 'Einsatzdaten',
-                mission: 'Einsatz',
-                needs: 'Bedarf',
-                scene: 'Lage',
-                care: 'Betreuung',
-                patients: 'Patienten',
-                patientCount: count => `${count} ${count === '1' ? 'Patient' : 'Patienten'}`,
-                toPatients: 'Zum Tab Patienten',
-                tabs: 'Einsatzbereiche',
-                units: 'Im Einsatz',
-                vehicles: 'Fahrzeuge',
-                log: 'Dokumentation',
-                selected: 'ausgewählt',
-                speak: 'Sprechwunsch',
-            },
-            en: english,
-            nl: {
-                region: 'SimModus-inzetvenster',
-                back: 'Standaardvenster',
-                backTitle: 'Terug naar het standaard inzetvenster',
-                details: 'Inzetgegevens',
-                mission: 'Inzet',
-                needs: 'Benodigd',
-                scene: 'Ter plaatse',
-                care: 'Verzorging',
-                patients: 'Patiënten',
-                patientCount: count => `${count} ${count === '1' ? 'patiënt' : 'patiënten'}`,
-                toPatients: 'Naar het tabblad Patiënten',
-                tabs: 'Onderdelen van de inzet',
-                units: 'Ingezet',
-                vehicles: 'Voertuigen',
-                log: 'Logboek',
-                selected: 'geselecteerd',
-                speak: 'Spraakaanvraag',
-            },
-        }[language] ?? english, { rules });
+        const german = {
+            region: 'SimModus-Einsatzfenster',
+            standard: 'Standardfenster',
+            standardTitle: 'Zurück zum Standard-Einsatzfenster',
+            previous: 'Vorheriger', next: 'Nächster', share: 'Freigeben', shared: 'Freigegeben', finish: 'Abschließen', coins: 'Coins',
+            finishTitle: 'Nur eigene und Event-Einsätze. Das Spiel fragt, bevor es Coins ausgibt.',
+            finishNo: 'Bei Verbandseinsätzen nicht möglich',
+            progress: percent => `Fortschritt ${percent} %`, timeLeft: 'Restzeit', start: 'Beginn', startsIn: 'in', created: 'Eingegangen',
+            profile: 'Profil öffnen',
+            state: { r: 'Unbearbeitet', y: 'In Bearbeitung', g: 'Bedarf erfüllt', b: 'Geplant' },
+            number: 'Einsatznummer',
+            mission: 'Einsatz', help: 'Hilfe zu diesem Einsatz', expansion: 'Erweiterung',
+            location: 'Einsatzort', alliance: 'Verband', sharedValue: 'freigegeben', notShared: 'nicht freigegeben', patients: 'Patienten',
+            origin: 'Entstanden bei Wache', openStation: 'Wache öffnen',
+            needs: 'Bedarf', missing: 'fehlt', pending: 'anfahrend', met: 'erfüllt', allMet: 'Alle Anforderungen erfüllt',
+            needsVehicles: 'Fahrzeuge', needsPersonnel: 'Personal', needsOther: 'Sonstiges',
+            response: 'Anfahrt', responseHint: 'gilt für die nächste Alarmierung', siren: 'Mit Sondersignal', noSiren: 'Ohne Sondersignal',
+            toPatients: 'Zum Tab Patienten', total: 'gesamt', inTreatment: 'in Behandlung', openNeeds: 'mit offenem Bedarf',
+            care: 'Betreuung', careInfo: 'Das Spiel bestimmt diesen Bedarf aus Betroffenen und Einsatzkräften vor Ort.',
+            scene: 'Lage vor Ort', sceneHint: 'vor Ort + anfahrend', personnel: 'Personal', water: 'Wasser', foam: 'Schaum', pump: 'Pumpen',
+            column: 'Einsatzdaten', expand: 'Spalte ausklappen',
+            tabs: 'Einsatzbereiche',
+            units: 'Im Einsatz', vehicles: 'Fahrzeuge', actions: 'Maßnahmen', log: 'Dokumentation',
+            speakCount: count => `${count}× 5`,
+            selected: 'Vorgemerkt', after: 'danach fehlt', nothingMissing: 'nichts', suggest: 'Vorschlag',
+            suggestTitle: 'Wählt die nächsten freien Fahrzeuge für den offenen Bedarf aus. Alarmiert nicht.',
+            clear: 'Auswahl leeren', dispatch: 'Alarmieren', dispatchNext: 'Alarmieren und weiter', dispatchShare: 'Alarmieren und im Verband freigeben',
+            suggestionTag: 'Vorschlag', forNeed: label => `für ${label}`, notLoaded: 'nicht unter den geladenen Fahrzeugen', loadMore: 'Mehr laden',
+            rules: 'AAO', matching: 'Passend', all: 'Alle', filterRules: 'AAO filtern …', more: count => `${count} weitere`, less: 'Weniger zeigen',
+            collapse: 'AAO ausblenden', expandRules: 'AAO einblenden',
+            available: 'Verfügbar', fits: 'Passt zum Bedarf', fitsMark: '✓ passt · ', search: 'Fahrzeug oder Wache suchen',
+            vehicle: 'Fahrzeug', station: 'Wache', travel: 'Anfahrt', add: name => `${name} vormerken`, remove: name => `${name} nicht mehr vormerken`,
+            limited: 'Fahrzeuganzeige begrenzt', loaded: count => `${count} Fahrzeuge geladen, das Spiel hält weitere zurück`,
+            loadMoreVehicles: 'Mehr Fahrzeuge laden', noVehicles: 'Kein freies Fahrzeug passt.',
+            assigned: 'Im Einsatz', enRoute: 'anfahrend', onScene: 'vor Ort', personnelCount: 'Kräfte', recallAll: 'Alle eigenen rückalarmieren',
+            crew: 'Besatzung', progressCol: 'Verlauf', arrives: 'Ankunft', speak: 'Sprechwunsch bearbeiten', recall: name => `${name} rückalarmieren`,
+            owner: 'Besitzer', planned: time => `Geplanter Einsatz: Alle Fahrzeuge müssen bis ${time} vor Ort sein, sonst scheitert er ohne Credits.`,
+            noUnits: 'Noch kein Fahrzeug im Einsatz.',
+            patientsTitle: 'Patienten & Betroffene', patientsGroup: count => `Patienten · ${count} · verletzt oder krank, brauchen Rettungsdienst`,
+            affectedGroup: count => `Betroffene · ${count} · unverletzt, brauchen Betreuung und Verpflegung`,
+            name: 'Name', treatment: 'Behandlung', weNeed: 'Wir benötigen', running: 'läuft', stopped: 'gestoppt', waiting: 'wartet', cared: '✓ versorgt',
+            grouped: 'Gruppiert nach Bedarf', single: 'Einzeln', waitsFor: 'wartet auf', moreInGroup: count => `… ${count} weitere in dieser Gruppe`,
+            affected: 'Betroffene', responders: 'Einsatzkräfte vor Ort', toCare: 'zu versorgen', searchPatient: 'Patient suchen …',
+            allActions: 'Alle', open: 'Offen', speakRequests: 'Sprechwünsche', recallGroup: 'Rückalarm', vehicleGroup: 'Fahrzeuge', allianceGroup: 'Verband', missionGroup: 'Einsatz',
+            searchActions: 'Maßnahme suchen …', mustDo: 'muss erledigt werden', oneAction: 'je Klick genau eine Spielaktion', forDispatch: 'Einstellungen für diese Alarmierung',
+            since: 'wartet', availableState: 'verfügbar', done: 'erledigt', paid: 'kostenpflichtig', perVehicle: 'pro Fahrzeug',
+            maxDistance: 'Maximale Entfernung', distanceHint: 'Die Fahrzeugliste lädt mit dieser Grenze neu.',
+            loadMoreHint: 'Fahrzeuganzeige ist begrenzt', openHelp: 'Hilfe öffnen', helpHint: 'Anforderungen, Credits, Erweiterungen',
+            finishHint: 'Nur eigene und Event-Einsätze · Spiel fragt im Browser nach', shareHint: 'Im Verband freigeben',
+            sharedHint: 'Im Verband freigegeben', standardHint: 'Zeigt das Einsatzfenster des Spiels im Standard-Layout',
+            reload: 'Einsatz aktualisiert', reloadButton: 'Neu laden', noActions: 'Keine Maßnahme passt.',
+            write: 'Rückmeldung schreiben …', allianceChat: 'Im Verbandschat posten', templates: 'Vorlagen', reply: 'Antworten',
+            replyTo: name => `${name} mit @Erwähnung antworten`, send: 'Senden: nur Einsatz', sendAlliance: 'Senden: Einsatz + Verbandschat',
+            sendKey: 'Strg+Enter', you: 'Du', noReplies: 'Noch keine Rückmeldungen.', notSharedLog: 'Rückmeldungen gibt es, sobald der Einsatz freigegeben ist.',
+            templatesHint: 'Variablen werden beim Einfügen ersetzt', editTemplates: 'Vorlagen bearbeiten', doneEditing: 'Fertig',
+            templateName: 'Name', templateText: 'Text mit {einsatz}, {ort}, {fehlt} …', saveTemplate: 'Speichern',
+            deleteTemplate: name => `Vorlage „${name}“ löschen`, noTemplates: 'Noch keine Vorlagen.',
+            variables: 'Variablen', variableList: '{einsatz} {ort} {fortschritt} {fehlt} {restzeit} {ankunft} {patienten} {meine_fahrzeuge}',
+            defaultTemplates: [
+                { name: 'Lagemeldung', text: '{einsatz} in {ort}: {fortschritt} erledigt, es fehlen noch {fehlt}.' },
+                { name: 'Bin unterwegs', text: '{meine_fahrzeuge} auf Anfahrt, Ankunft in {ankunft}.' },
+            ],
+        };
+        const dutch = {
+            region: 'SimModus-inzetvenster',
+            standard: 'Standaardvenster',
+            standardTitle: 'Terug naar het standaard inzetvenster',
+            previous: 'Vorige', next: 'Volgende', share: 'Vrijgeven', shared: 'Vrijgegeven', finish: 'Direct afronden', coins: 'Coins',
+            finishTitle: 'Alleen eigen en evenementinzetten. Het spel vraagt het eerst voordat het coins uitgeeft.',
+            finishNo: 'Niet mogelijk bij teaminzetten',
+            progress: percent => `Voortgang ${percent} %`, timeLeft: 'Resterende tijd', start: 'Begin', startsIn: 'over', created: 'Begonnen',
+            profile: 'Profiel openen',
+            state: { r: 'Onbehandeld', y: 'In behandeling', g: 'Benodigdheden gedekt', b: 'Gepland' },
+            number: 'Inzetnummer',
+            mission: 'Inzet', help: 'Hulp bij deze inzet', expansion: 'Uitbreiding',
+            location: 'Locatie', alliance: 'Team', sharedValue: 'gedeeld', notShared: 'niet gedeeld', patients: 'Patiënten',
+            origin: 'Ontstaan bij post', openStation: 'Post openen',
+            needs: 'Benodigdheden', missing: 'ontbreekt', pending: 'onderweg', met: 'gedekt', allMet: 'Aan alle voorwaarden voldaan',
+            needsVehicles: 'Voertuigen', needsPersonnel: 'Personeel', needsOther: 'Overig',
+            response: 'Aanrijden', responseHint: 'geldt voor de volgende alarmering', siren: 'Prio 1', noSiren: 'Prio 2',
+            toPatients: 'Naar tabblad Patiënten', total: 'totaal', inTreatment: 'in behandeling', openNeeds: 'met openstaande behoefte',
+            care: 'Verzorging', careInfo: 'Het spel bepaalt deze behoefte uit de getroffenen en de hulpverleners ter plaatse.',
+            scene: 'Situatie ter plaatse', sceneHint: 'ter plaatse + onderweg', personnel: 'Personeel', water: 'Water', foam: 'Schuim', pump: 'Pompen',
+            column: 'Inzetgegevens', expand: 'Kolom uitklappen',
+            tabs: 'Onderdelen van de inzet',
+            units: 'Ingezet', vehicles: 'Voertuigen', actions: 'Maatregelen', log: 'Documentatie',
+            speakCount: count => `${count}× 5`,
+            selected: 'Geselecteerd', after: 'daarna ontbreekt nog', nothingMissing: 'niets', suggest: 'Voorstel',
+            suggestTitle: 'Selecteert de dichtstbijzijnde vrije voertuigen voor wat nog nodig is. Alarmeert niet.',
+            clear: 'Selectie wissen', dispatch: 'Alarmeren', dispatchNext: 'Alarmeren en volgende', dispatchShare: 'Alarmeren en met het team delen',
+            suggestionTag: 'Voorstel', forNeed: label => `voor ${label}`, notLoaded: 'niet bij de geladen voertuigen', loadMore: 'Meer laden',
+            rules: 'Uitrukvoorstel', matching: 'Passend', all: 'Alle', filterRules: 'Uitrukvoorstellen filteren …', more: count => `${count} meer`, less: 'Minder tonen',
+            collapse: 'Uitrukvoorstellen verbergen', expandRules: 'Uitrukvoorstellen tonen',
+            available: 'Beschikbaar', fits: 'Past bij benodigdheden', fitsMark: '✓ past · ', search: 'Voertuig of post zoeken',
+            vehicle: 'Voertuig', station: 'Post', travel: 'Aanrijden', add: name => `${name} selecteren`, remove: name => `${name} deselecteren`,
+            limited: 'Voertuigweergave beperkt', loaded: count => `${count} voertuigen geladen, het spel houdt er meer achter`,
+            loadMoreVehicles: 'Meer voertuigen laden', noVehicles: 'Geen vrij voertuig past.',
+            assigned: 'Ingezet', enRoute: 'onderweg', onScene: 'ter plaatse', personnelCount: 'hulpverleners', recallAll: 'Alle eigen eenheden terugalarmeren',
+            crew: 'Bemanning', progressCol: 'Verloop', arrives: 'Aankomst', speak: 'Spraakaanvraag afhandelen', recall: name => `${name} terugalarmeren`,
+            owner: 'Eigenaar', planned: time => `Geplande inzet: alle voertuigen moeten om ${time} ter plaatse zijn, anders mislukt de inzet zonder credits.`,
+            noUnits: 'Nog geen voertuig ingezet.',
+            patientsTitle: 'Patiënten & getroffenen', patientsGroup: count => `Patiënten · ${count} · gewond of ziek, hebben ambulancezorg nodig`,
+            affectedGroup: count => `Getroffenen · ${count} · ongedeerd, hebben verzorging nodig`,
+            name: 'Naam', treatment: 'Behandeling', weNeed: 'Wij hebben nodig', running: 'loopt', stopped: 'gestopt', waiting: 'wacht', cared: '✓ verzorgd',
+            grouped: 'Gegroepeerd op behoefte', single: 'Afzonderlijk', waitsFor: 'wacht op', moreInGroup: count => `… nog ${count} in deze groep`,
+            affected: 'getroffenen', responders: 'hulpverleners ter plaatse', toCare: 'te verzorgen', searchPatient: 'Patiënt zoeken …',
+            allActions: 'Alle', open: 'Open', speakRequests: 'Spraakaanvragen', recallGroup: 'Terugalarmeren', vehicleGroup: 'Voertuigen', allianceGroup: 'Team', missionGroup: 'Inzet',
+            searchActions: 'Maatregel zoeken …', mustDo: 'moet worden afgehandeld', oneAction: 'per klik precies één spelactie', forDispatch: 'instellingen voor deze alarmering',
+            since: 'wacht', availableState: 'beschikbaar', done: 'afgehandeld', paid: 'kost coins', perVehicle: 'per voertuig',
+            maxDistance: 'Maximale afstand', distanceHint: 'De voertuiglijst laadt opnieuw met deze grens.',
+            loadMoreHint: 'Voertuigweergave is beperkt', openHelp: 'Hulp openen', helpHint: 'Benodigdheden, credits, uitbreidingen',
+            finishHint: 'Alleen eigen en evenementinzetten · het spel vraagt het in de browser', shareHint: 'Met het team delen',
+            sharedHint: 'Met het team gedeeld', standardHint: 'Toont het inzetvenster van het spel in de standaardweergave',
+            reload: 'Inzet bijgewerkt', reloadButton: 'Opnieuw laden', noActions: 'Geen maatregel past.',
+            write: 'Terugmelding schrijven …', allianceChat: 'In teamchat plaatsen', templates: 'Sjablonen', reply: 'Beantwoorden',
+            replyTo: name => `${name} beantwoorden met een vermelding`, send: 'Verzenden: alleen inzet', sendAlliance: 'Verzenden: inzet + teamchat',
+            sendKey: 'Ctrl+Enter', you: 'Jij', noReplies: 'Nog geen terugmeldingen.', notSharedLog: 'Terugmeldingen zijn mogelijk zodra de inzet gedeeld is.',
+            templatesHint: 'Variabelen worden bij het invoegen ingevuld', editTemplates: 'Sjablonen bewerken', doneEditing: 'Klaar',
+            templateName: 'Naam', templateText: 'Tekst met {inzet}, {locatie}, {ontbreekt} …', saveTemplate: 'Opslaan',
+            deleteTemplate: name => `Sjabloon „${name}” verwijderen`, noTemplates: 'Nog geen sjablonen.',
+            variables: 'Variabelen', variableList: '{inzet} {locatie} {voortgang} {ontbreekt} {resterend} {aankomst} {patienten} {mijn_voertuigen}',
+            defaultTemplates: [
+                { name: 'Situatie', text: '{inzet} op {locatie}: {voortgang} gedaan, er ontbreekt nog {ontbreekt}.' },
+                { name: 'Onderweg', text: '{mijn_voertuigen} onderweg, aankomst over {aankomst}.' },
+            ],
+        };
+        return { de: german, nl: dutch }[gameTextLanguage()] ?? english;
     }
 
     /** Styles of the SimModus window, added once with the mission styles and scoped to body.lssw-sim. */
     function simMissionStyles() {
-        return `
-            body.lssw-sim { color-scheme: light; }
-            body.lssw-sim${nativeDark} { color-scheme: dark; }
-            body.lssw-sim #lssw-sim {
-                --lssw-sim-side: clamp(260px, 28vw, 360px);
-                display: grid;
-                grid-template-columns: var(--lssw-sim-side) minmax(0, 1fr);
-                grid-template-areas: "top top" "side main";
-                margin: 0 0 8px;
-                border: 1px solid var(--lssw-line);
-                border-radius: 6px;
-                background: var(--lssw-surface);
-                color: var(--lssw-text);
-                font: 13px/1.4 system-ui, sans-serif;
-            }
-            body.lssw-sim .lssw-sim-top {
-                grid-area: top;
-                display: flex;
-                flex-wrap: wrap;
-                align-items: center;
-                gap: 6px 12px;
-                min-width: 0;
-                padding: 6px 10px;
-                border-bottom: 1px solid var(--lssw-line);
-                background: var(--lssw-soft);
-            }
-            body.lssw-sim .lssw-sim-top > .lssw-sim-progress { flex: 1 1 320px; min-width: 0; }
-            body.lssw-sim .lssw-sim-progress #mission_progress_info {
-                float: none;
-                width: auto;
-                padding: 0;
-            }
-            body.lssw-sim .lssw-sim-progress .progress { margin: 2px 0; }
-            body.lssw-sim .lssw-sim-progress small { color: var(--lssw-muted); }
-            body.lssw-sim .lssw-sim-back { margin-inline-start: auto; }
-            body.lssw-sim .lssw-sim-side {
-                grid-area: side;
-                min-width: 0;
-                border-inline-end: 1px solid var(--lssw-line);
-            }
-            body.lssw-sim .lssw-sim-side-toggle {
-                display: none;
-                align-items: center;
-                gap: 8px;
-                width: 100%;
-                min-height: 32px;
-                padding: 4px 10px;
-                border: 0;
-                border-bottom: 1px solid var(--lssw-line);
-                background: none;
-                color: var(--lssw-text);
-                font: 600 13px/1.4 system-ui, sans-serif;
-                text-align: start;
-            }
-            body.lssw-sim .lssw-sim-section {
-                min-width: 0;
-                padding: 8px 10px;
-                border-bottom: 1px solid var(--lssw-line);
-                overflow-wrap: anywhere;
-            }
-            body.lssw-sim .lssw-sim-section:last-child { border-bottom: 0; }
-            body.lssw-sim .lssw-sim-section[hidden] { display: none; }
-            body.lssw-sim .lssw-sim-section > h2 {
-                margin: 0 0 6px;
-                color: var(--lssw-muted);
-                font: 600 12px/1.3 system-ui, sans-serif;
-                letter-spacing: 0.02em;
-                text-transform: uppercase;
-            }
-            body.lssw-sim .lssw-sim-section #mission_general_info {
-                float: none;
-                width: auto;
-                padding: 0;
-            }
-            body.lssw-sim .lssw-sim-section #missionH1 {
-                margin: 0 0 2px;
-                font-size: 17px;
-                line-height: 1.3;
-            }
-            body.lssw-sim .lssw-sim-section :is(#missing_text, .alert) { margin: 0; }
-            body.lssw-sim .lssw-sim-section #amount_of_people { float: none; }
-            body.lssw-sim .lssw-sim-patients {
-                display: flex;
-                flex-wrap: wrap;
-                align-items: center;
-                justify-content: space-between;
-                gap: 6px;
-            }
-            body.lssw-sim .lssw-sim-main {
-                grid-area: main;
-                min-width: 0;
-            }
-            body.lssw-sim .lssw-sim-messages:not(:has(*)) { display: none; }
-            body.lssw-sim .lssw-sim-messages { padding: 8px 10px 0; }
-            body.lssw-sim .lssw-sim-messages > .alert { margin: 0 0 6px; }
-            body.lssw-sim .lssw-sim-tabs {
-                display: flex;
-                flex-wrap: wrap;
-                gap: 2px;
-                padding: 4px 6px 0;
-                border-bottom: 1px solid var(--lssw-line);
-            }
-            body.lssw-sim .lssw-sim-tab {
-                display: inline-flex;
-                align-items: center;
-                gap: 6px;
-                min-height: 34px;
-                padding: 4px 12px;
-                border: 0;
-                border-bottom: 3px solid transparent;
-                background: none;
-                color: var(--lssw-muted);
-                font: 600 14px/1.3 system-ui, sans-serif;
-                cursor: pointer;
-            }
-            body.lssw-sim .lssw-sim-tab[hidden] { display: none; }
-            body.lssw-sim .lssw-sim-tab:hover { color: var(--lssw-text); }
-            body.lssw-sim .lssw-sim-tab[aria-selected="true"] {
-                border-bottom-color: var(--lssw-focus);
-                color: var(--lssw-text);
-            }
-            body.lssw-sim :is(.lssw-sim-tab, .lssw-sim-side-toggle, .lssw-sim-panel):focus-visible {
-                outline: 2px solid var(--lssw-focus);
-                outline-offset: -2px;
-            }
-            body.lssw-sim .lssw-sim-count {
-                min-width: 20px;
-                padding: 0 6px;
-                border-radius: 999px;
-                background: var(--lssw-raised);
-                color: var(--lssw-text);
-                font: 600 12px/20px system-ui, sans-serif;
-                font-variant-numeric: tabular-nums;
-                text-align: center;
-            }
-            body.lssw-sim .lssw-sim-count:empty { display: none; }
-            body.lssw-sim .lssw-sim-speak {
-                padding: 0 6px;
-                border-radius: 4px;
-                background: var(--lssw-off-surface);
-                color: var(--lssw-off-text);
-                font: 600 12px/20px system-ui, sans-serif;
-            }
-            body.lssw-sim .lssw-sim-speak[hidden] { display: none; }
-            /* A request to speak waits on the Assigned tab: its label blinks red, the counts stay still. */
-            @keyframes lssw-sim-alert { 50% { color: var(--lssw-red); } }
-            body.lssw-sim .lssw-sim-tab[data-alert] > .lssw-sim-tab-label { animation: lssw-sim-alert 1.2s steps(1) infinite; }
-            @media (prefers-reduced-motion: reduce) {
-                body.lssw-sim .lssw-sim-tab[data-alert] > .lssw-sim-tab-label { animation: none; color: var(--lssw-red); }
-            }
-            body.lssw-sim .lssw-sim-panel {
-                min-width: 0;
-                padding: 8px 10px;
-                overflow-wrap: anywhere;
-            }
-            body.lssw-sim .lssw-sim-panel[hidden] { display: none; }
-            body.lssw-sim .lssw-sim-panel table { width: 100%; }
-            body.lssw-sim .lssw-sim-facts { margin-top: 6px; }
-            body.lssw-sim .lssw-sim-aao-toggle {
-                display: flex;
-                align-items: center;
-                gap: 8px;
-                width: 100%;
-                min-height: 30px;
-                margin: 0 0 6px;
-                padding: 2px 8px;
-                border: 1px solid var(--lssw-line);
-                border-radius: 6px;
-                background: var(--lssw-soft);
-                color: var(--lssw-text);
-                font: 600 13px/1.4 system-ui, sans-serif;
-                text-align: start;
-            }
-            body.lssw-sim .lssw-sim-aao-toggle:focus-visible { outline: 2px solid var(--lssw-focus); outline-offset: -2px; }
-            body.lssw-sim .lssw-sim-panel[data-aao-collapsed] > #mission-aao-group { display: none; }
-            /* The AAO columns share the tab's width instead of the game's fixed 6-column grid, so no button is cut off. */
-            body.lssw-sim #lssw-sim #mission-aao-group .row {
-                display: grid;
-                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-                gap: 0 6px;
-                margin-inline: 0;
-            }
-            body.lssw-sim #lssw-sim #mission-aao-group .row::before,
-            body.lssw-sim #lssw-sim #mission-aao-group .row::after { content: none; }
-            body.lssw-sim #lssw-sim #mission-aao-group .row > * {
-                float: none;
-                width: auto;
-                min-width: 0;
-                padding-inline: 0;
-            }
-            body.lssw-sim #lssw-sim #mission-aao-group .row .btn {
-                max-width: 100%;
-                overflow: hidden;
-                text-overflow: ellipsis;
-            }
-            body.lssw-sim .lssw-sim-panel :is(#mission_vehicle_driving, #mission_vehicle_at_mission) .building_list_fms {
-                display: inline-grid;
-                place-items: center;
-                min-width: 26px;
-                min-height: 26px;
-                font-weight: 700;
-            }
-            /* Narrow windows fold the mission data above the tabs. */
-            @media (max-width: 999px) {
-                body.lssw-sim #lssw-sim {
-                    grid-template-columns: minmax(0, 1fr);
-                    grid-template-areas: "top" "side" "main";
-                }
-                body.lssw-sim .lssw-sim-side { border-inline-end: 0; border-bottom: 1px solid var(--lssw-line); }
-                body.lssw-sim .lssw-sim-side-toggle { display: flex; }
-                body.lssw-sim .lssw-sim-side[data-collapsed] > .lssw-sim-section { display: none; }
-            }
-        ` + simMissionToolStyles();
+        return simWindowStyles();
     }
+
+    /**
+     * Creates an element with a class and children. Strings become text.
+     * @param {string} tag
+     * @param {string} [className]
+     * @param {...(Node | string | false | null | undefined)} children
+     */
+    function simElement(tag, className, ...children) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        for (const child of children) if (child) node.append(child);
+        if (tag === 'button') /** @type {HTMLButtonElement} */ (node).type = 'button';
+        return node;
+    }
+
+    /** Replaces the text of a node only when it changed, so screen readers and observers stay calm. */
+    function simSetText(node, text) {
+        if (node.textContent !== text) node.textContent = text;
+    }
+
+    /**
+     * Keeps a parent's children in step with a list: one element per key, created once, updated on every call and
+     * moved into the list's order. Focus and hover stay on the same element while the game ticks.
+     * @template [T=any]
+     * @param {Element} parent
+     * @param {T[]} items
+     * @param {(item: T) => string} keyOf
+     * @param {(item: T) => Element} create
+     * @param {(node: any, item: T) => void} update
+     */
+    function simSync(parent, items, keyOf, create, update) {
+        // Mission pages stop before statements of later parts run, so the store starts here.
+        simSync.nodes ??= new WeakMap();
+        const store = simSync.nodes.get(parent) ?? new Map();
+        simSync.nodes.set(parent, store);
+        const keep = new Set();
+        let previous = null;
+        for (const item of items) {
+            const key = keyOf(item);
+            keep.add(key);
+            let node = store.get(key);
+            if (!node) {
+                node = create(item);
+                store.set(key, node);
+            }
+            update(node, item);
+            const expected = previous ? previous.nextSibling : parent.firstChild;
+            if (expected !== node) {
+                if (previous) previous.after(node);
+                else parent.prepend(node);
+            }
+            previous = node;
+        }
+        for (const [key, node] of store) {
+            if (!keep.has(key)) {
+                node.remove();
+                store.delete(key);
+            }
+        }
+    }
+    /** @type {WeakMap<Element, Map<string, Element>> | undefined} */
+    simSync.nodes = undefined;
 
     /**
      * Mounts the SimModus window and returns its teardown.
@@ -291,229 +271,104 @@
      */
     function mountSimMission(leave) {
         const texts = simMissionTexts();
-        const tools = simToolTexts();
         const container = document.getElementById('iframe-inside-container') ?? documentBody;
-        const byId = id => document.getElementById(id);
-        const element = (tag, className, text) => {
-            const node = document.createElement(tag);
-            if (className) node.className = className;
-            if (text !== undefined) node.textContent = text;
-            return node;
-        };
-        // A comment marks each native node's place, so the teardown puts every node back where the game had it.
-        const moved = [];
+        const h = simElement;
         const cleanup = [];
-        const move = (node, target) => {
-            if (!node || node === shell) return false;
-            // A node already in the frame changes place inside it; its marker stays where the game had it.
-            if (moved.some(([, other]) => other === node)) {
-                target.append(node);
-                return true;
-            }
-            const marker = document.createComment('lssw-sim');
-            node.before(marker);
-            moved.push([marker, node]);
-            target.append(node);
-            return true;
-        };
-
-        const shell = element('section');
+        const shell = h('section');
         shell.id = 'lssw-sim';
-        shell.lang = language;
+        shell.lang = gameTextLanguage();
         shell.setAttribute('aria-label', texts.region);
+        shell.style.setProperty('--sm-fit-label', JSON.stringify(texts.fitsMark));
 
-        const top = element('div', 'lssw-sim-top');
-        const progress = element('div', 'lssw-sim-progress');
-        const back = createButton(texts.back, 'lssw-sim-back');
-        back.title = texts.backTitle;
-        back.addEventListener('click', () => {
-            const title = byId('missionH1');
-            leave();
-            // The SimModus window is gone now. Keep the keyboard in the mission instead of at the page start.
-            if (title && !title.hasAttribute('tabindex')) {
-                title.tabIndex = -1;
-                title.addEventListener('blur', () => title.removeAttribute('tabindex'), { once: true });
-            }
-            title?.focus({ preventScroll: true });
-        });
-        // The creation time, the mission state and the mission number, from the game's title, picture and address.
-        const meta = element('div', 'lssw-sim-meta');
-        const created = element('span', 'lssw-sim-created');
-        const state = element('span', 'lssw-sim-state');
-        const missionNumber = element('span', 'lssw-sim-number');
-        missionNumber.title = tools.number;
-        meta.append(created, state, missionNumber);
-        top.append(progress, meta, back);
-
-        const side = element('div', 'lssw-sim-side');
-        side.id = 'lssw-sim-side';
-        const sideToggle = element('button', 'lssw-sim-side-toggle lssw-disclosure', texts.details);
-        sideToggle.type = 'button';
-        sideToggle.setAttribute('aria-expanded', 'true');
-        sideToggle.setAttribute('aria-controls', side.id);
-        sideToggle.addEventListener('click', () => {
-            const collapsed = side.toggleAttribute('data-collapsed');
-            sideToggle.setAttribute('aria-expanded', String(!collapsed));
-        });
-        side.append(sideToggle);
-        const section = title => {
-            const box = element('section', 'lssw-sim-section');
-            box.append(element('h2', '', title));
-            return box;
+        let model = readSimModel();
+        // One deliberate press, one click on the game's own control. Presses from scripts are ignored.
+        const act = (find, before) => event => {
+            if (!event.isTrusted) return;
+            const node = find();
+            if (!(node instanceof HTMLElement) || node.matches(':disabled, .disabled, [aria-disabled="true"]')) return;
+            before?.();
+            node.click();
+            schedule();
+        };
+        const session = {
+            get(key, fallback) {
+                try { return sessionStorage.getItem(`lssw-sim-${key}`) ?? fallback; } catch { return fallback; }
+            },
+            set(key, value) {
+                try { sessionStorage.setItem(`lssw-sim-${key}`, value); } catch {}
+            },
+        };
+        const context = {
+            texts, h, act, session, shell, cleanup,
+            icon: simIcon,
+            model: () => model,
+            select: (key, focus) => select(key, focus),
+            refresh: () => schedule(),
+            leave: () => {
+                const title = document.getElementById('missionH1');
+                leave();
+                // The SimModus window is gone now. Keep the keyboard in the mission instead of at the page start.
+                if (title && !title.hasAttribute('tabindex')) {
+                    title.tabIndex = -1;
+                    title.addEventListener('blur', () => title.removeAttribute('tabindex'), { once: true });
+                }
+                title?.focus({ preventScroll: true });
+            },
+            picks: new Set(),
+            suggested: false,
         };
 
-        const main = element('div', 'lssw-sim-main');
-        const messages = element('div', 'lssw-sim-messages');
-        const tabList = element('div', 'lssw-sim-tabs');
+        const top = simTopBar(context);
+        const left = simMissionColumn(context);
+        const right = h('div', 'sm-right');
+        const tabList = h('div', 'sm-tabs');
         tabList.setAttribute('role', 'tablist');
         tabList.setAttribute('aria-label', texts.tabs);
-        main.append(messages, tabList);
-        shell.append(top, side, main);
+        right.append(tabList);
+        const body = h('div', 'sm-bd', left.node, right);
+        shell.append(top.node, body);
 
+        const views = [
+            ['units', 'truck', texts.units, simAssignedView(context)],
+            ['vehicles', 'binoculars', texts.vehicles, simVehiclesView(context)],
+            ['patients', 'users', texts.patients, simPatientsView(context)],
+            ['actions', 'list-checks', texts.actions, simActionsView(context)],
+            ['log', 'notebook', texts.log, simLogView(context)],
+        ];
         const tabs = new Map();
-        const addTab = (key, label) => {
-            const tab = element('button', 'lssw-sim-tab');
-            tab.type = 'button';
+        for (const [key, iconName, label, view] of views) {
+            const tab = h('button', 'sm-tab', simIcon(iconName), h('span', 'sm-lb', label));
             tab.id = `lssw-sim-tab-${key}`;
             tab.dataset.tab = key;
+            tab.title = label;
             tab.setAttribute('role', 'tab');
-            const count = element('span', 'lssw-sim-count');
-            tab.append(element('span', 'lssw-sim-tab-label', label), count);
-            const panel = element('div', 'lssw-sim-panel');
+            const counts = [h('span', 'sm-cnt'), h('span', 'sm-cnt')];
+            tab.append(...counts);
+            const panel = h('div', 'sm-pane');
             panel.id = `lssw-sim-panel-${key}`;
             panel.setAttribute('role', 'tabpanel');
             panel.setAttribute('aria-labelledby', tab.id);
-            panel.tabIndex = 0;
+            panel.append(...view.nodes);
             tab.setAttribute('aria-controls', panel.id);
             tabList.append(tab);
-            main.append(panel);
-            const entry = { tab, panel, count };
-            tabs.set(key, entry);
-            return entry;
-        };
-        const units = addTab('units', texts.units);
-        const speak = element('span', 'lssw-sim-speak', texts.speak);
-        speak.hidden = true;
-        units.tab.append(speak);
-        const vehicles = addTab('vehicles', texts.vehicles);
-        const patients = addTab('patients', texts.patients);
-        const actions = addTab('actions', tools.actions);
-        const log = addTab('log', texts.log);
-
-        // Header: the mission data on the side, the progress, countdown and creation time at the top.
-        const missionBox = section(texts.mission);
-        const generalInfo = byId('mission_general_info');
-        const header = generalInfo?.closest('.mission_header_info') ?? byId('mission_progress_info')?.parentElement;
-        move(generalInfo, missionBox);
-        const sceneBox = section(texts.scene);
-        move(byId('amount_of_people'), sceneBox);
-        move(byId('mission_progress_info'), progress);
-        move(byId('flash_insert_point'), messages);
-        move(byId('infoBox'), messages);
-        const needsBox = section(texts.needs);
-        move(byId('missing_text'), needsBox);
-        const careBox = section(texts.care);
-        move(byId('tooltip-affected_people')?.closest('.alert'), careBox);
-
-        // Patients: the summary on the side, the game's cards in their tab.
-        for (const id of ['patient_button_form', 'patient_missing_requirements', 'patient_full_view']) {
-            move(byId(id), patients.panel);
+            right.append(panel);
+            tabs.set(key, { tab, panel, view, counts, label });
         }
-        const patientsBox = section(texts.patients);
-        const patientSummary = element('div', 'lssw-sim-patients');
-        const patientText = element('span');
-        const toPatients = createButton(texts.toPatients);
-        patientSummary.append(patientText, toPatients);
-        patientsBox.append(patientSummary);
 
-        // Log: the reply form and the replies.
-        move(byId('new_mission_reply'), log.panel);
-        move(byId('mission_replies'), log.panel);
-        // The left column starts with the mission facts (for a planned mission its start countdown, duration,
-        // earnings and requirements as plain text), then the AAO, then the vehicles en route and on scene.
-        // The facts join the mission data, the vehicles the Assigned tab. Text nodes move too, so nothing stays behind.
-        const left = byId('col_left');
-        const aao = byId('mission-aao-group');
-        const facts = element('div', 'lssw-sim-facts');
-        const leftNodes = [...left?.childNodes ?? []];
-        const split = aao?.parentElement === left ? leftNodes.indexOf(aao) : 0;
-        const keep = node => node.nodeType === Node.ELEMENT_NODE ? node.tagName !== 'SCRIPT'
-            : node.nodeType === Node.TEXT_NODE && node.data.trim() !== '';
-        for (const node of leftNodes.slice(0, split)) if (keep(node)) move(node, facts);
-        // Vehicles: the AAO behind a disclosure, then the whole dispatch form, which keeps its inputs, buttons and
-        // vehicle list together. The collapsed AAO is the same choice as in the standard window.
-        if (aao) {
-            const aaoKey = 'lssw-aao-collapsed';
-            const aaoToggle = element('button', 'lssw-disclosure lssw-sim-aao-toggle', texts.rules);
-            aaoToggle.type = 'button';
-            aaoToggle.setAttribute('aria-controls', aao.id);
-            const collapse = collapsed => {
-                aaoToggle.setAttribute('aria-expanded', String(!collapsed));
-                vehicles.panel.toggleAttribute('data-aao-collapsed', collapsed);
-            };
-            try { collapse(localStorage.getItem(aaoKey) === '1'); } catch { collapse(false); }
-            aaoToggle.addEventListener('click', () => {
-                const collapsed = aaoToggle.getAttribute('aria-expanded') === 'true';
-                collapse(collapsed);
-                try { localStorage.setItem(aaoKey, collapsed ? '1' : '0'); } catch {}
-            });
-            vehicles.panel.append(aaoToggle);
-            move(aao, vehicles.panel);
-            cleanup.push(() => aaoToggle.remove());
-        }
-        // Everything else of both columns keeps the game's order. Nothing the game or another script adds there
-        // gets lost.
-        for (const node of [...left?.childNodes ?? []]) if (keep(node)) move(node, units.panel);
-        for (const node of [...byId('col_right')?.childNodes ?? []]) if (keep(node)) move(node, vehicles.panel);
-        if (facts.hasChildNodes()) missionBox.append(facts);
-
-        for (const box of [missionBox, needsBox, patientsBox, careBox, sceneBox]) {
-            if (box === patientsBox || box.childElementCount > 1) side.append(box);
-        }
-        if (header?.parentElement === container) header.after(shell);
-        else container.prepend(shell);
-        // Now that the frame is in the page, the game's ids resolve again.
-        // Actions: the distance limits of the vehicle list and the prisoner transport controls.
-        for (const node of document.querySelectorAll('[id="group_max_distance"], [id="group_aircraft_max_distance"], #prisons-load-error, #prisons-load-control')) {
-            move(node, actions.panel);
-        }
-        cleanup.push(mountSimSuggestion(vehicles.panel));
-        cleanup.push(mountSimReplyTools(log.panel, missionLayoutSetting));
-        // Whatever else the game or another script shows in the window keeps a place: the game's notices above the
-        // tabs, anything else in a disclosure, so nothing gets lost. Empty wrappers, the close button and scripts stay
-        // where they are.
-        const more = element('details', 'lssw-sim-more');
-        const moreSummary = element('summary', 'lssw-disclosure', tools.more);
-        more.append(moreSummary);
-        const skipped = new Set(['toast_layer', 'lightbox_close_inside']);
-        for (const node of [...container.children]) {
-            if (node === shell || node === header || skipped.has(node.id) || node.matches('script, style, .clearfix')) continue;
-            if (node.matches('#container_navbar_alarm, #iframe-bottom-content') || node.querySelector('#col_left, #col_right, #container_navbar_alarm')) continue;
-            const look = getComputedStyle(node);
-            if (look.display === 'none' || look.position === 'fixed' || look.position === 'sticky') continue;
-            if (!node.textContent.trim() && !node.querySelector('img, input, button, select, a, svg')) continue;
-            // The game's own notices, like a request to speak, stay in sight above the tabs.
-            move(node, node.matches('.alert') ? messages : more);
-        }
-        if (more.childElementCount > 1) actions.panel.append(more);
-
-        // Tabs: one is open, arrow keys move between them, and the choice lasts for this browser tab.
-        const storageKey = 'lssw-sim-tab';
         const select = (key, focus) => {
-            const chosen = tabs.get(key)?.tab.hidden === false ? key : 'vehicles';
+            const chosen = tabs.get(key) && !tabs.get(key).tab.hidden ? key : 'vehicles';
             for (const [name, { tab, panel }] of tabs) {
                 const active = name === chosen;
                 tab.setAttribute('aria-selected', String(active));
                 tab.tabIndex = active ? 0 : -1;
                 panel.hidden = !active;
             }
-            try { sessionStorage.setItem(storageKey, chosen); } catch {}
+            session.set('tab', chosen);
             if (focus) tabs.get(chosen).tab.focus();
         };
-        toPatients.addEventListener('click', () => select('patients', true));
         tabList.addEventListener('click', event => {
-            const tab = event.target.closest('.lssw-sim-tab');
-            if (tab) select(tab.dataset.tab, true);
+            const tab = event.target instanceof Element ? event.target.closest('.sm-tab') : null;
+            if (tab instanceof HTMLElement) select(tab.dataset.tab, true);
         });
         tabList.addEventListener('keydown', event => {
             const list = [...tabs.values()].filter(({ tab }) => !tab.hidden);
@@ -524,69 +379,163 @@
             select(list[(next + list.length) % list.length].tab.dataset.tab, true);
         });
 
-        // Counts and states follow the game's live markup.
-        const locale = language === 'de' ? 'de-DE' : language === 'nl' ? 'nl-NL' : 'en-GB';
-        const number = value => value.toLocaleString(locale);
-        const setCount = (key, value, label) => {
-            const { count } = tabs.get(key);
-            const text = value ? number(value) : '';
-            if (count.textContent !== text) count.textContent = text;
-            if (label && value) count.setAttribute('aria-label', `${text} ${label}`);
-            else count.removeAttribute('aria-label');
-        };
         const refresh = () => {
-            const assigned = [...shell.querySelectorAll('#mission_vehicle_driving tbody tr, #mission_vehicle_at_mission tbody tr')];
-            setCount('units', assigned.filter(row => row.querySelector('td')).length);
-            const waiting = Boolean(shell.querySelector(':is(#mission_vehicle_driving, #mission_vehicle_at_mission) .building_list_fms_5'));
-            units.tab.toggleAttribute('data-alert', waiting);
-            if (speak.hidden === waiting) speak.hidden = !waiting;
-            setCount('vehicles', shell.querySelectorAll('#mission-form input.vehicle_checkbox:checked').length, texts.selected);
-            const cards = patients.panel.querySelectorAll('.mission_patient').length;
-            setCount('patients', cards);
-            patients.tab.hidden = !cards && !patients.panel.querySelector('#patient_missing_requirements');
-            patientsBox.hidden = patients.tab.hidden;
-            const summary = texts.patientCount(number(cards));
-            if (patientText.textContent !== summary) patientText.textContent = summary;
-            setCount('log', log.panel.querySelectorAll('#mission_replies > li').length);
-            log.tab.hidden = !log.panel.childElementCount;
-            units.tab.hidden = !units.panel.childElementCount;
-            actions.tab.hidden = !actions.panel.childElementCount;
-            const head = readSimMissionMeta();
-            if (created.textContent !== head.created) created.textContent = head.created;
-            if (state.textContent !== (head.state ? tools.state[head.state] : '')) state.textContent = head.state ? tools.state[head.state] : '';
-            state.dataset.state = head.state;
-            state.title = head.stateName;
-            if (missionNumber.textContent !== (head.number && `#${head.number}`)) missionNumber.textContent = head.number && `#${head.number}`;
-            // The game hides its needs box once every vehicle is there.
-            const missing = byId('missing_text');
-            needsBox.hidden = !missing || getComputedStyle(missing).display === 'none';
-            const current = tabList.querySelector('[aria-selected="true"]');
-            if (current?.hidden) select('vehicles');
+            model = readSimModel();
+            shell.dataset.tone = model.state;
+            top.update(model);
+            if (/** @type {HTMLElement | null} */ (tabList.querySelector('[aria-selected="true"]'))?.hidden) select('vehicles');
+            left.update(model);
+            for (const { tab, view, counts, label } of tabs.values()) {
+                view.update(model);
+                const badges = view.counts(model);
+                counts.forEach((count, index) => {
+                    const badge = badges[index];
+                    simSetText(count, badge?.text ?? '');
+                    count.className = `sm-cnt${badge?.tone ? ` sm-${badge.tone}` : ''}`;
+                    if (badge?.label) count.title = badge.label;
+                    else count.removeAttribute('title');
+                });
+                tab.hidden = view.hidden?.(model) ?? false;
+                const alarm = view.alarm?.(model) ?? false;
+                tab.toggleAttribute('data-alarm', alarm && tab.getAttribute('aria-selected') !== 'true');
+            }
         };
         let queued = false;
-        const schedule = () => {
+        function schedule() {
             if (queued) return;
             queued = true;
             requestAnimationFrame(() => {
                 queued = false;
                 if (shell.isConnected) refresh();
             });
-        };
-        const watcher = new MutationObserver(schedule);
-        watcher.observe(shell, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'src', 'data-original-title'] });
-        shell.addEventListener('change', schedule);
+        }
+        // One observer for the game's whole window: its counters, tables, notices and forms. Changes inside the
+        // SimModus window itself do not count.
+        const watcher = new MutationObserver(records => {
+            if (records.some(record => !shell.contains(record.target))) schedule();
+        });
+        watcher.observe(container, { childList: true, subtree: true, characterData: true, attributes: true,
+            attributeFilter: ['class', 'style', 'src', 'value', 'disabled', 'data-original-title', 'title'] });
+        const bottom = document.getElementById('iframe-bottom-content');
+        if (bottom) watcher.observe(bottom, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'disabled'] });
+        // A checkbox's ticked state is a property, not an attribute.
+        const onChange = () => schedule();
+        document.addEventListener('change', onChange, true);
+
+        if (container === documentBody) container.prepend(shell);
+        else container.append(shell);
         refresh();
-        let saved;
-        try { saved = sessionStorage.getItem(storageKey); } catch {}
-        select(saved ?? 'vehicles');
+        select(session.get('tab', 'vehicles'));
 
         return () => {
             watcher.disconnect();
-            for (const undo of cleanup) undo();
-            for (const [marker, node] of moved.reverse()) {
-                if (marker.isConnected) marker.replaceWith(node);
-                else container.append(node);
-            }
+            document.removeEventListener('change', onChange, true);
+            for (const undo of cleanup.reverse()) undo();
             shell.remove();
+        };
+    }
+
+    /** The top bar: mission navigation, share and finish, progress, creation, state and number. */
+    function simTopBar({ texts, h, act, icon, leave }) {
+        const node = h('div', 'sm-top');
+        const tb = (iconName, label, find, extra) => {
+            const button = h('button', 'sm-tb', iconName && icon(iconName), h('span', 'sm-lb', label), extra);
+            button.title = label;
+            button.addEventListener('click', act(find));
+            return button;
+        };
+        const previous = tb('caret-left', texts.previous, () => document.getElementById('mission_previous_mission_btn'));
+        const next = h('button', 'sm-tb sm-split', h('span', 'sm-lb', texts.next), icon('caret-right'));
+        next.title = texts.next;
+        next.addEventListener('click', act(() => document.getElementById('mission_next_mission_btn')));
+        const share = tb('share-network', texts.share, () => readSimModel().controls.share);
+        const coin = h('span', 'sm-coin', icon('coins-fill'), texts.coins);
+        const finish = tb('flag-checkered', texts.finish, () => document.getElementById('mission_finish_now_btn'), coin);
+
+        const progressMeta = h('div', 'sm-meta sm-pw');
+        const bar = h('div', 'sm-prog');
+        const fill = h('i');
+        const pct = h('b', 'sm-pct');
+        bar.append(fill, pct);
+        bar.setAttribute('role', 'progressbar');
+        bar.setAttribute('aria-valuemin', '0');
+        bar.setAttribute('aria-valuemax', '100');
+        const rest = h('b', 'sm-mono');
+        const restBox = h('span', 'sm-rz', h('span', 'sm-lb', `${texts.timeLeft} `), rest);
+        restBox.title = texts.timeLeft;
+        progressMeta.append(bar, restBox);
+        const planMeta = h('div', 'sm-meta sm-plan-meta');
+        const planStart = h('b');
+        const planIn = h('b');
+        planIn.style.color = 'var(--sm-info-t)';
+        planMeta.append(h('span', '', `${texts.start} `, planStart), h('span', '', `${texts.startsIn} `, planIn));
+
+        const createdMeta = h('div', 'sm-meta');
+        const created = h('span', 'sm-gen', icon('plus-circle'));
+        const createdTime = h('span');
+        const creator = h('a', 'sm-ulink');
+        creator.title = texts.profile;
+        created.append(createdTime, creator);
+        createdMeta.append(created);
+        const state = h('div', 'sm-state');
+        state.setAttribute('role', 'status');
+        const stateIcon = h('span');
+        const stateText = h('span');
+        state.append(stateIcon, stateText);
+        const number = h('div', 'sm-mid');
+        number.title = texts.number;
+        const standard = h('button', 'sm-std', icon('app-window'));
+        standard.title = texts.standardTitle;
+        standard.setAttribute('aria-label', texts.standardTitle);
+        standard.addEventListener('click', leave);
+        node.append(previous, next, share, finish, progressMeta, planMeta, createdMeta, state, number, standard);
+
+        let lastState = '';
+        return {
+            node,
+            update(model) {
+                const { controls } = model;
+                previous.hidden = !controls.previous;
+                next.hidden = !controls.next;
+                const shareable = Boolean(controls.share) && !model.shared;
+                share.hidden = !controls.share && !model.shared;
+                share.disabled = !shareable;
+                const shareLabel = model.shared ? texts.shared : texts.share;
+                simSetText(share.querySelector('.sm-lb'), shareLabel);
+                share.title = shareLabel;
+                finish.disabled = !controls.finish;
+                finish.title = controls.finish ? `${texts.finish} · ${controls.finish.getAttribute('title') || texts.finishTitle}` : texts.finishNo;
+
+                progressMeta.hidden = model.planned && model.state === 'b';
+                planMeta.hidden = !progressMeta.hidden;
+                const percent = model.percent ?? 0;
+                fill.style.width = `${percent}%`;
+                simSetText(pct, `${percent} %`);
+                bar.setAttribute('aria-valuenow', String(percent));
+                bar.setAttribute('aria-label', texts.progress(percent));
+                progressMeta.title = texts.progress(percent);
+                progressMeta.dataset.tone = model.state;
+                simSetText(rest, model.countdown);
+                restBox.hidden = !model.countdown;
+                const startFact = model.facts.find(fact => /start|begin|beginn/iu.test(fact.label));
+                simSetText(planStart, startFact?.value ?? '');
+                simSetText(planIn, model.start);
+
+                simSetText(createdTime, model.created);
+                created.title = model.createdLabel || texts.created;
+                creator.hidden = !model.creator;
+                if (model.creator) {
+                    creator.href = model.creator.getAttribute('href') ?? '#';
+                    simSetText(creator, simText(model.creator));
+                }
+                state.dataset.tone = model.state;
+                simSetText(stateText, texts.state[model.state] ?? '');
+                if (lastState !== model.state) {
+                    stateIcon.replaceChildren(icon({ r: 'warning-circle', y: 'clock', g: 'check-circle', b: 'calendar-check' }[model.state] ?? 'clock'));
+                    lastState = model.state;
+                }
+                state.title = missionStateName(`_${{ r: 'rot', y: 'gelb', g: 'gruen' }[model.state] ?? ''}.png`, gameTextLanguage()) || texts.state[model.state] || '';
+                simSetText(number, model.number ? `#${model.number}` : '');
+            },
         };
     }

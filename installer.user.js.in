@@ -392,8 +392,11 @@
         writable.set(scoped('firstResponderHotkey'), value => typeof value === 'string' && /^[a-z0-9]?$/u.test(value));
         writable.set(languageKey, value => value === 'auto' || languages.includes(value));
         writable.set(scoped('einsatzfensterModus'), value => value === 'standard' || value === 'sim');
-        writable.set(scoped('einsatzVorlagen'), value => Array.isArray(value) && value.length <= 20 && new Set(value).size === value.length &&
-            value.every(text => typeof text === 'string' && text.trim() === text && text.length > 0 && text.length <= 200));
+        const templateText = (text, max) => typeof text === 'string' && text.trim() === text && text.length > 0 && text.length <= max;
+        writable.set(scoped('einsatzVorlagen'), value => Array.isArray(value) && value.length <= 20 &&
+            value.every(item => item !== null && typeof item === 'object' && !Array.isArray(item) && Object.keys(item).length === 2 &&
+                templateText(item.name, 60) && templateText(item.text, 500)) &&
+            new Set(value.map(item => item.name)).size === value.length);
         writable.set(updateNoticeKey, validVersion);
         writable.set('lssw-update-check-v1', value => value !== null && typeof value === 'object' &&
             Number.isFinite(value.checkedAt) && value.checkedAt >= 0 && value.checkedAt <= Date.now() + 60000 &&

@@ -5629,8 +5629,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 removePicked?.();
                 removePicked = undefined;
             }
-            // First Responder sits in the game's own dispatch bar, which both windows keep in place.
-            if (firstResponderSettings && (enabled || sim)) removeFirstResponder ??= mountFirstResponder();
+            // First Responder sits in the game's own dispatch bar. The SimModus window mounts it in its own action bar.
+            if (firstResponderSettings && enabled) removeFirstResponder ??= mountFirstResponder();
             else {
                 removeFirstResponder?.();
                 removeFirstResponder = undefined;
@@ -7447,21 +7447,39 @@ function lssRedesignStart(installerVersion, updates, platform) {
         return typeof key === 'string' && /^[a-z0-9]$/u.test(key) ? key : '';
     }
 
-    function mountFirstResponder() {
-        const bar = document.getElementById('container_navbar_alarm');
+    /**
+     * Mounts the First Responder buttons and returns their teardown.
+     * @param {{ host?: HTMLElement, compact?: boolean }} [options] the SimModus window passes its action bar: the
+     *     buttons then show an icon with a short label, and the game's dispatch controls, which that window keeps
+     *     hidden, still count.
+     */
+    function mountFirstResponder(options = {}) {
+        const bar = options.host ?? document.getElementById('container_navbar_alarm');
         if (!bar || !document.querySelector('#alert_btn, .alert_next, .alert_next_alliance, #mission_next_mission_btn')) return;
 
         const labels = firstResponderLabels(gameTextLanguage());
-        const actions = document.createElement('div');
+        const actions = document.createElement(options.compact ? 'span' : 'div');
         actions.className = 'lssw-first-responder';
         const alarm = createButton(labels.alarm);
         const share = createButton(labels.share);
+        if (options.compact) {
+            actions.className = 'lssw-first-responder sm-frg';
+            const flash = () => simIcon('lightning-fill');
+            alarm.className = 'sm-btn sm-fr';
+            alarm.replaceChildren(flash(), 'FR');
+            share.className = 'sm-btn sm-fr sm-sq';
+            share.replaceChildren(flash(), simIcon('users-three'));
+            for (const [button, label] of [[alarm, labels.alarm], [share, labels.share]]) {
+                button.setAttribute('aria-label', label);
+                button.title = label;
+            }
+        }
         const status = document.createElement('span');
         status.id = 'lssw-first-responder-status';
         const sharedMark = document.createElement('span');
         sharedMark.textContent = '✓ ';
         sharedMark.setAttribute('aria-hidden', 'true');
-        share.prepend(sharedMark);
+        if (!options.compact) share.prepend(sharedMark);
         share.setAttribute('aria-describedby', status.id);
         actions.append(alarm, share, status);
         bar.append(actions);
@@ -7476,10 +7494,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
             status.textContent = state === 'shared' ? labels.shared : state === 'unavailable' ? labels.unavailable : '';
             // The check mark carries the visible state. Keep its description available to screen readers.
             status.hidden = state !== 'unavailable';
+            if (options.compact) status.className = 'sm-vh';
         };
         renderShare();
 
         const visible = element => element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+        // The SimModus window keeps the game's controls in the page but out of sight.
+        const usable = element => options.compact || visible(element);
 
         // One press may cause one native action. The game loads a new page after it, so further presses on this
         // page are ignored until then; otherwise quick repeated presses select and dispatch several vehicles.
@@ -7516,7 +7537,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             // The game's checkbox handler updates the selection and may enable its dispatch controls.
             if (!vehicle.checked) return;
             const control = [...document.querySelectorAll(selector)].find(node =>
-                !node.matches(':disabled, .disabled, [aria-disabled="true"]') && visible(node));
+                !node.matches(':disabled, .disabled, [aria-disabled="true"]') && usable(node));
             if (control instanceof HTMLElement) control.click();
         }
 
@@ -8119,292 +8140,272 @@ function lssRedesignStart(installerVersion, updates, platform) {
         });
         return group;
     }
-    // SimModus mission window (issue #131). It runs instead of the restyled window, never next to it, so the two
-    // layouts never move the same native nodes. The window is a frame of our own: a top bar, a column with the mission
-    // data and tabs. The game's own nodes move into it, with their ids, listeners and live counters, and return to their
-    // places when the player leaves the mode. Every game action stays on the game's own controls.
-    // styleMissionWindow() runs before the translations part, so this part uses function declarations and its own
-    // texts, never `strings`. The texts follow the player's interface language.
+    // SimModus mission window (issue #131), built after the approved mockup (design/sim-mode/mockup.html). It runs
+    // instead of the restyled window, never next to it. The game's own window stays in the page, hidden, with its
+    // forms, inputs, hotkey handlers and live counters. The SimModus window draws its own top bar, mission column and
+    // tabs from the game's markup and hands every game action to the game's own control: one deliberate press, one
+    // native click (issue #85). Leaving the mode removes the window and shows the game's window again, untouched.
+    // styleMissionWindow() runs before the translations part, so these parts use function declarations and their own
+    // texts, never `strings`. Like every addition inside the game's windows, the texts follow the game's language.
     function simMissionTexts() {
         const english = {
             region: 'Sim mode mission window',
-            back: 'Standard window',
-            backTitle: 'Back to the standard mission window',
-            details: 'Mission data',
-            mission: 'Mission',
-            needs: 'Requirements',
-            scene: 'On scene',
-            care: 'Care',
-            patients: 'Patients',
-            patientCount: count => `${count} ${count === '1' ? 'patient' : 'patients'}`,
-            toPatients: 'Open the Patients tab',
+            standard: 'Standard window',
+            standardTitle: 'Back to the standard mission window',
+            previous: 'Previous', next: 'Next', share: 'Share', shared: 'Shared', finish: 'Finish now', coins: 'Coins',
+            finishTitle: 'Only own and event missions. The game asks before it spends coins.',
+            finishNo: 'Not possible for alliance missions',
+            progress: percent => `Progress ${percent} %`, timeLeft: 'Time left', start: 'Start', startsIn: 'in', created: 'Created',
+            profile: 'Open profile',
+            state: { r: 'Unattended', y: 'In progress', g: 'Requirements met', b: 'Planned' },
+            number: 'Mission number',
+            mission: 'Mission', help: 'Help for this mission', expansion: 'Expansion',
+            location: 'Location', alliance: 'Alliance', sharedValue: 'shared', notShared: 'not shared', patients: 'Patients',
+            origin: 'Origin at station', openStation: 'Open station',
+            needs: 'Requirements', missing: 'missing', pending: 'en route', met: 'met', allMet: 'All requirements met',
+            needsVehicles: 'Vehicles', needsPersonnel: 'Personnel', needsOther: 'Other',
+            response: 'Response', responseHint: 'applies to the next dispatch', siren: 'Lights and siren', noSiren: 'No lights or siren',
+            toPatients: 'Open Patients tab', total: 'total', inTreatment: 'in treatment', openNeeds: 'with open needs',
+            care: 'Care', careInfo: 'The game sets these needs from the affected people and the responders on scene.',
+            scene: 'Situation on scene', sceneHint: 'on scene + en route', personnel: 'Personnel', water: 'Water', foam: 'Foam', pump: 'Pumping',
+            column: 'Mission data', expand: 'Open the column',
             tabs: 'Mission sections',
-            units: 'Assigned',
-            vehicles: 'Vehicles',
-            log: 'Log',
-            selected: 'selected',
-            speak: 'Request to speak',
+            units: 'Assigned', vehicles: 'Vehicles', actions: 'Actions', log: 'Log',
+            speakCount: count => `${count}× 5`,
+            selected: 'Selected', after: 'still missing then', nothingMissing: 'nothing', suggest: 'Suggest',
+            suggestTitle: 'Selects the nearest free vehicles for the open requirements. Does not dispatch.',
+            clear: 'Clear selection', dispatch: 'Dispatch', dispatchNext: 'Dispatch and next', dispatchShare: 'Dispatch and share with the alliance',
+            suggestionTag: 'Suggestion', forNeed: label => `for ${label}`, notLoaded: 'not among the loaded vehicles', loadMore: 'Load more',
+            rules: 'ARR', matching: 'Matching', all: 'All', filterRules: 'Filter ARR …', more: count => `${count} more`, less: 'Show less',
+            collapse: 'Hide ARR', expandRules: 'Show ARR',
+            available: 'Available', fits: 'Matches requirements', fitsMark: '✓ matches · ', search: 'Search vehicle or station',
+            vehicle: 'Vehicle', station: 'Station', travel: 'Response', add: name => `Select ${name}`, remove: name => `Deselect ${name}`,
+            limited: 'Vehicle list limited', loaded: count => `${count} vehicles loaded, the game holds back more`,
+            loadMoreVehicles: 'Load more vehicles', noVehicles: 'No free vehicle matches.',
+            assigned: 'Assigned', enRoute: 'en route', onScene: 'on scene', personnelCount: 'personnel', recallAll: 'Recall all own units',
+            crew: 'Crew', progressCol: 'Progress', arrives: 'Arrives', speak: 'Handle transport request', recall: name => `Recall ${name}`,
+            owner: 'Owner', planned: time => `Planned mission: every vehicle must be on scene by ${time}, or the mission fails without credits.`,
+            noUnits: 'No vehicle assigned yet.',
+            patientsTitle: 'Patients & affected people', patientsGroup: count => `Patients · ${count} · injured or ill, need EMS`,
+            affectedGroup: count => `Affected · ${count} · unhurt, need care and catering`,
+            name: 'Name', treatment: 'Treatment', weNeed: 'We need', running: 'running', stopped: 'stopped', waiting: 'waiting', cared: '✓ cared for',
+            grouped: 'Grouped by need', single: 'Single', waitsFor: 'waiting for', moreInGroup: count => `… ${count} more in this group`,
+            affected: 'affected', responders: 'responders on scene', toCare: 'to care for', searchPatient: 'Search patient …',
+            allActions: 'All', open: 'Open', speakRequests: 'Transport requests', recallGroup: 'Recall', vehicleGroup: 'Vehicles', allianceGroup: 'Alliance', missionGroup: 'Mission',
+            searchActions: 'Search actions …', mustDo: 'must be done', oneAction: 'one game action per press', forDispatch: 'settings for this dispatch',
+            since: 'waiting', availableState: 'available', done: 'done', paid: 'costs coins', perVehicle: 'per vehicle',
+            maxDistance: 'Maximum distance', distanceHint: 'The vehicle list reloads with this limit.',
+            loadMoreHint: 'The vehicle list is limited', openHelp: 'Open help', helpHint: 'Requirements, credits, expansions',
+            finishHint: 'Own and event missions only · the game asks in the browser', shareHint: 'Share with the alliance',
+            sharedHint: 'Shared with the alliance', standardHint: 'Shows the game\'s mission window with the standard layout',
+            reload: 'Mission updated', reloadButton: 'Reload', noActions: 'No action matches.',
+            write: 'Write a reply …', allianceChat: 'Post in alliance chat', templates: 'Templates', reply: 'Reply',
+            replyTo: name => `Reply to ${name} with a mention`, send: 'Send: mission only', sendAlliance: 'Send: mission + alliance chat',
+            sendKey: 'Ctrl+Enter', you: 'You', noReplies: 'No replies yet.', notSharedLog: 'Replies are possible once the mission is shared.',
+            templatesHint: 'Variables are filled in when inserting', editTemplates: 'Edit templates', doneEditing: 'Done',
+            templateName: 'Name', templateText: 'Text with {mission}, {address}, {missing} …', saveTemplate: 'Save',
+            deleteTemplate: name => `Delete template “${name}”`, noTemplates: 'No templates yet.',
+            variables: 'Variables', variableList: '{mission} {address} {progress} {missing} {remaining} {arrival} {patients} {my_vehicles}',
+            defaultTemplates: [
+                { name: 'Status', text: '{mission} at {address}: {progress} done, still missing {missing}.' },
+                { name: 'On my way', text: '{my_vehicles} en route, arriving in {arrival}.' },
+            ],
         };
-        const rules = { de: 'AAO', en: 'Dispatch rules', nl: 'Uitrukvoorstellen' }[gameTextLanguage()] ?? 'Dispatch rules';
-        return Object.assign({
-            de: {
-                region: 'SimModus-Einsatzfenster',
-                back: 'Standardfenster',
-                backTitle: 'Zurück zum Standard-Einsatzfenster',
-                details: 'Einsatzdaten',
-                mission: 'Einsatz',
-                needs: 'Bedarf',
-                scene: 'Lage',
-                care: 'Betreuung',
-                patients: 'Patienten',
-                patientCount: count => `${count} ${count === '1' ? 'Patient' : 'Patienten'}`,
-                toPatients: 'Zum Tab Patienten',
-                tabs: 'Einsatzbereiche',
-                units: 'Im Einsatz',
-                vehicles: 'Fahrzeuge',
-                log: 'Dokumentation',
-                selected: 'ausgewählt',
-                speak: 'Sprechwunsch',
-            },
-            en: english,
-            nl: {
-                region: 'SimModus-inzetvenster',
-                back: 'Standaardvenster',
-                backTitle: 'Terug naar het standaard inzetvenster',
-                details: 'Inzetgegevens',
-                mission: 'Inzet',
-                needs: 'Benodigd',
-                scene: 'Ter plaatse',
-                care: 'Verzorging',
-                patients: 'Patiënten',
-                patientCount: count => `${count} ${count === '1' ? 'patiënt' : 'patiënten'}`,
-                toPatients: 'Naar het tabblad Patiënten',
-                tabs: 'Onderdelen van de inzet',
-                units: 'Ingezet',
-                vehicles: 'Voertuigen',
-                log: 'Logboek',
-                selected: 'geselecteerd',
-                speak: 'Spraakaanvraag',
-            },
-        }[language] ?? english, { rules });
+        const german = {
+            region: 'SimModus-Einsatzfenster',
+            standard: 'Standardfenster',
+            standardTitle: 'Zurück zum Standard-Einsatzfenster',
+            previous: 'Vorheriger', next: 'Nächster', share: 'Freigeben', shared: 'Freigegeben', finish: 'Abschließen', coins: 'Coins',
+            finishTitle: 'Nur eigene und Event-Einsätze. Das Spiel fragt, bevor es Coins ausgibt.',
+            finishNo: 'Bei Verbandseinsätzen nicht möglich',
+            progress: percent => `Fortschritt ${percent} %`, timeLeft: 'Restzeit', start: 'Beginn', startsIn: 'in', created: 'Eingegangen',
+            profile: 'Profil öffnen',
+            state: { r: 'Unbearbeitet', y: 'In Bearbeitung', g: 'Bedarf erfüllt', b: 'Geplant' },
+            number: 'Einsatznummer',
+            mission: 'Einsatz', help: 'Hilfe zu diesem Einsatz', expansion: 'Erweiterung',
+            location: 'Einsatzort', alliance: 'Verband', sharedValue: 'freigegeben', notShared: 'nicht freigegeben', patients: 'Patienten',
+            origin: 'Entstanden bei Wache', openStation: 'Wache öffnen',
+            needs: 'Bedarf', missing: 'fehlt', pending: 'anfahrend', met: 'erfüllt', allMet: 'Alle Anforderungen erfüllt',
+            needsVehicles: 'Fahrzeuge', needsPersonnel: 'Personal', needsOther: 'Sonstiges',
+            response: 'Anfahrt', responseHint: 'gilt für die nächste Alarmierung', siren: 'Mit Sondersignal', noSiren: 'Ohne Sondersignal',
+            toPatients: 'Zum Tab Patienten', total: 'gesamt', inTreatment: 'in Behandlung', openNeeds: 'mit offenem Bedarf',
+            care: 'Betreuung', careInfo: 'Das Spiel bestimmt diesen Bedarf aus Betroffenen und Einsatzkräften vor Ort.',
+            scene: 'Lage vor Ort', sceneHint: 'vor Ort + anfahrend', personnel: 'Personal', water: 'Wasser', foam: 'Schaum', pump: 'Pumpen',
+            column: 'Einsatzdaten', expand: 'Spalte ausklappen',
+            tabs: 'Einsatzbereiche',
+            units: 'Im Einsatz', vehicles: 'Fahrzeuge', actions: 'Maßnahmen', log: 'Dokumentation',
+            speakCount: count => `${count}× 5`,
+            selected: 'Vorgemerkt', after: 'danach fehlt', nothingMissing: 'nichts', suggest: 'Vorschlag',
+            suggestTitle: 'Wählt die nächsten freien Fahrzeuge für den offenen Bedarf aus. Alarmiert nicht.',
+            clear: 'Auswahl leeren', dispatch: 'Alarmieren', dispatchNext: 'Alarmieren und weiter', dispatchShare: 'Alarmieren und im Verband freigeben',
+            suggestionTag: 'Vorschlag', forNeed: label => `für ${label}`, notLoaded: 'nicht unter den geladenen Fahrzeugen', loadMore: 'Mehr laden',
+            rules: 'AAO', matching: 'Passend', all: 'Alle', filterRules: 'AAO filtern …', more: count => `${count} weitere`, less: 'Weniger zeigen',
+            collapse: 'AAO ausblenden', expandRules: 'AAO einblenden',
+            available: 'Verfügbar', fits: 'Passt zum Bedarf', fitsMark: '✓ passt · ', search: 'Fahrzeug oder Wache suchen',
+            vehicle: 'Fahrzeug', station: 'Wache', travel: 'Anfahrt', add: name => `${name} vormerken`, remove: name => `${name} nicht mehr vormerken`,
+            limited: 'Fahrzeuganzeige begrenzt', loaded: count => `${count} Fahrzeuge geladen, das Spiel hält weitere zurück`,
+            loadMoreVehicles: 'Mehr Fahrzeuge laden', noVehicles: 'Kein freies Fahrzeug passt.',
+            assigned: 'Im Einsatz', enRoute: 'anfahrend', onScene: 'vor Ort', personnelCount: 'Kräfte', recallAll: 'Alle eigenen rückalarmieren',
+            crew: 'Besatzung', progressCol: 'Verlauf', arrives: 'Ankunft', speak: 'Sprechwunsch bearbeiten', recall: name => `${name} rückalarmieren`,
+            owner: 'Besitzer', planned: time => `Geplanter Einsatz: Alle Fahrzeuge müssen bis ${time} vor Ort sein, sonst scheitert er ohne Credits.`,
+            noUnits: 'Noch kein Fahrzeug im Einsatz.',
+            patientsTitle: 'Patienten & Betroffene', patientsGroup: count => `Patienten · ${count} · verletzt oder krank, brauchen Rettungsdienst`,
+            affectedGroup: count => `Betroffene · ${count} · unverletzt, brauchen Betreuung und Verpflegung`,
+            name: 'Name', treatment: 'Behandlung', weNeed: 'Wir benötigen', running: 'läuft', stopped: 'gestoppt', waiting: 'wartet', cared: '✓ versorgt',
+            grouped: 'Gruppiert nach Bedarf', single: 'Einzeln', waitsFor: 'wartet auf', moreInGroup: count => `… ${count} weitere in dieser Gruppe`,
+            affected: 'Betroffene', responders: 'Einsatzkräfte vor Ort', toCare: 'zu versorgen', searchPatient: 'Patient suchen …',
+            allActions: 'Alle', open: 'Offen', speakRequests: 'Sprechwünsche', recallGroup: 'Rückalarm', vehicleGroup: 'Fahrzeuge', allianceGroup: 'Verband', missionGroup: 'Einsatz',
+            searchActions: 'Maßnahme suchen …', mustDo: 'muss erledigt werden', oneAction: 'je Klick genau eine Spielaktion', forDispatch: 'Einstellungen für diese Alarmierung',
+            since: 'wartet', availableState: 'verfügbar', done: 'erledigt', paid: 'kostenpflichtig', perVehicle: 'pro Fahrzeug',
+            maxDistance: 'Maximale Entfernung', distanceHint: 'Die Fahrzeugliste lädt mit dieser Grenze neu.',
+            loadMoreHint: 'Fahrzeuganzeige ist begrenzt', openHelp: 'Hilfe öffnen', helpHint: 'Anforderungen, Credits, Erweiterungen',
+            finishHint: 'Nur eigene und Event-Einsätze · Spiel fragt im Browser nach', shareHint: 'Im Verband freigeben',
+            sharedHint: 'Im Verband freigegeben', standardHint: 'Zeigt das Einsatzfenster des Spiels im Standard-Layout',
+            reload: 'Einsatz aktualisiert', reloadButton: 'Neu laden', noActions: 'Keine Maßnahme passt.',
+            write: 'Rückmeldung schreiben …', allianceChat: 'Im Verbandschat posten', templates: 'Vorlagen', reply: 'Antworten',
+            replyTo: name => `${name} mit @Erwähnung antworten`, send: 'Senden: nur Einsatz', sendAlliance: 'Senden: Einsatz + Verbandschat',
+            sendKey: 'Strg+Enter', you: 'Du', noReplies: 'Noch keine Rückmeldungen.', notSharedLog: 'Rückmeldungen gibt es, sobald der Einsatz freigegeben ist.',
+            templatesHint: 'Variablen werden beim Einfügen ersetzt', editTemplates: 'Vorlagen bearbeiten', doneEditing: 'Fertig',
+            templateName: 'Name', templateText: 'Text mit {einsatz}, {ort}, {fehlt} …', saveTemplate: 'Speichern',
+            deleteTemplate: name => `Vorlage „${name}“ löschen`, noTemplates: 'Noch keine Vorlagen.',
+            variables: 'Variablen', variableList: '{einsatz} {ort} {fortschritt} {fehlt} {restzeit} {ankunft} {patienten} {meine_fahrzeuge}',
+            defaultTemplates: [
+                { name: 'Lagemeldung', text: '{einsatz} in {ort}: {fortschritt} erledigt, es fehlen noch {fehlt}.' },
+                { name: 'Bin unterwegs', text: '{meine_fahrzeuge} auf Anfahrt, Ankunft in {ankunft}.' },
+            ],
+        };
+        const dutch = {
+            region: 'SimModus-inzetvenster',
+            standard: 'Standaardvenster',
+            standardTitle: 'Terug naar het standaard inzetvenster',
+            previous: 'Vorige', next: 'Volgende', share: 'Vrijgeven', shared: 'Vrijgegeven', finish: 'Direct afronden', coins: 'Coins',
+            finishTitle: 'Alleen eigen en evenementinzetten. Het spel vraagt het eerst voordat het coins uitgeeft.',
+            finishNo: 'Niet mogelijk bij teaminzetten',
+            progress: percent => `Voortgang ${percent} %`, timeLeft: 'Resterende tijd', start: 'Begin', startsIn: 'over', created: 'Begonnen',
+            profile: 'Profiel openen',
+            state: { r: 'Onbehandeld', y: 'In behandeling', g: 'Benodigdheden gedekt', b: 'Gepland' },
+            number: 'Inzetnummer',
+            mission: 'Inzet', help: 'Hulp bij deze inzet', expansion: 'Uitbreiding',
+            location: 'Locatie', alliance: 'Team', sharedValue: 'gedeeld', notShared: 'niet gedeeld', patients: 'Patiënten',
+            origin: 'Ontstaan bij post', openStation: 'Post openen',
+            needs: 'Benodigdheden', missing: 'ontbreekt', pending: 'onderweg', met: 'gedekt', allMet: 'Aan alle voorwaarden voldaan',
+            needsVehicles: 'Voertuigen', needsPersonnel: 'Personeel', needsOther: 'Overig',
+            response: 'Aanrijden', responseHint: 'geldt voor de volgende alarmering', siren: 'Prio 1', noSiren: 'Prio 2',
+            toPatients: 'Naar tabblad Patiënten', total: 'totaal', inTreatment: 'in behandeling', openNeeds: 'met openstaande behoefte',
+            care: 'Verzorging', careInfo: 'Het spel bepaalt deze behoefte uit de getroffenen en de hulpverleners ter plaatse.',
+            scene: 'Situatie ter plaatse', sceneHint: 'ter plaatse + onderweg', personnel: 'Personeel', water: 'Water', foam: 'Schuim', pump: 'Pompen',
+            column: 'Inzetgegevens', expand: 'Kolom uitklappen',
+            tabs: 'Onderdelen van de inzet',
+            units: 'Ingezet', vehicles: 'Voertuigen', actions: 'Maatregelen', log: 'Documentatie',
+            speakCount: count => `${count}× 5`,
+            selected: 'Geselecteerd', after: 'daarna ontbreekt nog', nothingMissing: 'niets', suggest: 'Voorstel',
+            suggestTitle: 'Selecteert de dichtstbijzijnde vrije voertuigen voor wat nog nodig is. Alarmeert niet.',
+            clear: 'Selectie wissen', dispatch: 'Alarmeren', dispatchNext: 'Alarmeren en volgende', dispatchShare: 'Alarmeren en met het team delen',
+            suggestionTag: 'Voorstel', forNeed: label => `voor ${label}`, notLoaded: 'niet bij de geladen voertuigen', loadMore: 'Meer laden',
+            rules: 'Uitrukvoorstel', matching: 'Passend', all: 'Alle', filterRules: 'Uitrukvoorstellen filteren …', more: count => `${count} meer`, less: 'Minder tonen',
+            collapse: 'Uitrukvoorstellen verbergen', expandRules: 'Uitrukvoorstellen tonen',
+            available: 'Beschikbaar', fits: 'Past bij benodigdheden', fitsMark: '✓ past · ', search: 'Voertuig of post zoeken',
+            vehicle: 'Voertuig', station: 'Post', travel: 'Aanrijden', add: name => `${name} selecteren`, remove: name => `${name} deselecteren`,
+            limited: 'Voertuigweergave beperkt', loaded: count => `${count} voertuigen geladen, het spel houdt er meer achter`,
+            loadMoreVehicles: 'Meer voertuigen laden', noVehicles: 'Geen vrij voertuig past.',
+            assigned: 'Ingezet', enRoute: 'onderweg', onScene: 'ter plaatse', personnelCount: 'hulpverleners', recallAll: 'Alle eigen eenheden terugalarmeren',
+            crew: 'Bemanning', progressCol: 'Verloop', arrives: 'Aankomst', speak: 'Spraakaanvraag afhandelen', recall: name => `${name} terugalarmeren`,
+            owner: 'Eigenaar', planned: time => `Geplande inzet: alle voertuigen moeten om ${time} ter plaatse zijn, anders mislukt de inzet zonder credits.`,
+            noUnits: 'Nog geen voertuig ingezet.',
+            patientsTitle: 'Patiënten & getroffenen', patientsGroup: count => `Patiënten · ${count} · gewond of ziek, hebben ambulancezorg nodig`,
+            affectedGroup: count => `Getroffenen · ${count} · ongedeerd, hebben verzorging nodig`,
+            name: 'Naam', treatment: 'Behandeling', weNeed: 'Wij hebben nodig', running: 'loopt', stopped: 'gestopt', waiting: 'wacht', cared: '✓ verzorgd',
+            grouped: 'Gegroepeerd op behoefte', single: 'Afzonderlijk', waitsFor: 'wacht op', moreInGroup: count => `… nog ${count} in deze groep`,
+            affected: 'getroffenen', responders: 'hulpverleners ter plaatse', toCare: 'te verzorgen', searchPatient: 'Patiënt zoeken …',
+            allActions: 'Alle', open: 'Open', speakRequests: 'Spraakaanvragen', recallGroup: 'Terugalarmeren', vehicleGroup: 'Voertuigen', allianceGroup: 'Team', missionGroup: 'Inzet',
+            searchActions: 'Maatregel zoeken …', mustDo: 'moet worden afgehandeld', oneAction: 'per klik precies één spelactie', forDispatch: 'instellingen voor deze alarmering',
+            since: 'wacht', availableState: 'beschikbaar', done: 'afgehandeld', paid: 'kost coins', perVehicle: 'per voertuig',
+            maxDistance: 'Maximale afstand', distanceHint: 'De voertuiglijst laadt opnieuw met deze grens.',
+            loadMoreHint: 'Voertuigweergave is beperkt', openHelp: 'Hulp openen', helpHint: 'Benodigdheden, credits, uitbreidingen',
+            finishHint: 'Alleen eigen en evenementinzetten · het spel vraagt het in de browser', shareHint: 'Met het team delen',
+            sharedHint: 'Met het team gedeeld', standardHint: 'Toont het inzetvenster van het spel in de standaardweergave',
+            reload: 'Inzet bijgewerkt', reloadButton: 'Opnieuw laden', noActions: 'Geen maatregel past.',
+            write: 'Terugmelding schrijven …', allianceChat: 'In teamchat plaatsen', templates: 'Sjablonen', reply: 'Beantwoorden',
+            replyTo: name => `${name} beantwoorden met een vermelding`, send: 'Verzenden: alleen inzet', sendAlliance: 'Verzenden: inzet + teamchat',
+            sendKey: 'Ctrl+Enter', you: 'Jij', noReplies: 'Nog geen terugmeldingen.', notSharedLog: 'Terugmeldingen zijn mogelijk zodra de inzet gedeeld is.',
+            templatesHint: 'Variabelen worden bij het invoegen ingevuld', editTemplates: 'Sjablonen bewerken', doneEditing: 'Klaar',
+            templateName: 'Naam', templateText: 'Tekst met {inzet}, {locatie}, {ontbreekt} …', saveTemplate: 'Opslaan',
+            deleteTemplate: name => `Sjabloon „${name}” verwijderen`, noTemplates: 'Nog geen sjablonen.',
+            variables: 'Variabelen', variableList: '{inzet} {locatie} {voortgang} {ontbreekt} {resterend} {aankomst} {patienten} {mijn_voertuigen}',
+            defaultTemplates: [
+                { name: 'Situatie', text: '{inzet} op {locatie}: {voortgang} gedaan, er ontbreekt nog {ontbreekt}.' },
+                { name: 'Onderweg', text: '{mijn_voertuigen} onderweg, aankomst over {aankomst}.' },
+            ],
+        };
+        return { de: german, nl: dutch }[gameTextLanguage()] ?? english;
     }
 
     /** Styles of the SimModus window, added once with the mission styles and scoped to body.lssw-sim. */
     function simMissionStyles() {
-        return `
-            body.lssw-sim { color-scheme: light; }
-            body.lssw-sim${nativeDark} { color-scheme: dark; }
-            body.lssw-sim #lssw-sim {
-                --lssw-sim-side: clamp(260px, 28vw, 360px);
-                display: grid;
-                grid-template-columns: var(--lssw-sim-side) minmax(0, 1fr);
-                grid-template-areas: "top top" "side main";
-                margin: 0 0 8px;
-                border: 1px solid var(--lssw-line);
-                border-radius: 6px;
-                background: var(--lssw-surface);
-                color: var(--lssw-text);
-                font: 13px/1.4 system-ui, sans-serif;
-            }
-            body.lssw-sim .lssw-sim-top {
-                grid-area: top;
-                display: flex;
-                flex-wrap: wrap;
-                align-items: center;
-                gap: 6px 12px;
-                min-width: 0;
-                padding: 6px 10px;
-                border-bottom: 1px solid var(--lssw-line);
-                background: var(--lssw-soft);
-            }
-            body.lssw-sim .lssw-sim-top > .lssw-sim-progress { flex: 1 1 320px; min-width: 0; }
-            body.lssw-sim .lssw-sim-progress #mission_progress_info {
-                float: none;
-                width: auto;
-                padding: 0;
-            }
-            body.lssw-sim .lssw-sim-progress .progress { margin: 2px 0; }
-            body.lssw-sim .lssw-sim-progress small { color: var(--lssw-muted); }
-            body.lssw-sim .lssw-sim-back { margin-inline-start: auto; }
-            body.lssw-sim .lssw-sim-side {
-                grid-area: side;
-                min-width: 0;
-                border-inline-end: 1px solid var(--lssw-line);
-            }
-            body.lssw-sim .lssw-sim-side-toggle {
-                display: none;
-                align-items: center;
-                gap: 8px;
-                width: 100%;
-                min-height: 32px;
-                padding: 4px 10px;
-                border: 0;
-                border-bottom: 1px solid var(--lssw-line);
-                background: none;
-                color: var(--lssw-text);
-                font: 600 13px/1.4 system-ui, sans-serif;
-                text-align: start;
-            }
-            body.lssw-sim .lssw-sim-section {
-                min-width: 0;
-                padding: 8px 10px;
-                border-bottom: 1px solid var(--lssw-line);
-                overflow-wrap: anywhere;
-            }
-            body.lssw-sim .lssw-sim-section:last-child { border-bottom: 0; }
-            body.lssw-sim .lssw-sim-section[hidden] { display: none; }
-            body.lssw-sim .lssw-sim-section > h2 {
-                margin: 0 0 6px;
-                color: var(--lssw-muted);
-                font: 600 12px/1.3 system-ui, sans-serif;
-                letter-spacing: 0.02em;
-                text-transform: uppercase;
-            }
-            body.lssw-sim .lssw-sim-section #mission_general_info {
-                float: none;
-                width: auto;
-                padding: 0;
-            }
-            body.lssw-sim .lssw-sim-section #missionH1 {
-                margin: 0 0 2px;
-                font-size: 17px;
-                line-height: 1.3;
-            }
-            body.lssw-sim .lssw-sim-section :is(#missing_text, .alert) { margin: 0; }
-            body.lssw-sim .lssw-sim-section #amount_of_people { float: none; }
-            body.lssw-sim .lssw-sim-patients {
-                display: flex;
-                flex-wrap: wrap;
-                align-items: center;
-                justify-content: space-between;
-                gap: 6px;
-            }
-            body.lssw-sim .lssw-sim-main {
-                grid-area: main;
-                min-width: 0;
-            }
-            body.lssw-sim .lssw-sim-messages:not(:has(*)) { display: none; }
-            body.lssw-sim .lssw-sim-messages { padding: 8px 10px 0; }
-            body.lssw-sim .lssw-sim-messages > .alert { margin: 0 0 6px; }
-            body.lssw-sim .lssw-sim-tabs {
-                display: flex;
-                flex-wrap: wrap;
-                gap: 2px;
-                padding: 4px 6px 0;
-                border-bottom: 1px solid var(--lssw-line);
-            }
-            body.lssw-sim .lssw-sim-tab {
-                display: inline-flex;
-                align-items: center;
-                gap: 6px;
-                min-height: 34px;
-                padding: 4px 12px;
-                border: 0;
-                border-bottom: 3px solid transparent;
-                background: none;
-                color: var(--lssw-muted);
-                font: 600 14px/1.3 system-ui, sans-serif;
-                cursor: pointer;
-            }
-            body.lssw-sim .lssw-sim-tab[hidden] { display: none; }
-            body.lssw-sim .lssw-sim-tab:hover { color: var(--lssw-text); }
-            body.lssw-sim .lssw-sim-tab[aria-selected="true"] {
-                border-bottom-color: var(--lssw-focus);
-                color: var(--lssw-text);
-            }
-            body.lssw-sim :is(.lssw-sim-tab, .lssw-sim-side-toggle, .lssw-sim-panel):focus-visible {
-                outline: 2px solid var(--lssw-focus);
-                outline-offset: -2px;
-            }
-            body.lssw-sim .lssw-sim-count {
-                min-width: 20px;
-                padding: 0 6px;
-                border-radius: 999px;
-                background: var(--lssw-raised);
-                color: var(--lssw-text);
-                font: 600 12px/20px system-ui, sans-serif;
-                font-variant-numeric: tabular-nums;
-                text-align: center;
-            }
-            body.lssw-sim .lssw-sim-count:empty { display: none; }
-            body.lssw-sim .lssw-sim-speak {
-                padding: 0 6px;
-                border-radius: 4px;
-                background: var(--lssw-off-surface);
-                color: var(--lssw-off-text);
-                font: 600 12px/20px system-ui, sans-serif;
-            }
-            body.lssw-sim .lssw-sim-speak[hidden] { display: none; }
-            /* A request to speak waits on the Assigned tab: its label blinks red, the counts stay still. */
-            @keyframes lssw-sim-alert { 50% { color: var(--lssw-red); } }
-            body.lssw-sim .lssw-sim-tab[data-alert] > .lssw-sim-tab-label { animation: lssw-sim-alert 1.2s steps(1) infinite; }
-            @media (prefers-reduced-motion: reduce) {
-                body.lssw-sim .lssw-sim-tab[data-alert] > .lssw-sim-tab-label { animation: none; color: var(--lssw-red); }
-            }
-            body.lssw-sim .lssw-sim-panel {
-                min-width: 0;
-                padding: 8px 10px;
-                overflow-wrap: anywhere;
-            }
-            body.lssw-sim .lssw-sim-panel[hidden] { display: none; }
-            body.lssw-sim .lssw-sim-panel table { width: 100%; }
-            body.lssw-sim .lssw-sim-facts { margin-top: 6px; }
-            body.lssw-sim .lssw-sim-aao-toggle {
-                display: flex;
-                align-items: center;
-                gap: 8px;
-                width: 100%;
-                min-height: 30px;
-                margin: 0 0 6px;
-                padding: 2px 8px;
-                border: 1px solid var(--lssw-line);
-                border-radius: 6px;
-                background: var(--lssw-soft);
-                color: var(--lssw-text);
-                font: 600 13px/1.4 system-ui, sans-serif;
-                text-align: start;
-            }
-            body.lssw-sim .lssw-sim-aao-toggle:focus-visible { outline: 2px solid var(--lssw-focus); outline-offset: -2px; }
-            body.lssw-sim .lssw-sim-panel[data-aao-collapsed] > #mission-aao-group { display: none; }
-            /* The AAO columns share the tab's width instead of the game's fixed 6-column grid, so no button is cut off. */
-            body.lssw-sim #lssw-sim #mission-aao-group .row {
-                display: grid;
-                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-                gap: 0 6px;
-                margin-inline: 0;
-            }
-            body.lssw-sim #lssw-sim #mission-aao-group .row::before,
-            body.lssw-sim #lssw-sim #mission-aao-group .row::after { content: none; }
-            body.lssw-sim #lssw-sim #mission-aao-group .row > * {
-                float: none;
-                width: auto;
-                min-width: 0;
-                padding-inline: 0;
-            }
-            body.lssw-sim #lssw-sim #mission-aao-group .row .btn {
-                max-width: 100%;
-                overflow: hidden;
-                text-overflow: ellipsis;
-            }
-            body.lssw-sim .lssw-sim-panel :is(#mission_vehicle_driving, #mission_vehicle_at_mission) .building_list_fms {
-                display: inline-grid;
-                place-items: center;
-                min-width: 26px;
-                min-height: 26px;
-                font-weight: 700;
-            }
-            /* Narrow windows fold the mission data above the tabs. */
-            @media (max-width: 999px) {
-                body.lssw-sim #lssw-sim {
-                    grid-template-columns: minmax(0, 1fr);
-                    grid-template-areas: "top" "side" "main";
-                }
-                body.lssw-sim .lssw-sim-side { border-inline-end: 0; border-bottom: 1px solid var(--lssw-line); }
-                body.lssw-sim .lssw-sim-side-toggle { display: flex; }
-                body.lssw-sim .lssw-sim-side[data-collapsed] > .lssw-sim-section { display: none; }
-            }
-        ` + simMissionToolStyles();
+        return simWindowStyles();
     }
+
+    /**
+     * Creates an element with a class and children. Strings become text.
+     * @param {string} tag
+     * @param {string} [className]
+     * @param {...(Node | string | false | null | undefined)} children
+     */
+    function simElement(tag, className, ...children) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        for (const child of children) if (child) node.append(child);
+        if (tag === 'button') /** @type {HTMLButtonElement} */ (node).type = 'button';
+        return node;
+    }
+
+    /** Replaces the text of a node only when it changed, so screen readers and observers stay calm. */
+    function simSetText(node, text) {
+        if (node.textContent !== text) node.textContent = text;
+    }
+
+    /**
+     * Keeps a parent's children in step with a list: one element per key, created once, updated on every call and
+     * moved into the list's order. Focus and hover stay on the same element while the game ticks.
+     * @template [T=any]
+     * @param {Element} parent
+     * @param {T[]} items
+     * @param {(item: T) => string} keyOf
+     * @param {(item: T) => Element} create
+     * @param {(node: any, item: T) => void} update
+     */
+    function simSync(parent, items, keyOf, create, update) {
+        // Mission pages stop before statements of later parts run, so the store starts here.
+        simSync.nodes ??= new WeakMap();
+        const store = simSync.nodes.get(parent) ?? new Map();
+        simSync.nodes.set(parent, store);
+        const keep = new Set();
+        let previous = null;
+        for (const item of items) {
+            const key = keyOf(item);
+            keep.add(key);
+            let node = store.get(key);
+            if (!node) {
+                node = create(item);
+                store.set(key, node);
+            }
+            update(node, item);
+            const expected = previous ? previous.nextSibling : parent.firstChild;
+            if (expected !== node) {
+                if (previous) previous.after(node);
+                else parent.prepend(node);
+            }
+            previous = node;
+        }
+        for (const [key, node] of store) {
+            if (!keep.has(key)) {
+                node.remove();
+                store.delete(key);
+            }
+        }
+    }
+    /** @type {WeakMap<Element, Map<string, Element>> | undefined} */
+    simSync.nodes = undefined;
 
     /**
      * Mounts the SimModus window and returns its teardown.
@@ -8412,229 +8413,104 @@ function lssRedesignStart(installerVersion, updates, platform) {
      */
     function mountSimMission(leave) {
         const texts = simMissionTexts();
-        const tools = simToolTexts();
         const container = document.getElementById('iframe-inside-container') ?? documentBody;
-        const byId = id => document.getElementById(id);
-        const element = (tag, className, text) => {
-            const node = document.createElement(tag);
-            if (className) node.className = className;
-            if (text !== undefined) node.textContent = text;
-            return node;
-        };
-        // A comment marks each native node's place, so the teardown puts every node back where the game had it.
-        const moved = [];
+        const h = simElement;
         const cleanup = [];
-        const move = (node, target) => {
-            if (!node || node === shell) return false;
-            // A node already in the frame changes place inside it; its marker stays where the game had it.
-            if (moved.some(([, other]) => other === node)) {
-                target.append(node);
-                return true;
-            }
-            const marker = document.createComment('lssw-sim');
-            node.before(marker);
-            moved.push([marker, node]);
-            target.append(node);
-            return true;
-        };
-
-        const shell = element('section');
+        const shell = h('section');
         shell.id = 'lssw-sim';
-        shell.lang = language;
+        shell.lang = gameTextLanguage();
         shell.setAttribute('aria-label', texts.region);
+        shell.style.setProperty('--sm-fit-label', JSON.stringify(texts.fitsMark));
 
-        const top = element('div', 'lssw-sim-top');
-        const progress = element('div', 'lssw-sim-progress');
-        const back = createButton(texts.back, 'lssw-sim-back');
-        back.title = texts.backTitle;
-        back.addEventListener('click', () => {
-            const title = byId('missionH1');
-            leave();
-            // The SimModus window is gone now. Keep the keyboard in the mission instead of at the page start.
-            if (title && !title.hasAttribute('tabindex')) {
-                title.tabIndex = -1;
-                title.addEventListener('blur', () => title.removeAttribute('tabindex'), { once: true });
-            }
-            title?.focus({ preventScroll: true });
-        });
-        // The creation time, the mission state and the mission number, from the game's title, picture and address.
-        const meta = element('div', 'lssw-sim-meta');
-        const created = element('span', 'lssw-sim-created');
-        const state = element('span', 'lssw-sim-state');
-        const missionNumber = element('span', 'lssw-sim-number');
-        missionNumber.title = tools.number;
-        meta.append(created, state, missionNumber);
-        top.append(progress, meta, back);
-
-        const side = element('div', 'lssw-sim-side');
-        side.id = 'lssw-sim-side';
-        const sideToggle = element('button', 'lssw-sim-side-toggle lssw-disclosure', texts.details);
-        sideToggle.type = 'button';
-        sideToggle.setAttribute('aria-expanded', 'true');
-        sideToggle.setAttribute('aria-controls', side.id);
-        sideToggle.addEventListener('click', () => {
-            const collapsed = side.toggleAttribute('data-collapsed');
-            sideToggle.setAttribute('aria-expanded', String(!collapsed));
-        });
-        side.append(sideToggle);
-        const section = title => {
-            const box = element('section', 'lssw-sim-section');
-            box.append(element('h2', '', title));
-            return box;
+        let model = readSimModel();
+        // One deliberate press, one click on the game's own control. Presses from scripts are ignored.
+        const act = (find, before) => event => {
+            if (!event.isTrusted) return;
+            const node = find();
+            if (!(node instanceof HTMLElement) || node.matches(':disabled, .disabled, [aria-disabled="true"]')) return;
+            before?.();
+            node.click();
+            schedule();
+        };
+        const session = {
+            get(key, fallback) {
+                try { return sessionStorage.getItem(`lssw-sim-${key}`) ?? fallback; } catch { return fallback; }
+            },
+            set(key, value) {
+                try { sessionStorage.setItem(`lssw-sim-${key}`, value); } catch {}
+            },
+        };
+        const context = {
+            texts, h, act, session, shell, cleanup,
+            icon: simIcon,
+            model: () => model,
+            select: (key, focus) => select(key, focus),
+            refresh: () => schedule(),
+            leave: () => {
+                const title = document.getElementById('missionH1');
+                leave();
+                // The SimModus window is gone now. Keep the keyboard in the mission instead of at the page start.
+                if (title && !title.hasAttribute('tabindex')) {
+                    title.tabIndex = -1;
+                    title.addEventListener('blur', () => title.removeAttribute('tabindex'), { once: true });
+                }
+                title?.focus({ preventScroll: true });
+            },
+            picks: new Set(),
+            suggested: false,
         };
 
-        const main = element('div', 'lssw-sim-main');
-        const messages = element('div', 'lssw-sim-messages');
-        const tabList = element('div', 'lssw-sim-tabs');
+        const top = simTopBar(context);
+        const left = simMissionColumn(context);
+        const right = h('div', 'sm-right');
+        const tabList = h('div', 'sm-tabs');
         tabList.setAttribute('role', 'tablist');
         tabList.setAttribute('aria-label', texts.tabs);
-        main.append(messages, tabList);
-        shell.append(top, side, main);
+        right.append(tabList);
+        const body = h('div', 'sm-bd', left.node, right);
+        shell.append(top.node, body);
 
+        const views = [
+            ['units', 'truck', texts.units, simAssignedView(context)],
+            ['vehicles', 'binoculars', texts.vehicles, simVehiclesView(context)],
+            ['patients', 'users', texts.patients, simPatientsView(context)],
+            ['actions', 'list-checks', texts.actions, simActionsView(context)],
+            ['log', 'notebook', texts.log, simLogView(context)],
+        ];
         const tabs = new Map();
-        const addTab = (key, label) => {
-            const tab = element('button', 'lssw-sim-tab');
-            tab.type = 'button';
+        for (const [key, iconName, label, view] of views) {
+            const tab = h('button', 'sm-tab', simIcon(iconName), h('span', 'sm-lb', label));
             tab.id = `lssw-sim-tab-${key}`;
             tab.dataset.tab = key;
+            tab.title = label;
             tab.setAttribute('role', 'tab');
-            const count = element('span', 'lssw-sim-count');
-            tab.append(element('span', 'lssw-sim-tab-label', label), count);
-            const panel = element('div', 'lssw-sim-panel');
+            const counts = [h('span', 'sm-cnt'), h('span', 'sm-cnt')];
+            tab.append(...counts);
+            const panel = h('div', 'sm-pane');
             panel.id = `lssw-sim-panel-${key}`;
             panel.setAttribute('role', 'tabpanel');
             panel.setAttribute('aria-labelledby', tab.id);
-            panel.tabIndex = 0;
+            panel.append(...view.nodes);
             tab.setAttribute('aria-controls', panel.id);
             tabList.append(tab);
-            main.append(panel);
-            const entry = { tab, panel, count };
-            tabs.set(key, entry);
-            return entry;
-        };
-        const units = addTab('units', texts.units);
-        const speak = element('span', 'lssw-sim-speak', texts.speak);
-        speak.hidden = true;
-        units.tab.append(speak);
-        const vehicles = addTab('vehicles', texts.vehicles);
-        const patients = addTab('patients', texts.patients);
-        const actions = addTab('actions', tools.actions);
-        const log = addTab('log', texts.log);
-
-        // Header: the mission data on the side, the progress, countdown and creation time at the top.
-        const missionBox = section(texts.mission);
-        const generalInfo = byId('mission_general_info');
-        const header = generalInfo?.closest('.mission_header_info') ?? byId('mission_progress_info')?.parentElement;
-        move(generalInfo, missionBox);
-        const sceneBox = section(texts.scene);
-        move(byId('amount_of_people'), sceneBox);
-        move(byId('mission_progress_info'), progress);
-        move(byId('flash_insert_point'), messages);
-        move(byId('infoBox'), messages);
-        const needsBox = section(texts.needs);
-        move(byId('missing_text'), needsBox);
-        const careBox = section(texts.care);
-        move(byId('tooltip-affected_people')?.closest('.alert'), careBox);
-
-        // Patients: the summary on the side, the game's cards in their tab.
-        for (const id of ['patient_button_form', 'patient_missing_requirements', 'patient_full_view']) {
-            move(byId(id), patients.panel);
+            right.append(panel);
+            tabs.set(key, { tab, panel, view, counts, label });
         }
-        const patientsBox = section(texts.patients);
-        const patientSummary = element('div', 'lssw-sim-patients');
-        const patientText = element('span');
-        const toPatients = createButton(texts.toPatients);
-        patientSummary.append(patientText, toPatients);
-        patientsBox.append(patientSummary);
 
-        // Log: the reply form and the replies.
-        move(byId('new_mission_reply'), log.panel);
-        move(byId('mission_replies'), log.panel);
-        // The left column starts with the mission facts (for a planned mission its start countdown, duration,
-        // earnings and requirements as plain text), then the AAO, then the vehicles en route and on scene.
-        // The facts join the mission data, the vehicles the Assigned tab. Text nodes move too, so nothing stays behind.
-        const left = byId('col_left');
-        const aao = byId('mission-aao-group');
-        const facts = element('div', 'lssw-sim-facts');
-        const leftNodes = [...left?.childNodes ?? []];
-        const split = aao?.parentElement === left ? leftNodes.indexOf(aao) : 0;
-        const keep = node => node.nodeType === Node.ELEMENT_NODE ? node.tagName !== 'SCRIPT'
-            : node.nodeType === Node.TEXT_NODE && node.data.trim() !== '';
-        for (const node of leftNodes.slice(0, split)) if (keep(node)) move(node, facts);
-        // Vehicles: the AAO behind a disclosure, then the whole dispatch form, which keeps its inputs, buttons and
-        // vehicle list together. The collapsed AAO is the same choice as in the standard window.
-        if (aao) {
-            const aaoKey = 'lssw-aao-collapsed';
-            const aaoToggle = element('button', 'lssw-disclosure lssw-sim-aao-toggle', texts.rules);
-            aaoToggle.type = 'button';
-            aaoToggle.setAttribute('aria-controls', aao.id);
-            const collapse = collapsed => {
-                aaoToggle.setAttribute('aria-expanded', String(!collapsed));
-                vehicles.panel.toggleAttribute('data-aao-collapsed', collapsed);
-            };
-            try { collapse(localStorage.getItem(aaoKey) === '1'); } catch { collapse(false); }
-            aaoToggle.addEventListener('click', () => {
-                const collapsed = aaoToggle.getAttribute('aria-expanded') === 'true';
-                collapse(collapsed);
-                try { localStorage.setItem(aaoKey, collapsed ? '1' : '0'); } catch {}
-            });
-            vehicles.panel.append(aaoToggle);
-            move(aao, vehicles.panel);
-            cleanup.push(() => aaoToggle.remove());
-        }
-        // Everything else of both columns keeps the game's order. Nothing the game or another script adds there
-        // gets lost.
-        for (const node of [...left?.childNodes ?? []]) if (keep(node)) move(node, units.panel);
-        for (const node of [...byId('col_right')?.childNodes ?? []]) if (keep(node)) move(node, vehicles.panel);
-        if (facts.hasChildNodes()) missionBox.append(facts);
-
-        for (const box of [missionBox, needsBox, patientsBox, careBox, sceneBox]) {
-            if (box === patientsBox || box.childElementCount > 1) side.append(box);
-        }
-        if (header?.parentElement === container) header.after(shell);
-        else container.prepend(shell);
-        // Now that the frame is in the page, the game's ids resolve again.
-        // Actions: the distance limits of the vehicle list and the prisoner transport controls.
-        for (const node of document.querySelectorAll('[id="group_max_distance"], [id="group_aircraft_max_distance"], #prisons-load-error, #prisons-load-control')) {
-            move(node, actions.panel);
-        }
-        cleanup.push(mountSimSuggestion(vehicles.panel));
-        cleanup.push(mountSimReplyTools(log.panel, missionLayoutSetting));
-        // Whatever else the game or another script shows in the window keeps a place: the game's notices above the
-        // tabs, anything else in a disclosure, so nothing gets lost. Empty wrappers, the close button and scripts stay
-        // where they are.
-        const more = element('details', 'lssw-sim-more');
-        const moreSummary = element('summary', 'lssw-disclosure', tools.more);
-        more.append(moreSummary);
-        const skipped = new Set(['toast_layer', 'lightbox_close_inside']);
-        for (const node of [...container.children]) {
-            if (node === shell || node === header || skipped.has(node.id) || node.matches('script, style, .clearfix')) continue;
-            if (node.matches('#container_navbar_alarm, #iframe-bottom-content') || node.querySelector('#col_left, #col_right, #container_navbar_alarm')) continue;
-            const look = getComputedStyle(node);
-            if (look.display === 'none' || look.position === 'fixed' || look.position === 'sticky') continue;
-            if (!node.textContent.trim() && !node.querySelector('img, input, button, select, a, svg')) continue;
-            // The game's own notices, like a request to speak, stay in sight above the tabs.
-            move(node, node.matches('.alert') ? messages : more);
-        }
-        if (more.childElementCount > 1) actions.panel.append(more);
-
-        // Tabs: one is open, arrow keys move between them, and the choice lasts for this browser tab.
-        const storageKey = 'lssw-sim-tab';
         const select = (key, focus) => {
-            const chosen = tabs.get(key)?.tab.hidden === false ? key : 'vehicles';
+            const chosen = tabs.get(key) && !tabs.get(key).tab.hidden ? key : 'vehicles';
             for (const [name, { tab, panel }] of tabs) {
                 const active = name === chosen;
                 tab.setAttribute('aria-selected', String(active));
                 tab.tabIndex = active ? 0 : -1;
                 panel.hidden = !active;
             }
-            try { sessionStorage.setItem(storageKey, chosen); } catch {}
+            session.set('tab', chosen);
             if (focus) tabs.get(chosen).tab.focus();
         };
-        toPatients.addEventListener('click', () => select('patients', true));
         tabList.addEventListener('click', event => {
-            const tab = event.target.closest('.lssw-sim-tab');
-            if (tab) select(tab.dataset.tab, true);
+            const tab = event.target instanceof Element ? event.target.closest('.sm-tab') : null;
+            if (tab instanceof HTMLElement) select(tab.dataset.tab, true);
         });
         tabList.addEventListener('keydown', event => {
             const list = [...tabs.values()].filter(({ tab }) => !tab.hidden);
@@ -8645,247 +8521,224 @@ function lssRedesignStart(installerVersion, updates, platform) {
             select(list[(next + list.length) % list.length].tab.dataset.tab, true);
         });
 
-        // Counts and states follow the game's live markup.
-        const locale = language === 'de' ? 'de-DE' : language === 'nl' ? 'nl-NL' : 'en-GB';
-        const number = value => value.toLocaleString(locale);
-        const setCount = (key, value, label) => {
-            const { count } = tabs.get(key);
-            const text = value ? number(value) : '';
-            if (count.textContent !== text) count.textContent = text;
-            if (label && value) count.setAttribute('aria-label', `${text} ${label}`);
-            else count.removeAttribute('aria-label');
-        };
         const refresh = () => {
-            const assigned = [...shell.querySelectorAll('#mission_vehicle_driving tbody tr, #mission_vehicle_at_mission tbody tr')];
-            setCount('units', assigned.filter(row => row.querySelector('td')).length);
-            const waiting = Boolean(shell.querySelector(':is(#mission_vehicle_driving, #mission_vehicle_at_mission) .building_list_fms_5'));
-            units.tab.toggleAttribute('data-alert', waiting);
-            if (speak.hidden === waiting) speak.hidden = !waiting;
-            setCount('vehicles', shell.querySelectorAll('#mission-form input.vehicle_checkbox:checked').length, texts.selected);
-            const cards = patients.panel.querySelectorAll('.mission_patient').length;
-            setCount('patients', cards);
-            patients.tab.hidden = !cards && !patients.panel.querySelector('#patient_missing_requirements');
-            patientsBox.hidden = patients.tab.hidden;
-            const summary = texts.patientCount(number(cards));
-            if (patientText.textContent !== summary) patientText.textContent = summary;
-            setCount('log', log.panel.querySelectorAll('#mission_replies > li').length);
-            log.tab.hidden = !log.panel.childElementCount;
-            units.tab.hidden = !units.panel.childElementCount;
-            actions.tab.hidden = !actions.panel.childElementCount;
-            const head = readSimMissionMeta();
-            if (created.textContent !== head.created) created.textContent = head.created;
-            if (state.textContent !== (head.state ? tools.state[head.state] : '')) state.textContent = head.state ? tools.state[head.state] : '';
-            state.dataset.state = head.state;
-            state.title = head.stateName;
-            if (missionNumber.textContent !== (head.number && `#${head.number}`)) missionNumber.textContent = head.number && `#${head.number}`;
-            // The game hides its needs box once every vehicle is there.
-            const missing = byId('missing_text');
-            needsBox.hidden = !missing || getComputedStyle(missing).display === 'none';
-            const current = tabList.querySelector('[aria-selected="true"]');
-            if (current?.hidden) select('vehicles');
+            model = readSimModel();
+            shell.dataset.tone = model.state;
+            top.update(model);
+            if (/** @type {HTMLElement | null} */ (tabList.querySelector('[aria-selected="true"]'))?.hidden) select('vehicles');
+            left.update(model);
+            for (const { tab, view, counts, label } of tabs.values()) {
+                view.update(model);
+                const badges = view.counts(model);
+                counts.forEach((count, index) => {
+                    const badge = badges[index];
+                    simSetText(count, badge?.text ?? '');
+                    count.className = `sm-cnt${badge?.tone ? ` sm-${badge.tone}` : ''}`;
+                    if (badge?.label) count.title = badge.label;
+                    else count.removeAttribute('title');
+                });
+                tab.hidden = view.hidden?.(model) ?? false;
+                const alarm = view.alarm?.(model) ?? false;
+                tab.toggleAttribute('data-alarm', alarm && tab.getAttribute('aria-selected') !== 'true');
+            }
         };
         let queued = false;
-        const schedule = () => {
+        function schedule() {
             if (queued) return;
             queued = true;
             requestAnimationFrame(() => {
                 queued = false;
                 if (shell.isConnected) refresh();
             });
-        };
-        const watcher = new MutationObserver(schedule);
-        watcher.observe(shell, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'src', 'data-original-title'] });
-        shell.addEventListener('change', schedule);
+        }
+        // One observer for the game's whole window: its counters, tables, notices and forms. Changes inside the
+        // SimModus window itself do not count.
+        const watcher = new MutationObserver(records => {
+            if (records.some(record => !shell.contains(record.target))) schedule();
+        });
+        watcher.observe(container, { childList: true, subtree: true, characterData: true, attributes: true,
+            attributeFilter: ['class', 'style', 'src', 'value', 'disabled', 'data-original-title', 'title'] });
+        const bottom = document.getElementById('iframe-bottom-content');
+        if (bottom) watcher.observe(bottom, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'disabled'] });
+        // A checkbox's ticked state is a property, not an attribute.
+        const onChange = () => schedule();
+        document.addEventListener('change', onChange, true);
+
+        if (container === documentBody) container.prepend(shell);
+        else container.append(shell);
         refresh();
-        let saved;
-        try { saved = sessionStorage.getItem(storageKey); } catch {}
-        select(saved ?? 'vehicles');
+        select(session.get('tab', 'vehicles'));
 
         return () => {
             watcher.disconnect();
-            for (const undo of cleanup) undo();
-            for (const [marker, node] of moved.reverse()) {
-                if (marker.isConnected) marker.replaceWith(node);
-                else container.append(node);
-            }
+            document.removeEventListener('change', onChange, true);
+            for (const undo of cleanup.reverse()) undo();
             shell.remove();
         };
     }
-    // Tools of the SimModus mission window (issue #131): the head's mission state, the vehicle suggestion and the
-    // reply helpers. Like the window itself they are function declarations with their own texts, because the mission
-    // window starts before the later parts run. None of them dispatches: a suggestion only ticks the game's own vehicle
-    // checkboxes, and a reply helper only writes into the reply field.
-    function simToolTexts() {
-        const english = {
-            state: { rot: 'Unattended', gelb: 'Needs open', gruen: 'Needs met' },
-            number: 'Mission number',
-            actions: 'Actions',
-            more: 'More game content',
-            suggest: 'Suggest',
-            suggestTitle: 'Selects free vehicles of the open requirements. Does not dispatch.',
-            clear: 'Clear selection',
-            picked: (picked, unknown) => [`${picked} ${picked === 1 ? 'vehicle' : 'vehicles'} selected`,
-                unknown ? `${unknown} ${unknown === 1 ? 'requirement' : 'requirements'} without a known vehicle type` : ''],
-            nothing: 'No open vehicle requirement found.',
-            reply: name => `Reply to ${name}`,
-            templates: 'Templates',
-            save: 'Save as template',
-            remove: text => `Delete template “${text}”`,
-            empty: 'No templates yet. Type a message and save it as a template.',
+
+    /** The top bar: mission navigation, share and finish, progress, creation, state and number. */
+    function simTopBar({ texts, h, act, icon, leave }) {
+        const node = h('div', 'sm-top');
+        const tb = (iconName, label, find, extra) => {
+            const button = h('button', 'sm-tb', iconName && icon(iconName), h('span', 'sm-lb', label), extra);
+            button.title = label;
+            button.addEventListener('click', act(find));
+            return button;
         };
+        const previous = tb('caret-left', texts.previous, () => document.getElementById('mission_previous_mission_btn'));
+        const next = h('button', 'sm-tb sm-split', h('span', 'sm-lb', texts.next), icon('caret-right'));
+        next.title = texts.next;
+        next.addEventListener('click', act(() => document.getElementById('mission_next_mission_btn')));
+        const share = tb('share-network', texts.share, () => readSimModel().controls.share);
+        const coin = h('span', 'sm-coin', icon('coins-fill'), texts.coins);
+        const finish = tb('flag-checkered', texts.finish, () => document.getElementById('mission_finish_now_btn'), coin);
+
+        const progressMeta = h('div', 'sm-meta sm-pw');
+        const bar = h('div', 'sm-prog');
+        const fill = h('i');
+        const pct = h('b', 'sm-pct');
+        bar.append(fill, pct);
+        bar.setAttribute('role', 'progressbar');
+        bar.setAttribute('aria-valuemin', '0');
+        bar.setAttribute('aria-valuemax', '100');
+        const rest = h('b', 'sm-mono');
+        const restBox = h('span', 'sm-rz', h('span', 'sm-lb', `${texts.timeLeft} `), rest);
+        restBox.title = texts.timeLeft;
+        progressMeta.append(bar, restBox);
+        const planMeta = h('div', 'sm-meta sm-plan-meta');
+        const planStart = h('b');
+        const planIn = h('b');
+        planIn.style.color = 'var(--sm-info-t)';
+        planMeta.append(h('span', '', `${texts.start} `, planStart), h('span', '', `${texts.startsIn} `, planIn));
+
+        const createdMeta = h('div', 'sm-meta');
+        const created = h('span', 'sm-gen', icon('plus-circle'));
+        const createdTime = h('span');
+        const creator = h('a', 'sm-ulink');
+        creator.title = texts.profile;
+        created.append(createdTime, creator);
+        createdMeta.append(created);
+        const state = h('div', 'sm-state');
+        state.setAttribute('role', 'status');
+        const stateIcon = h('span');
+        const stateText = h('span');
+        state.append(stateIcon, stateText);
+        const number = h('div', 'sm-mid');
+        number.title = texts.number;
+        const standard = h('button', 'sm-std', icon('app-window'));
+        standard.title = texts.standardTitle;
+        standard.setAttribute('aria-label', texts.standardTitle);
+        standard.addEventListener('click', leave);
+        node.append(previous, next, share, finish, progressMeta, planMeta, createdMeta, state, number, standard);
+
+        let lastState = '';
         return {
-            de: {
-                state: { rot: 'Unbearbeitet', gelb: 'Bedarf offen', gruen: 'Bedarf gedeckt' },
-                number: 'Einsatznummer',
-                actions: 'Maßnahmen',
-                more: 'Weitere Inhalte des Spiels',
-                suggest: 'Vorschlag',
-                suggestTitle: 'Wählt freie Fahrzeuge für den offenen Bedarf aus. Alarmiert nicht.',
-                clear: 'Auswahl aufheben',
-                picked: (picked, unknown) => [`${picked} ${picked === 1 ? 'Fahrzeug' : 'Fahrzeuge'} ausgewählt`,
-                    unknown ? `${unknown} ${unknown === 1 ? 'Anforderung' : 'Anforderungen'} ohne bekannten Fahrzeugtyp` : ''],
-                nothing: 'Kein offener Fahrzeugbedarf gefunden.',
-                reply: name => `Antwort an ${name}`,
-                templates: 'Vorlagen',
-                save: 'Als Vorlage speichern',
-                remove: text => `Vorlage „${text}“ löschen`,
-                empty: 'Noch keine Vorlagen. Schreib eine Nachricht und speichere sie als Vorlage.',
-            },
-            en: english,
-            nl: {
-                state: { rot: 'Onverwerkt', gelb: 'Nog niet compleet', gruen: 'Compleet' },
-                number: 'Inzetnummer',
-                actions: 'Maatregelen',
-                more: 'Meer inhoud van het spel',
-                suggest: 'Voorstel',
-                suggestTitle: 'Selecteert vrije voertuigen voor wat nog nodig is. Alarmeert niet.',
-                clear: 'Selectie wissen',
-                picked: (picked, unknown) => [`${picked} ${picked === 1 ? 'voertuig' : 'voertuigen'} geselecteerd`,
-                    unknown ? `${unknown} ${unknown === 1 ? 'vereiste' : 'vereisten'} zonder bekend voertuigtype` : ''],
-                nothing: 'Geen openstaande voertuigbehoefte gevonden.',
-                reply: name => `Antwoord aan ${name}`,
-                templates: 'Sjablonen',
-                save: 'Opslaan als sjabloon',
-                remove: text => `Sjabloon „${text}” verwijderen`,
-                empty: 'Nog geen sjablonen. Typ een bericht en sla het op als sjabloon.',
-            },
-        }[language] ?? english;
-    }
+            node,
+            update(model) {
+                const { controls } = model;
+                previous.hidden = !controls.previous;
+                next.hidden = !controls.next;
+                const shareable = Boolean(controls.share) && !model.shared;
+                share.hidden = !controls.share && !model.shared;
+                share.disabled = !shareable;
+                const shareLabel = model.shared ? texts.shared : texts.share;
+                simSetText(share.querySelector('.sm-lb'), shareLabel);
+                share.title = shareLabel;
+                finish.disabled = !controls.finish;
+                finish.title = controls.finish ? `${texts.finish} · ${controls.finish.getAttribute('title') || texts.finishTitle}` : texts.finishNo;
 
-    /** Valid saved reply templates: up to 20 distinct texts of 1 to 200 characters. */
+                progressMeta.hidden = model.planned && model.state === 'b';
+                planMeta.hidden = !progressMeta.hidden;
+                const percent = model.percent ?? 0;
+                fill.style.width = `${percent}%`;
+                simSetText(pct, `${percent} %`);
+                bar.setAttribute('aria-valuenow', String(percent));
+                bar.setAttribute('aria-label', texts.progress(percent));
+                progressMeta.title = texts.progress(percent);
+                progressMeta.dataset.tone = model.state;
+                simSetText(rest, model.countdown);
+                restBox.hidden = !model.countdown;
+                const startFact = model.facts.find(fact => /start|begin|beginn/iu.test(fact.label));
+                simSetText(planStart, startFact?.value ?? '');
+                simSetText(planIn, model.start);
+
+                simSetText(createdTime, model.created);
+                created.title = model.createdLabel || texts.created;
+                creator.hidden = !model.creator;
+                if (model.creator) {
+                    creator.href = model.creator.getAttribute('href') ?? '#';
+                    simSetText(creator, simText(model.creator));
+                }
+                state.dataset.tone = model.state;
+                simSetText(stateText, texts.state[model.state] ?? '');
+                if (lastState !== model.state) {
+                    stateIcon.replaceChildren(icon({ r: 'warning-circle', y: 'clock', g: 'check-circle', b: 'calendar-check' }[model.state] ?? 'clock'));
+                    lastState = model.state;
+                }
+                state.title = missionStateName(`_${{ r: 'rot', y: 'gelb', g: 'gruen' }[model.state] ?? ''}.png`, gameTextLanguage()) || texts.state[model.state] || '';
+                simSetText(number, model.number ? `#${model.number}` : '');
+            },
+        };
+    }
+    // Model of the SimModus mission window (issue #131). It reads everything the window shows from the game's own
+    // markup, which stays in the page, hidden, with its forms, inputs and live counters. Every game action stays on
+    // the game's own controls: the window only finds them here and clicks them for one deliberate player action.
+    // Like the window itself these are function declarations, because the mission window starts before the later
+    // parts run.
+
+    /** Valid saved reply templates: up to 20 distinct names, each with a text of 1 to 500 characters. */
     function validSimTemplates(value) {
-        return Array.isArray(value) && value.length <= 20 && new Set(value).size === value.length
-            && value.every(text => typeof text === 'string' && text.trim() === text && text.length > 0 && text.length <= 200);
+        return Array.isArray(value) && value.length <= 20
+            && value.every(item => item !== null && typeof item === 'object' && !Array.isArray(item)
+                && Object.keys(item).length === 2
+                && typeof item.name === 'string' && item.name.trim() === item.name && item.name.length > 0 && item.name.length <= 60
+                && typeof item.text === 'string' && item.text.trim() === item.text && item.text.length > 0 && item.text.length <= 500)
+            && new Set(value.map(item => item.name)).size === value.length;
     }
 
-    function simMissionToolStyles() {
-        return `
-            body.lssw-sim .lssw-sim-meta {
-                display: flex;
-                flex-wrap: wrap;
-                align-items: center;
-                gap: 4px 10px;
-                color: var(--lssw-muted);
-            }
-            body.lssw-sim .lssw-sim-state {
-                padding: 1px 8px;
-                border: 1px solid var(--lssw-line);
-                border-radius: 999px;
-                color: var(--lssw-text);
-                font-weight: 600;
-            }
-            body.lssw-sim .lssw-sim-state[data-state="rot"] { border-color: var(--lssw-off-line); background: var(--lssw-off-surface); color: var(--lssw-off-text); }
-            body.lssw-sim .lssw-sim-state[data-state="gelb"] { border-color: var(--lssw-pause-line); background: var(--lssw-pause-surface); color: var(--lssw-pause-text); }
-            body.lssw-sim .lssw-sim-state[data-state="gruen"] { border-color: var(--lssw-on-line); background: var(--lssw-on-surface); color: var(--lssw-on-text); }
-            body.lssw-sim .lssw-sim-number { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--lssw-text); }
-            body.lssw-sim :is(.lssw-sim-state, .lssw-sim-created, .lssw-sim-number):empty { display: none; }
-            body.lssw-sim .lssw-sim-tool-row {
-                display: flex;
-                flex-wrap: wrap;
-                align-items: center;
-                gap: 6px 8px;
-                margin: 0 0 8px;
-            }
-            body.lssw-sim .lssw-sim-tool-row > [role="status"] { color: var(--lssw-muted); }
-            body.lssw-sim .lssw-sim-templates {
-                margin: 8px 0;
-                padding: 6px 8px;
-                border: 1px solid var(--lssw-line);
-                border-radius: 6px;
-            }
-            body.lssw-sim .lssw-sim-templates > h3 {
-                margin: 0 0 6px;
-                color: var(--lssw-muted);
-                font: 600 12px/1.3 system-ui, sans-serif;
-            }
-            body.lssw-sim .lssw-sim-template-list {
-                display: flex;
-                flex-wrap: wrap;
-                gap: 4px 6px;
-                margin: 0 0 6px;
-                padding: 0;
-                list-style: none;
-            }
-            body.lssw-sim .lssw-sim-template-list > li { display: inline-flex; }
-            body.lssw-sim .lssw-sim-template-list .lssw-button {
-                max-width: 32ch;
-                overflow: hidden;
-                text-overflow: ellipsis;
-                white-space: nowrap;
-            }
-            body.lssw-sim .lssw-sim-template-list .lssw-button:first-child { border-start-end-radius: 0; border-end-end-radius: 0; }
-            body.lssw-sim .lssw-sim-template-list .lssw-button + .lssw-button {
-                border-inline-start: 0;
-                border-start-start-radius: 0;
-                border-end-start-radius: 0;
-            }
-            body.lssw-sim .lssw-sim-template-empty { margin: 0 0 6px; color: var(--lssw-muted); }
-            body.lssw-sim .lssw-sim-reply-to {
-                min-block-size: 24px;
-                margin-inline-end: 4px;
-                padding: 0 6px;
-            }
-            body.lssw-sim .lssw-sim-more > summary {
-                display: flex;
-                align-items: center;
-                gap: 8px;
-                min-height: 30px;
-                color: var(--lssw-text);
-                font-weight: 600;
-            }
-        `;
+    function simText(node) {
+        return node?.textContent.replace(/\s+/gu, ' ').trim() ?? '';
     }
 
-    /** The head's creation time, mission state and number, read from the game's markup. */
-    function readSimMissionMeta() {
-        const title = document.getElementById('missionH1');
-        const created = title?.getAttribute('data-original-title') || title?.getAttribute('title') || '';
-        const picture = [...document.querySelectorAll('#mission_general_info img')]
-            .find(image => /_(rot|gelb|gruen)\.(?:png|svg|gif)(?:\?.*)?$/u.test(image.getAttribute('src') ?? ''));
-        // Graphic sets of their own do not name the state. Then it follows the game's rule: no vehicle yet is red,
-        // vehicles with needs still open are yellow, all needs met is green.
-        const assigned = [...document.querySelectorAll('#mission_vehicle_driving tbody tr, #mission_vehicle_at_mission tbody tr')]
-            .some(row => row.querySelector('td'));
-        const missing = document.getElementById('missing_text');
-        const open = Boolean(missing && getComputedStyle(missing).display !== 'none' && missing.textContent.trim());
-        const state = /_(rot|gelb|gruen)\./u.exec(picture?.getAttribute('src') ?? '')?.[1]
-            ?? (document.getElementById('missionH1') ? !assigned ? 'rot' : open ? 'gelb' : 'gruen' : '');
-        const number = /^\/missions\/(\d+)/u.exec(location.pathname)?.[1] ?? '';
-        return { created: created.trim(), state, stateName: state ? missionStateName(`_${state}.png`, gameTextLanguage()) : '', number };
+    /** The text of a node without the parts that only narrow screens show. */
+    function simCleanText(node) {
+        if (!node) return '';
+        const copy = node.cloneNode(true);
+        for (const hidden of copy.querySelectorAll('.visible-xs, script, style, .glyphicon')) hidden.remove();
+        return simText(copy);
+    }
+
+    function simVisible(node) {
+        return Boolean(node?.isConnected) && node.style.display !== 'none' && !node.closest('[style*="display: none"], [style*="display:none"]');
     }
 
     /**
-     * Ticks the game's checkboxes of free vehicles for the open vehicle requirements, nearest first as the game lists
-     * them. Vehicles the player already picked count towards their requirement. Returns what happened.
-     * @param {ParentNode} root
+     * Reads the lines of free text the game writes as text nodes and <br>s, as in the facts of planned or shared
+     * missions. A countdown inside a line is read with it.
+     * @param {ChildNode[]} nodes
      */
-    function suggestSimVehicles(root) {
-        const source = document.querySelector('#missing_text [data-requirement-type="vehicles"]');
-        const entries = source ? parseNativeNeeds(source).filter(Boolean) : [];
-        if (!entries.length) return undefined;
+    function simTextLines(nodes) {
+        const lines = [];
+        let line = '';
+        for (const node of nodes) {
+            if (node.nodeName === 'BR') {
+                if (line.trim()) lines.push(line.replace(/\s+/gu, ' ').trim());
+                line = '';
+            } else if (node.nodeType === Node.TEXT_NODE || (node instanceof HTMLElement && !node.matches('script, style, div, table, form, h1, h2, h3, h4, ul'))) {
+                line += node.textContent;
+            }
+        }
+        if (line.trim()) lines.push(line.replace(/\s+/gu, ' ').trim());
+        return lines.map(text => {
+            const match = /^([^:：]{1,60})[:：]\s*(.+)$/u.exec(text);
+            return match ? { label: match[1].trim(), value: match[2].trim() } : { label: '', value: text };
+        });
+    }
+
+    /** The vehicle type ids each requirement label can mean, with exact types where the game's pages name them. */
+    function simVehicleTypes() {
         const { typesByLabel, normalize } = missionVehicleTypes();
-        // Exact vehicle types that a requirement names one to one, read from the game's vehicle pages. They only
-        // propose vehicles; the needs table keeps its own, complete list, as other types may also count there.
         const exact = {
             'www.missionchief.com': [
                 [['Patrol car', 'Patrol cars'], [10]],
@@ -8895,171 +8748,2224 @@ function lssRedesignStart(installerVersion, updates, platform) {
         for (const [labels, types] of exact) {
             for (const label of labels) if (!typesByLabel.has(normalize(label))) typesByLabel.set(normalize(label), types);
         }
-        const boxes = [...root.querySelectorAll('#mission-form input.vehicle_checkbox[vehicle_type_id]:enabled')]
-            .filter(box => box instanceof HTMLInputElement);
-        const typeOf = box => Number(box.getAttribute('vehicle_type_id'));
-        const counted = new Set();
-        let picked = 0;
-        let unknown = 0;
-        // Requirements with fewer vehicle types first, so a flexible one does not take a vehicle a strict one needs.
-        const known = entries.map(entry => ({ ...entry, types: typesByLabel.get(normalize(entry.label)) }));
-        unknown = known.filter(entry => !entry.types).length;
-        for (const entry of known.filter(entry => entry.types).sort((a, b) => a.types.length - b.types.length)) {
-            const fits = box => !counted.has(box) && entry.types.includes(typeOf(box));
-            let open = entry.amount;
-            for (const box of boxes) {
-                if (open <= 0) break;
-                if (box.checked && fits(box)) {
-                    counted.add(box);
-                    open--;
-                }
-            }
-            for (const box of boxes) {
-                if (open <= 0) break;
-                if (box.checked || !fits(box)) continue;
-                counted.add(box);
-                // The game's own checkbox handler updates its counters and dispatch buttons.
-                box.click();
-                if (box.checked) {
-                    picked++;
-                    open--;
+        return { typesByLabel, normalize };
+    }
+
+    /** Reads the whole mission window from the game's markup. */
+    function readSimModel() {
+        const byId = id => document.getElementById(id);
+        const all = selector => [...document.querySelectorAll(selector)];
+        const number = /^\/missions\/(\d+)/u.exec(location.pathname)?.[1] ?? '';
+        const info = byId('mission_general_info');
+        const heading = byId('missionH1');
+
+        // Head: title, creation time, state, progress and remaining time.
+        const created = (heading?.getAttribute('data-original-title') || heading?.getAttribute('title') || '').trim();
+        const createdMatch = /^(.*?)[:：]\s*(.+)$/u.exec(created);
+        const picture = info?.querySelector('img');
+        const pictureState = /_(rot|gelb|gruen)\.(?:png|svg|gif)/u.exec(picture?.getAttribute('src') ?? '')?.[1];
+        const bar = all('[id^="mission_bar_"]').find(node => !node.id.startsWith('mission_bar_holder'));
+        // The game's bar draws the work still left; the window shows the progress made.
+        const percent = bar ? missionProgressDone(bar) : undefined;
+        const countdown = byId(`mission_countdown_${number}`) ?? all('[id^="mission_countdown_"]').find(node => !/start/u.test(node.id));
+        const start = all('[id^="mission_countdown_start_in"]')[0];
+
+        // Assigned vehicles: the tables of vehicles en route and at the mission.
+        const readAssigned = (table, driving) => [...table?.tBodies[0]?.rows ?? []].filter(row => row.cells.length > 2).map(row => {
+            const cells = [...row.cells];
+            const status = row.querySelector('.building_list_fms');
+            const link = cells[1]?.querySelector('a[href^="/vehicles/"]');
+            const typeText = simText(cells[1]?.querySelector('small:not(.visible-xs)')).replace(/^\((.*)\)$/u, '$1');
+            const stationCell = cells[2];
+            const stationLink = stationCell?.querySelector('a[href^="/buildings/"]');
+            const owner = row.querySelector('td.hidden-xs a[href^="/profile/"]') ?? row.querySelector('a[href^="/profile/"]');
+            const recall = row.querySelector('a[href*="backalarm"]');
+            const countCell = driving ? cells[4] : cells[3];
+            return {
+                key: row.id || link?.getAttribute('href') || simText(cells[1]),
+                row,
+                driving,
+                fms: /building_list_fms_(\d+)/u.exec(status?.className ?? '')?.[1] ?? simText(status),
+                fmsClass: status?.className ?? '',
+                name: simText(link) || simCleanText(cells[1]),
+                link,
+                type: typeText,
+                typeId: link?.getAttribute('vehicle_type_id') ?? '',
+                station: simCleanText(stationCell),
+                stationTitle: stationCell?.querySelector('[title]')?.getAttribute('title') ?? '',
+                stationLink,
+                eta: driving ? simText(cells[3]) : '',
+                crew: /^\d+$/u.test(simText(countCell)) ? simText(countCell) : '',
+                owner: simText(owner),
+                ownerLink: owner,
+                own: Boolean(recall),
+                recall,
+            };
+        });
+        const assigned = [...readAssigned(byId('mission_vehicle_driving'), true), ...readAssigned(byId('mission_vehicle_at_mission'), false)];
+
+        // Free vehicles: the dispatch form's table and its category tabs.
+        const vehicleTabs = all('#vehicle_list_step #tabs a, #vehicle_list_step .nav-tabs a').map(link => ({
+            key: link.getAttribute('tabload') ?? (link.getAttribute('href') ?? '').replace(/^#/u, ''),
+            label: simText(link),
+            link,
+        })).filter(tab => tab.key && tab.label);
+        const tabKeys = vehicleTabs.map(tab => tab.key).filter(key => key !== 'all' && key !== 'occupied');
+        const vehicles = all('#mission-form input.vehicle_checkbox').filter(box => box instanceof HTMLInputElement).map(box => {
+            const row = box.closest('tr');
+            const cells = [...row?.cells ?? []];
+            const label = row?.querySelector('.mission_vehicle_label');
+            const stationLink = row?.querySelector('td.hidden-xs a[href^="/buildings/"], a.mission_building_label');
+            const timeCell = cells.find(cell => /alarm_distance/u.test(cell.className)) ?? cells[3];
+            return {
+                key: box.value || box.id,
+                box,
+                row,
+                checked: box.checked,
+                disabled: box.disabled,
+                name: simText(label) || row?.getAttribute('vehicle_caption') || box.getAttribute('aria-label') || box.value,
+                type: row?.getAttribute('vehicle_type') ?? '',
+                typeId: Number(box.getAttribute('vehicle_type_id')),
+                station: row?.getAttribute('building') || simText(stationLink),
+                stationId: (box.getAttribute('building_id') ?? '').split('_')[0] || /\/buildings\/(\d+)/u.exec(stationLink?.getAttribute('href') ?? '')?.[1] || '',
+                distance: Number.parseFloat(row?.getAttribute('data-distance') ?? box.getAttribute('data-distance') ?? ''),
+                time: simText(timeCell),
+                fms: box.getAttribute('fms') ?? /building_list_fms_(\d+)/u.exec(row?.querySelector('.building_list_fms')?.className ?? '')?.[1] ?? '',
+                fmsClass: row?.querySelector('.building_list_fms')?.className ?? '',
+                tabs: tabKeys.filter(key => row?.getAttribute(key) === '1'),
+            };
+        });
+
+        // Dispatch rules (AAO): the player's categories, colours, hotkeys and availability.
+        const aaoGroup = byId('mission-aao-group');
+        const aaoCategories = all('#aao-tabs a, #mission-aao-group .nav-tabs a').map(link => ({
+            id: (link.getAttribute('href') ?? '').replace(/^#/u, ''),
+            label: simText(link),
+        })).filter(category => category.id);
+        const aao = [...aaoGroup?.querySelectorAll('a.aao_btn, .aao_btn, a.aao') ?? []]
+            .filter((node, index, list) => node instanceof HTMLElement && list.indexOf(node) === index).map((node, index) => {
+            const button = /** @type {HTMLElement} */ (node);
+            const id = button.getAttribute('aao_id') ?? button.id.replace(/^aao_/u, '');
+            // The game marks availability in a label with the AAO's id, inside or next to the button.
+            const available = (id ? byId(`available_aao_${id}`) : null) ?? button.querySelector('.label-success, .label-danger, .label-warning');
+            const pane = button.closest('.tab-pane, [id^="aao_category_"]');
+            return {
+                key: button.id || id || `aao-${index}`,
+                button,
+                name: button.getAttribute('title') || simText(button),
+                accesskey: button.getAttribute('accesskey') ?? '',
+                background: button.style.backgroundColor,
+                color: button.style.color,
+                available: !available ? 'unknown' : available.classList.contains('label-success') ? 'ok'
+                    : available.classList.contains('label-danger') ? 'no' : 'part',
+                category: pane?.id ?? '',
+            };
+        });
+
+        // Requirements: the game's notice of what is still missing, by kind.
+        const missing = byId('missing_text');
+        const missingShown = Boolean(missing && missing.style.display !== 'none' && simText(missing));
+        const needs = [];
+        if (missingShown) {
+            const blocks = [...missing.querySelectorAll('[data-requirement-type]')];
+            for (const block of blocks.length ? blocks : [missing]) {
+                for (const entry of parseNativeNeeds(block)) {
+                    if (entry) needs.push({ kind: block.getAttribute('data-requirement-type') ?? 'vehicles', label: entry.label, amount: entry.amount, countText: entry.countText });
                 }
             }
         }
-        return { picked, unknown };
+
+        // Care for affected people and responders.
+        const careNode = byId('tooltip-affected_people')?.closest('.alert');
+        const careText = simText(careNode);
+        const careNumbers = [...careText.matchAll(/\d+(?:[.,]\d{3})*/gu)].map(match => readCount(match[0]));
+        // "148 Betroffene und 202 Einsatzkräfte müssen versorgt werden. Benötigtes Personal: 22 Betreuungshelfer und
+        // 4 Verpflegungshelfer. Benötigte …ausstattung: 2" – each sentence with a colon names needs.
+        const careNeeds = careText.split(/\.(?!\d)\s*/u).flatMap(sentence => {
+            const match = /^(.+?)[:：]\s*(.+)$/u.exec(sentence.trim());
+            if (!match) return [];
+            return match[2].split(/\s*(?:,|\bund\b|\ben\b|\band\b)\s*/u).map(part => {
+                const item = /^(\d+(?:[.,]\d{3})*)\s*(.*)$/u.exec(part.trim());
+                return item ? { label: item[2] || match[1].trim(), amount: readCount(item[1]) } : undefined;
+            }).filter(Boolean);
+        });
+
+        // Patients.
+        const patientNodes = all('.mission_patient');
+        const patients = patientNodes.map((card, index) => {
+            const progress = card.querySelector('.progress-bar');
+            const needAlert = card.querySelector('.alert-danger, .alert-warning');
+            const nameCopy = card.cloneNode(true);
+            for (const remove of nameCopy.querySelectorAll('.progress, .alert, script, style')) remove.remove();
+            const details = simText(card.querySelector('.patient_detail, .small, table'));
+            const needText = simText(needAlert).replace(/^[^:：]*[:：]\s*/u, '');
+            return {
+                key: progress?.id || String(index),
+                name: simText(nameCopy) || `#${index + 1}`,
+                // Like the mission bar, the patient's bar draws the treatment still left.
+                percent: 100 - Math.max(0, Math.min(100, Number.parseFloat(progress?.style.width ?? '') || 0)),
+                running: Boolean(card.querySelector('.progress-striped-inner-active')),
+                tone: progress?.classList.contains('progress-bar-success') ? 'g' : progress?.classList.contains('progress-bar-warning') ? 'y' : 'r',
+                needs: needText ? needText.split(/\s*,\s*/u).filter(Boolean) : [],
+                details,
+            };
+        });
+        const patientMissing = byId('patient_missing_requirements');
+
+        // People on scene and the water supply.
+        const people = all('#amount_of_people .amount_of_people_label').map(label => {
+            const badge = label.querySelector('.label');
+            const copy = label.cloneNode(true);
+            copy.querySelector('.label')?.remove();
+            return { label: simText(copy), value: simText(badge), tone: badge?.classList.contains('label-danger') ? 'miss' : badge?.classList.contains('label-success') ? 'ok' : '' };
+        });
+        // Water, foam and pumping: the game's bars of what is on scene and en route.
+        const supplies = all('[id^="mission_water_holder_"], [id^="mission_foam_holder_"], [id^="mission_pump_holder_"]').map(holder => ({
+            key: holder.id,
+            kind: /water/u.test(holder.id) ? 'water' : /foam/u.test(holder.id) ? 'foam' : 'pump',
+            text: simText(holder),
+            bars: [...holder.querySelectorAll('.progress-bar')].map(node => ({
+                width: Math.max(0, Math.min(100, Number.parseFloat(node.style.width) || 0)),
+                text: simText(node),
+                striped: node.classList.contains('progress-bar-striped') || /driving|anfahrt/u.test(node.className),
+            })),
+        }));
+
+        // Facts the game writes as lines before the dispatch rules (planned and shared missions).
+        const left = byId('col_left');
+        const leftNodes = [...left?.childNodes ?? []];
+        const aaoIndex = aaoGroup?.parentElement === left ? leftNodes.indexOf(aaoGroup) : -1;
+        const facts = simTextLines(aaoIndex >= 0 ? leftNodes.slice(0, aaoIndex) : leftNodes.filter(node => node.nodeType === Node.TEXT_NODE || node.nodeName === 'BR' || node.nodeName === 'SPAN'));
+
+        // Replies.
+        const replies = all('#mission_replies > li').map((item, index) => {
+            const author = item.querySelector('a[href^="/profile/"]');
+            const time = item.querySelector('.mission_reply_time, time, small, .text-muted');
+            const copy = item.cloneNode(true);
+            for (const remove of copy.querySelectorAll('a[href^="/profile/"], .mission_reply_time, time, small, .text-muted, .lssw-sim-reply-to, script')) remove.remove();
+            return {
+                key: item.id || String(index),
+                author: simText(author).replace(/[:：]$/u, ''),
+                authorLink: author?.getAttribute('href') ?? '',
+                time: simText(time),
+                text: simText(copy).replace(/^[:：]\s*/u, ''),
+                alliance: /alliance|verband/iu.test(item.className),
+            };
+        });
+        const replyForm = byId('new_mission_reply');
+
+        // The game's own controls.
+        const shareButton = byId('mission_alliance_share_btn') ?? document.querySelector('a[href$="/alliance"].btn');
+        /** @type {(node: Element | null | undefined) => HTMLElement | null} */
+        const control = node => (node instanceof HTMLElement ? node : null);
+        const controls = {
+            previous: control(byId('mission_previous_mission_btn')),
+            next: control(byId('mission_next_mission_btn')),
+            share: control(shareButton),
+            shareNext: control(document.querySelector('.alert_next_alliance')),
+            finish: control(byId('mission_finish_now_btn')),
+            help: control(document.querySelector('#mission_help') ?? [...document.querySelectorAll('a[href^="/einsaetze/"]')].find(link => !link.closest('.visible-xs')) ?? document.querySelector('a[href^="/einsaetze/"]')),
+            alarm: control(byId('alert_btn')),
+            alarmNext: control(document.querySelector('#alert_next_btn, .alert_next')),
+            loadMore: control(document.querySelector('.missing_vehicles_load')),
+            reload: control(all('[id^="mission_reload_request_"]').find(simVisible)?.querySelector('a')),
+            siren: control(byId('sonderrechte_switch')),
+            sirenInput: /** @type {HTMLInputElement | null} */ (byId('sonderrechte')),
+            // The game repeats its distance buttons for small screens; the first group is the one it shows.
+            distance: /** @type {HTMLElement[]} */ ([...document.querySelectorAll('[id="group_max_distance"]')[0]?.querySelectorAll('a') ?? []]),
+            aircraftDistance: /** @type {HTMLElement[]} */ ([...document.querySelectorAll('[id="group_aircraft_max_distance"]')[0]?.querySelectorAll('a') ?? []]),
+            vehicleModes: [...document.querySelectorAll('#mission-form [name^="vehicle_mode"]')],
+            recallAll: /** @type {HTMLElement[]} */ (all('a[href*="backalarm"]').filter(link => !link.closest('tr'))),
+            replyField: byId('mission_reply_content'),
+            replyAlliance: /** @type {HTMLInputElement | null} */ (replyForm?.querySelector('input[type="checkbox"]') ?? null),
+            replySubmit: control(replyForm?.querySelector('[type="submit"]') ?? null),
+        };
+
+        const state = start && !assigned.length && !simText(countdown) ? 'b'
+            : pictureState === 'rot' ? 'r' : pictureState === 'gelb' ? 'y' : pictureState === 'gruen' ? 'g'
+                : !assigned.length ? 'r' : missingShown ? 'y' : 'g';
+        return {
+            number,
+            title: simCleanText(heading) || info?.getAttribute('data-mission-title') || '',
+            address: info?.getAttribute('data-address') ?? '',
+            typeId: info?.getAttribute('data-mission-type') ?? '',
+            overlays: info?.getAttribute('data-additive-overlays') ?? '',
+            generatingBuilding: info?.getAttribute('data-generating-building-id') ?? '',
+            picture: picture?.getAttribute('src') ?? '',
+            createdLabel: createdMatch?.[1] ?? '',
+            created: createdMatch?.[2] ?? created,
+            creator: heading?.closest('#mission_general_info')?.querySelector('a[href^="/profile/"]') ?? null,
+            involved: Boolean(heading?.querySelector('.glyphicon-user')),
+            shared: Boolean(replyForm),
+            state,
+            planned: Boolean(start),
+            start: simText(start),
+            percent,
+            countdown: simText(countdown),
+            facts,
+            needs,
+            missingShown,
+            care: { shown: Boolean(careNode), text: careText, numbers: careNumbers, needs: careNeeds },
+            patients,
+            patientSummary: simText(byId('patient_button_text')),
+            patientMissing: patientMissing && simVisible(patientMissing) ? simText(patientMissing) : '',
+            people,
+            supplies,
+            assigned,
+            vehicles,
+            vehicleTabs,
+            aao,
+            aaoCategories,
+            replies,
+            controls,
+        };
     }
 
     /**
-     * Adds the suggestion row to the Vehicles tab and returns its teardown.
-     * @param {HTMLElement} panel
+     * Plans the vehicles for the open vehicle requirements: vehicles the player already picked count first, then the
+     * nearest free vehicles in the game's order. Picks nothing; returns what fits.
+     * @param {ReturnType<typeof readSimModel>} model
      */
-    function mountSimSuggestion(panel) {
-        const texts = simToolTexts();
-        const row = document.createElement('div');
-        row.className = 'lssw-sim-tool-row lssw-sim-vehicle-tools';
-        const suggest = createButton(texts.suggest, 'lssw-sim-suggest');
-        suggest.title = texts.suggestTitle;
-        const clear = createButton(texts.clear, 'lssw-sim-clear');
-        const status = document.createElement('span');
-        status.setAttribute('role', 'status');
-        suggest.addEventListener('click', event => {
-            // Only the player's own press selects vehicles.
+    function planSimVehicles(model) {
+        const { typesByLabel, normalize } = simVehicleTypes();
+        const entries = model.needs.filter(need => need.kind === 'vehicles').map(need => ({ ...need, types: typesByLabel.get(normalize(need.label)) }));
+        const counted = new Set();
+        const picks = [];
+        const open = [];
+        // Requirements with fewer vehicle types first, so a flexible one does not take a vehicle a strict one needs.
+        for (const entry of entries.filter(entry => entry.types).sort((a, b) => a.types.length - b.types.length)) {
+            const fits = vehicle => !counted.has(vehicle) && !vehicle.disabled && entry.types.includes(vehicle.typeId);
+            let left = entry.amount;
+            for (const vehicle of model.vehicles) {
+                if (left <= 0) break;
+                if (vehicle.checked && fits(vehicle)) {
+                    counted.add(vehicle);
+                    left--;
+                }
+            }
+            const afterSelection = left;
+            for (const vehicle of model.vehicles) {
+                if (left <= 0) break;
+                if (vehicle.checked || !fits(vehicle)) continue;
+                counted.add(vehicle);
+                picks.push({ vehicle, label: entry.label });
+                left--;
+            }
+            open.push({ label: entry.label, afterSelection, afterPicks: left, unknown: false });
+        }
+        const unknown = entries.filter(entry => !entry.types).map(entry => ({ label: entry.label, afterSelection: entry.amount, afterPicks: entry.amount, unknown: true }));
+        return { picks, open: [...open, ...unknown], types: entries };
+    }
+
+    /**
+     * Fills the variables of a reply template from the mission.
+     * @param {string} text
+     * @param {ReturnType<typeof readSimModel>} model
+     */
+    function fillSimTemplate(text, model) {
+        const own = model.assigned.filter(vehicle => vehicle.own && vehicle.driving);
+        const values = {
+            einsatz: model.title,
+            mission: model.title,
+            ort: model.address,
+            address: model.address,
+            fortschritt: model.percent === undefined ? '' : `${model.percent} %`,
+            progress: model.percent === undefined ? '' : `${model.percent} %`,
+            fehlt: model.needs.map(need => `${need.countText} ${need.label}`).join(', '),
+            missing: model.needs.map(need => `${need.countText} ${need.label}`).join(', '),
+            restzeit: model.countdown,
+            remaining: model.countdown,
+            ankunft: own.map(vehicle => vehicle.eta).filter(Boolean).sort().at(-1) ?? '',
+            arrival: own.map(vehicle => vehicle.eta).filter(Boolean).sort().at(-1) ?? '',
+            patienten: String(model.patients.length),
+            patients: String(model.patients.length),
+            meine_fahrzeuge: own.map(vehicle => vehicle.name).join(', '),
+            my_vehicles: own.map(vehicle => vehicle.name).join(', '),
+        };
+        // Dutch names of the same variables.
+        Object.assign(values, { inzet: values.einsatz, locatie: values.ort, voortgang: values.fortschritt, ontbreekt: values.fehlt,
+            resterend: values.restzeit, aankomst: values.ankunft, mijn_voertuigen: values.meine_fahrzeuge });
+        return text.replace(/\{([a-z_]+)\}/gu, (match, name) => (Object.hasOwn(values, name) ? values[name] : match));
+    }
+    // Icons of the SimModus window: Phosphor Icons 2.1.1 (MIT License, Copyright (c) 2023 Phosphor Icons), inlined as
+    // path data so the window loads nothing from the network.
+    function simIconPaths() {
+        return {
+        'caret-left': 'M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z',
+        'caret-right': 'M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z',
+        'caret-down': 'M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z',
+        'caret-up': 'M213.66,165.66a8,8,0,0,1-11.32,0L128,91.31,53.66,165.66a8,8,0,0,1-11.32-11.32l80-80a8,8,0,0,1,11.32,0l80,80A8,8,0,0,1,213.66,165.66Z',
+        'share-network': 'M176,160a39.89,39.89,0,0,0-28.62,12.09l-46.1-29.63a39.8,39.8,0,0,0,0-28.92l46.1-29.63a40,40,0,1,0-8.66-13.45l-46.1,29.63a40,40,0,1,0,0,55.82l46.1,29.63A40,40,0,1,0,176,160Zm0-128a24,24,0,1,1-24,24A24,24,0,0,1,176,32ZM64,152a24,24,0,1,1,24-24A24,24,0,0,1,64,152Zm112,72a24,24,0,1,1,24-24A24,24,0,0,1,176,224Z',
+        'flag-checkered': 'M227.32,48.75A8,8,0,0,0,218.76,50c-28,24.22-51.72,12.48-79.21-1.13C111.07,34.76,78.78,18.79,42.76,50A8,8,0,0,0,40,56V224a8,8,0,0,0,16,0V179.77c26.79-21.16,49.87-9.75,76.45,3.41,28.49,14.09,60.77,30.06,96.79-1.13a8,8,0,0,0,2.76-6V56A8,8,0,0,0,227.32,48.75ZM216,71.6v40.65c-14,11.06-27,13.22-40,10.88V79.34A60.05,60.05,0,0,0,216,71.6Zm-56,3.76v43c-6.66-2.67-13.43-6-20.45-9.48-8.82-4.37-18-8.91-27.55-12.18v-43c6.66,2.66,13.43,6,20.45,9.48C141.27,67.55,150.46,72.09,160,75.36ZM96,48.91V92.69a60.06,60.06,0,0,0-40,7.75V59.78C70,48.72,83,46.57,96,48.91ZM86.58,152A60.06,60.06,0,0,0,56,160.43V119.78c14-11.06,27-13.22,40-10.88v43.8A65.61,65.61,0,0,0,86.58,152ZM112,156.67v-43c6.66,2.66,13.43,6,20.45,9.48,8.82,4.37,18,8.9,27.55,12.17v43c-6.66-2.67-13.43-6-20.45-9.48C130.73,164.47,121.54,159.94,112,156.67Zm64,26.45v-43.8a65.61,65.61,0,0,0,9.42.72A60.11,60.11,0,0,0,216,131.57v40.68C202,183.31,189,185.46,176,183.12Z',
+        'plus-circle': 'M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm48-88a8,8,0,0,1-8,8H136v32a8,8,0,0,1-16,0V136H88a8,8,0,0,1,0-16h32V88a8,8,0,0,1,16,0v32h32A8,8,0,0,1,176,128Z',
+        'warning-circle': 'M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z',
+        'clock': 'M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z',
+        'check-circle': 'M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z',
+        'calendar-check': 'M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Zm-38.34-85.66a8,8,0,0,1,0,11.32l-48,48a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L116,164.69l42.34-42.35A8,8,0,0,1,169.66,122.34Z',
+        'question': 'M140,180a12,12,0,1,1-12-12A12,12,0,0,1,140,180ZM128,72c-22.06,0-40,16.15-40,36v4a8,8,0,0,0,16,0v-4c0-11,10.77-20,24-20s24,9,24,20-10.77,20-24,20a8,8,0,0,0-8,8v8a8,8,0,0,0,16,0v-.72c18.24-3.35,32-17.9,32-35.28C168,88.15,150.06,72,128,72Zm104,56A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z',
+        'check': 'M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z',
+        'buildings': 'M240,208H224V96a16,16,0,0,0-16-16H144V32a16,16,0,0,0-24.88-13.32L39.12,72A16,16,0,0,0,32,85.34V208H16a8,8,0,0,0,0,16H240a8,8,0,0,0,0-16ZM208,96V208H144V96ZM48,85.34,128,32V208H48ZM112,112v16a8,8,0,0,1-16,0V112a8,8,0,1,1,16,0Zm-32,0v16a8,8,0,0,1-16,0V112a8,8,0,1,1,16,0Zm0,56v16a8,8,0,0,1-16,0V168a8,8,0,0,1,16,0Zm32,0v16a8,8,0,0,1-16,0V168a8,8,0,0,1,16,0Z',
+        'x-circle': 'M165.66,101.66,139.31,128l26.35,26.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z',
+        'info': 'M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z',
+        'arrow-right': 'M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z',
+        'hand-heart': 'M230.33,141.06a24.34,24.34,0,0,0-18.61-4.77C230.5,117.33,240,98.48,240,80c0-26.47-21.29-48-47.46-48A47.58,47.58,0,0,0,156,48.75,47.58,47.58,0,0,0,119.46,32C93.29,32,72,53.53,72,80c0,11,3.24,21.69,10.06,33a31.87,31.87,0,0,0-14.75,8.4L44.69,144H16A16,16,0,0,0,0,160v40a16,16,0,0,0,16,16H120a7.93,7.93,0,0,0,1.94-.24l64-16a6.94,6.94,0,0,0,1.19-.4L226,182.82l.44-.2a24.6,24.6,0,0,0,3.93-41.56ZM119.46,48A31.15,31.15,0,0,1,148.6,67a8,8,0,0,0,14.8,0,31.15,31.15,0,0,1,29.14-19C209.59,48,224,62.65,224,80c0,19.51-15.79,41.58-45.66,63.9l-11.09,2.55A28,28,0,0,0,140,112H100.68C92.05,100.36,88,90.12,88,80,88,62.65,102.41,48,119.46,48ZM16,160H40v40H16Zm203.43,8.21-38,16.18L119,200H56V155.31l22.63-22.62A15.86,15.86,0,0,1,89.94,128H140a12,12,0,0,1,0,24H112a8,8,0,0,0,0,16h32a8.32,8.32,0,0,0,1.79-.2l67-15.41.31-.08a8.6,8.6,0,0,1,6.3,15.9Z',
+        'truck': 'M255.42,117l-14-35A15.93,15.93,0,0,0,226.58,72H192V64a8,8,0,0,0-8-8H32A16,16,0,0,0,16,72V184a16,16,0,0,0,16,16H49a32,32,0,0,0,62,0h50a32,32,0,0,0,62,0h17a16,16,0,0,0,16-16V120A7.94,7.94,0,0,0,255.42,117ZM192,88h34.58l9.6,24H192ZM32,72H176v64H32ZM80,208a16,16,0,1,1,16-16A16,16,0,0,1,80,208Zm81-24H111a32,32,0,0,0-62,0H32V152H176v12.31A32.11,32.11,0,0,0,161,184Zm31,24a16,16,0,1,1,16-16A16,16,0,0,1,192,208Zm48-24H223a32.06,32.06,0,0,0-31-24V128h48Z',
+        'binoculars': 'M237.2,151.87v0a47.1,47.1,0,0,0-2.35-5.45L193.26,51.8a7.82,7.82,0,0,0-1.66-2.44,32,32,0,0,0-45.26,0A8,8,0,0,0,144,55V80H112V55a8,8,0,0,0-2.34-5.66,32,32,0,0,0-45.26,0,7.82,7.82,0,0,0-1.66,2.44L21.15,146.4a47.1,47.1,0,0,0-2.35,5.45v0A48,48,0,1,0,112,168V96h32v72a48,48,0,1,0,93.2-16.13ZM76.71,59.75a16,16,0,0,1,19.29-1v73.51a47.9,47.9,0,0,0-46.79-9.92ZM64,200a32,32,0,1,1,32-32A32,32,0,0,1,64,200ZM160,58.74a16,16,0,0,1,19.29,1l27.5,62.58A47.9,47.9,0,0,0,160,132.25ZM192,200a32,32,0,1,1,32-32A32,32,0,0,1,192,200Z',
+        'users': 'M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z',
+        'list-checks': 'M224,128a8,8,0,0,1-8,8H128a8,8,0,0,1,0-16h88A8,8,0,0,1,224,128ZM128,72h88a8,8,0,0,0,0-16H128a8,8,0,0,0,0,16Zm88,112H128a8,8,0,0,0,0,16h88a8,8,0,0,0,0-16ZM82.34,42.34,56,68.69,45.66,58.34A8,8,0,0,0,34.34,69.66l16,16a8,8,0,0,0,11.32,0l32-32A8,8,0,0,0,82.34,42.34Zm0,64L56,132.69,45.66,122.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Zm0,64L56,196.69,45.66,186.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Z',
+        'notebook': 'M184,112a8,8,0,0,1-8,8H112a8,8,0,0,1,0-16h64A8,8,0,0,1,184,112Zm-8,24H112a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16Zm48-88V208a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32H208A16,16,0,0,1,224,48ZM48,208H72V48H48Zm160,0V48H88V208H208Z',
+        'magic-wand': 'M48,64a8,8,0,0,1,8-8H72V40a8,8,0,0,1,16,0V56h16a8,8,0,0,1,0,16H88V88a8,8,0,0,1-16,0V72H56A8,8,0,0,1,48,64ZM184,192h-8v-8a8,8,0,0,0-16,0v8h-8a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0v-8h8a8,8,0,0,0,0-16Zm56-48H224V128a8,8,0,0,0-16,0v16H192a8,8,0,0,0,0,16h16v16a8,8,0,0,0,16,0V160h16a8,8,0,0,0,0-16ZM219.31,80,80,219.31a16,16,0,0,1-22.62,0L36.68,198.63a16,16,0,0,1,0-22.63L176,36.69a16,16,0,0,1,22.63,0l20.68,20.68A16,16,0,0,1,219.31,80Zm-54.63,32L144,91.31l-96,96L68.68,208ZM208,68.69,187.31,48l-32,32L176,100.69Z',
+        'eraser': 'M225,80.4,183.6,39a24,24,0,0,0-33.94,0L31,157.66a24,24,0,0,0,0,33.94l30.06,30.06A8,8,0,0,0,66.74,224H216a8,8,0,0,0,0-16h-84.7L225,114.34A24,24,0,0,0,225,80.4ZM108.68,208H70.05L42.33,180.28a8,8,0,0,1,0-11.31L96,115.31,148.69,168Zm105-105L160,156.69,107.31,104,161,50.34a8,8,0,0,1,11.32,0l41.38,41.38a8,8,0,0,1,0,11.31Z',
+        'siren': 'M120,16V8a8,8,0,0,1,16,0v8a8,8,0,0,1-16,0Zm80,32a8,8,0,0,0,5.66-2.34l8-8a8,8,0,0,0-11.32-11.32l-8,8A8,8,0,0,0,200,48ZM50.34,45.66A8,8,0,0,0,61.66,34.34l-8-8A8,8,0,0,0,42.34,37.66Zm87,26.45a8,8,0,1,0-2.64,15.78C153.67,91.08,168,108.32,168,128a8,8,0,0,0,16,0C184,100.6,163.93,76.57,137.32,72.11ZM232,176v24a16,16,0,0,1-16,16H40a16,16,0,0,1-16-16V176a16,16,0,0,1,16-16V128a88,88,0,0,1,88.67-88c48.15.36,87.33,40.29,87.33,89v31A16,16,0,0,1,232,176ZM56,160H200V129c0-40-32.05-72.71-71.45-73H128a72,72,0,0,0-72,72Zm160,40V176H40v24H216Z',
+        'users-three': 'M244.8,150.4a8,8,0,0,1-11.2-1.6A51.6,51.6,0,0,0,192,128a8,8,0,0,1-7.37-4.89,8,8,0,0,1,0-6.22A8,8,0,0,1,192,112a24,24,0,1,0-23.24-30,8,8,0,1,1-15.5-4A40,40,0,1,1,219,117.51a67.94,67.94,0,0,1,27.43,21.68A8,8,0,0,1,244.8,150.4ZM190.92,212a8,8,0,1,1-13.84,8,57,57,0,0,0-98.16,0,8,8,0,1,1-13.84-8,72.06,72.06,0,0,1,33.74-29.92,48,48,0,1,1,58.36,0A72.06,72.06,0,0,1,190.92,212ZM128,176a32,32,0,1,0-32-32A32,32,0,0,0,128,176ZM72,120a8,8,0,0,0-8-8A24,24,0,1,1,87.24,82a8,8,0,1,0,15.5-4A40,40,0,1,0,37,117.51,67.94,67.94,0,0,0,9.6,139.19a8,8,0,1,0,12.8,9.61A51.6,51.6,0,0,1,64,128,8,8,0,0,0,72,120Z',
+        'stack': 'M230.91,172A8,8,0,0,1,228,182.91l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,36,169.09l92,53.65,92-53.65A8,8,0,0,1,230.91,172ZM220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09ZM24,80a8,8,0,0,1,4-6.91l96-56a8,8,0,0,1,8.06,0l96,56a8,8,0,0,1,0,13.82l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,24,80Zm23.88,0L128,126.74,208.12,80,128,33.26Z',
+        'magnifying-glass': 'M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z',
+        'minus-circle': 'M176,128a8,8,0,0,1-8,8H88a8,8,0,0,1,0-16h80A8,8,0,0,1,176,128Zm56,0A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z',
+        'arrow-clockwise': 'M240,56v48a8,8,0,0,1-8,8H184a8,8,0,0,1,0-16H211.4L184.81,71.64l-.25-.24a80,80,0,1,0-1.67,114.78,8,8,0,0,1,11,11.63A95.44,95.44,0,0,1,128,224h-1.32A96,96,0,1,1,195.75,60L224,85.8V56a8,8,0,1,1,16,0Z',
+        'arrow-u-up-left': 'M232,144a64.07,64.07,0,0,1-64,64H80a8,8,0,0,1,0-16h88a48,48,0,0,0,0-96H51.31l34.35,34.34a8,8,0,0,1-11.32,11.32l-48-48a8,8,0,0,1,0-11.32l48-48A8,8,0,0,1,85.66,45.66L51.31,80H168A64.07,64.07,0,0,1,232,144Z',
+        'chat-circle-dots': 'M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128ZM84,116a12,12,0,1,0,12,12A12,12,0,0,0,84,116Zm88,0a12,12,0,1,0,12,12A12,12,0,0,0,172,116Zm60,12A104,104,0,0,1,79.12,219.82L45.07,231.17a16,16,0,0,1-20.24-20.24l11.35-34.05A104,104,0,1,1,232,128Zm-16,0A88,88,0,1,0,51.81,172.06a8,8,0,0,1,.66,6.54L40,216,77.4,203.53a7.85,7.85,0,0,1,2.53-.42,8,8,0,0,1,4,1.08A88,88,0,0,0,216,128Z',
+        'user': 'M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z',
+        'at': 'M128,24a104,104,0,0,0,0,208c21.51,0,44.1-6.48,60.43-17.33a8,8,0,0,0-8.86-13.33C166,210.38,146.21,216,128,216a88,88,0,1,1,88-88c0,26.45-10.88,32-20,32s-20-5.55-20-32V88a8,8,0,0,0-16,0v4.26a48,48,0,1,0,5.93,65.1c6,12,16.35,18.64,30.07,18.64,22.54,0,36-17.94,36-48A104.11,104.11,0,0,0,128,24Zm0,136a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z',
+        'note': 'M88,96a8,8,0,0,1,8-8h64a8,8,0,0,1,0,16H96A8,8,0,0,1,88,96Zm8,40h64a8,8,0,0,0,0-16H96a8,8,0,0,0,0,16Zm32,16H96a8,8,0,0,0,0,16h32a8,8,0,0,0,0-16ZM224,48V156.69A15.86,15.86,0,0,1,219.31,168L168,219.31A15.86,15.86,0,0,1,156.69,224H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32H208A16,16,0,0,1,224,48ZM48,208H152V160a8,8,0,0,1,8-8h48V48H48Zm120-40v28.7L196.69,168Z',
+        'paper-plane-tilt': 'M227.32,28.68a16,16,0,0,0-15.66-4.08l-.15,0L19.57,82.84a16,16,0,0,0-2.49,29.8L102,154l41.3,84.87A15.86,15.86,0,0,0,157.74,248q.69,0,1.38-.06a15.88,15.88,0,0,0,14-11.51l58.2-191.94c0-.05,0-.1,0-.15A16,16,0,0,0,227.32,28.68ZM157.83,231.85l-.05.14,0-.07-40.06-82.3,48-48a8,8,0,0,0-11.31-11.31l-48,48L24.08,98.25l-.07,0,.14,0L216,40Z',
+        'chats-circle': 'M232.07,186.76a80,80,0,0,0-62.5-114.17A80,80,0,1,0,23.93,138.76l-7.27,24.71a16,16,0,0,0,19.87,19.87l24.71-7.27a80.39,80.39,0,0,0,25.18,7.35,80,80,0,0,0,108.34,40.65l24.71,7.27a16,16,0,0,0,19.87-19.86ZM62,159.5a8.28,8.28,0,0,0-2.26.32L32,168l8.17-27.76a8,8,0,0,0-.63-6,64,64,0,1,1,26.26,26.26A8,8,0,0,0,62,159.5Zm153.79,28.73L224,216l-27.76-8.17a8,8,0,0,0-6,.63,64.05,64.05,0,0,1-85.87-24.88A79.93,79.93,0,0,0,174.7,89.71a64,64,0,0,1,41.75,92.48A8,8,0,0,0,215.82,188.23Z',
+        'warning': 'M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z',
+        'truck-trailer': 'M224,96.8V96a56.06,56.06,0,0,0-56-56h-8a16,16,0,0,0-16,16V176H128V72a8,8,0,0,0-8-8H16A16,16,0,0,0,0,80V184a32,32,0,0,0,56,21.13A32,32,0,0,0,111,192h82a32,32,0,0,0,63-8V136A40.07,40.07,0,0,0,224,96.8ZM160,56h8a40,40,0,0,1,40,40v8a8,8,0,0,0,8,8,24,24,0,0,1,24,24v20.31A31.71,31.71,0,0,0,224,152a32.06,32.06,0,0,0-31,24H160ZM112,80v96h-1a32,32,0,0,0-55-13.13,31.9,31.9,0,0,0-40-6.56V80ZM32,200a16,16,0,1,1,16-16A16,16,0,0,1,32,200Zm48,0a16,16,0,1,1,16-16A16,16,0,0,1,80,200Zm144,0a16,16,0,1,1,16-16A16,16,0,0,1,224,200Z',
+        'ruler': 'M235.32,73.37,182.63,20.69a16,16,0,0,0-22.63,0L20.68,160a16,16,0,0,0,0,22.63l52.69,52.68a16,16,0,0,0,22.63,0L235.32,96A16,16,0,0,0,235.32,73.37ZM84.68,224,32,171.31l32-32,26.34,26.35a8,8,0,0,0,11.32-11.32L75.31,128,96,107.31l26.34,26.35a8,8,0,0,0,11.32-11.32L107.31,96,128,75.31l26.34,26.35a8,8,0,0,0,11.32-11.32L139.31,64l32-32L224,84.69Z',
+        'sidebar-simple': 'M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,56H80V200H40ZM216,200H96V56H216V200Z',
+        'app-window': 'M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,160H40V56H216V200ZM80,84A12,12,0,1,1,68,72,12,12,0,0,1,80,84Zm40,0a12,12,0,1,1-12-12A12,12,0,0,1,120,84Z',
+        'x': 'M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z',
+        'map-pin': 'M128,64a40,40,0,1,0,40,40A40,40,0,0,0,128,64Zm0,64a24,24,0,1,1,24-24A24,24,0,0,1,128,128Zm0-112a88.1,88.1,0,0,0-88,88c0,31.4,14.51,64.68,42,96.25a254.19,254.19,0,0,0,41.45,38.3,8,8,0,0,0,9.18,0A254.19,254.19,0,0,0,174,200.25c27.45-31.57,42-64.85,42-96.25A88.1,88.1,0,0,0,128,16Zm0,206c-16.53-13-72-60.75-72-118a72,72,0,0,1,144,0C200,161.23,144.53,209,128,222Z',
+        'coins-fill': 'M184,89.57V84c0-25.08-37.83-44-88-44S8,58.92,8,84v40c0,20.89,26.25,37.49,64,42.46V172c0,25.08,37.83,44,88,44s88-18.92,88-44V132C248,111.3,222.58,94.68,184,89.57ZM56,146.87C36.41,141.4,24,132.39,24,124V109.93c8.16,5.78,19.09,10.44,32,13.57Zm80-23.37c12.91-3.13,23.84-7.79,32-13.57V124c0,8.39-12.41,17.4-32,22.87Zm-16,71.37C100.41,189.4,88,180.39,88,172v-4.17c2.63.1,5.29.17,8,.17,3.88,0,7.67-.13,11.39-.35A121.92,121.92,0,0,0,120,171.41Zm0-44.62A163,163,0,0,1,96,152a163,163,0,0,1-24-1.75V126.46A183.74,183.74,0,0,0,96,128a183.74,183.74,0,0,0,24-1.54Zm64,48a165.45,165.45,0,0,1-48,0V174.4a179.48,179.48,0,0,0,24,1.6,183.74,183.74,0,0,0,24-1.54ZM232,172c0,8.39-12.41,17.4-32,22.87V171.5c12.91-3.13,23.84-7.79,32-13.57Z',
+        'lightning-fill': 'M213.85,125.46l-112,120a8,8,0,0,1-13.69-7l14.66-73.33L45.19,143.49a8,8,0,0,1-3-13l112-120a8,8,0,0,1,13.69,7L153.18,90.9l57.63,21.61a8,8,0,0,1,3,12.95Z',
+        'drop-fill': 'M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75Zm9.85,105.59a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z',
+        'fire-fill': 'M143.38,17.85a8,8,0,0,0-12.63,3.41l-22,60.41L84.59,58.26a8,8,0,0,0-11.93.89C51,87.53,40,116.08,40,144a88,88,0,0,0,176,0C216,84.55,165.21,36,143.38,17.85Zm40.51,135.49a57.6,57.6,0,0,1-46.56,46.55A7.65,7.65,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z',
+        };
+    }
+
+    /**
+     * Creates a decorative icon. Text next to it, a title or an aria-label names the control.
+     * @param {string} name Phosphor icon name, '-fill' for the filled weight
+     */
+    function simIcon(name) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 256 256');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('focusable', 'false');
+        svg.setAttribute('class', 'lssw-sim-icon');
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', simIconPaths()[name] ?? '');
+        svg.append(path);
+        return svg;
+    }
+    // Styles of the SimModus mission window (issue #131), following the approved mockup (design/sim-mode/mockup.html,
+    // v7 with the audit fixes). Tokens follow the game's theme: the light set by default, the dark set with the game's
+    // dark design. Status tiles keep the game's own building_list_fms_N colours.
+    function simWindowStyles() {
+        const root = 'body.lssw-sim #lssw-sim';
+        return `
+            body.lssw-sim { overflow: hidden; }
+            body.lssw-sim #iframe-inside-container > :not(#lssw-sim, #lightbox_close_inside, #toast_layer, script, style),
+            body.lssw-sim #iframe-bottom-content { display: none !important; }
+            body.lssw-sim #lightbox_close_inside { position: fixed; top: 6px; right: 8px; z-index: 1001; }
+            ${root} {
+                --sm-b100: oklch(97% .008 260); --sm-b200: oklch(93% .013 260); --sm-b300: oklch(88% .018 260);
+                --sm-tx: oklch(25% .038 260); --sm-mut: color-mix(in oklab, var(--sm-tx) 76%, transparent);
+                --sm-line: #0000001a; --sm-field: #00000030;
+                --sm-primary: oklch(50% .175 260); --sm-primary-c: oklch(97% .006 260);
+                --sm-warning: oklch(65% .158 73); --sm-warning-c: oklch(18% .05 73); --sm-warning-t: oklch(46% .12 68);
+                --sm-success: oklch(50% .15 145); --sm-success-c: oklch(97% .006 145);
+                --sm-error: oklch(50% .205 25); --sm-error-c: oklch(97% .006 25);
+                --sm-info: oklch(52% .155 220); --sm-info-t: oklch(40% .155 220);
+                --sm-badge: #c81e1e;
+                position: fixed;
+                inset: 0;
+                z-index: 1000;
+                display: grid;
+                grid-template-rows: 39px minmax(0, 1fr);
+                grid-template-columns: minmax(0, 1fr);
+                overflow: hidden;
+                background: var(--sm-b100);
+                color: var(--sm-tx);
+                font: 14px/1.4 "Noto Sans", system-ui, sans-serif;
+                container: sim-window / inline-size;
+                color-scheme: light;
+                text-align: start;
+            }
+            body.lssw-sim${nativeDark} #lssw-sim {
+                --sm-b100: oklch(25.33% .016 252.42); --sm-b200: oklch(23.26% .014 253.1); --sm-b300: oklch(21.15% .012 254.09);
+                --sm-tx: oklch(97.807% .029 256.847); --sm-mut: color-mix(in oklab, var(--sm-tx) 64%, transparent);
+                --sm-line: #ffffff12; --sm-field: #ffffff33;
+                --sm-primary: #2f73a7; --sm-primary-c: oklch(98% .006 260);
+                --sm-warning: oklch(82% .189 84.429); --sm-warning-c: oklch(13% .022 73); --sm-warning-t: var(--sm-warning);
+                --sm-success: oklch(76% .177 163.223); --sm-success-c: oklch(13% .022 145);
+                --sm-error: oklch(70% .191 22.216); --sm-error-c: oklch(0% 0 0);
+                --sm-info: oklch(74% .16 232.661); --sm-info-t: var(--sm-info);
+                color-scheme: dark;
+            }
+            ${root} *, ${root} *::before, ${root} *::after { box-sizing: border-box; }
+            ${root} :is(h2, h3, p, ul, ol, table) { margin: 0; }
+            ${root} a { color: inherit; }
+            ${root} .lssw-sim-icon { width: 16px; height: 16px; flex: none; fill: currentColor; vertical-align: -3px; }
+            ${root} button { font: inherit; color: inherit; }
+            ${root} :is(button, a, input, textarea, [tabindex]):focus-visible { outline: 2px solid var(--sm-primary); outline-offset: 1px; }
+            ${root} [hidden] { display: none !important; }
+            ${root} .sm-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+            ${root} .sm-sp { flex: 1; }
+            ${root} .sm-mono { font-family: ui-monospace, Menlo, monospace; }
+
+            /* top bar */
+            ${root} .sm-top { display: flex; align-items: stretch; min-width: 0; background: var(--sm-b200); border-bottom: 1px solid var(--sm-line); font-size: 12px; }
+            body.lssw-sim:has(#lightbox_close_inside) #lssw-sim .sm-top { padding-right: 40px; }
+            ${root} .sm-tb { position: relative; display: flex; align-items: center; gap: 6px; padding: 0 10px; border: 0; background: none; color: var(--sm-tx); white-space: nowrap; cursor: pointer; font-size: 12px; }
+            ${root} .sm-tb:hover:not(:disabled) { background: color-mix(in oklab, var(--sm-tx) 8%, transparent); }
+            ${root} .sm-tb:disabled { opacity: .4; cursor: default; }
+            ${root} .sm-tb.sm-split { border-right: 1px solid var(--sm-line); }
+            ${root} .sm-coin { display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; background: color-mix(in oklab, var(--sm-warning) 35%, transparent); color: oklch(30% .06 73); font: 600 11px ui-monospace, Menlo, monospace; }
+            body.lssw-sim${nativeDark} #lssw-sim .sm-coin { background: color-mix(in oklab, var(--sm-warning) 22%, transparent); color: color-mix(in oklab, var(--sm-warning) 80%, white); }
+            ${root} .sm-coin .lssw-sim-icon { width: 11px; height: 11px; }
+            ${root} .sm-meta { display: flex; align-items: center; gap: 14px; padding: 0 14px; color: var(--sm-mut); white-space: nowrap; }
+            ${root} .sm-meta b { color: var(--sm-tx); font-weight: 600; }
+            ${root} .sm-pw { flex: 1; min-width: 0; padding: 0 28px; gap: 10px; overflow: hidden; }
+            ${root} .sm-pw > .sm-rz { flex: none; }
+            ${root} .sm-plan-meta { flex: 1; justify-content: center; gap: 12px; }
+            ${root} .sm-prog { position: relative; flex: 1 1 120px; min-width: 48px; height: 6px; background: var(--sm-line); }
+            ${root} .sm-prog > i { display: block; height: 100%; background: var(--sm-warning); }
+            ${root} [data-tone="r"] .sm-prog > i { background: var(--sm-error); }
+            ${root} [data-tone="g"] .sm-prog > i { background: var(--sm-success); }
+            ${root} .sm-pct { position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: 0 22px; opacity: 0; transition: opacity .15s;
+                background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--sm-b200) 88%, transparent) 32%, color-mix(in oklab, var(--sm-b200) 88%, transparent) 68%, transparent);
+                color: var(--sm-tx); font: 600 12px/16px ui-monospace, Menlo, monospace; }
+            ${root} .sm-pw:hover .sm-pct { opacity: 1; }
+            ${root} .sm-rz { margin-left: 18px; }
+            ${root} .sm-gen { display: flex; align-items: center; gap: 5px; color: var(--sm-tx); }
+            ${root} .sm-ulink { display: inline-block; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 24px; line-height: 22px;
+                padding: 1px 4px; margin-left: -2px; border-radius: 3px; color: var(--sm-mut); text-decoration: none; cursor: pointer; transition: color .15s, background-color .15s; }
+            ${root} .sm-ulink:hover { color: var(--sm-tx); background: color-mix(in oklab, var(--sm-tx) 8%, transparent); text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--sm-tx) 35%, transparent); text-underline-offset: 3px; }
+            ${root} .sm-state { display: flex; align-items: center; gap: 6px; padding: 0 16px; font-weight: 600; font-size: 14px; white-space: nowrap; }
+            ${root} .sm-state[data-tone="y"] { background: var(--sm-warning); color: var(--sm-warning-c); }
+            ${root} .sm-state[data-tone="r"] { background: var(--sm-error); color: var(--sm-error-c); }
+            ${root} .sm-state[data-tone="g"] { background: var(--sm-success); color: var(--sm-success-c); }
+            ${root} .sm-state[data-tone="b"] { background: var(--sm-info); color: oklch(15% .03 230); }
+            ${root} .sm-mid { display: flex; align-items: center; padding: 0 12px; font: 600 14px ui-monospace, Menlo, monospace; white-space: nowrap; }
+            ${root} .sm-std { display: flex; align-items: center; padding: 0 10px; border: 0; border-left: 1px solid var(--sm-line); background: none; color: var(--sm-mut); cursor: pointer; }
+            ${root} .sm-std:hover { color: var(--sm-tx); background: color-mix(in oklab, var(--sm-tx) 8%, transparent); }
+
+            /* body */
+            ${root} .sm-bd { display: grid; grid-template-columns: 400px minmax(0, 1fr); min-height: 0; }
+            ${root} .sm-left { position: relative; min-height: 0; overflow: auto; background: var(--sm-b200); border-right: 4px solid var(--sm-b300); }
+            ${root} .sm-sh { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 8px; min-height: 36px; padding: 6px 10px; border-bottom: 1px solid var(--sm-line); font-weight: 700; font-size: 13px; }
+            ${root} .sm-sh > h2 { font: inherit; }
+            ${root} .sm-sh small { color: var(--sm-mut); font-weight: 400; font-size: 12px; }
+            ${root} .sm-sh small .lssw-sim-icon { width: 12px; height: 12px; vertical-align: -1px; }
+            ${root} .sm-sh.sm-alert { box-shadow: inset 3px 0 0 var(--sm-error); }
+            ${root} .sm-sb { padding: 8px 10px 12px; border-bottom: 1px solid var(--sm-line); }
+            ${root} .sm-title { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+            ${root} .sm-title .sm-ic { width: 40px; height: 40px; flex: none; display: grid; place-items: center; background: var(--sm-error); color: var(--sm-error-c); }
+            ${root} [data-tone="y"] .sm-title .sm-ic { background: var(--sm-warning); }
+            ${root} [data-tone="g"] .sm-title .sm-ic { background: var(--sm-success); }
+            ${root} [data-tone="b"] .sm-title .sm-ic { background: var(--sm-info); }
+            ${root} .sm-title .sm-ic img { max-width: 32px; max-height: 32px; }
+            ${root} .sm-title b { display: block; font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; }
+            ${root} .sm-title small { color: var(--sm-mut); font-size: 12px; }
+            ${root} .sm-tl { font-size: 11px; padding: 0 6px; margin-left: 6px; border: 1px solid var(--sm-field); color: var(--sm-mut); white-space: nowrap; }
+            ${root} .sm-help { margin-left: auto; display: grid; place-items: center; width: 28px; height: 28px; flex: none; border: 0; background: none; color: var(--sm-mut); cursor: pointer; }
+            ${root} .sm-help:hover { color: var(--sm-tx); background: color-mix(in oklab, var(--sm-tx) 8%, transparent); }
+            ${root} .sm-fld { position: relative; min-height: 28px; margin-bottom: 6px; padding: 4px 10px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--sm-field); background: var(--sm-b100); font-size: 12px; overflow-wrap: break-word; }
+            ${root} .sm-fld > :not(.sm-l, .sm-lk) { min-width: 0; }
+            ${root} .sm-fld .sm-l { flex: none; max-width: 55%; color: var(--sm-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            ${root} .sm-fld .sm-lk { margin-left: auto; flex: none; color: var(--sm-mut); }
+            ${root} .sm-fld.sm-fo { flex-wrap: wrap; gap: 0 8px; padding-right: 36px; }
+            ${root} .sm-fld.sm-fo .sm-l { width: 100%; font-size: 11px; }
+            ${root} .sm-fld.sm-fo .sm-lk { position: absolute; right: 10px; top: 50%; translate: 0 -50%; }
+            ${root} .sm-fld a { color: var(--sm-tx); text-decoration: none; font-weight: 600; }
+            ${root} .sm-fld a:hover { text-decoration: underline; }
+            ${root} .sm-ok-ic { color: var(--sm-success); }
+            ${root} .sm-coin-ic { color: var(--sm-warning-t); }
+            ${root} .sm-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+            ${root} .sm-need { width: 100%; border-collapse: collapse; font-size: 13px; }
+            ${root} .sm-need td { padding: 5px 0; border-bottom: 1px solid var(--sm-line); vertical-align: top; }
+            ${root} .sm-need td:last-child { padding-left: 8px; text-align: right; white-space: nowrap; font: 600 13px ui-monospace, Menlo, monospace; }
+            ${root} .sm-need .lssw-sim-icon { width: 13px; height: 13px; vertical-align: -2px; margin-right: 4px; }
+            ${root} .sm-miss { color: var(--sm-error); }
+            ${root} .sm-pend { color: var(--sm-warning-t); }
+            ${root} .sm-ok { color: var(--sm-success); }
+            ${root} .sm-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+            ${root} .sm-sg { min-height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--sm-field); background: var(--sm-b100); font-size: 13px; font-weight: 600; cursor: pointer; text-align: start; }
+            ${root} .sm-sg .sm-k { width: 18px; height: 18px; flex: none; display: grid; place-items: center; border: 1.5px solid currentColor; font: 700 11px system-ui; }
+            ${root} .sm-sg.sm-sig { color: var(--sm-error); }
+            ${root} .sm-sg.sm-sig[aria-pressed="true"] { background: var(--sm-error); color: var(--sm-error-c); border-color: var(--sm-error); }
+            ${root} .sm-sg.sm-nos[aria-pressed="true"] { background: var(--sm-warning); color: var(--sm-warning-c); border-color: var(--sm-warning); }
+            ${root} .sm-tlink { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 4px 6px; margin-right: -6px; border: 0; border-radius: 3px; background: none; color: var(--sm-mut); font-size: 12px; font-weight: 500; cursor: pointer; }
+            ${root} .sm-tlink:hover { color: var(--sm-tx); background: color-mix(in oklab, var(--sm-tx) 8%, transparent); }
+            ${root} .sm-tlink .lssw-sim-icon { width: 12px; height: 12px; }
+            ${root} .sm-psum { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+            ${root} .sm-psum span { padding: 2px 8px; border: 1px solid var(--sm-field); }
+            ${root} .sm-psum .sm-r { border-color: var(--sm-error); color: var(--sm-error); }
+            ${root} .sm-care { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 4px; color: var(--sm-mut); font-size: 12.5px; }
+            ${root} .sm-care b { color: var(--sm-tx); }
+            ${root} .sm-care .lssw-sim-icon { width: 17px; height: 17px; margin-top: 1px; color: var(--sm-info); }
+            ${root} .sm-wl { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; font-size: 12.5px; }
+            ${root} .sm-wl .lssw-sim-icon { color: var(--sm-info); }
+            ${root} .sm-wl b { font: 600 12.5px ui-monospace, Menlo, monospace; }
+            ${root} .sm-wl .sm-miss { margin-left: auto; font: 600 12px ui-monospace, Menlo, monospace; }
+            ${root} .sm-wbar { height: 8px; margin-bottom: 10px; display: flex; background: var(--sm-b300); }
+            ${root} .sm-wbar i { display: block; height: 100%; background: var(--sm-info); }
+            ${root} .sm-wbar i.sm-p { opacity: .8; background: repeating-linear-gradient(135deg, var(--sm-info) 0 4px, transparent 4px 8px); }
+            ${root} .sm-kv { display: grid; grid-template-columns: 86px 1fr; gap: 4px 8px; align-items: center; font-size: 12px; }
+            ${root} .sm-kv > span { color: var(--sm-mut); }
+            ${root} .sm-mini { display: flex; gap: 4px; flex-wrap: wrap; }
+            ${root} .sm-mini span { padding: 1px 6px; background: var(--sm-b100); border: 1px solid var(--sm-line); font: 600 11px ui-monospace, Menlo, monospace; }
+            ${root} .sm-mini span.sm-ok { color: var(--sm-success); }
+            ${root} .sm-mini span.sm-miss { color: var(--sm-error); border-color: color-mix(in oklab, var(--sm-error) 50%, transparent); }
+            ${root} .sm-facts { margin-top: 6px; }
+            ${root} .sm-lrail { display: none; }
+
+            /* right: tabs and panes */
+            ${root} .sm-right { display: grid; grid-template-rows: 35px minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 0; }
+            ${root} .sm-tabs { display: flex; min-width: 0; overflow: hidden; background: var(--sm-b300); }
+            ${root} .sm-tab { position: relative; display: flex; align-items: center; gap: 8px; padding: 0 14px; border: 0; background: none; color: var(--sm-mut); white-space: nowrap; cursor: pointer; font-size: 14px; }
+            ${root} .sm-tab:hover { color: var(--sm-tx); }
+            ${root} .sm-tab[aria-selected="true"] { background: var(--sm-b100); color: var(--sm-tx); }
+            ${root} .sm-cnt { padding: 0 5px; background: var(--sm-b200); color: var(--sm-tx); font: 700 11px/16px system-ui; }
+            ${root} .sm-cnt.sm-w { background: var(--sm-warning); color: var(--sm-warning-c); }
+            ${root} .sm-cnt.sm-e { background: var(--sm-badge); color: #fff; font-size: 12px; }
+            ${root} .sm-cnt:empty { display: none; }
+            @keyframes sm-tab-alarm { 50% { color: var(--sm-tx); } }
+            ${root} .sm-tab[data-alarm] { color: var(--sm-error); }
+            ${root} .sm-tab[data-alarm] > :is(.lssw-sim-icon, .sm-lb) { animation: sm-tab-alarm 1s steps(2, jump-none) infinite; }
+            ${root} .sm-pane { display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 0; overflow: hidden; }
+            ${root} .sm-pane > * { min-width: 0; }
+            ${root} .sm-scroll { min-height: 0; overflow: auto; }
+            ${root} .sm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-height: 44px; padding: 6px 10px; border-bottom: 1px solid var(--sm-line); }
+            ${root} .sm-bar .sm-t { font-weight: 700; line-height: 20px; }
+            ${root} .sm-bar .sm-m { color: var(--sm-mut); font-size: 12px; line-height: 20px; }
+            ${root} .sm-vg { display: inline-flex; align-items: center; gap: 8px; margin-left: 12px; color: var(--sm-mut); font-size: 12px; white-space: nowrap; }
+            ${root} .sm-vg { min-width: 0; flex: 0 1 auto; overflow: hidden; }
+            ${root} .sm-vg > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+            ${root} .sm-vg .sm-miss { font-weight: 600; }
+            ${root} .sm-bar > .sm-sp { flex: 1 0 0; }
+            ${root} .sm-actbar { flex-wrap: nowrap; }
+            ${root} .sm-actbar > :not(.sm-vg) { flex: none; }
+            ${root} .sm-btn { height: 28px; padding: 0 12px; border: 0; border-radius: 0; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer;
+                background: color-mix(in oklab, var(--sm-tx) 10%, transparent); color: var(--sm-tx); font: 600 12px "Noto Sans", system-ui, sans-serif; text-decoration: none; }
+            ${root} .sm-btn:hover:not(:disabled) { background: color-mix(in oklab, var(--sm-tx) 16%, transparent); }
+            ${root} .sm-btn:disabled { cursor: default; color: color-mix(in oklab, var(--sm-tx) 30%, transparent); }
+            ${root} .sm-btn.sm-y { background: var(--sm-warning); color: var(--sm-warning-c); }
+            ${root} .sm-btn.sm-b { background: var(--sm-primary); color: var(--sm-primary-c); }
+            ${root} .sm-btn.sm-g { background: var(--sm-success); color: var(--sm-success-c); }
+            ${root} .sm-btn.sm-r { background: var(--sm-error); color: var(--sm-error-c); }
+            ${root} .sm-btn:is(.sm-y, .sm-b, .sm-g, .sm-r):hover:not(:disabled) { filter: brightness(1.08); }
+            ${root} .sm-btn:is(.sm-y, .sm-b, .sm-g, .sm-r):disabled { filter: saturate(.3); opacity: .6; }
+            ${root} .sm-btn.sm-sq { width: 28px; padding: 0; justify-content: center; }
+            ${root} .sm-btn.sm-vs { box-shadow: inset 0 0 0 1px var(--sm-primary); }
+            ${root} .sm-btn.sm-on2 { background: color-mix(in oklab, var(--sm-primary) 30%, transparent); }
+            ${root} .sm-btn.sm-fr { background: color-mix(in oklab, var(--sm-warning) 25%, transparent); color: var(--sm-warning-c); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sm-warning) 55%, transparent); }
+            body.lssw-sim${nativeDark} #lssw-sim .sm-btn.sm-fr { background: color-mix(in oklab, var(--sm-warning) 16%, transparent); color: var(--sm-warning); }
+            ${root} .sm-btn.sm-fr.sm-sq { width: auto; min-width: 36px; padding: 0 6px; gap: 0; }
+            ${root} .sm-btn.sm-fr[data-shared]::after { content: "✓"; margin-left: 2px; font-size: 11px; }
+            ${root} .sm-frg { display: inline-flex; gap: 1px; }
+            ${root} .sm-vsep { width: 1px; height: 22px; margin: 0 2px; background: var(--sm-line); }
+            @property --sm-aura { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+            @keyframes sm-aura-spin { to { --sm-aura: 360deg; } }
+            ${root} .sm-aura { position: relative; display: inline-block; padding: 1px; color: var(--sm-warning); }
+            ${root} .sm-aura[data-live] { background: conic-gradient(from var(--sm-aura), transparent 225deg, currentColor); animation: sm-aura-spin 6s linear infinite; }
+            ${root} .sm-aura[data-live]::before, ${root} .sm-aura[data-live]::after { content: ""; position: absolute; inset: 0; z-index: 0; background: inherit; animation: inherit; opacity: .7; filter: blur(4px); }
+            ${root} .sm-aura[data-live]::after { opacity: .3; filter: blur(16px); }
+            ${root} .sm-aura > * { position: relative; z-index: 1; }
+
+            /* AAO */
+            ${root} .sm-aaop { border-bottom: 1px solid var(--sm-line); background: var(--sm-b200); }
+            ${root} .sm-ah { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 2px; min-height: 34px; padding: 5px 10px; border-bottom: 1px solid var(--sm-line); }
+            ${root} .sm-ah .sm-l { display: flex; align-items: center; gap: 4px; margin-right: 8px; color: var(--sm-mut); font-size: 12px; font-weight: 700; }
+            ${root} .sm-ah .sm-l .lssw-sim-icon { width: 14px; height: 14px; }
+            ${root} .sm-at { height: 24px; display: inline-flex; align-items: center; gap: 5px; padding: 0 9px; border: 0; background: none; color: var(--sm-mut); font-size: 12px; cursor: pointer; }
+            ${root} .sm-at small { font: 600 10.5px ui-monospace, Menlo, monospace; }
+            ${root} .sm-at[aria-pressed="true"] { color: var(--sm-tx); box-shadow: inset 0 -2px 0 var(--sm-primary); font-weight: 600; }
+            ${root} .sm-as { flex: 0 1 150px; min-width: 90px; height: 24px; margin-left: 10px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border: 1px solid var(--sm-field); background: var(--sm-b100); color: var(--sm-mut); font-size: 12px; }
+            ${root} :is(.sm-as, .sm-search) input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--sm-tx); font: inherit; outline: none; }
+            ${root} :is(.sm-as, .sm-search):focus-within { outline: 2px solid var(--sm-primary); outline-offset: -1px; }
+            ${root} .sm-aao-collapse { margin-left: auto; }
+            ${root} .sm-abx { display: flex; flex-wrap: wrap; gap: 5px; padding: 7px 10px; }
+            ${root} .sm-ab1 { height: 26px; max-width: 250px; display: inline-flex; align-items: center; gap: 6px; padding: 0 4px 0 8px; border: 0; white-space: nowrap; cursor: pointer;
+                background: color-mix(in oklab, var(--sm-tx) 10%, transparent); color: var(--sm-tx); font: 500 12px "Noto Sans", system-ui, sans-serif; }
+            ${root} .sm-ab1 .sm-nm { overflow: hidden; text-overflow: ellipsis; }
+            ${root} .sm-ab1 .sm-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--sm-success); box-shadow: 0 0 0 1px #0004; }
+            ${root} .sm-ab1 .sm-dot[data-a="part"] { background: var(--sm-warning); }
+            ${root} .sm-ab1 .sm-dot[data-a="no"] { background: var(--sm-error); }
+            ${root} .sm-ab1 .sm-dot[data-a="unknown"] { display: none; }
+            ${root} .sm-ab1 kbd { padding: 0 4px; border: 1px solid currentColor; border-radius: 3px; background: none; color: inherit; box-shadow: none; font: 700 10px ui-monospace, Menlo, monospace; }
+            ${root} .sm-ab1[data-na] { background: transparent !important; color: var(--sm-mut) !important; box-shadow: inset 0 0 0 1px var(--sm-field); }
+            ${root} .sm-ab1.sm-more { padding: 0 8px; background: transparent; color: oklch(42% .17 260); font-weight: 600; }
+            body.lssw-sim${nativeDark} #lssw-sim .sm-ab1.sm-more { color: var(--sm-info); }
+
+            /* grids */
+            ${root} .sm-grid { font-family: "IBM Plex Sans", system-ui, sans-serif; }
+            ${root} .sm-gh, ${root} .sm-u { display: grid; grid-template-columns: 50px minmax(150px, 360px) minmax(130px, 300px) minmax(130px, 1fr) 44px; align-items: center; border-bottom: 1px solid var(--sm-line); }
+            ${root} .sm-gh { height: 34px; background: var(--sm-b100); font-size: 12.5px; font-weight: 500; }
+            ${root} .sm-gh > span:nth-child(2) { padding-left: 10px; }
+            ${root} .sm-u { min-height: 42px; font-size: 14px; }
+            ${root} .sm-u > * { min-width: 0; }
+            ${root} .sm-s { position: relative; align-self: stretch; display: grid; place-items: center; margin: 0; border-radius: 0; font: 700 20px "IBM Plex Sans", system-ui, sans-serif; }
+            /* The tile keeps the game's status colours (building_list_fms_N) but fills its cell. */
+            ${root} .sm-s.building_list_fms { display: grid !important; width: auto; height: auto; min-height: 42px; margin: 0; padding: 0; border-radius: 0; font-size: 20px; line-height: 1; }
+            ${root} .sm-n { padding: 0 10px; line-height: 1.15; }
+            ${root} .sm-u > .sm-st { padding-right: 10px; }
+            ${root} .sm-n b, ${root} .sm-n small, ${root} .sm-u > .sm-st { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            ${root} .sm-n b { font-weight: 600; }
+            ${root} .sm-n small { color: var(--sm-mut); font-size: 12px; }
+            ${root} .sm-e { color: var(--sm-mut); font-size: 12px; }
+            ${root} .sm-e b { color: var(--sm-tx); font: 600 13px ui-monospace, Menlo, monospace; }
+            ${root} .sm-x { align-self: stretch; display: grid; place-items: center; border: 0; background: none; cursor: pointer; }
+            ${root} .sm-x .lssw-sim-icon { width: 18px; height: 18px; }
+            ${root} .sm-x:hover { background: color-mix(in oklab, var(--sm-tx) 8%, transparent); }
+            ${root} .sm-x.sm-rm { color: var(--sm-warning-t); }
+            ${root} .sm-x.sm-add { color: var(--sm-success); }
+            ${root} .sm-u.sm-fit { box-shadow: inset 3px 0 0 var(--sm-success); }
+            ${root} .sm-u.sm-fit .sm-n small::before { content: var(--sm-fit-label); color: var(--sm-success); font-weight: 600; }
+            ${root} .sm-u.sm-sugg { box-shadow: inset 3px 0 0 var(--sm-primary); }
+            ${root} .sm-u.sm-gap { background: color-mix(in oklab, var(--sm-error) 10%, transparent); }
+            ${root} .sm-u.sm-gap .sm-n b { color: var(--sm-error); }
+            ${root} .sm-u.sm-gap .sm-s { background: var(--sm-b300); color: var(--sm-mut); }
+            ${root} .sm-vtag { margin-left: 6px; padding: 0 5px; background: color-mix(in oklab, var(--sm-primary) 25%, transparent); color: var(--sm-tx); font: 600 10.5px system-ui; vertical-align: 1px; }
+            ${root} .sm-cell { display: contents; }
+            ${root} .sm-grp { min-height: 26px; display: flex; align-items: center; padding: 0 10px; background: var(--sm-b200); border-bottom: 1px solid var(--sm-line); color: var(--sm-mut); font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; }
+            ${root} .sm-filt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; padding: 6px 10px; border-top: 4px solid var(--sm-b300); border-bottom: 1px solid var(--sm-line); background: var(--sm-b200); }
+            ${root} .sm-chip { min-height: 24px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border: 0; background: none; color: var(--sm-mut); font-size: 12px; cursor: pointer; }
+            ${root} .sm-chip[aria-pressed="true"] { background: var(--sm-primary); color: var(--sm-primary-c); font-weight: 600; }
+            ${root} .sm-search { flex: 1 1 180px; height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid var(--sm-field); background: var(--sm-b100); color: var(--sm-mut); font-size: 12px; }
+            ${root} .sm-more-v { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--sm-line); background: color-mix(in oklab, var(--sm-info) 8%, transparent); color: var(--sm-mut); font-size: 12.5px; }
+            ${root} .sm-more-v > .lssw-sim-icon { color: var(--sm-info); }
+            ${root} .sm-more-v b { color: var(--sm-tx); }
+            ${root} .sm-more-v .sm-btn { margin-left: auto; }
+            ${root} .sm-empty { padding: 16px 12px; color: var(--sm-mut); font-size: 13px; }
+
+            /* assigned */
+            ${root} .sm-wc .sm-gh, ${root} .sm-wc .sm-u { grid-template-columns: 50px 34px minmax(150px, 340px) minmax(130px, 280px) 90px minmax(200px, 1fr) 44px; }
+            ${root} .sm-cc { display: grid; place-items: center; }
+            ${root} .sm-own { display: inline-flex; align-items: center; gap: 4px; margin: -5px 0 -5px 6px; padding: 5px; border-radius: 3px; color: var(--sm-mut); font-size: 12px; font-weight: 400; vertical-align: 1px; cursor: help; }
+            ${root} .sm-own .lssw-sim-icon { width: 12px; height: 12px; }
+            ${root} .sm-own em { display: none; font-style: normal; }
+            ${root} .sm-own:is(:hover, :focus-visible) { color: var(--sm-tx); background: color-mix(in oklab, var(--sm-tx) 8%, transparent); }
+            ${root} .sm-own:is(:hover, :focus-visible) em { display: inline; }
+            ${root} .sm-fst { color: var(--sm-mut); }
+            ${root} .sm-wc .sm-u .sm-ulink { max-width: 100%; margin-left: -4px; padding: 4px 6px; color: var(--sm-tx); }
+            ${root} .sm-crew { display: flex; align-items: center; gap: 5px; font: 600 13px ui-monospace, Menlo, monospace; }
+            ${root} .sm-crew .lssw-sim-icon { width: 14px; height: 14px; color: var(--sm-mut); }
+            ${root} .sm-chp { display: inline-flex; align-items: center; gap: 5px; margin-right: 6px; padding: 1px 6px; white-space: nowrap; font: 600 12px ui-monospace, Menlo, monospace; }
+            ${root} .sm-chp small { font: 500 11px "Noto Sans", system-ui, sans-serif; }
+            ${root} .sm-chp.sm-an { background: color-mix(in oklab, #f3d470 35%, transparent); color: var(--sm-tx); }
+            ${root} .sm-chp.sm-ok2 { background: color-mix(in oklab, var(--sm-success) 22%, transparent); color: var(--sm-success); }
+            @keyframes sm-s5 { 50% { background-color: color-mix(in oklab, #ff0000 38%, transparent); } }
+            ${root} .sm-u.sm-s5row { background: color-mix(in oklab, #ff0000 18%, transparent); animation: sm-s5 1.5s ease-in-out 5; }
+            ${root} .sm-plan { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-bottom: 1px solid var(--sm-line); background: color-mix(in oklab, var(--sm-info) 14%, transparent); font-size: 12.5px; }
+            ${root} .sm-plan b { color: var(--sm-info-t); }
+            ${root} .sm-plan .lssw-sim-icon { color: var(--sm-info); }
+
+            /* patients */
+            ${root} .sm-mgrp { min-height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: var(--sm-b200); border-bottom: 1px solid var(--sm-line); color: var(--sm-mut); font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; }
+            ${root} .sm-manv { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 10px; border-bottom: 1px solid var(--sm-line); background: color-mix(in oklab, var(--sm-error) 14%, transparent); font-size: 13px; }
+            ${root} .sm-manv b { color: color-mix(in oklab, var(--sm-error) 80%, var(--sm-tx)); }
+            ${root} .sm-manv .lssw-sim-icon { color: var(--sm-error); }
+            ${root} .sm-ph2, ${root} .sm-pr { display: grid; grid-template-columns: 8px minmax(120px, 1.1fr) minmax(140px, 1.3fr) minmax(120px, 1.4fr); align-items: center; border-bottom: 1px solid var(--sm-line); font-family: "IBM Plex Sans", system-ui, sans-serif; }
+            ${root} .sm-ph2 { height: 34px; background: var(--sm-b100); font-size: 12.5px; font-weight: 500; }
+            ${root} .sm-ph2 > span:nth-child(2) { padding-left: 10px; }
+            ${root} .sm-pr { min-height: 46px; font-size: 14px; }
+            ${root} .sm-pr > .sm-pst { align-self: stretch; }
+            ${root} .sm-pr .sm-nm { padding: 0 10px; font-weight: 600; overflow-wrap: anywhere; }
+            ${root} .sm-pr .sm-nm small { display: block; color: var(--sm-mut); font-size: 12px; font-weight: 400; }
+            ${root} .sm-pb { position: relative; height: 8px; margin-right: 16px; background: var(--sm-b300); }
+            ${root} .sm-pb i { display: block; height: 100%; }
+            ${root} .sm-pbl { margin-top: 3px; color: var(--sm-mut); font: 600 11px ui-monospace, Menlo, monospace; }
+            ${root} .sm-nd { display: flex; flex-wrap: wrap; gap: 4px; }
+            ${root} .sm-nd span { padding: 1px 6px; border: 1px solid var(--sm-error); color: var(--sm-error); font: 600 11px ui-monospace, Menlo, monospace; }
+            ${root} .sm-nd span.sm-none { border-color: transparent; color: var(--sm-mut); }
+            ${root} .sm-nd span.sm-ok { border-color: transparent; color: var(--sm-success); font: 500 12px "Noto Sans", system-ui, sans-serif; }
+            ${root} .sm-pstat { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 10px 12px 8px; }
+            ${root} .sm-ps { display: flex; align-items: baseline; gap: 8px; padding: 6px 10px; background: var(--sm-b200); color: var(--sm-mut); font-size: 12px; }
+            ${root} .sm-ps b { color: var(--sm-tx); font: 700 20px ui-monospace, Menlo, monospace; }
+            ${root} .sm-ps.sm-r b { color: var(--sm-error); }
+            ${root} .sm-ps.sm-y b { color: var(--sm-warning-t); }
+            ${root} .sm-ps.sm-g b { color: var(--sm-success); }
+            ${root} .sm-psbar { grid-column: 1 / -1; display: flex; height: 6px; background: var(--sm-b300); }
+            ${root} .sm-psbar i { display: block; height: 100%; }
+            ${root} .sm-pg { width: 100%; display: grid; grid-template-columns: 28px 6px 54px minmax(0, 1fr) minmax(0, 190px); align-items: center; min-height: 38px; border: 0; border-bottom: 1px solid var(--sm-line); background: var(--sm-b200); color: var(--sm-tx); font-size: 13.5px; text-align: start; cursor: pointer; }
+            ${root} .sm-pg[aria-expanded="true"] { background: var(--sm-b100); }
+            ${root} .sm-pg > .lssw-sim-icon { justify-self: center; color: var(--sm-mut); }
+            ${root} .sm-pg .sm-pgs { height: 22px; }
+            ${root} .sm-pg b { padding-right: 10px; text-align: right; font: 700 14px ui-monospace, Menlo, monospace; }
+            ${root} .sm-pmore { min-height: 28px; display: flex; align-items: center; padding-left: 50px; border-bottom: 1px solid var(--sm-line); color: var(--sm-info-t); font-size: 12px; }
+            ${root} .sm-bt { display: grid; gap: 6px; align-content: start; padding: 8px 14px 12px; font-family: "IBM Plex Sans", system-ui, sans-serif; }
+            ${root} .sm-btk { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 4px; }
+            ${root} .sm-kpi { flex: 1 1 160px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--sm-b200); }
+            ${root} .sm-kpi b { font: 700 22px ui-monospace, Menlo, monospace; }
+            ${root} .sm-kpi span { font-size: 12.5px; line-height: 1.2; }
+            ${root} .sm-btr { display: grid; grid-template-columns: minmax(120px, 190px) minmax(80px, 1fr) 80px; align-items: center; gap: 10px; min-height: 28px; font-size: 13.5px; }
+            ${root} .sm-btr .sm-pb { margin: 0; }
+            ${root} .sm-btr b { text-align: right; font: 600 13px ui-monospace, Menlo, monospace; }
+
+            /* actions */
+            ${root} .sm-mx { display: grid; grid-template-columns: 190px minmax(0, 1fr); min-height: 0; }
+            ${root} .sm-rail { padding: 8px 0; background: var(--sm-b200); border-right: 1px solid var(--sm-line); overflow: auto; }
+            ${root} .sm-rail button { width: 100%; height: 32px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border: 0; background: none; color: var(--sm-mut); font-size: 13px; cursor: pointer; text-align: start; }
+            ${root} .sm-rail button[aria-pressed="true"] { background: var(--sm-b100); color: var(--sm-tx); box-shadow: inset 3px 0 0 var(--sm-primary); font-weight: 600; }
+            ${root} .sm-rail .sm-cnt { background: var(--sm-b300); }
+            ${root} .sm-rail .sm-cnt.sm-e { background: var(--sm-badge); color: #fff; }
+            ${root} .sm-ml { min-height: 0; overflow: auto; }
+            ${root} .sm-mtool { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--sm-line); }
+            ${root} .sm-mg { min-height: 28px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: var(--sm-b200); border-bottom: 1px solid var(--sm-line); color: var(--sm-mut); font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; }
+            ${root} .sm-mg .lssw-sim-icon { width: 12px; height: 12px; }
+            ${root} .sm-mi { display: grid; grid-template-columns: 34px minmax(0, 1fr) 110px minmax(0, 250px); align-items: center; min-height: 44px; border-bottom: 1px solid var(--sm-line); font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 13.5px; }
+            ${root} .sm-mi > .lssw-sim-icon { justify-self: center; width: 17px; height: 17px; color: var(--sm-mut); }
+            ${root} .sm-mi b { font-weight: 600; }
+            ${root} .sm-mi small { display: block; color: var(--sm-mut); font-size: 12px; }
+            ${root} .sm-mi .sm-st2 { color: var(--sm-mut); font-size: 12px; }
+            ${root} .sm-mi .sm-act { padding: 4px 10px 4px 0; text-align: right; }
+            ${root} .sm-mi .sm-act .sm-btn { height: auto; min-height: 28px; padding: 4px 10px; white-space: normal; text-align: left; line-height: 1.2; }
+            ${root} .sm-mi .sm-act :is(select, .btn-group) { max-width: 100%; }
+            ${root} .sm-mi.sm-must { box-shadow: inset 3px 0 0 var(--sm-error); }
+            ${root} .sm-mi.sm-must > .lssw-sim-icon { color: var(--sm-error); }
+            ${root} .sm-mi.sm-done :is(b, small, .sm-st2) { color: var(--sm-mut); }
+            ${root} .sm-mi.sm-done > .lssw-sim-icon { color: var(--sm-success); }
+            ${root} .sm-dist { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; }
+            ${root} .sm-dist .sm-btn { height: 24px; padding: 0 8px; font-weight: 500; }
+            ${root} .sm-dist .sm-btn[aria-current] { background: var(--sm-primary); color: var(--sm-primary-c); }
+
+            /* log */
+            ${root} .sm-docpane { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+            ${root} .sm-doc { display: grid; gap: 10px; align-content: start; padding: 16px 40px; min-height: 0; overflow: auto; }
+            ${root} .sm-msg { padding: 10px 14px; background: var(--sm-b200); border-left: 3px solid var(--sm-info); overflow-wrap: anywhere; }
+            ${root} .sm-msg.sm-me { border-left-color: var(--sm-warning); }
+            ${root} .sm-msg .sm-h { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 3px; color: var(--sm-mut); font-size: 12px; }
+            ${root} .sm-msg .sm-h a.sm-ulink { max-width: 260px; margin-left: -4px; color: var(--sm-tx); font-weight: 700; }
+            ${root} .sm-mr2 { display: inline-flex; align-items: center; gap: 10px; }
+            ${root} .sm-btn.sm-rep { height: 22px; padding: 0 8px; font-size: 11.5px; font-weight: 500; opacity: 0; }
+            ${root} .sm-msg:is(:hover, :focus-within) .sm-rep { opacity: 1; }
+            ${root} .sm-msg:hover { box-shadow: inset 0 0 0 1px var(--sm-line); }
+            ${root} .sm-compose { display: grid; gap: 6px; margin: 8px 40px 16px; }
+            ${root} .sm-ta { width: 100%; min-height: 70px; padding: 8px 10px; border: 1px solid var(--sm-field); border-radius: 0; background: var(--sm-b100); color: var(--sm-tx); font: 13px/1.4 "Noto Sans", system-ui, sans-serif; resize: vertical; }
+            ${root} .sm-ta.sm-ally { border-color: var(--sm-success); box-shadow: inset 3px 0 0 var(--sm-success); }
+            ${root} .sm-cr { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; color: var(--sm-mut); font-size: 12px; }
+            ${root} .sm-tgl { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; margin-right: auto; padding: 3px 0; border: 0; background: none; color: var(--sm-tx); font-size: 13px; cursor: pointer; }
+            ${root} .sm-sw2 { position: relative; width: 34px; height: 18px; flex: none; border-radius: 9px; background: var(--sm-b300); box-shadow: inset 0 0 0 1px var(--sm-field); }
+            ${root} .sm-sw2::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--sm-mut); }
+            ${root} .sm-tgl[aria-checked="true"] .sm-sw2 { background: var(--sm-success); box-shadow: none; }
+            ${root} .sm-tgl[aria-checked="true"] .sm-sw2::after { left: 18px; background: var(--sm-success-c); }
+            ${root} .sm-tgl[aria-checked="true"] > .lssw-sim-icon { color: var(--sm-success); }
+            ${root} .sm-tplm { margin-bottom: 6px; border: 1px solid var(--sm-field); background: var(--sm-b200); box-shadow: 0 8px 24px #0005; }
+            ${root} .sm-tplh { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--sm-line); color: var(--sm-mut); font-size: 12px; }
+            ${root} .sm-tplh b { color: var(--sm-tx); font-size: 13px; }
+            ${root} .sm-tpli { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-bottom: 1px solid var(--sm-line); }
+            ${root} .sm-tpli > button:first-child { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 2px 12px; padding: 7px 12px; border: 0; background: none; color: var(--sm-tx); font-size: 13px; text-align: start; cursor: pointer; }
+            ${root} .sm-tpli > button:first-child:is(:hover, :focus-visible) { background: color-mix(in oklab, var(--sm-primary) 16%, transparent); }
+            ${root} .sm-tpli b { overflow-wrap: anywhere; }
+            ${root} .sm-tpli code { color: var(--sm-mut); background: none; padding: 0; font: 12px ui-monospace, Menlo, monospace; overflow-wrap: anywhere; white-space: normal; }
+            ${root} .sm-tpli small { grid-column: 2; color: var(--sm-tx); font-size: 12px; overflow-wrap: anywhere; }
+            ${root} .sm-tpli .sm-x { width: 36px; color: var(--sm-mut); }
+            ${root} .sm-tpln { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 6px; padding: 8px 12px; }
+            ${root} .sm-tpln input { min-width: 0; height: 28px; padding: 0 8px; border: 1px solid var(--sm-field); background: var(--sm-b100); color: var(--sm-tx); font: 12px "Noto Sans", system-ui, sans-serif; }
+            ${root} .sm-tplv { padding: 0 12px 8px; color: var(--sm-mut); font-size: 11.5px; }
+            ${root} .sm-tplv code { color: var(--sm-tx); background: none; padding: 0; font: 11.5px ui-monospace, Menlo, monospace; }
+            ${root} .sm-msgs { display: grid; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--sm-line); }
+            ${root} .sm-msgs:empty { display: none; }
+            ${root} .sm-msgs .alert { margin: 0; }
+
+            @media (prefers-reduced-motion: reduce) {
+                ${root} .sm-aura[data-live], ${root} .sm-aura[data-live]::before, ${root} .sm-aura[data-live]::after,
+                ${root} .sm-tab[data-alarm] > :is(.lssw-sim-icon, .sm-lb), ${root} .sm-u.sm-s5row { animation: none; }
+            }
+            /* Under 1200 px: a narrower column, icon-only navigation and tabs. */
+            @container sim-window (max-width: 1199px) {
+                ${root} .sm-bd { grid-template-columns: 320px minmax(0, 1fr); }
+                ${root} :is(.sm-top .sm-tb, .sm-rz, .sm-tab) .sm-lb { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+                ${root} .sm-tab { gap: 6px; padding: 0 12px; }
+                ${root} .sm-pw { padding: 0 12px; }
+                ${root} .sm-doc { padding: 12px 16px; }
+                ${root} .sm-compose { margin: 8px 16px 12px; }
+                ${root} .sm-fld .sm-l { width: auto; }
+                ${root} .sm-actbar { flex-wrap: wrap; }
+                ${root} .sm-mi { grid-template-columns: 34px minmax(0, 1fr) 90px minmax(0, 200px); }
+                ${root} .sm-mx { grid-template-columns: 150px minmax(0, 1fr); }
+            }
+            /* Under 1000 px: the column becomes an icon rail that opens as a drawer. */
+            @container sim-window (max-width: 999px) {
+                ${root} .sm-bd { grid-template-columns: 48px minmax(0, 1fr); }
+                ${root} .sm-left { overflow: visible; }
+                ${root} .sm-left > :not(.sm-lrail) { display: none; }
+                ${root} .sm-left[data-open] > :not(.sm-lrail) { display: block; }
+                ${root} .sm-left[data-open] > .sm-drawer { position: absolute; inset: 0 auto 0 48px; z-index: 5; width: min(360px, 80vw); overflow: auto; background: var(--sm-b200); border-right: 4px solid var(--sm-b300); box-shadow: 8px 0 24px #0005; }
+                ${root} .sm-lrail { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; padding: 8px 0; }
+                ${root} .sm-lrail button { position: relative; width: 36px; height: 36px; display: grid; place-items: center; border: 0; background: transparent; color: var(--sm-mut); cursor: pointer; }
+                ${root} .sm-lrail button .lssw-sim-icon { width: 18px; height: 18px; }
+                ${root} .sm-lrail button:hover { background: var(--sm-b100); color: var(--sm-tx); }
+                ${root} .sm-lrail button[data-r] { color: var(--sm-error); }
+                ${root} .sm-lrail b { width: 20px; height: 20px; display: grid; place-items: center; border: 1.5px solid currentColor; font: 700 12px system-ui; }
+                ${root} .sm-lrail em { position: absolute; right: 1px; top: 1px; padding: 0 3px; background: var(--sm-badge); color: #fff; font: 700 10px/14px system-ui; font-style: normal; }
+                ${root} .sm-lrail em:empty { display: none; }
+                ${root} .sm-gen .sm-ulink { display: none; }
+                ${root} .sm-wc .sm-gh, ${root} .sm-wc .sm-u { grid-template-columns: 50px 34px minmax(120px, 1fr) minmax(100px, 1fr) 70px minmax(150px, 1fr) 44px; }
+                ${root} .sm-mx { grid-template-columns: minmax(0, 1fr); }
+                ${root} .sm-rail { display: flex; flex-wrap: wrap; padding: 4px; border-right: 0; border-bottom: 1px solid var(--sm-line); }
+                ${root} .sm-rail button { width: auto; gap: 6px; }
+            }
+        `;
+    }
+    // Views of the SimModus mission window (issue #131): the mission column and the five tabs. Each view builds its
+    // nodes once and updates them from the model on every change, so focus and hover stay where they are while the
+    // game's counters tick. Buttons that act hand the press to the game's own control (context.act).
+
+    /** Counts the vehicles en route of the types a requirement can mean. */
+    function simPendingFor(model, label) {
+        const { typesByLabel, normalize } = simVehicleTypes();
+        const types = typesByLabel.get(normalize(label));
+        if (!types) return 0;
+        return model.assigned.filter(vehicle => vehicle.driving && types.includes(Number(vehicle.typeId))).length;
+    }
+
+    /** The mission column: mission card, requirements, response, patients, care and the situation on scene. */
+    /** A table cell around a button, so the button keeps its role; it takes no box of its own in the grid. */
+    function simCell(h, button) {
+        return h('div', 'sm-cell', button);
+    }
+
+    function simMissionColumn(context) {
+        const { texts, h, icon, act } = context;
+        const node = h('div', 'sm-left');
+        node.id = 'lssw-sim-column';
+        const drawer = h('div', 'sm-drawer');
+        const rail = h('div', 'sm-lrail');
+        node.append(rail, drawer);
+        const section = (title, extra) => {
+            const head = h('div', 'sm-sh', h('h2', '', title), extra);
+            const box = h('div', 'sm-sb');
+            drawer.append(head, box);
+            return { head, box };
+        };
+
+        // Mission card.
+        const mission = section(texts.mission);
+        const pictureBox = h('div', 'sm-ic');
+        const picture = h('img');
+        picture.alt = '';
+        pictureBox.append(picture);
+        const title = h('b');
+        const subtitle = h('small');
+        const expansion = h('span', 'sm-tl');
+        const help = h('button', 'sm-help', icon('question'));
+        help.title = texts.help;
+        help.setAttribute('aria-label', texts.help);
+        help.addEventListener('click', act(() => readSimModel().controls.help));
+        mission.box.append(h('div', 'sm-title', pictureBox, h('div', '', title, subtitle), help));
+        const field = (label, wide) => {
+            const value = h('span');
+            const box = h('div', `sm-fld${wide ? ' sm-fo' : ''}`, h('span', 'sm-l', label), value);
+            return { box, value };
+        };
+        const place = field(texts.location);
+        mission.box.append(place.box);
+        const factGrid = h('div', 'sm-row2');
+        const alliance = field(texts.alliance);
+        const allianceIcon = h('span', 'sm-lk sm-ok-ic', icon('check'));
+        alliance.box.append(allianceIcon);
+        const patientsField = field(texts.patients);
+        mission.box.append(factGrid);
+        const origin = field(texts.origin, true);
+        const originLink = h('a');
+        origin.value.append(originLink);
+        origin.box.append(h('span', 'sm-lk', icon('buildings')));
+        mission.box.append(origin.box);
+
+        // Requirements.
+        const legend = h('small', '', h('span', 'sm-miss', icon('x-circle'), ` ${texts.missing}`), ' · ',
+            h('span', 'sm-pend', icon('clock'), ` ${texts.pending}`), ' · ', h('span', 'sm-ok', icon('check-circle'), ` ${texts.met}`));
+        const needs = section(texts.needs, legend);
+        needs.head.classList.add('sm-alert');
+        const needTable = h('table', 'sm-need');
+        const needBody = h('tbody');
+        needTable.append(needBody);
+        needs.box.append(needTable);
+
+        // Response: with or without lights and siren for the next dispatch.
+        const response = section(texts.response, h('small', '', texts.responseHint));
+        const siren = h('button', 'sm-sg sm-sig', h('span', 'sm-k', 'S'), h('span', '', texts.siren));
+        const noSiren = h('button', 'sm-sg sm-nos', h('span', 'sm-k', '–'), h('span', '', texts.noSiren));
+        response.box.append(h('div', 'sm-seg', siren, noSiren));
+        // In editions without the game's switch the hidden field is added; the game's server reads it.
+        let ownInput;
+        const setSiren = wanted => event => {
             if (!event.isTrusted) return;
-            const result = suggestSimVehicles(panel);
-            status.textContent = result ? texts.picked(result.picked, result.unknown).filter(Boolean).join(' · ') : texts.nothing;
+            const { controls } = readSimModel();
+            if (controls.siren) {
+                const current = controls.sirenInput?.value !== '0';
+                if (current !== wanted) controls.siren.click();
+            } else {
+                const form = document.getElementById('mission-form');
+                if (!wanted && form && !ownInput) {
+                    ownInput = h('input');
+                    ownInput.type = 'hidden';
+                    ownInput.name = 'sonderrechte';
+                    ownInput.value = '0';
+                    ownInput.dataset.lsswSim = '';
+                    form.append(ownInput);
+                } else if (wanted) {
+                    ownInput?.remove();
+                    ownInput = undefined;
+                }
+            }
+            context.refresh();
+        };
+        // The standard window has no switch for it: leaving SimModus drops the field again.
+        context.cleanup.push(() => {
+            ownInput?.remove();
+            ownInput = undefined;
+        });
+        siren.addEventListener('click', setSiren(true));
+        noSiren.addEventListener('click', setSiren(false));
+        context.cleanup.push(() => ownInput?.remove());
+
+        // Patients.
+        const toPatients = h('button', 'sm-tlink', texts.toPatients, icon('arrow-right'));
+        toPatients.addEventListener('click', () => context.select('patients', true));
+        const patients = section(texts.patients, toPatients);
+        const patientSummary = h('div', 'sm-psum');
+        patients.box.append(patientSummary);
+
+        // Care.
+        const careInfo = h('small', '', icon('info'));
+        careInfo.title = texts.careInfo;
+        const care = section(texts.care, careInfo);
+        const careLine = h('div', 'sm-care', icon('hand-heart'));
+        const careText = h('span');
+        careLine.append(careText);
+        const careTable = h('table', 'sm-need');
+        const careBody = h('tbody');
+        careTable.append(careBody);
+        care.box.append(careLine, careTable);
+
+        // Situation on scene.
+        const scene = section(texts.scene, h('small', '', texts.sceneHint));
+        const supplies = h('div');
+        const peopleRow = h('div', 'sm-kv');
+        const peopleChips = h('div', 'sm-mini');
+        peopleRow.append(h('span', '', texts.personnel), peopleChips);
+        scene.box.append(supplies, peopleRow);
+
+        // Under 1000 px the column is a rail of icons with counts; a press opens it as a drawer.
+        const railButton = (iconName, label, open) => {
+            const count = h('em');
+            const button = h('button', '', typeof iconName === 'string' ? icon(iconName) : iconName, count);
+            button.title = label;
+            button.setAttribute('aria-label', label);
+            // The name carries the visible count (WCAG 2.5.3).
+            new MutationObserver(() => button.setAttribute('aria-label', button.title.includes(count.textContent ?? '') ? button.title : `${button.title} ${count.textContent}`))
+                .observe(count, { childList: true, characterData: true, subtree: true });
+            button.addEventListener('click', open ?? (() => toggleDrawer(true)));
+            rail.append(button);
+            return button;
+        };
+        const toggleDrawer = open => {
+            node.toggleAttribute('data-open', open);
+            railToggle.setAttribute('aria-expanded', String(open));
+            if (open) drawer.querySelector('button, a[href]')?.focus();
+        };
+        const railMission = railButton('fire-fill', texts.mission);
+        const railNeeds = railButton('list-checks', texts.needs);
+        const railSiren = railButton(h('b', '', 'S'), texts.response);
+        const railPatients = railButton('users', texts.patients);
+        const railCare = railButton('hand-heart', texts.care);
+        railButton('drop-fill', texts.scene);
+        rail.append(h('span', 'sm-sp'));
+        const railToggle = railButton('sidebar-simple', texts.expand, () => toggleDrawer(!node.hasAttribute('data-open')));
+        railToggle.setAttribute('aria-controls', node.id);
+        railToggle.setAttribute('aria-expanded', 'false');
+        node.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && node.hasAttribute('data-open')) {
+                toggleDrawer(false);
+                railToggle.focus();
+            }
+        });
+
+        const needRow = (row, iconName, tone, label, value, title) => {
+            row.className = '';
+            const [first, second] = row.cells.length ? row.cells : [row.insertCell(), row.insertCell()];
+            first.replaceChildren(h('span', `sm-${tone}`, icon(iconName)), label);
+            second.className = `sm-${tone}`;
+            simSetText(second, value);
+            if (title) row.title = title;
+            else row.removeAttribute('title');
+        };
+
+        return {
+            node,
+            update(model) {
+                // Mission card.
+                if (picture.getAttribute('src') !== model.picture) picture.src = model.picture;
+                pictureBox.hidden = !model.picture;
+                simSetText(title, model.title);
+                simSetText(subtitle, model.createdLabel ? `${model.createdLabel}: ${model.created}` : model.created);
+                expansion.hidden = !model.overlays;
+                simSetText(expansion, model.overlays ? `+ ${texts.expansion}: ${model.overlays.toUpperCase()}` : '');
+                if (model.overlays && !expansion.isConnected) subtitle.append(expansion);
+                help.hidden = !model.controls.help;
+                simSetText(place.value, model.address);
+                place.box.hidden = !model.address;
+                const facts = model.facts.filter(fact => fact.label && !/^(?:benötigte?|benodigde?|required|vereist)/iu.test(fact.label)
+                    && !/start|beginn|begint/iu.test(fact.label) && fact.value !== model.countdown);
+                simSync(factGrid, [...facts.map(fact => ({ key: fact.label, ...fact })),
+                    { key: 'alliance', box: alliance.box }, { key: 'patients', box: patientsField.box }],
+                item => item.key,
+                (item) => item.box ?? h('div', 'sm-fld', h('span', 'sm-l'), h('span')),
+                (box, item) => {
+                    if (item.box) return;
+                    simSetText(box.firstElementChild, item.label);
+                    simSetText(box.lastElementChild, item.value);
+                    box.title = `${item.label}: ${item.value}`;
+                },
+                );
+                simSetText(alliance.value, model.shared ? texts.sharedValue : texts.notShared);
+                allianceIcon.hidden = !model.shared;
+                patientsField.box.hidden = !model.patients.length;
+                simSetText(patientsField.value, String(model.patients.length));
+                const station = model.vehicles.find(vehicle => vehicle.stationId === model.generatingBuilding)?.station;
+                origin.box.hidden = !model.generatingBuilding;
+                originLink.href = `/buildings/${model.generatingBuilding}`;
+                originLink.title = texts.openStation;
+                simSetText(originLink, station || `#${model.generatingBuilding}`);
+
+                // Requirements: what the game still lists as missing, and matching vehicles en route.
+                const required = model.facts.filter(fact => /^(?:benötigte?|benodigde?|required|vereist)/iu.test(fact.label))
+                    .map(fact => ({ label: fact.label.replace(/^(?:benötigte?|benodigde?|required|vereiste?)\s*/iu, ''), amount: readCount(fact.value.split(/\s/u)[0] ?? '') }))
+                    .filter(fact => Number.isFinite(fact.amount) && fact.amount > 0);
+                const rows = model.needs.length ? model.needs.map(need => ({ ...need, pending: simPendingFor(model, need.label) }))
+                    : model.planned ? required.map(need => ({ ...need, countText: String(need.amount), pending: 0 })) : [];
+                const showNeeds = rows.length > 0 || model.state !== 'r';
+                needs.head.hidden = !showNeeds;
+                needs.box.hidden = !showNeeds;
+                needs.head.classList.toggle('sm-alert', rows.length > 0);
+                legend.hidden = !rows.length;
+                simSync(needBody, rows.length ? rows : [{ label: texts.allMet, ok: true }], row => row.label, () => h('tr'), (row, need) => {
+                    if (need.ok) return needRow(row, 'check-circle', 'ok', need.label, '✓');
+                    const pending = Math.min(need.pending, need.amount);
+                    const tone = pending >= need.amount ? 'pend' : 'miss';
+                    // The game lists what is still missing; vehicles en route of a matching type come on top.
+                    needRow(row, tone === 'pend' ? 'clock' : 'x-circle', tone, need.label.charAt(0).toLocaleUpperCase() + need.label.slice(1),
+                        pending ? `+${pending} · ${need.countText} ${texts.missing}` : `${need.countText} ${texts.missing}`,
+                        `${need.countText} ${texts.missing}${pending ? ` · ${pending} ${texts.pending}` : ''}`);
+                });
+
+                // Response.
+                const sirenOn = model.controls.sirenInput ? model.controls.sirenInput.value !== '0' : !ownInput;
+                siren.setAttribute('aria-pressed', String(sirenOn));
+                noSiren.setAttribute('aria-pressed', String(!sirenOn));
+                const nativeLabel = simText(document.getElementById('sonderrechte_text'));
+                siren.title = nativeLabel || texts.siren;
+                railSiren.toggleAttribute('data-r', sirenOn);
+                const hasForm = Boolean(document.getElementById('mission-form'));
+                response.head.hidden = !hasForm;
+                response.box.hidden = !hasForm;
+                railSiren.hidden = !hasForm;
+
+                // Patients.
+                const total = model.patients.length;
+                const running = model.patients.filter(patient => patient.running).length;
+                const open = model.patients.filter(patient => patient.needs.length || (!patient.running && patient.tone === 'r')).length;
+                patients.head.hidden = !total;
+                patients.box.hidden = !total;
+                railPatients.hidden = !total;
+                simSync(patientSummary, total ? [
+                    { key: 'total', text: `${total} ${texts.total}` },
+                    { key: 'running', text: `${running} ${texts.inTreatment}` },
+                    { key: 'open', text: `${open} ${texts.openNeeds}`, tone: open ? 'sm-r' : '' },
+                ] : [], item => item.key, () => h('span'), (chip, item) => {
+                    simSetText(chip, item.text);
+                    chip.className = item.tone ?? '';
+                });
+                simSetText(railPatients.querySelector('em'), open ? String(open) : '');
+                railPatients.toggleAttribute('data-r', open > 0);
+
+                // Care.
+                care.head.hidden = !model.care.shown;
+                care.box.hidden = !model.care.shown;
+                railCare.hidden = !model.care.shown;
+                const firstSentence = model.care.text.split(/\.(?!\d)/u)[0] ?? '';
+                const parts = firstSentence.split(/(\d+(?:[.,]\d{3})*)/u);
+                const careKey = parts.join('|');
+                if (careText.dataset.key !== careKey) {
+                    careText.dataset.key = careKey;
+                    careText.replaceChildren(...parts.map((part, index) => (index % 2 ? h('b', '', part) : part)));
+                }
+                const missingText = model.needs.map(need => need.label.toLowerCase());
+                let careMissing = 0;
+                simSync(careBody, model.care.needs, need => need.label, () => h('tr'), (row, need) => {
+                    const missing = model.needs.find(entry => entry.label.toLowerCase().includes(need.label.toLowerCase().slice(0, 8)) || missingText.some(text => need.label.toLowerCase().includes(text.slice(0, 8))));
+                    if (missing) careMissing++;
+                    needRow(row, missing ? 'x-circle' : 'check-circle', missing ? 'miss' : 'ok', need.label,
+                        missing ? `${Math.max(0, need.amount - missing.amount)} / ${need.amount}` : `${need.amount} / ${need.amount}`);
+                });
+                simSetText(railCare.querySelector('em'), careMissing ? String(careMissing) : '');
+                railCare.toggleAttribute('data-r', careMissing > 0);
+
+                // Situation on scene.
+                simSync(supplies, model.supplies, supply => supply.key, () => h('div', '', h('div', 'sm-wl'), h('div', 'sm-wbar')), (box, supply) => {
+                    const [line, barBox] = box.children;
+                    const label = { water: texts.water, foam: texts.foam, pump: texts.pump }[supply.kind];
+                    const key = `${label}|${supply.text}`;
+                    if (line.dataset.key !== key) {
+                        line.dataset.key = key;
+                        line.replaceChildren(icon('drop-fill'), label, h('b', '', supply.text));
+                    }
+                    simSync(barBox, supply.bars, bar => String(supply.bars.indexOf(bar)), () => h('i'), (fill, bar) => {
+                        fill.style.width = `${bar.width}%`;
+                        fill.className = bar.striped || supply.bars.indexOf(bar) > 0 ? 'sm-p' : '';
+                    });
+                });
+                simSync(peopleChips, model.people, person => person.label, () => h('span'), (chip, person) => {
+                    simSetText(chip, `${person.label} ${person.value}`);
+                    chip.className = person.tone === 'miss' ? 'sm-miss' : '';
+                });
+                const hasScene = model.people.length > 0 || model.supplies.length > 0;
+                scene.head.hidden = !hasScene;
+                scene.box.hidden = !hasScene;
+                peopleRow.hidden = !model.people.length;
+
+                const missingCount = rows.length;
+                simSetText(railNeeds.querySelector('em'), missingCount ? String(missingCount) : '');
+                railNeeds.toggleAttribute('data-r', missingCount > 0);
+                railNeeds.title = `${texts.needs}${missingCount ? `: ${missingCount} ${texts.missing}` : ''}`;
+                railMission.title = model.title;
+            },
+        };
+    }
+
+    /** The Assigned tab: vehicles at the mission and en route, with requests to speak first. */
+    function simAssignedView(context) {
+        const { texts, h, icon, act } = context;
+        const bar = h('div', 'sm-bar');
+        const summary = h('span', 'sm-m');
+        const recallAll = h('button', 'sm-btn', icon('arrow-u-up-left'), h('span'));
+        recallAll.addEventListener('click', act(() => readSimModel().controls.recallAll[0]));
+        bar.append(h('span', 'sm-t', texts.assigned), summary, h('span', 'sm-sp'), recallAll);
+        const scroll = h('div', 'sm-scroll');
+        const plan = h('div', 'sm-plan', icon('calendar-check'), h('span'));
+        const grid = h('div', 'sm-grid sm-wc');
+        grid.setAttribute('role', 'table');
+        grid.setAttribute('aria-label', texts.assigned);
+        const head = h('div', 'sm-gh', h('span'), h('span'), h('span', '', texts.vehicle), h('span', '', texts.station),
+            h('span', '', texts.crew), h('span', '', texts.progressCol), h('span'));
+        head.setAttribute('role', 'row');
+        for (const cell of head.children) cell.setAttribute('role', 'columnheader');
+        const rows = h('div');
+        const empty = h('p', 'sm-empty', texts.noUnits);
+        grid.append(head, rows);
+        scroll.append(plan, grid, empty);
+
+        const createRow = item => {
+            if (item.group) {
+                const label = h('span');
+                label.setAttribute('role', 'cell');
+                const group = h('div', 'sm-grp', label);
+                group.setAttribute('role', 'row');
+                return group;
+            }
+            const row = h('div', 'sm-u');
+            row.setAttribute('role', 'row');
+            const tile = h('span', 'sm-s');
+            const badge = h('span', 'sm-cc');
+            const name = h('b');
+            const owner = h('span', 'sm-own', icon('user'), h('em'));
+            owner.setAttribute('role', 'img');
+            owner.tabIndex = 0;
+            const type = h('small');
+            const nameCell = h('div', 'sm-n', name, type);
+            const station = h('div', 'sm-st');
+            const crew = h('div', 'sm-crew', icon('users'), h('span'));
+            const progress = h('div', 'sm-e');
+            const recall = h('button', 'sm-x');
+            recall.append(icon('arrow-u-up-left'));
+            recall.addEventListener('click', act(() => rowsByKey.get(row.dataset.key)?.recall));
+            row.append(tile, badge, nameCell, station, crew, progress, simCell(h, recall));
+            for (const cell of row.children) cell.setAttribute('role', 'cell');
+            row.parts = { tile, name, owner, type, station, crew, progress, recall };
+            return row;
+        };
+        const rowsByKey = new Map();
+        const speakButton = key => {
+            const button = h('button', 'sm-btn sm-r', icon('chat-circle-dots'), texts.speak);
+            button.addEventListener('click', act(() => rowsByKey.get(key)?.link));
+            return button;
+        };
+        const updateRow = (row, item) => {
+            if (item.group) return simSetText(row.firstChild, item.group);
+            const { tile, name, owner, type, station, crew, progress, recall } = row.parts;
+            const vehicle = item.vehicle;
+            rowsByKey.set(vehicle.key, vehicle);
+            row.dataset.key = vehicle.key;
+            row.classList.toggle('sm-s5row', vehicle.fms === '5');
+            tile.className = `sm-s ${vehicle.fmsClass}`;
+            simSetText(tile, vehicle.fms);
+            simSetText(name, vehicle.name);
+            if (!vehicle.own && vehicle.owner) {
+                name.append(owner);
+                owner.title = `${texts.owner}: ${vehicle.owner}`;
+                owner.setAttribute('aria-label', `${texts.owner}: ${vehicle.owner}`);
+                simSetText(owner.querySelector('em'), vehicle.owner);
+            } else owner.remove();
+            name.title = vehicle.name;
+            simSetText(type, vehicle.type);
+            const stationKey = `${vehicle.own}|${vehicle.station}`;
+            if (station.dataset.key !== stationKey) {
+                station.dataset.key = stationKey;
+                if (vehicle.own && vehicle.stationLink) {
+                    const link = h('a', 'sm-ulink', vehicle.station);
+                    link.href = vehicle.stationLink.getAttribute('href') ?? '#';
+                    link.addEventListener('click', event => {
+                        event.preventDefault();
+                        act(() => rowsByKey.get(vehicle.key)?.stationLink)(event);
+                    });
+                    station.replaceChildren(link);
+                } else station.replaceChildren(h('span', 'sm-fst', vehicle.station));
+            }
+            station.title = vehicle.stationTitle || vehicle.station;
+            crew.hidden = !vehicle.crew;
+            simSetText(crew.lastElementChild, vehicle.crew);
+            crew.title = `${texts.crew} ${vehicle.crew}`;
+            const progressKey = vehicle.fms === '5' ? 'speak' : vehicle.driving ? `eta|${vehicle.eta}` : 'scene';
+            if (progress.dataset.key !== progressKey) {
+                progress.dataset.key = progressKey;
+                if (vehicle.fms === '5') progress.replaceChildren(speakButton(vehicle.key));
+                else if (vehicle.driving) progress.replaceChildren(h('span', 'sm-chp sm-an', h('small', '', texts.arrives), vehicle.eta));
+                else progress.replaceChildren(texts.onScene);
+            }
+            recall.hidden = !vehicle.recall;
+            recall.title = texts.recall(vehicle.name);
+            recall.setAttribute('aria-label', texts.recall(vehicle.name));
+        };
+
+        return {
+            nodes: [bar, scroll],
+            alarm: model => model.assigned.some(vehicle => vehicle.fms === '5'),
+            counts(model) {
+                const speak = model.assigned.filter(vehicle => vehicle.fms === '5').length;
+                return [{ text: model.assigned.length ? String(model.assigned.length) : '' }, { text: speak ? texts.speakCount(speak) : '', tone: 'e', label: texts.speakRequests }];
+            },
+            update(model) {
+                const speak = model.assigned.filter(vehicle => vehicle.fms === '5');
+                const scene = model.assigned.filter(vehicle => !vehicle.driving && vehicle.fms !== '5');
+                const route = model.assigned.filter(vehicle => vehicle.driving && vehicle.fms !== '5');
+                const people = model.assigned.reduce((sum, vehicle) => sum + (Number(vehicle.crew) || 0), 0);
+                simSetText(summary, `${route.length} ${texts.enRoute} · ${scene.length + speak.length} ${texts.onScene}${people ? ` · ${people} ${texts.personnelCount}` : ''}`);
+                const recallLink = model.controls.recallAll[0];
+                recallAll.hidden = !recallLink;
+                simSetText(recallAll.lastElementChild, simText(recallLink) || texts.recallAll);
+                plan.hidden = !model.planned;
+                const startFact = model.facts.find(fact => /start|begin|beginn/iu.test(fact.label));
+                simSetText(plan.lastElementChild, texts.planned(startFact?.value || model.start));
+                rowsByKey.clear();
+                const items = [
+                    ...speak.map(vehicle => ({ key: vehicle.key, vehicle })),
+                    ...(scene.length ? [{ key: 'g-scene', group: `${texts.onScene} · ${scene.length}` }] : []),
+                    ...scene.map(vehicle => ({ key: vehicle.key, vehicle })),
+                    ...(route.length ? [{ key: 'g-route', group: `${texts.travel} · ${route.length}` }] : []),
+                    ...route.map(vehicle => ({ key: vehicle.key, vehicle })),
+                ];
+                simSync(rows, items, item => (item.group ? item.key : `v-${item.key}`), createRow, updateRow);
+                grid.hidden = !model.assigned.length;
+                empty.hidden = model.assigned.length > 0;
+            },
+        };
+    }
+
+    /** The Vehicles tab: action bar, dispatch rules, the selection and the free vehicles. */
+    function simVehiclesView(context) {
+        const { texts, h, icon, act, session } = context;
+        const selected = () => readSimModel().vehicles.filter(vehicle => vehicle.checked && !vehicle.disabled);
+
+        // Action bar.
+        const bar = h('div', 'sm-bar sm-actbar');
+        const count = h('span', 'sm-cnt');
+        const after = h('span', 'sm-vg', texts.after, h('span', 'sm-miss'));
+        const suggest = h('button', 'sm-btn sm-vs', icon('magic-wand'), texts.suggest);
+        suggest.title = texts.suggestTitle;
+        const clear = h('button', 'sm-btn sm-sq', icon('eraser'));
+        clear.title = texts.clear;
+        clear.setAttribute('aria-label', texts.clear);
+        const dispatch = h('button', 'sm-btn sm-y', icon('siren'), texts.dispatch);
+        const dispatchAura = h('span', 'sm-aura', dispatch);
+        const next = h('button', 'sm-btn sm-b sm-sq', icon('arrow-right'));
+        next.title = texts.dispatchNext;
+        next.setAttribute('aria-label', texts.dispatchNext);
+        const share = h('button', 'sm-btn sm-g sm-sq', icon('users-three'));
+        share.title = texts.dispatchShare;
+        share.setAttribute('aria-label', texts.dispatchShare);
+        const separator = h('span', 'sm-vsep');
+        bar.append(h('span', 'sm-t', texts.selected), count, after, h('span', 'sm-sp'), suggest, clear, dispatchAura, next, share);
+        dispatch.addEventListener('click', act(() => readSimModel().controls.alarm));
+        next.addEventListener('click', act(() => readSimModel().controls.alarmNext));
+        share.addEventListener('click', act(() => readSimModel().controls.shareNext));
+        let removeResponder;
+        if (firstResponderSettings) {
+            bar.append(separator);
+            removeResponder = mountFirstResponder({ host: bar, compact: true });
+            if (!removeResponder) separator.remove();
+        }
+        context.cleanup.push(() => removeResponder?.());
+
+        // Suggestion: ticks the nearest free vehicles of the open requirements. A second press or Clear unticks them.
+        suggest.addEventListener('click', event => {
+            if (!event.isTrusted) return;
+            if (context.picks.size) {
+                for (const vehicle of readSimModel().vehicles) if (context.picks.has(vehicle.key) && vehicle.checked) vehicle.box.click();
+                context.picks.clear();
+                context.suggested = false;
+            } else {
+                const plan = planSimVehicles(readSimModel());
+                for (const { vehicle } of plan.picks) {
+                    vehicle.box.click();
+                    if (vehicle.box.checked) context.picks.add(vehicle.key);
+                }
+                context.suggested = true;
+            }
+            context.refresh();
         });
         clear.addEventListener('click', event => {
             if (!event.isTrusted) return;
-            for (const box of panel.querySelectorAll('#mission-form input.vehicle_checkbox:checked:enabled')) {
-                if (box instanceof HTMLInputElement) box.click();
-            }
-            status.textContent = '';
+            for (const vehicle of selected()) vehicle.box.click();
+            context.picks.clear();
+            context.suggested = false;
+            context.refresh();
         });
-        row.append(suggest, clear, status);
-        panel.prepend(row);
-        return () => row.remove();
+
+        // Dispatch rules.
+        const rules = h('div', 'sm-aaop');
+        const rulesHead = h('div', 'sm-ah', h('span', 'sm-l', icon('stack'), texts.rules));
+        const ruleTabs = h('span');
+        ruleTabs.style.display = 'contents';
+        const ruleSearch = h('label', 'sm-as', icon('magnifying-glass'));
+        const ruleInput = h('input');
+        ruleInput.type = 'search';
+        ruleInput.placeholder = texts.filterRules;
+        ruleInput.setAttribute('aria-label', texts.filterRules);
+        ruleSearch.append(ruleInput);
+        const collapse = h('button', 'sm-at sm-aao-collapse', icon('caret-up'));
+        rulesHead.append(ruleTabs, ruleSearch, collapse);
+        const ruleBox = h('div', 'sm-abx');
+        const moreRules = h('button', 'sm-ab1 sm-more', icon('caret-down'), h('span'));
+        rules.append(rulesHead, ruleBox);
+        let ruleTab = session.get('aao-tab', 'matching');
+        let rulesOpen = false;
+        let rulesCollapsed = false;
+        try { rulesCollapsed = localStorage.getItem('lssw-aao-collapsed') === '1'; } catch {}
+        const setCollapsed = value => {
+            rulesCollapsed = value;
+            ruleBox.hidden = value;
+            collapse.replaceChildren(icon(value ? 'caret-down' : 'caret-up'));
+            collapse.title = value ? texts.expandRules : texts.collapse;
+            collapse.setAttribute('aria-label', collapse.title);
+            collapse.setAttribute('aria-expanded', String(!value));
+            try { localStorage.setItem('lssw-aao-collapsed', value ? '1' : '0'); } catch {}
+        };
+        setCollapsed(rulesCollapsed);
+        collapse.addEventListener('click', () => setCollapsed(!rulesCollapsed));
+        moreRules.addEventListener('click', () => {
+            rulesOpen = !rulesOpen;
+            context.refresh();
+        });
+        ruleInput.addEventListener('input', () => context.refresh());
+        ruleTabs.addEventListener('click', event => {
+            const button = event.target instanceof Element ? event.target.closest('[data-rule-tab]') : null;
+            if (!(button instanceof HTMLElement)) return;
+            ruleTab = button.dataset.ruleTab;
+            session.set('aao-tab', ruleTab);
+            context.refresh();
+        });
+        const aaoByKey = new Map();
+        ruleBox.addEventListener('click', event => {
+            const chip = event.target instanceof Element ? event.target.closest('[data-aao]') : null;
+            if (!(chip instanceof HTMLElement)) return;
+            act(() => aaoByKey.get(chip.dataset.aao)?.button)(event);
+        });
+
+        // The selection.
+        const scroll = h('div', 'sm-scroll');
+        const picked = h('div', 'sm-grid');
+        const gaps = h('div', 'sm-grid');
+
+        // Free vehicles.
+        const filter = h('div', 'sm-filt', h('span', 'sm-t', texts.available));
+        const chips = h('span');
+        chips.style.display = 'contents';
+        const search = h('label', 'sm-search', icon('magnifying-glass'));
+        const searchInput = h('input');
+        searchInput.type = 'search';
+        searchInput.placeholder = texts.search;
+        searchInput.setAttribute('aria-label', texts.search);
+        search.append(searchInput);
+        filter.append(chips, search);
+        const list = h('div', 'sm-grid');
+        list.setAttribute('role', 'table');
+        list.setAttribute('aria-label', texts.available);
+        const listHead = h('div', 'sm-gh', h('span'), h('span', '', texts.vehicle), h('span', '', texts.station), h('span', '', texts.travel), h('span'));
+        const listRows = h('div');
+        const noVehicles = h('p', 'sm-empty', texts.noVehicles);
+        const more = h('div', 'sm-more-v', icon('info'), h('span'));
+        const moreButton = h('button', 'sm-btn', icon('arrow-clockwise'), texts.loadMoreVehicles);
+        more.append(moreButton);
+        moreButton.addEventListener('click', act(() => readSimModel().controls.loadMore));
+        list.append(listHead, listRows);
+        scroll.append(rules, picked, gaps, filter, list, noVehicles, more);
+        let vehicleFilter = session.get('vehicle-filter', 'fits');
+        chips.addEventListener('click', event => {
+            const chip = event.target instanceof Element ? event.target.closest('[data-filter]') : null;
+            if (!(chip instanceof HTMLElement)) return;
+            vehicleFilter = chip.dataset.filter;
+            session.set('vehicle-filter', vehicleFilter);
+            context.refresh();
+        });
+        searchInput.addEventListener('input', () => context.refresh());
+
+        const vehicleByKey = new Map();
+        const toggle = event => {
+            const row = event.target instanceof Element ? event.target.closest('[data-vehicle]') : null;
+            if (!(row instanceof HTMLElement) || !event.target.closest('.sm-x')) return;
+            const vehicle = vehicleByKey.get(row.dataset.vehicle);
+            if (!vehicle || !event.isTrusted) return;
+            vehicle.box.click();
+            if (!vehicle.box.checked) context.picks.delete(vehicle.key);
+            context.refresh();
+        };
+        picked.addEventListener('click', toggle);
+        listRows.addEventListener('click', toggle);
+        const createVehicle = () => {
+            const row = h('div', 'sm-u');
+            row.setAttribute('role', 'row');
+            const tile = h('span', 'sm-s');
+            const name = h('b');
+            const tag = h('span', 'sm-vtag', texts.suggestionTag);
+            const type = h('small');
+            const station = h('div', 'sm-st');
+            const eta = h('div', 'sm-e', h('b'), h('span'));
+            const button = h('button', 'sm-x');
+            row.append(tile, h('div', 'sm-n', name, type), station, eta, simCell(h, button));
+            for (const cell of row.children) cell.setAttribute('role', 'cell');
+            row.parts = { tile, name, tag, type, station, eta, button };
+            return row;
+        };
+        /** @param {any} row @param {any} item */
+        const updateVehicle = (row, item) => {
+            const { vehicle, mode, fit, need } = item;
+            if (!vehicle) {
+                row.className = 'sm-grp';
+                simSetText(row, need);
+                return;
+            }
+            const { tile, name, tag, type, station, eta, button } = row.parts;
+            vehicleByKey.set(vehicle.key, vehicle);
+            row.dataset.vehicle = vehicle.key;
+            row.className = `sm-u${fit ? ' sm-fit' : ''}${context.picks.has(vehicle.key) ? ' sm-sugg' : ''}`;
+            tile.className = `sm-s ${vehicle.fmsClass || `building_list_fms building_list_fms_${vehicle.fms}`}`;
+            simSetText(tile, vehicle.fms);
+            simSetText(name, vehicle.name);
+            name.title = vehicle.name;
+            if (context.picks.has(vehicle.key)) name.append(tag);
+            else tag.remove();
+            simSetText(type, mode === 'picked' && need ? `${vehicle.type} · ${texts.forNeed(need)}` : vehicle.type);
+            simSetText(station, vehicle.station);
+            station.title = vehicle.station;
+            simSetText(eta.firstElementChild, shortTravelTime(vehicle.time) || vehicle.time);
+            simSetText(eta.lastElementChild, Number.isFinite(vehicle.distance) ? ` · ${vehicle.distance.toLocaleString(gameTextLanguage())} km` : '');
+            const add = mode !== 'picked';
+            const iconKey = add ? 'add' : 'rm';
+            if (button.dataset.mode !== iconKey) {
+                button.dataset.mode = iconKey;
+                button.className = `sm-x sm-${iconKey}`;
+                button.replaceChildren(icon(add ? 'plus-circle' : 'minus-circle'));
+            }
+            const label = add ? texts.add(vehicle.name) : texts.remove(vehicle.name);
+            button.title = label;
+            button.setAttribute('aria-label', label);
+            button.disabled = vehicle.disabled;
+        };
+
+        return {
+            nodes: [bar, scroll],
+            counts(model) {
+                const chosen = model.vehicles.filter(vehicle => vehicle.checked).length;
+                return [{ text: chosen ? String(chosen) : '', tone: 'w', label: texts.selected }];
+            },
+            update(model) {
+                const plan = planSimVehicles(model);
+                const chosen = model.vehicles.filter(vehicle => vehicle.checked);
+                for (const key of [...context.picks]) if (!chosen.some(vehicle => vehicle.key === key)) context.picks.delete(key);
+                simSetText(count, String(chosen.length));
+                const missingAfter = plan.open.filter(entry => entry.afterSelection > 0).map(entry => `${entry.afterSelection} ${entry.label}`);
+                after.hidden = !model.needs.length;
+                simSetText(after.lastElementChild, missingAfter.join(' · ') || texts.nothingMissing);
+                after.title = `${texts.after}: ${missingAfter.join(' · ') || texts.nothingMissing}`;
+                after.lastElementChild.className = missingAfter.length ? 'sm-miss' : 'sm-ok';
+                dispatch.disabled = !chosen.length || !model.controls.alarm;
+                dispatchAura.toggleAttribute('data-live', chosen.length > 0);
+                next.disabled = !chosen.length;
+                next.hidden = !model.controls.alarmNext;
+                share.disabled = !chosen.length;
+                share.hidden = !model.controls.shareNext;
+                suggest.disabled = !model.needs.some(need => need.kind === 'vehicles') && !context.picks.size;
+                suggest.setAttribute('aria-pressed', String(context.picks.size > 0));
+                clear.disabled = !chosen.length;
+
+                // Dispatch rules.
+                rules.hidden = !model.aao.length;
+                aaoByKey.clear();
+                for (const rule of model.aao) aaoByKey.set(rule.key, rule);
+                const tabsList = [
+                    { key: 'matching', label: texts.matching, rules: model.aao.filter(rule => rule.available === 'ok') },
+                    ...model.aaoCategories.map(category => ({ key: category.id, label: category.label, rules: model.aao.filter(rule => rule.category === category.id) })),
+                    { key: 'all', label: texts.all, rules: model.aao },
+                ].filter(tab => tab.key === 'all' || tab.rules.length || tab.key === 'matching');
+                if (!tabsList.some(tab => tab.key === ruleTab)) ruleTab = tabsList.some(tab => tab.key === 'matching' && tab.rules.length) ? 'matching' : 'all';
+                simSync(ruleTabs, tabsList, tab => tab.key, () => h('button', 'sm-at', h('span'), h('small')), (button, tab) => {
+                    button.dataset.ruleTab = tab.key;
+                    simSetText(button.firstElementChild, tab.label);
+                    simSetText(button.lastElementChild, String(tab.rules.length));
+                    button.setAttribute('aria-pressed', String(tab.key === ruleTab));
+                });
+                const term = ruleInput.value.trim().toLowerCase();
+                const shown = (tabsList.find(tab => tab.key === ruleTab)?.rules ?? []).filter(rule => !term || rule.name.toLowerCase().includes(term));
+                const limit = rulesOpen || term ? shown.length : Math.min(shown.length, 16);
+                const items = shown.slice(0, limit).map(rule => ({ key: rule.key, rule }));
+                if (shown.length > 16 && !term) items.push({ key: 'more' });
+                simSync(ruleBox, items, item => item.key, item => {
+                    if (!item.rule) return moreRules;
+                    const chip = h('button', 'sm-ab1', h('i', 'sm-dot'), h('span', 'sm-nm'), h('kbd'));
+                    chip.dataset.aao = item.key;
+                    return chip;
+                }, (chip, item) => {
+                    if (!item.rule) {
+                        simSetText(chip.lastElementChild, rulesOpen ? texts.less : texts.more(shown.length - limit));
+                        chip.setAttribute('aria-expanded', String(rulesOpen));
+                        chip.firstElementChild.replaceWith(icon(rulesOpen ? 'caret-up' : 'caret-down'));
+                        return;
+                    }
+                    const { rule } = item;
+                    const [dot, name, key] = chip.children;
+                    dot.dataset.a = rule.available;
+                    simSetText(name, rule.name);
+                    chip.title = rule.name;
+                    chip.style.backgroundColor = rule.background;
+                    chip.style.color = rule.color;
+                    key.hidden = !rule.accesskey;
+                    simSetText(key, rule.accesskey.toUpperCase());
+                    if (rule.accesskey) chip.setAttribute('accesskey', rule.accesskey);
+                    else chip.removeAttribute('accesskey');
+                    chip.toggleAttribute('data-na', rule.available === 'no');
+                });
+
+                // The selection, then the gaps the suggestion could not fill.
+                const needOf = new Map(plan.picks.map(pick => [pick.vehicle.key, pick.label]));
+                vehicleByKey.clear();
+                simSync(picked, chosen.map(vehicle => ({ vehicle, mode: 'picked', need: needOf.get(vehicle.key) })), item => item.vehicle.key, createVehicle, updateVehicle);
+                const gapItems = context.suggested ? plan.open.filter(entry => entry.afterSelection > 0 && !entry.unknown) : [];
+                simSync(gaps, gapItems, entry => entry.label, () => {
+                    const row = h('div', 'sm-u sm-gap', h('span', 'sm-s', '–'), h('div', 'sm-n', h('b'), h('small', '', texts.notLoaded)), h('div'), h('div', 'sm-e'), h('div'));
+                    const load = h('button', 'sm-btn', icon('arrow-clockwise'), texts.loadMore);
+                    load.style.height = '24px';
+                    load.addEventListener('click', act(() => readSimModel().controls.loadMore));
+                    row.children[3].append(load);
+                    return row;
+                }, (row, entry) => {
+                    simSetText(row.querySelector('b'), `${entry.afterSelection} ${entry.label}`);
+                    /** @type {HTMLElement} */ (row.querySelector('.sm-btn')).hidden = !model.controls.loadMore;
+                });
+
+                // Free vehicles: the filter chips, grouped by station in the game's distance order.
+                const fitTypes = new Set(plan.types.flatMap(entry => entry.types ?? []));
+                const chipList = [
+                    ...(fitTypes.size ? [{ key: 'fits', label: texts.fits }] : []),
+                    { key: 'all', label: model.vehicleTabs.find(tab => tab.key === 'all')?.label || texts.all },
+                    ...model.vehicleTabs.filter(tab => tab.key !== 'all' && tab.key !== 'occupied'
+                        && model.vehicles.some(vehicle => vehicle.tabs.includes(tab.key))).map(tab => ({ key: tab.key, label: tab.label })),
+                ];
+                if (!chipList.some(chip => chip.key === vehicleFilter)) vehicleFilter = chipList[0].key;
+                simSync(chips, chipList, chip => chip.key, () => h('button', 'sm-chip'), (button, chip) => {
+                    button.dataset.filter = chip.key;
+                    simSetText(button, chip.label);
+                    button.setAttribute('aria-pressed', String(chip.key === vehicleFilter));
+                });
+                const term2 = searchInput.value.trim().toLowerCase();
+                const free = model.vehicles.filter(vehicle => !vehicle.checked
+                    && (vehicleFilter === 'all' || (vehicleFilter === 'fits' ? fitTypes.has(vehicle.typeId) : vehicle.tabs.includes(vehicleFilter)))
+                    && (!term2 || `${vehicle.name} ${vehicle.type} ${vehicle.station}`.toLowerCase().includes(term2)));
+                const rowsList = [];
+                let lastStation;
+                for (const vehicle of free) {
+                    if (vehicle.station !== lastStation) {
+                        lastStation = vehicle.station;
+                        rowsList.push({ key: `g-${vehicle.stationId || vehicle.station}-${rowsList.length}`, need: `${vehicle.station}${Number.isFinite(vehicle.distance) ? ` · ${vehicle.distance.toLocaleString(gameTextLanguage())} km` : ''}` });
+                    }
+                    rowsList.push({ key: vehicle.key, vehicle, mode: 'free', fit: fitTypes.has(vehicle.typeId) });
+                }
+                simSync(listRows, rowsList, item => (item.vehicle ? `v-${item.key}` : item.key), item => (item.vehicle ? createVehicle() : h('div', 'sm-grp')), updateVehicle);
+                list.hidden = !free.length;
+                noVehicles.hidden = free.length > 0 || !model.vehicles.length;
+                filter.hidden = !model.vehicles.length;
+                more.hidden = !model.controls.loadMore;
+                simSetText(more.children[1], `${texts.limited} · ${texts.loaded(model.vehicles.length)}`);
+            },
+        };
     }
 
-    /**
-     * Adds "@" reply buttons to the game's replies and saved templates to the reply form. Returns the teardown.
-     * @param {HTMLElement} panel
-     * @param {boolean} storable whether the installer can keep templates
-     */
-    function mountSimReplyTools(panel, storable) {
-        const texts = simToolTexts();
-        const field = /** @type {HTMLInputElement | null} */ (document.getElementById('mission_reply_content'));
-        if (!field) return () => {};
-        const insert = text => {
-            const value = field.value.trim();
-            field.value = value ? `${value} ${text}` : text;
-            field.focus();
-            field.setSelectionRange(field.value.length, field.value.length);
-            field.dispatchEvent(new Event('input', { bubbles: true }));
-        };
+    /** The Patients tab: patients with treatment and needs, then the affected people and their care. */
+    function simPatientsView(context) {
+        const { texts, h, icon } = context;
+        const bar = h('div', 'sm-bar', h('span', 'sm-t', texts.patientsTitle));
+        const summary = h('span', 'sm-m');
+        bar.append(summary);
+        const scroll = h('div', 'sm-scroll');
+        const patientsGroup = h('div', 'sm-mgrp');
+        const manv = h('div', 'sm-manv', icon('warning'), h('b'), h('span'));
+        manv.lastElementChild.style.color = 'var(--sm-mut)';
+        const stats = h('div', 'sm-pstat');
+        const modes = h('div', 'sm-filt');
+        modes.style.borderTop = '0';
+        const grouped = h('button', 'sm-chip', texts.grouped);
+        const single = h('button', 'sm-chip', texts.single);
+        const search = h('label', 'sm-search', icon('magnifying-glass'));
+        const searchInput = h('input');
+        searchInput.type = 'search';
+        searchInput.placeholder = texts.searchPatient;
+        searchInput.setAttribute('aria-label', texts.searchPatient);
+        search.append(searchInput);
+        search.style.flex = '0 1 220px';
+        search.style.marginLeft = 'auto';
+        modes.append(grouped, single, search);
+        let groupMode = context.session.get('patients-grouped', '');
+        grouped.addEventListener('click', () => { groupMode = '1'; context.session.set('patients-grouped', '1'); context.refresh(); });
+        single.addEventListener('click', () => { groupMode = '0'; context.session.set('patients-grouped', '0'); context.refresh(); });
+        searchInput.addEventListener('input', () => context.refresh());
+        const grid = h('div', 'sm-grid');
+        const head = h('div', 'sm-ph2', h('span'), h('span', '', texts.name), h('span', '', texts.treatment), h('span', '', texts.weNeed));
+        const rows = h('div');
+        grid.append(head, rows);
+        const affectedGroup = h('div', 'sm-mgrp');
+        const care = h('div', 'sm-bt');
+        const kpis = h('div', 'sm-btk');
+        const careRows = h('div');
+        care.append(kpis, careRows);
+        scroll.append(patientsGroup, stats, manv, modes, grid, affectedGroup, care);
+        const open = new Set();
+        rows.addEventListener('click', event => {
+            const button = event.target instanceof Element ? event.target.closest('.sm-pg') : null;
+            if (!(button instanceof HTMLElement)) return;
+            const key = button.dataset.group;
+            if (open.has(key)) open.delete(key);
+            else open.add(key);
+            context.refresh();
+        });
 
-        // "@" before each author: starts the reply with the author's name.
-        const replies = document.getElementById('mission_replies');
-        const addReplyButtons = () => {
-            for (const author of replies?.querySelectorAll(':scope > li a[href*="/profile/"]') ?? []) {
-                if (author.previousElementSibling?.classList.contains('lssw-sim-reply-to')) continue;
-                const name = author.textContent.trim().replace(/:$/u, '');
-                if (!name) continue;
-                const button = createButton('@', 'lssw-sim-reply-to');
-                button.setAttribute('aria-label', texts.reply(name));
-                button.title = texts.reply(name);
-                button.addEventListener('click', () => {
-                    const mention = `@${name}`;
-                    if (!field.value.includes(mention)) {
-                        field.value = field.value.trim() ? `${mention} ${field.value.trim()}` : `${mention} `;
-                    }
-                    field.focus();
-                    field.setSelectionRange(field.value.length, field.value.length);
-                });
-                author.before(button);
+        // Open: the game names a need or the treatment has not started. Running treatment is green, stopped yellow.
+        const waiting = patient => patient.needs.length > 0 || (!patient.running && patient.tone === 'r');
+        const tone = patient => (waiting(patient) ? 'var(--sm-error)' : patient.running ? 'var(--sm-success)' : 'var(--sm-warning)');
+        const createPatient = item => {
+            if (item.group) {
+                const button = h('button', 'sm-pg', h('span'), h('span', 'sm-pgs'), h('b'), h('span'), h('span', 'sm-nd'));
+                return button;
             }
+            if (item.more) return h('div', 'sm-pmore');
+            const row = h('div', 'sm-pr', h('span', 'sm-pst'), h('div', 'sm-nm', h('span'), h('small')),
+                h('div', '', h('div', 'sm-pb', h('i')), h('div', 'sm-pbl')), h('div', 'sm-nd'));
+            return row;
         };
-        addReplyButtons();
-        const watcher = replies ? new MutationObserver(addReplyButtons) : undefined;
-        watcher?.observe(replies, { childList: true });
+        const needChips = (box, needs) => simSync(box, needs.length ? needs : ['✓'], need => need, need => h('span', need === '✓' ? 'sm-ok' : need === '–' ? 'sm-none' : ''), (chip, need) => simSetText(chip, need === '✓' ? texts.cared : need));
+        const updatePatient = (node, item) => {
+            if (item.group) {
+                const [caret, stripe, amount, label, needs] = node.children;
+                node.dataset.group = item.key;
+                node.setAttribute('aria-expanded', String(open.has(item.key)));
+                caret.replaceChildren(icon(open.has(item.key) ? 'caret-down' : 'caret-right'));
+                stripe.style.background = item.color;
+                simSetText(amount, `${item.count}×`);
+                simSetText(label, item.label);
+                needChips(needs, item.needs);
+                return;
+            }
+            if (item.more) return simSetText(node, texts.moreInGroup(item.more));
+            const { patient } = item;
+            const [stripe, name, progress, needs] = node.children;
+            stripe.style.background = tone(patient);
+            simSetText(name.firstElementChild, patient.name);
+            simSetText(name.lastElementChild, waiting(patient) ? texts.waiting : patient.running ? texts.inTreatment : texts.stopped);
+            name.lastElementChild.title = patient.details;
+            const fill = progress.querySelector('i');
+            fill.style.width = `${patient.percent}%`;
+            fill.style.background = patient.tone === 'g' ? 'var(--sm-success)' : patient.tone === 'y' ? 'var(--sm-warning)' : 'var(--sm-error)';
+            simSetText(progress.lastElementChild, `${Math.round(patient.percent)} % · ${patient.running ? texts.running : waiting(patient) ? texts.waiting : texts.stopped}`);
+            needChips(needs, patient.needs.length || !waiting(patient) ? patient.needs : ['–']);
+        };
 
-        // Templates: one press writes a saved text into the field; sending stays the game's button.
-        let box;
-        if (storable) {
-            box = document.createElement('section');
-            box.className = 'lssw-sim-templates';
-            const heading = document.createElement('h3');
-            heading.textContent = texts.templates;
-            const list = document.createElement('ul');
-            list.className = 'lssw-sim-template-list';
-            const empty = document.createElement('p');
-            empty.className = 'lssw-sim-template-empty';
-            empty.textContent = texts.empty;
-            const save = createButton(texts.save, 'lssw-sim-template-save');
-            const read = () => {
-                const saved = getSetting(simTemplatesKey, []);
-                return validSimTemplates(saved) ? saved : [];
-            };
-            const render = () => {
-                const templates = read();
-                list.replaceChildren(...templates.map(text => {
-                    const item = document.createElement('li');
-                    const use = createButton(text);
-                    use.title = text;
-                    use.addEventListener('click', () => insert(text));
-                    const remove = createButton('×');
-                    remove.setAttribute('aria-label', texts.remove(text));
-                    remove.title = texts.remove(text);
-                    remove.addEventListener('click', () => {
-                        setSetting(simTemplatesKey, read().filter(other => other !== text));
-                        render();
-                        save.focus();
+        return {
+            nodes: [bar, scroll],
+            hidden: model => !model.patients.length && !model.care.shown,
+            counts(model) {
+                const openNeeds = model.patients.filter(patient => patient.needs.length || (!patient.running && patient.tone === 'r')).length;
+                return [{ text: openNeeds ? String(openNeeds) : model.patients.length ? String(model.patients.length) : '', tone: openNeeds ? 'e' : '', label: texts.openNeeds }];
+            },
+            update(model) {
+                const { patients } = model;
+                const affected = model.care.numbers[0];
+                const responders = model.care.numbers[1];
+                simSetText(summary, [patients.length ? `${patients.length} ${texts.patients}` : '', model.care.shown ? model.care.text.split(/\.(?!\d)/u)[0] : ''].filter(Boolean).join(' · '));
+                patientsGroup.hidden = !patients.length;
+                simSetText(patientsGroup, texts.patientsGroup(patients.length));
+                // Needs across all patients: "3× Wir benötigen: NEF · 1× RTW".
+                const tally = new Map();
+                for (const patient of patients) for (const need of patient.needs) tally.set(need, (tally.get(need) ?? 0) + 1);
+                const sorted = [...tally].sort((a, b) => b[1] - a[1]);
+                manv.hidden = !sorted.length;
+                if (sorted.length) {
+                    simSetText(manv.children[1], `${sorted[0][1]}× ${texts.weNeed}: ${sorted[0][0]}`);
+                    simSetText(manv.children[2], sorted.slice(1).map(([need, amount]) => `· ${amount}× ${need}`).join(' ') || model.patientMissing);
+                }
+                const many = patients.length > 30;
+                const useGroups = groupMode ? groupMode === '1' : many;
+                modes.hidden = patients.length < 2;
+                grouped.setAttribute('aria-pressed', String(useGroups));
+                single.setAttribute('aria-pressed', String(!useGroups));
+                stats.hidden = !many;
+                if (many) {
+                    const waitingCount = patients.filter(waiting).length;
+                    const running = patients.filter(patient => !waiting(patient) && patient.running).length;
+                    const stopped = patients.length - waitingCount - running;
+                    simSync(stats, [
+                        { key: 'w', tone: 'r', value: waitingCount, label: texts.openNeeds },
+                        { key: 's', tone: 'y', value: stopped, label: `${texts.treatment} ${texts.stopped}` },
+                        { key: 'r', tone: 'g', value: running, label: texts.inTreatment },
+                        { key: 't', tone: '', value: patients.length, label: texts.total },
+                        { key: 'bar' },
+                    ], item => item.key, item => (item.key === 'bar' ? h('div', 'sm-psbar', h('i'), h('i'), h('i')) : h('div', `sm-ps${item.tone ? ` sm-${item.tone}` : ''}`, h('b'), h('span'))), (box, item) => {
+                        if (item.key === 'bar') {
+                            const [a, b, c] = box.children;
+                            a.style.cssText = `width:${(waitingCount / patients.length) * 100}%;background:var(--sm-error)`;
+                            b.style.cssText = `width:${(stopped / patients.length) * 100}%;background:var(--sm-warning)`;
+                            c.style.cssText = `width:${(running / patients.length) * 100}%;background:var(--sm-success)`;
+                            return;
+                        }
+                        simSetText(box.firstElementChild, String(item.value));
+                        simSetText(box.lastElementChild, item.label);
                     });
-                    item.append(use, remove);
-                    return item;
-                }));
-                list.hidden = !templates.length;
-                empty.hidden = templates.length > 0;
-                save.disabled = templates.length >= 20;
-            };
-            save.addEventListener('click', () => {
-                const text = field.value.trim().slice(0, 200);
-                const templates = read();
-                if (!text || templates.includes(text) || templates.length >= 20) return;
-                setSetting(simTemplatesKey, [...templates, text]);
-                render();
+                }
+                const term = searchInput.value.trim().toLowerCase();
+                const visible = patients.filter(patient => !term || `${patient.name} ${patient.needs.join(' ')}`.toLowerCase().includes(term));
+                let items;
+                if (useGroups && !term) {
+                    const groups = new Map();
+                    for (const patient of visible) {
+                        const key = waiting(patient) ? `w-${patient.needs.join('+')}` : patient.running ? 'r' : 's';
+                        const group = groups.get(key) ?? { key, patients: [], needs: patient.needs, color: tone(patient),
+                            label: waiting(patient) ? texts.waitsFor : patient.running ? texts.inTreatment : `${texts.treatment} ${texts.stopped}` };
+                        group.patients.push(patient);
+                        groups.set(key, group);
+                    }
+                    items = [];
+                    for (const group of groups.values()) {
+                        items.push({ ...group, group: true, count: group.patients.length });
+                        if (open.has(group.key)) {
+                            for (const patient of group.patients.slice(0, 3)) items.push({ key: `p-${patient.key}`, patient });
+                            if (group.patients.length > 3) items.push({ key: `m-${group.key}`, more: group.patients.length - 3 });
+                        }
+                    }
+                } else items = visible.map(patient => ({ key: `p-${patient.key}`, patient }));
+                head.hidden = !patients.length || (useGroups && !term);
+                grid.hidden = !patients.length;
+                simSync(rows, items, item => (item.group ? `g-${item.key}` : item.key), createPatient, updatePatient);
+
+                // Affected people.
+                affectedGroup.hidden = !model.care.shown;
+                care.hidden = !model.care.shown;
+                if (model.care.shown) {
+                    simSetText(affectedGroup, texts.affectedGroup(affected ?? 0));
+                    const values = [
+                        { key: 'a', value: affected, label: texts.affected },
+                        { key: 'r', value: responders, label: texts.responders },
+                        { key: 't', value: (affected ?? 0) + (responders ?? 0), label: texts.toCare },
+                    ].filter(item => Number.isFinite(item.value));
+                    simSync(kpis, values, item => item.key, () => h('div', 'sm-kpi', h('b'), h('span')), (box, item) => {
+                        simSetText(box.firstElementChild, item.value.toLocaleString(gameTextLanguage()));
+                        simSetText(box.lastElementChild, item.label);
+                    });
+                    simSync(careRows, model.care.needs, need => need.label, () => h('div', 'sm-btr', h('span'), h('div', 'sm-pb', h('i')), h('b')), (row, need) => {
+                        const missing = model.needs.find(entry => entry.label.toLowerCase().includes(need.label.toLowerCase().slice(0, 8)));
+                        const have = missing ? Math.max(0, need.amount - missing.amount) : need.amount;
+                        simSetText(row.children[0], need.label);
+                        const fill = row.children[1].firstElementChild;
+                        fill.style.width = `${need.amount ? (have / need.amount) * 100 : 100}%`;
+                        fill.style.background = missing ? 'var(--sm-error)' : 'var(--sm-success)';
+                        simSetText(row.children[2], `${have} / ${need.amount}`);
+                        row.children[2].className = missing ? 'sm-miss' : 'sm-ok';
+                    });
+                }
+            },
+        };
+    }
+
+    /** The Actions tab: every action of the window in one searchable list, by category. */
+    function simActionsView(context) {
+        const { texts, h, icon, act } = context;
+        const box = h('div', 'sm-mx');
+        const rail = h('div', 'sm-rail');
+        const list = h('div', 'sm-ml');
+        const tool = h('div', 'sm-mtool');
+        const search = h('label', 'sm-search', icon('magnifying-glass'));
+        const searchInput = h('input');
+        searchInput.type = 'search';
+        searchInput.placeholder = texts.searchActions;
+        searchInput.setAttribute('aria-label', texts.searchActions);
+        search.append(searchInput);
+        tool.append(search);
+        const items = h('div');
+        const empty = h('p', 'sm-empty', texts.noActions);
+        list.append(tool, items, empty);
+        box.append(rail, list);
+        let category = context.session.get('actions', 'all');
+        rail.addEventListener('click', event => {
+            const button = event.target instanceof Element ? event.target.closest('[data-category]') : null;
+            if (!(button instanceof HTMLElement)) return;
+            category = button.dataset.category;
+            context.session.set('actions', category);
+            context.refresh();
+        });
+        searchInput.addEventListener('input', () => context.refresh());
+
+        const button = (iconName, label, find, tone) => {
+            const node = h('button', `sm-btn${tone ? ` sm-${tone}` : ''}`, icon(iconName), label);
+            node.addEventListener('click', act(find));
+            return node;
+        };
+        const build = model => {
+            const entries = [];
+            const add = (group, key, iconName, title, sub, status, control, extra = {}) => entries.push({ group, key, iconName, title, sub, status, control, ...extra });
+            for (const vehicle of model.assigned.filter(item => item.fms === '5')) {
+                add('open', `speak-${vehicle.key}`, 'chat-circle-dots', `${texts.speakRequests.replace(/e$/u, '')}: ${vehicle.name}`, vehicle.type, texts.since,
+                    () => button('chat-circle-dots', texts.speak, () => readSimModel().assigned.find(item => item.key === vehicle.key)?.link, 'r'), { must: true, also: 'speak' });
+            }
+            for (const [index, link] of model.controls.recallAll.entries()) {
+                const label = simText(link);
+                add('recall', `recall-${index}`, /driv|anfahrt|abbrech|cancel/iu.test(label + link.getAttribute('href')) ? 'x-circle' : 'arrow-u-up-left', label, '', texts.availableState,
+                    () => button('arrow-u-up-left', label, () => readSimModel().controls.recallAll[index]));
+            }
+            const own = model.assigned.filter(vehicle => vehicle.recall);
+            for (const vehicle of own) {
+                add('recall', `recall-${vehicle.key}`, 'arrow-u-up-left', texts.recall(vehicle.name), `${vehicle.type} · ${vehicle.station}`, vehicle.driving ? texts.enRoute : texts.onScene,
+                    () => button('arrow-u-up-left', texts.recallGroup, () => readSimModel().assigned.find(item => item.key === vehicle.key)?.recall));
+            }
+            if (model.controls.distance.length) {
+                add('vehicles', 'distance', 'ruler', texts.maxDistance, texts.distanceHint, '', () => {
+                    const group = h('span', 'sm-dist');
+                    for (const [index, link] of model.controls.distance.entries()) {
+                        const choice = h('button', 'sm-btn', simText(link));
+                        if (link.classList.contains('btn-success') || link.classList.contains('active')) choice.setAttribute('aria-current', 'true');
+                        choice.addEventListener('click', act(() => readSimModel().controls.distance[index]));
+                        group.append(choice);
+                    }
+                    return group;
+                }, { refreshKey: model.controls.distance.map(link => link.className).join() });
+            }
+            if (model.controls.loadMore) {
+                add('vehicles', 'load', 'arrow-clockwise', texts.loadMoreVehicles, texts.loadMoreHint, texts.availableState,
+                    () => button('arrow-clockwise', texts.loadMoreVehicles, () => readSimModel().controls.loadMore));
+            }
+            if (model.controls.share || model.shared) {
+                add('alliance', 'share', 'share-network', texts.share, model.shared ? texts.sharedHint : texts.shareHint, model.shared ? texts.done : texts.availableState,
+                    () => {
+                        const node = button('share-network', model.shared ? texts.shared : texts.share, () => readSimModel().controls.share);
+                        node.disabled = model.shared;
+                        return node;
+                    }, { done: model.shared, refreshKey: String(model.shared) });
+            }
+            if (model.controls.reload) {
+                add('mission', 'reload', 'arrow-clockwise', texts.reload, '', '', () => button('arrow-clockwise', texts.reloadButton, () => readSimModel().controls.reload), { must: true });
+            }
+            add('mission', 'finish', 'flag-checkered', texts.finish, texts.finishHint, model.controls.finish ? texts.paid : texts.finishNo, () => {
+                const node = button('flag-checkered', texts.finish, () => document.getElementById('mission_finish_now_btn'));
+                node.append(h('span', 'sm-coin', icon('coins-fill'), texts.coins));
+                node.disabled = !model.controls.finish;
+                return node;
+            }, { refreshKey: String(Boolean(model.controls.finish)) });
+            if (model.controls.help) add('mission', 'help', 'question', texts.help, texts.helpHint, '', () => button('question', texts.openHelp, () => readSimModel().controls.help));
+            add('mission', 'standard', 'app-window', texts.standard, texts.standardHint, '', () => {
+                const node = h('button', 'sm-btn', icon('app-window'), texts.standard);
+                node.addEventListener('click', context.leave);
+                return node;
             });
-            render();
-            box.append(heading, list, empty, save);
-            const form = document.getElementById('new_mission_reply');
-            if (form?.parentElement === panel) form.after(box);
-            else panel.prepend(box);
-            // Another tab may change the templates. A listener cannot be removed, so it stops once the box is gone.
-            addValueChangeListener(settingKey(simTemplatesKey), () => { if (box?.isConnected) render(); });
-        }
-        return () => {
-            watcher?.disconnect();
-            for (const button of replies?.querySelectorAll('.lssw-sim-reply-to') ?? []) button.remove();
-            box?.remove();
+            return entries;
+        };
+        const groups = [
+            ['all', texts.allActions], ['open', texts.open], ['speak', texts.speakRequests], ['recall', texts.recallGroup],
+            ['vehicles', texts.vehicleGroup], ['alliance', texts.allianceGroup], ['mission', texts.missionGroup],
+        ];
+        const groupInfo = {
+            open: ['warning-circle', texts.mustDo], recall: ['arrow-u-up-left', texts.oneAction], vehicles: ['truck', texts.forDispatch],
+            alliance: ['users-three', ''], mission: ['flag-checkered', ''],
+        };
+        let lastEntries = [];
+        return {
+            nodes: [box],
+            counts() {
+                const open = lastEntries.filter(entry => entry.must).length;
+                return [{ text: open ? String(open) : '', tone: 'e', label: texts.open }];
+            },
+            update(model) {
+                const entries = build(model);
+                lastEntries = entries;
+                const counts = {
+                    all: entries.length, open: entries.filter(entry => entry.must).length, speak: entries.filter(entry => entry.also === 'speak').length,
+                };
+                for (const [key] of groups.slice(3)) counts[key] = entries.filter(entry => entry.group === key).length;
+                simSync(rail, groups.filter(([key]) => key === 'all' || counts[key]), ([key]) => key, () => h('button', '', h('span'), h('span', 'sm-cnt')), (node, [key, label]) => {
+                    node.dataset.category = key;
+                    simSetText(node.firstElementChild, label);
+                    simSetText(node.lastElementChild, String(counts[key] ?? 0));
+                    node.lastElementChild.className = `sm-cnt${key === 'open' && counts.open ? ' sm-e' : ''}`;
+                    node.setAttribute('aria-pressed', String(key === category));
+                });
+                if (category !== 'all' && !counts[category]) category = 'all';
+                const term = searchInput.value.trim().toLowerCase();
+                const visible = entries.filter(entry => (category === 'all' || entry.group === category || entry.also === category)
+                    && (!term || `${entry.title} ${entry.sub}`.toLowerCase().includes(term)));
+                const rows = [];
+                for (const [key] of groups.slice(1)) {
+                    const inGroup = visible.filter(entry => (key === 'speak' ? false : entry.group === key));
+                    if (!inGroup.length) continue;
+                    rows.push({ key: `g-${key}`, header: key });
+                    rows.push(...inGroup);
+                }
+                simSync(items, rows, row => row.key, row => {
+                    if (row.header) {
+                        const [iconName, hint] = groupInfo[row.header] ?? ['list-checks', ''];
+                        const label = groups.find(([key]) => key === row.header)?.[1] ?? '';
+                        return h('div', 'sm-mg', icon(iconName), hint ? `${label} · ${hint}` : label);
+                    }
+                    return h('div', 'sm-mi', icon(row.iconName), h('div', '', h('b'), h('small')), h('div', 'sm-st2'), h('div', 'sm-act'));
+                }, (node, row) => {
+                    if (row.header) return;
+                    node.className = `sm-mi${row.must ? ' sm-must' : ''}${row.done ? ' sm-done' : ''}`;
+                    const [, textBox, status, action] = node.children;
+                    simSetText(textBox.firstElementChild, row.title);
+                    simSetText(textBox.lastElementChild, row.sub);
+                    textBox.lastElementChild.hidden = !row.sub;
+                    simSetText(status, row.status);
+                    const actionKey = `${row.key}|${row.refreshKey ?? ''}`;
+                    if (action.dataset.key !== actionKey) {
+                        action.dataset.key = actionKey;
+                        action.replaceChildren(row.control());
+                    }
+                });
+                empty.hidden = rows.length > 0;
+            },
+        };
+    }
+
+    /** The Log tab: replies with mention buttons, the composer with alliance chat and templates. */
+    function simLogView(context) {
+        const { texts, h, icon } = context;
+        const pane = h('div', 'sm-docpane');
+        const doc = h('div', 'sm-doc');
+        doc.setAttribute('role', 'log');
+        doc.setAttribute('aria-label', texts.log);
+        const messages = h('div');
+        messages.style.display = 'contents';
+        const empty = h('p', 'sm-empty');
+        doc.append(messages, empty);
+        const compose = h('div', 'sm-compose');
+        const templatesBox = h('div', 'sm-tplm');
+        templatesBox.id = 'lssw-sim-templates';
+        templatesBox.hidden = true;
+        const area = h('textarea', 'sm-ta');
+        area.placeholder = texts.write;
+        area.setAttribute('aria-label', texts.write);
+        area.rows = 3;
+        const row = h('div', 'sm-cr');
+        const allianceToggle = h('button', 'sm-tgl', h('span', 'sm-sw2'), icon('chats-circle'), texts.allianceChat);
+        allianceToggle.setAttribute('role', 'switch');
+        const templatesButton = h('button', 'sm-btn', icon('note'), texts.templates, h('span'));
+        templatesButton.setAttribute('aria-expanded', 'false');
+        templatesButton.setAttribute('aria-controls', templatesBox.id);
+        const sendKey = h('span', '', texts.sendKey);
+        const send = h('button', 'sm-btn sm-b', icon('paper-plane-tilt'), h('span'));
+        const sendAura = h('span', 'sm-aura', send);
+        row.append(allianceToggle, templatesButton, sendKey, sendAura);
+        compose.append(templatesBox, area, row);
+        pane.append(doc, compose);
+
+        const field = () => /** @type {HTMLInputElement | null} */ (document.getElementById('mission_reply_content'));
+        // The composer mirrors the game's reply field, so the game's own form sends exactly what the player wrote.
+        area.addEventListener('input', () => {
+            const native = field();
+            if (native) native.value = area.value.replace(/\s*\n\s*/gu, ' ');
+        });
+        const insert = text => {
+            const value = area.value.trim();
+            area.value = value ? `${value} ${text}` : text;
+            area.dispatchEvent(new Event('input'));
+            area.focus();
+            area.setSelectionRange(area.value.length, area.value.length);
+        };
+        const submit = event => {
+            if (!event.isTrusted) return;
+            const native = field();
+            const model = readSimModel();
+            if (!native || !model.controls.replySubmit || !area.value.trim()) return;
+            native.value = area.value.replace(/\s*\n\s*/gu, ' ').trim();
+            model.controls.replySubmit.click();
+            area.value = '';
+            context.refresh();
+        };
+        send.addEventListener('click', submit);
+        area.addEventListener('keydown', event => {
+            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                event.preventDefault();
+                submit(event);
+            }
+        });
+        allianceToggle.addEventListener('click', context.act(() => readSimModel().controls.replyAlliance));
+        messages.addEventListener('click', event => {
+            const button = event.target instanceof Element ? event.target.closest('.sm-rep') : null;
+            if (!(button instanceof HTMLElement)) return;
+            const mention = `@${button.dataset.name}`;
+            if (!area.value.includes(mention)) area.value = area.value.trim() ? `${mention} ${area.value.trim()}` : `${mention} `;
+            area.dispatchEvent(new Event('input'));
+            area.focus();
+            area.setSelectionRange(area.value.length, area.value.length);
+        });
+
+        // Templates: names and texts with variables, kept per game address. A press only fills the composer.
+        const storable = missionLayoutSetting;
+        const readTemplates = () => {
+            const saved = storable ? getSetting(simTemplatesKey, null) : null;
+            return validSimTemplates(saved) ? saved : texts.defaultTemplates;
+        };
+        let editing = false;
+        const head = h('div', 'sm-tplh', h('b', '', texts.templates), h('span', '', texts.templatesHint));
+        const edit = h('button', 'sm-tlink');
+        edit.style.marginLeft = 'auto';
+        head.append(edit);
+        const templateList = h('div');
+        const form = h('div', 'sm-tpln');
+        const nameInput = h('input');
+        nameInput.placeholder = texts.templateName;
+        nameInput.setAttribute('aria-label', texts.templateName);
+        nameInput.maxLength = 60;
+        const textInput = h('input');
+        textInput.placeholder = texts.templateText;
+        textInput.setAttribute('aria-label', texts.templateText);
+        textInput.maxLength = 500;
+        const save = h('button', 'sm-btn sm-b', texts.saveTemplate);
+        form.append(nameInput, textInput, save);
+        const variables = h('div', 'sm-tplv', `${texts.variables}: `, h('code', '', texts.variableList));
+        templatesBox.append(head, templateList, form, variables);
+        const renderTemplates = () => {
+            const templates = readTemplates();
+            const model = context.model();
+            simSetText(edit, editing ? texts.doneEditing : texts.editTemplates);
+            edit.hidden = !storable;
+            form.hidden = !editing;
+            variables.hidden = !editing;
+            templateList.replaceChildren(...templates.map(template => {
+                const use = h('button', '', h('b', '', template.name), h('code', '', template.text), h('small', '', `→ ${fillSimTemplate(template.text, model)}`));
+                use.addEventListener('click', () => {
+                    insert(fillSimTemplate(template.text, readSimModel()));
+                    toggleTemplates(false);
+                });
+                const item = h('div', 'sm-tpli', use);
+                if (editing) {
+                    const remove = h('button', 'sm-x', icon('x'));
+                    remove.title = texts.deleteTemplate(template.name);
+                    remove.setAttribute('aria-label', texts.deleteTemplate(template.name));
+                    remove.addEventListener('click', () => {
+                        setSetting(simTemplatesKey, readTemplates().filter(other => other.name !== template.name));
+                        renderTemplates();
+                        edit.focus();
+                    });
+                    item.append(remove);
+                }
+                return item;
+            }));
+            if (!templates.length) templateList.append(h('p', 'sm-empty', texts.noTemplates));
+        };
+        const toggleTemplates = open => {
+            templatesBox.hidden = !open;
+            templatesButton.setAttribute('aria-expanded', String(open));
+            templatesButton.classList.toggle('sm-on2', open);
+            templatesButton.lastElementChild.replaceChildren(icon(open ? 'caret-down' : 'caret-up'));
+            if (open) renderTemplates();
+        };
+        templatesButton.addEventListener('click', () => toggleTemplates(templatesBox.hidden));
+        toggleTemplates(false);
+        edit.addEventListener('click', () => {
+            editing = !editing;
+            renderTemplates();
+        });
+        save.addEventListener('click', () => {
+            const name = nameInput.value.trim().slice(0, 60);
+            const text = textInput.value.trim().slice(0, 500);
+            const templates = readTemplates().filter(template => template.name !== name);
+            if (!name || !text || templates.length >= 20) return;
+            setSetting(simTemplatesKey, [...templates, { name, text }]);
+            nameInput.value = '';
+            textInput.value = '';
+            renderTemplates();
+        });
+        compose.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !templatesBox.hidden) {
+                toggleTemplates(false);
+                templatesButton.focus();
+            }
+        });
+        // Another tab may change the templates. A listener cannot be removed, so it stops once the window is gone.
+        if (storable) addValueChangeListener(settingKey(simTemplatesKey), () => { if (templatesBox.isConnected && !templatesBox.hidden) renderTemplates(); });
+
+        const self = (simText(document.querySelector('#navbar-main-collapse .dropdown-toggle, #navbar_profile_link')) || '').trim();
+        return {
+            nodes: [pane],
+            counts(model) {
+                return [{ text: model.replies.length ? String(model.replies.length) : '' }];
+            },
+            update(model) {
+                const allowed = Boolean(model.controls.replyField);
+                compose.hidden = !allowed;
+                simSetText(empty, allowed ? texts.noReplies : texts.notSharedLog);
+                empty.hidden = model.replies.length > 0;
+                simSync(messages, model.replies, reply => reply.key, () => {
+                    const author = h('a', 'sm-ulink');
+                    author.title = texts.profile;
+                    const reply = h('button', 'sm-btn sm-rep', icon('at'), texts.reply);
+                    const time = h('span');
+                    return h('div', 'sm-msg', h('div', 'sm-h', h('span', '', author), h('span', 'sm-mr2', reply, time)), h('div'));
+                }, (node, reply) => {
+                    const author = node.querySelector('.sm-ulink');
+                    const replyButton = node.querySelector('.sm-rep');
+                    const [time] = node.querySelector('.sm-mr2').children.length ? [node.querySelector('.sm-mr2').lastElementChild] : [];
+                    simSetText(author, reply.author || texts.you);
+                    if (reply.authorLink) author.href = reply.authorLink;
+                    else author.removeAttribute('href');
+                    replyButton.dataset.name = reply.author;
+                    replyButton.hidden = !reply.author || !allowed;
+                    replyButton.title = texts.replyTo(reply.author);
+                    replyButton.setAttribute('aria-label', texts.replyTo(reply.author));
+                    simSetText(time, reply.time);
+                    simSetText(node.lastElementChild, reply.text);
+                    node.className = `sm-msg${reply.author && reply.author === self ? ' sm-me' : ''}`;
+                });
+                const checkbox = model.controls.replyAlliance;
+                const ally = Boolean(checkbox && /** @type {HTMLInputElement} */ (checkbox).checked);
+                allianceToggle.hidden = !checkbox;
+                allianceToggle.setAttribute('aria-checked', String(ally));
+                area.classList.toggle('sm-ally', ally);
+                send.className = `sm-btn ${ally ? 'sm-g' : 'sm-b'}`;
+                sendAura.style.color = ally ? 'var(--sm-success)' : 'var(--sm-primary)';
+                simSetText(send.lastElementChild, ally ? texts.sendAlliance : texts.send);
+                send.disabled = !model.controls.replySubmit;
+                const native = field();
+                if (native && document.activeElement !== area && native.value !== area.value.replace(/\s*\n\s*/gu, ' ')) area.value = native.value;
+            },
         };
     }
 }
