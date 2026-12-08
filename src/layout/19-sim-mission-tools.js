@@ -344,9 +344,11 @@
             replySubmit: control(replyForm?.querySelector('[type="submit"]') ?? null),
         };
 
+        // The vehicles and the game's missing list decide. The picture comes last: on alliance missions it stays red
+        // while only other players' vehicles are there.
         const state = start && !assigned.length && !simText(countdown) ? 'b'
-            : pictureState === 'rot' ? 'r' : pictureState === 'gelb' ? 'y' : pictureState === 'gruen' ? 'g'
-                : !assigned.length ? 'r' : missingShown ? 'y' : 'g';
+            : assigned.length ? (missingShown ? 'y' : 'g')
+                : pictureState === 'gelb' ? 'y' : pictureState === 'gruen' ? 'g' : 'r';
         return {
             number,
             title: simCleanText(heading) || info?.getAttribute('data-mission-title') || '',

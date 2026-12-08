@@ -18,6 +18,23 @@
         return { driving: matching.filter(vehicle => vehicle.driving).length, present: matching.filter(vehicle => !vehicle.driving).length };
     }
 
+    /**
+     * The care needs with what is there: the game names each need with its total and, among the missing
+     * requirements, what is still missing. Labels match as words, so "Betreuungshelfer" never takes the missing
+     * "Betreuungs- und Verpflegungsausstattung".
+     */
+    function simCareRows(model) {
+        const words = text => text.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+        return model.care.needs.map(need => {
+            const key = words(need.label);
+            const missing = model.needs.find(entry => {
+                const other = words(entry.label);
+                return other === key || other.startsWith(key) || key.startsWith(other);
+            });
+            return { ...need, have: missing ? Math.max(0, need.amount - missing.amount) : need.amount, missing: Boolean(missing) };
+        });
+    }
+
     /** A table cell around a button, so the button keeps its role; it takes no box of its own in the grid. */
     function simCell(h, button) {
         return h('div', 'sm-cell', button);
@@ -302,13 +319,10 @@
                     careText.dataset.key = careKey;
                     careText.replaceChildren(...parts.map((part, index) => (index % 2 ? h('b', '', part) : part)));
                 }
-                const missingText = model.needs.map(need => need.label.toLowerCase());
-                let careMissing = 0;
-                simSync(careBody, model.care.needs, need => need.label, () => h('tr'), (row, need) => {
-                    const missing = model.needs.find(entry => entry.label.toLowerCase().includes(need.label.toLowerCase().slice(0, 8)) || missingText.some(text => need.label.toLowerCase().includes(text.slice(0, 8))));
-                    if (missing) careMissing++;
-                    needRow(row, missing ? 'x-circle' : 'check-circle', missing ? 'miss' : 'ok', need.label,
-                        missing ? `${Math.max(0, need.amount - missing.amount)} / ${need.amount}` : `${need.amount} / ${need.amount}`);
+                const careRows = simCareRows(model);
+                const careMissing = careRows.filter(need => need.missing).length;
+                simSync(careBody, careRows, need => need.label, () => h('tr'), (row, need) => {
+                    needRow(row, need.missing ? 'x-circle' : 'check-circle', need.missing ? 'miss' : 'ok', need.label, `${need.have} / ${need.amount}`);
                 });
                 simSetText(railCare.querySelector('em'), careMissing ? String(careMissing) : '');
                 railCare.toggleAttribute('data-r', careMissing > 0);
@@ -1010,15 +1024,13 @@
                         simSetText(box.firstElementChild, item.value.toLocaleString(gameTextLanguage()));
                         simSetText(box.lastElementChild, item.label);
                     });
-                    simSync(careRows, model.care.needs, need => need.label, () => h('div', 'sm-btr', h('span'), h('div', 'sm-pb', h('i')), h('b')), (row, need) => {
-                        const missing = model.needs.find(entry => entry.label.toLowerCase().includes(need.label.toLowerCase().slice(0, 8)));
-                        const have = missing ? Math.max(0, need.amount - missing.amount) : need.amount;
+                    simSync(careRows, simCareRows(model), need => need.label, () => h('div', 'sm-btr', h('span'), h('div', 'sm-pb', h('i')), h('b')), (row, need) => {
                         simSetText(row.children[0], need.label);
                         const fill = row.children[1].firstElementChild;
-                        fill.style.width = `${need.amount ? (have / need.amount) * 100 : 100}%`;
-                        fill.style.background = missing ? 'var(--sm-error)' : 'var(--sm-success)';
-                        simSetText(row.children[2], `${have} / ${need.amount}`);
-                        row.children[2].className = missing ? 'sm-miss' : 'sm-ok';
+                        fill.style.width = `${need.amount ? (need.have / need.amount) * 100 : 100}%`;
+                        fill.style.background = need.missing ? 'var(--sm-error)' : 'var(--sm-success)';
+                        simSetText(row.children[2], `${need.have} / ${need.amount}`);
+                        row.children[2].className = need.missing ? 'sm-miss' : 'sm-ok';
                     });
                 }
             },
