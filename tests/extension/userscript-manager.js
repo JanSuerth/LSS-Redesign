@@ -24,7 +24,7 @@ export function developmentScript() {
     const testMatches = testOrigins.map(origin => `// @match        ${origin}/*`).join('\n');
     // The game renders mission markup on the server; the fixture builds it in a deferred script.
     // Starting after the fixture's ready marker keeps the game's order instead of racing the fixture.
-    const start = "lssRedesignStart('local');";
+    const start = 'lssRedesignWhenReady();';
     if (!source.trimEnd().endsWith(start)) throw new Error('Unexpected development build ending.');
     const waitForFixture = `(function startWhenFixtureIsReady() {
     if (!/^https:\\/\\/(other-)?game\\.test$/.test(location.origin) || document.documentElement.dataset.fixtureReady) ${start}
@@ -175,7 +175,6 @@ async function allowUserScripts(context, extensionId) {
 export async function routeFixtures(context) {
     const files = {
         '/': ['tests/fixtures/overview.html', 'text/html'],
-        '/missions/1': ['tests/fixtures/mission.html', 'text/html'],
         '/fixture/native.js': ['tests/fixtures/native.js', 'text/javascript'],
         '/fixture/native.css': ['tests/fixtures/native.css', 'text/css'],
     };
@@ -186,6 +185,16 @@ export async function routeFixtures(context) {
             if (url.pathname === '/frame') {
                 return route.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="en"><title>Synthetic frame host</title>'
                     + `<link rel="stylesheet" href="/fixture/native.css"><iframe title="Mission" src="/missions/1${url.search}"></iframe></html>` });
+            }
+            // The game's mission page loads its scripts in the head, which blocks parsing. Tampermonkey starts a
+            // document-start script asynchronously, so the delayed script models the time it has in the game.
+            if (url.pathname === '/fixture/assets.js') {
+                return new Promise(resolve => setTimeout(resolve, 150))
+                    .then(() => route.fulfill({ contentType: 'text/javascript', body: '' }));
+            }
+            if (url.pathname === '/missions/1') {
+                return route.fulfill({ contentType: 'text/html', body: read('tests/fixtures/mission.html').toString('utf8')
+                    .replace('<script src="/fixture/native.js" defer>', '<script src="/fixture/assets.js"></script>\n$&') });
             }
             if (files[url.pathname]) {
                 const [path, contentType] = files[url.pathname];
