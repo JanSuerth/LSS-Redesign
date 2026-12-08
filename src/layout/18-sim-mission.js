@@ -637,7 +637,7 @@
                 const text = simText(copy);
                 if (!text) return null;
                 const names = alert.classList;
-                const tone = names.contains('alert-success') ? 'g' : names.contains('alert-danger') || names.contains('alert-warning') ? 'r' : 'b';
+                const tone = /** @type {'g' | 'r' | 'b'} */ (names.contains('alert-success') ? 'g' : names.contains('alert-danger') || names.contains('alert-warning') ? 'r' : 'b');
                 return { tone, text };
             },
         };
