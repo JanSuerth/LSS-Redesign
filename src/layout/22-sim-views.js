@@ -410,7 +410,7 @@
             const type = h('small');
             const nameCell = h('div', 'sm-n', name, type);
             const station = h('div', 'sm-st');
-            const crew = h('div', 'sm-crew', icon('users'), h('span'));
+            const crew = h('div', 'sm-crew', icon('users'), h('span'), h('small'));
             const progress = h('div', 'sm-e');
             const recall = h('button', 'sm-x');
             recall.append(icon('arrow-u-up-left'));
@@ -459,8 +459,14 @@
             }
             station.title = vehicle.stationTitle || vehicle.station;
             crew.hidden = !vehicle.crew;
-            simSetText(crew.lastElementChild, vehicle.crew);
-            crew.title = `${texts.crew} ${vehicle.crew}`;
+            // "2/3" as in the mockup: the crew against the type's standard maximum. A crew above it means the player
+            // changed this vehicle's maximum, so the standard one is left out.
+            const max = simCrewMax(vehicle.typeId);
+            const known = max !== undefined && max > 0 && Number(vehicle.crew) <= max;
+            simSetText(crew.children[1], vehicle.crew);
+            simSetText(crew.lastElementChild, known ? `/${max}` : '');
+            crew.classList.toggle('sm-low', known && Number(vehicle.crew) < max);
+            crew.title = known ? texts.crewOf(vehicle.crew, max) : `${texts.crew} ${vehicle.crew}`;
             // On a planned mission, whether the vehicle arrives before the start decides whether it counts.
             const eta = simSeconds(vehicle.eta);
             const intime = item.startIn !== undefined && eta !== undefined ? eta <= item.startIn : undefined;

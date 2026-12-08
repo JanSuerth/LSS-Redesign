@@ -310,6 +310,22 @@ test('First Responder sits in the action bar of the vehicles tab', async ({ cont
     expect(harness.errors).toEqual([]);
 });
 
+test('the crew stands against the vehicle type\'s standard maximum', async ({ context, page }) => {
+    const host = 'https://www.leitstellenspiel.de';
+    const harness = await prepare(context, { gameOrigin: host });
+    harness.saved[`${host}:einsatzfensterModus`] = 'sim';
+    // The fixture's assigned vehicles are all of type 1 (LF 10, nine seats).
+    await page.goto(`${host}/missions/1?kind=own&lang=de&theme=light&unitTables`);
+    await page.locator('#lssw-sim-tab-units').click();
+    const row = name => page.locator('#lssw-sim-panel-units .sm-u').filter({ hasText: name }).locator('.sm-crew');
+    await expect(row('Engine 12-131')).toHaveText('9/9');
+    await expect(row('Engine 12-131')).not.toHaveClass(/sm-low/u);
+    await expect(row('Patrol 41.08')).toHaveText('2/9');
+    await expect(row('Patrol 41.08')).toHaveClass(/sm-low/u);
+    await expect(row('Patrol 41.08')).toHaveAttribute('title', 'Besatzung 2 von regulär max. 9');
+    expect(harness.errors).toEqual([]);
+});
+
 test('the suggestion ticks free vehicles for the open needs and never dispatches', async ({ context, page }) => {
     const host = 'https://www.leitstellenspiel.de';
     const harness = await prepare(context, { gameOrigin: host });

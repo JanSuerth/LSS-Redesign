@@ -298,6 +298,8 @@
             ${root} .sm-wc .sm-u .sm-ulink { max-width: 100%; margin-left: -4px; padding: 4px 6px; color: var(--sm-tx); }
             ${root} .sm-crew { display: flex; align-items: center; gap: 5px; font: 600 13px ui-monospace, Menlo, monospace; }
             ${root} .sm-crew .lssw-sim-icon { width: 14px; height: 14px; color: var(--sm-mut); }
+            ${root} .sm-crew small { margin-left: -5px; color: var(--sm-mut); font-weight: 400; }
+            ${root} .sm-crew.sm-low { color: var(--sm-warning-t); }
             ${root} .sm-chp { display: inline-flex; align-items: center; gap: 5px; margin-right: 6px; padding: 1px 6px; white-space: nowrap; font: 600 12px ui-monospace, Menlo, monospace; }
             ${root} .sm-chp small { font: 500 11px "Noto Sans", system-ui, sans-serif; }
             ${root} .sm-chp.sm-an { background: color-mix(in oklab, #f3d470 35%, transparent); color: var(--sm-tx); }

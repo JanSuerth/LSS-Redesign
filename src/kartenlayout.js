@@ -8183,7 +8183,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             limited: 'Vehicle list limited', freeVehicles: 'free vehicles loaded', loaded: count => `${count} vehicles loaded, the game holds back more`,
             loadMoreVehicles: 'Load more vehicles', noVehicles: 'No free vehicle matches.',
             assigned: 'Assigned', enRoute: 'en route', onScene: 'on scene', personnelCount: 'personnel', recallAll: 'Recall all own units',
-            crew: 'Crew', progressCol: 'Progress', arrives: 'Arrives', speak: 'Handle transport request', recall: name => `Recall ${name}`,
+            crew: 'Crew', crewOf: (crew, max) => `Crew ${crew} of a standard maximum of ${max}`, progressCol: 'Progress', arrives: 'Arrives', speak: 'Handle transport request', recall: name => `Recall ${name}`,
             owner: 'Owner', planned: time => `Planned mission: every vehicle must be on scene by ${time}, or the mission fails without credits.`,
             noUnits: 'No vehicle assigned yet.',
             patientsTitle: 'Patients & affected people', patientsGroup: count => `Patients · ${count} · injured or ill, need EMS`,
@@ -8246,7 +8246,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             limited: 'Fahrzeuganzeige begrenzt', freeVehicles: 'freie Fahrzeuge geladen', loaded: count => `${count} Fahrzeuge geladen, das Spiel hält weitere zurück`,
             loadMoreVehicles: 'Mehr Fahrzeuge laden', noVehicles: 'Kein freies Fahrzeug passt.',
             assigned: 'Im Einsatz', enRoute: 'anfahrend', onScene: 'vor Ort', personnelCount: 'Kräfte', recallAll: 'Alle eigenen rückalarmieren',
-            crew: 'Besatzung', progressCol: 'Verlauf', arrives: 'Ankunft', speak: 'Sprechwunsch bearbeiten', recall: name => `${name} rückalarmieren`,
+            crew: 'Besatzung', crewOf: (crew, max) => `Besatzung ${crew} von regulär max. ${max}`, progressCol: 'Verlauf', arrives: 'Ankunft', speak: 'Sprechwunsch bearbeiten', recall: name => `${name} rückalarmieren`,
             owner: 'Besitzer', planned: time => `Geplanter Einsatz: Alle Fahrzeuge müssen bis ${time} vor Ort sein, sonst scheitert er ohne Credits.`,
             noUnits: 'Noch kein Fahrzeug im Einsatz.',
             patientsTitle: 'Patienten & Betroffene', patientsGroup: count => `Patienten · ${count} · verletzt oder krank, brauchen Rettungsdienst`,
@@ -8309,7 +8309,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             limited: 'Voertuigweergave beperkt', freeVehicles: 'vrije voertuigen geladen', loaded: count => `${count} voertuigen geladen, het spel houdt er meer achter`,
             loadMoreVehicles: 'Meer voertuigen laden', noVehicles: 'Geen vrij voertuig past.',
             assigned: 'Ingezet', enRoute: 'onderweg', onScene: 'ter plaatse', personnelCount: 'hulpverleners', recallAll: 'Alle eigen eenheden terugalarmeren',
-            crew: 'Bemanning', progressCol: 'Verloop', arrives: 'Aankomst', speak: 'Spraakaanvraag afhandelen', recall: name => `${name} terugalarmeren`,
+            crew: 'Bemanning', crewOf: (crew, max) => `Bemanning ${crew} van standaard max. ${max}`, progressCol: 'Verloop', arrives: 'Aankomst', speak: 'Spraakaanvraag afhandelen', recall: name => `${name} terugalarmeren`,
             owner: 'Eigenaar', planned: time => `Geplande inzet: alle voertuigen moeten om ${time} ter plaatse zijn, anders mislukt de inzet zonder credits.`,
             noUnits: 'Nog geen voertuig ingezet.',
             patientsTitle: 'Patiënten & getroffenen', patientsGroup: count => `Patiënten · ${count} · gewond of ziek, hebben ambulancezorg nodig`,
@@ -8753,6 +8753,21 @@ function lssRedesignStart(installerVersion, updates, platform) {
         if (seconds === undefined) return fact;
         return new Date(Date.now() + seconds * 1000).toLocaleTimeString(gameTextLanguage(), { hour: '2-digit', minute: '2-digit' });
     }
+
+    /**
+     * The standard maximum crew of a vehicle type, as "type:max" per edition. Read from the game's vehicle data
+     * (custom_personal_max, the same for every vehicle of a type); a player's per-vehicle change is not on the page.
+     */
+    function simCrewMax(typeId) {
+        simCrewMax.table ??= new Map(({
+            'www.leitstellenspiel.de': '0:9,1:9,2:3,3:3,4:3,5:3,6:9,7:9,8:9,9:9,10:3,11:3,12:3,13:3,14:6,15:3,16:3,17:3,18:3,19:3,20:3,21:3,22:6,23:3,24:3,25:3,26:3,27:3,28:2,29:2,30:9,31:2,32:2,33:9,34:6,35:3,36:9,37:6,38:2,39:9,40:4,41:9,42:3,43:0,44:0,45:6,46:3,47:0,48:0,49:0,50:9,51:3,52:2,53:6,54:0,55:1,56:1,57:2,58:2,59:2,60:6,61:3,62:0,63:2,64:6,65:2,66:0,67:0,68:0,69:2,70:0,71:0,72:5,73:6,74:3,75:3,76:2,77:0,78:0,79:4,80:9,81:4,82:9,83:9,84:3,85:3,86:3,87:3,88:6,89:6,90:9,91:5,92:0,93:5,94:2,95:1,96:0,97:3,98:2,100:7,101:0,102:0,103:2,104:6,105:6,106:6,107:9,108:0,109:9,110:0,111:0,112:0,113:0,115:0,116:0,121:3,122:3,123:3,124:7,125:4,126:5,127:4,130:3,131:9,132:0,133:3,134:4,136:0,137:6,144:4,145:7,146:0,147:7,148:4,157:2,159:9,160:2,161:4,165:5,166:2,167:2,169:0,184:2',
+            'www.missionchief.com': '0:6,2:3,3:3,4:4,5:3,6:3,7:3,8:4,9:6,10:2,12:6,13:6,14:5,15:2,16:6,17:4,18:6,19:2,20:6,21:5,22:0,24:7,25:6,26:4,29:2,30:5,31:3,33:6,34:12,35:5,39:2,41:3,47:2,50:3,55:2,59:3,61:3,62:2,64:3,65:0,79:2,87:4,90:4,92:0,93:0,97:0,107:2,116:0,126:2,129:0,130:0',
+            'www.meldkamerspel.com': '0:2,1:9,2:3,3:1,4:3,5:3,6:9,7:7,9:5,10:9,11:4,12:9,14:7,15:5,16:2,17:7,18:3,19:1,20:4,21:9,22:2,23:4,24:2,25:2,26:3,27:0,28:3,29:0,30:2,31:3,32:0,33:6,34:3,35:1,36:0,37:4,38:1,39:4,40:8,41:3,42:3,44:2,45:0,46:1,47:2,48:2,49:9,50:9,51:0,52:1,56:1,57:1,58:2,59:2,60:2,61:0,62:7,63:1,64:8,65:4,66:6,67:0,68:3,69:0,70:0,71:0,72:0,73:4,74:0,75:2,76:1,77:6,78:4,79:6,80:3,81:2,82:1,84:4,85:3,86:9,87:1,88:2,89:0,90:7,91:0,92:9,94:2,98:2,99:2,100:6,101:8,102:2,103:3,104:2,105:2,108:2,109:2,113:2,114:2,115:2,116:2,117:2,118:0,120:4,121:0,122:4,123:0,124:1,125:3,126:3,127:0,129:3,130:3,131:3,132:3,133:7,134:0,135:6,136:0,137:6,138:0,139:7,141:0,142:7,143:6,144:2,145:1,146:2,147:2,148:2,149:0,150:2,151:8,153:6,154:0,155:6,156:0,158:6',
+        }[editionHost] ?? '').split(',').filter(Boolean).map(pair => pair.split(':').map(Number)));
+        return simCrewMax.table.get(Number(typeId));
+    }
+    /** @type {Map<number, number> | undefined} */
+    simCrewMax.table = undefined;
 
     /** Names a game shortcut in a control's tooltip and for assistive technology. */
     function simKeyHint(node, key) {
@@ -9549,6 +9564,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
             ${root} .sm-wc .sm-u .sm-ulink { max-width: 100%; margin-left: -4px; padding: 4px 6px; color: var(--sm-tx); }
             ${root} .sm-crew { display: flex; align-items: center; gap: 5px; font: 600 13px ui-monospace, Menlo, monospace; }
             ${root} .sm-crew .lssw-sim-icon { width: 14px; height: 14px; color: var(--sm-mut); }
+            ${root} .sm-crew small { margin-left: -5px; color: var(--sm-mut); font-weight: 400; }
+            ${root} .sm-crew.sm-low { color: var(--sm-warning-t); }
             ${root} .sm-chp { display: inline-flex; align-items: center; gap: 5px; margin-right: 6px; padding: 1px 6px; white-space: nowrap; font: 600 12px ui-monospace, Menlo, monospace; }
             ${root} .sm-chp small { font: 500 11px "Noto Sans", system-ui, sans-serif; }
             ${root} .sm-chp.sm-an { background: color-mix(in oklab, #f3d470 35%, transparent); color: var(--sm-tx); }
@@ -10140,7 +10157,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             const type = h('small');
             const nameCell = h('div', 'sm-n', name, type);
             const station = h('div', 'sm-st');
-            const crew = h('div', 'sm-crew', icon('users'), h('span'));
+            const crew = h('div', 'sm-crew', icon('users'), h('span'), h('small'));
             const progress = h('div', 'sm-e');
             const recall = h('button', 'sm-x');
             recall.append(icon('arrow-u-up-left'));
@@ -10189,8 +10206,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
             station.title = vehicle.stationTitle || vehicle.station;
             crew.hidden = !vehicle.crew;
-            simSetText(crew.lastElementChild, vehicle.crew);
-            crew.title = `${texts.crew} ${vehicle.crew}`;
+            // "2/3" as in the mockup: the crew against the type's standard maximum. A crew above it means the player
+            // changed this vehicle's maximum, so the standard one is left out.
+            const max = simCrewMax(vehicle.typeId);
+            const known = max !== undefined && max > 0 && Number(vehicle.crew) <= max;
+            simSetText(crew.children[1], vehicle.crew);
+            simSetText(crew.lastElementChild, known ? `/${max}` : '');
+            crew.classList.toggle('sm-low', known && Number(vehicle.crew) < max);
+            crew.title = known ? texts.crewOf(vehicle.crew, max) : `${texts.crew} ${vehicle.crew}`;
             // On a planned mission, whether the vehicle arrives before the start decides whether it counts.
             const eta = simSeconds(vehicle.eta);
             const intime = item.startIn !== undefined && eta !== undefined ? eta <= item.startIn : undefined;
