@@ -244,6 +244,28 @@ for (const [host, lang, button, status] of [
     });
 }
 
+test('the US suggestion proposes patrol cars and supervisors by their exact types', async ({ context, page }) => {
+    const host = 'https://www.missionchief.com';
+    const harness = await prepare(context, { gameOrigin: host });
+    harness.saved[`${host}:einsatzfensterModus`] = 'sim';
+    await page.goto(`${host}/missions/1?kind=own&lang=en&theme=light&gameFrame&vehicleNeeds&parity`);
+    // The game's text as on a live US mission; types 10 and 47 as read from the game's vehicle pages.
+    await page.evaluate(() => {
+        document.querySelector('#missing_text [data-requirement-type="vehicles"]').innerHTML =
+            '<b>Missing Vehicles:</b> 1 Patrol car, 1 Police Supervisor / Sheriff';
+        const boxes = document.querySelectorAll('#mission-form input.vehicle_checkbox');
+        boxes[2].setAttribute('vehicle_type_id', '47');
+        boxes[4].setAttribute('vehicle_type_id', '10');
+    });
+    const panel = page.locator('#lssw-sim-panel-vehicles');
+    await panel.getByRole('button', { name: 'Suggest', exact: true }).click();
+    await expect(panel.getByRole('status')).toHaveText('2 vehicles selected');
+    expect(await panel.locator('input.vehicle_checkbox:checked').evaluateAll(nodes => nodes.map(node => node.getAttribute('vehicle_type_id'))))
+        .toEqual(['47', '10']);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+    expect(harness.errors).toEqual([]);
+});
+
 test('the log answers an author and keeps reply templates per game address', async ({ context, page }) => {
     const harness = await prepare(context, { bridge: true });
     harness.saved[`${origin}:einsatzfensterModus`] = 'sim';

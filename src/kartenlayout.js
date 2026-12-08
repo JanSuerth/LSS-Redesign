@@ -8884,6 +8884,17 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const entries = source ? parseNativeNeeds(source).filter(Boolean) : [];
         if (!entries.length) return undefined;
         const { typesByLabel, normalize } = missionVehicleTypes();
+        // Exact vehicle types that a requirement names one to one, read from the game's vehicle pages. They only
+        // propose vehicles; the needs table keeps its own, complete list, as other types may also count there.
+        const exact = {
+            'www.missionchief.com': [
+                [['Patrol car', 'Patrol cars'], [10]],
+                [['Police Supervisor / Sheriff', 'Police Supervisors / Sheriffs'], [47]],
+            ],
+        }[editionHost] ?? [];
+        for (const [labels, types] of exact) {
+            for (const label of labels) if (!typesByLabel.has(normalize(label))) typesByLabel.set(normalize(label), types);
+        }
         const boxes = [...root.querySelectorAll('#mission-form input.vehicle_checkbox[vehicle_type_id]:enabled')]
             .filter(box => box instanceof HTMLInputElement);
         const typeOf = box => Number(box.getAttribute('vehicle_type_id'));
