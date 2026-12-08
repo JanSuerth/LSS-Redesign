@@ -45,6 +45,10 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Installer 1.8.14
+
+- Installer: stores the mission window choice and the SimModus reply templates.
+
 ### Layout 1.11.0
 
 - Mission window: choose the standard window or the SimModus window with tabs, vehicle suggestion and reply templates in the view menu.

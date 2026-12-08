@@ -1,9 +1,0 @@
-{
-  "component": "installer",
-  "changelog": [
-    "The installer stores the mission window choice (standard or SimModus) and the SimModus reply templates, each with a name and a text, per game address and passes them to the layout (#131)."
-  ],
-  "readme": [
-    "Installer: stores the mission window choice and the SimModus reply templates."
-  ]
-}
