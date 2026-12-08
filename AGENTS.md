@@ -24,6 +24,7 @@ The audience is desktop and laptop browser players. Phone players use the game's
 ## Verification
 
 - Run `node scripts/check.mjs`. Build a local userscript with `node scripts/build-dev.mjs`. Run `npm test` (both browsers, including the axe scans) and, for injection-timing or frame changes, `npm run test:extension`, which runs the development build in real Tampermonkey. It does not cover the installer, the Pages bridge or preference changes; use the signed-bridge fixtures for those. [Testing](docs/testing.md)
+- A live test browser belongs to the thread that started it: never stop, restart or reuse another thread's session, and run `npm run extension:open -- --list` before asking the player to act ([extension skill](.claude/skills/lss-browser-extension/SKILL.md)).
 - Agent workflows live in `.claude/skills/`: `lss-verify`, `lss-browser-extension`, `lss-ui-review` and `lss-release`. Agents without skill support read the `SKILL.md` files directly.
 - For UI changes, check the affected native markup, theme, narrow layout, and relevant LSSM v4 interaction. Report the game edition, fixture or test environment, and any unverified behavior in the pull request.
 - Preserve the native controls and live counters. Prefer scoped layout changes. A single deliberate player action may invoke one native dispatch (issue #85 and the [game operator’s rule](https://forum.leitstellenspiel.de/index.php?thread/30427-skript-vs-bot-was-ist-erlaubt-was-nicht/)). Preserve per-origin preferences and the installer/package/layout version separation.

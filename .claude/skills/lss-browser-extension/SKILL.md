@@ -35,29 +35,32 @@ Then read the screenshot. Fixture URLs: `https://game.test/` (overview), `/missi
 ## Real game (only when the user asks)
 
 ```sh
-npm run extension:open -- --url https://www.leitstellenspiel.de/
+npm run extension:open -- --session <name> --purpose 'What the player tests' --url https://www.leitstellenspiel.de/
 ```
 
-Opens a visible browser with a persistent profile in `.local/extension-profile/` (the `default` session; see Parallel sessions). Screenshots and headless runs are refused for real game URLs, and page errors are printed without details. The player signs in and performs every game action; an agent never clicks game controls, never reads or stores credentials, and redacts player, mission and location details from any evidence. Report the game edition, browser, Tampermonkey version and LSSM v4 state. For structural evidence without page text, the player can paste `scripts/inspect-ui.js` into the console.
+Opens a visible browser with a persistent profile of that session in the shared registry (see Parallel sessions). `--purpose` is required for real game sessions. Screenshots and headless runs are refused for real game URLs, and page errors are printed without details. The player signs in and performs every game action; an agent never clicks game controls, never reads or stores credentials, and redacts player, mission and location details from any evidence. Report the game edition, browser, Tampermonkey version and LSSM v4 state. For structural evidence without page text, the player can paste `scripts/inspect-ui.js` into the console.
 
-With the player's consent, add `--watch`: the player navigates, and the agent requests a read-only capture by creating `request` in the session's watch directory (`.local/live/` for the default session). The launcher saves `shot-N.png` and the `inspect-ui.js` report of the focused tab there (ignored). The agent may open a mission window from the overview with the `{"openMission": n}` step, which only follows the mission's window link (labelled "Alarm" in the overview) and never dispatches. Otherwise the agent never clicks, types or evaluates other code in a live page, keeps captures local and redacts player, mission and location details from anything shared.
+With the player's consent, add `--watch`: the player navigates, and the agent requests a read-only capture by creating `request` in the session's watch directory (`<registry>/<name>/live/`, printed by the launcher). The launcher saves `shot-N.png` and the `inspect-ui.js` report of the focused tab there (ignored). The agent may open a mission window from the overview with the `{"openMission": n}` step, which only follows the mission's window link (labelled "Alarm" in the overview) and never dispatches. Otherwise the agent never clicks, types or evaluates other code in a live page, keeps captures local and redacts player, mission and location details from anything shared.
 
 ## Parallel sessions
 
-Each thread that keeps a browser open uses its own session, so two threads never share a profile or watch directory:
+All checkouts (main checkout, worktrees, scratchpad worktrees) share one session registry outside the repository: `~/.local/state/lss-redesign/test-browsers/` (`$XDG_STATE_HOME` moves it, `LSS_TEST_BROWSER_STATE` overrides it for tests). Each thread that keeps a browser open uses its own session:
 
 ```sh
-npm run extension:open -- --session review --detach --url https://www.leitstellenspiel.de/ --watch
-npm run extension:open -- --list                      # open sessions: name, PID, origin
-npm run extension:open -- --session review --stop     # stops exactly this session
+npm run extension:open -- --session review --detach --purpose 'Check the mission list' --url https://www.leitstellenspiel.de/ --watch
+npm run extension:open -- --list                      # sessions of all checkouts: color, owner, checkout, purpose, player active
+npm run extension:open -- --session review --stop     # only the thread that started it
 ```
 
-- Without `--session`, a run belongs to `default` (`.local/extension-profile/`, `.local/live/`). A named session uses `.local/sessions/<name>/profile/` and `.local/sessions/<name>/live/`. A new named profile has no sign-in: the player signs in once per session. Each worktree has its own `.local/`.
-- Every visible session gets a colored window frame and tab strip (red, blue, green, purple, orange, teal: the first color no other open session uses). The launcher output, `--list` and `attention` notifications name the color. The page itself and its color scheme stay unchanged.
+- **A session belongs to the thread that started it** (`T3CODE_THREAD_ID`, `CODEX_THREAD_ID` or `CLAUDE_CODE_SESSION_ID`; `player` from a plain terminal). `--stop` refuses every other session. Never end, restart or reuse another thread's session, not even with `kill`: leave it open and start your own. The player ends any session by closing its window. Stop your own sessions before you hand back, unless the player still uses them.
+- **Run `--list` before you start a session or ask the player to act.** It shows every open session with its frame color, owner (`this thread` for yours), checkout and branch, purpose, and `PLAYER ACTIVE` when the window had the system focus in the last two minutes. Launchers of an earlier version appear as `older launcher`: their color counts as taken and nobody stops them from a thread.
+- Session names are unique across all checkouts. Without `--session`, a run belongs to `default`; give every agent session its own name. Each session keeps its profile, watch directory and theme in `<registry>/<name>/`, so it outlives any checkout or scratchpad. A new profile has no sign-in: the player signs in once per session name.
+- Every visible session gets a colored window frame and tab strip (red, blue, green, purple, orange, teal), unique across all checkouts. With all six in use, a new visible session is refused. The launcher output, `--list` and `attention` notifications name the color. The page itself and its color scheme stay unchanged.
 - **Always name the browser by its color** whenever you ask the player to do or look at something in a test browser, in chat and in `attention` messages, in the player's language (for example "Bitte im **blauen** Test-Browser anmelden."). Read the color from the launcher output or `--list`; never guess it.
-- `.local/sessions/<name>.json` records the launcher's PID. Starting a session that is already open stops with a message naming its PID; a record left by a crashed launcher is ignored and replaced.
-- `--detach` starts the session in the background, waits until the page is open, prints the PID and writes the output to `.local/sessions/<name>.log`. Use it instead of a harness background task or `nohup … &`: those can end with the agent's turn (exit code 144).
-- Stop a session with `--stop` or `kill <PID>` from `--list`. Both close only that session's browser. Never stop a browser with `pkill`, `killall` or a shared command-line pattern: other threads run the same launcher. The launcher's process title is `lss-extension-browser <name>`.
+- `--detach` starts the session in the background, waits until the page is open, prints the PID and continues `<registry>/<name>.log`. Use it instead of a harness background task or `nohup … &`: those can end with the agent's turn (exit code 144).
+- Every start and end is logged with its reason in `<name>.log` and `<registry>/events.log`: `--stop` by which thread, a signal from another process (`kill`, `pkill`, …), the player closing the last tab, the browser quitting or crashing, an uncaught error, or a launcher that vanished without a reason (SIGKILL). Read `events.log` when a browser disappeared.
+- Never stop a browser with `pkill`, `killall` or a shared command-line pattern: other threads run the same launcher. The launcher's process title is `lss-extension-browser <name>`.
+- `npm test` and `npm run test:extension` start their own browsers with temporary profiles and leave open sessions alone (checked 2026-12-08).
 - Fixture sessions can stay open without a window: `--headless --watch` with a `game.test` URL. `attention` requests are only logged there.
 
 ## Focus and the player's other work
