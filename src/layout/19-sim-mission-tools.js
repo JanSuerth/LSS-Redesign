@@ -109,7 +109,9 @@
     function simMissionTypes(loaded) {
         const key = 'lssw-mission-types';
         const day = 24 * 60 * 60 * 1000;
-        const state = simMissionTypes.state ??= { types: null, failed: false, read: false, loading: false, waiting: new Set() };
+        // Kept on the function: this part runs before the parts after it, so it cannot use a variable of its own.
+        const self = /** @type {typeof simMissionTypes & { state?: any }} */ (simMissionTypes);
+        const state = self.state ??= { types: null, failed: false, read: false, loading: false, waiting: new Set() };
         if (!state.read) {
             state.read = true;
             try {
