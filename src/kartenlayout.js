@@ -9345,6 +9345,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
             mission: 'Mission', help: 'Help for this mission', expansion: 'Expansion',
             location: 'Location', alliance: 'Alliance', sharedValue: 'shared', notShared: 'not shared', patients: 'Patients',
             origin: 'Origin at station', openStation: 'Open station',
+            credits: 'Ø Credits', creditsTitle: 'Average credits of this mission type', creditsEvent: factor => `Credits event: ${factor}`,
+            missionType: 'Mission type', loadingType: 'Loading the mission type data …', possiblePatients: 'Possible patients', upTo: count => `up to ${count}`,
+            transport: 'Transport', chances: 'Possibly needed', expansions: 'Can expand to', followups: 'Follow-up missions', typeMore: 'More about the mission type',
             needs: 'Requirements', missing: 'missing', needed: 'needed', byStart: 'on scene by the start', beforeStart: 'before start', afterStart: 'after start', pending: 'en route', met: 'met', allMet: 'All requirements met',
             needsVehicles: 'Vehicles', needsPersonnel: 'Personnel', needsOther: 'Other',
             response: 'Response', responseHint: 'applies to the next dispatch', siren: 'Lights and siren', noSiren: 'No lights or siren',
@@ -9409,6 +9412,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
             mission: 'Einsatz', help: 'Hilfe zu diesem Einsatz', expansion: 'Erweiterung',
             location: 'Einsatzort', alliance: 'Verband', sharedValue: 'freigegeben', notShared: 'nicht freigegeben', patients: 'Patienten',
             origin: 'Entstanden bei Wache', openStation: 'Wache öffnen',
+            credits: 'Ø Credits', creditsTitle: 'Credits im Durchschnitt für diesen Einsatztyp', creditsEvent: factor => `Credits-Aktion: ${factor}`,
+            missionType: 'Einsatztyp', loadingType: 'Einsatztyp-Daten werden geladen …', possiblePatients: 'Mögliche Patienten', upTo: count => `bis ${count}`,
+            transport: 'Transport', chances: 'Eventuell benötigt', expansions: 'Ausbreitung', followups: 'Folgeeinsätze', typeMore: 'Mehr zum Einsatztyp',
             needs: 'Bedarf', missing: 'fehlt', needed: 'benötigt', byStart: 'bis Beginn vor Ort', beforeStart: 'vor Beginn', afterStart: 'nach Beginn', pending: 'anfahrend', met: 'erfüllt', allMet: 'Alle Anforderungen erfüllt',
             needsVehicles: 'Fahrzeuge', needsPersonnel: 'Personal', needsOther: 'Sonstiges',
             response: 'Anfahrt', responseHint: 'gilt für die nächste Alarmierung', siren: 'Mit Sondersignal', noSiren: 'Ohne Sondersignal',
@@ -9473,6 +9479,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
             mission: 'Inzet', help: 'Hulp bij deze inzet', expansion: 'Uitbreiding',
             location: 'Locatie', alliance: 'Team', sharedValue: 'gedeeld', notShared: 'niet gedeeld', patients: 'Patiënten',
             origin: 'Ontstaan bij post', openStation: 'Post openen',
+            credits: 'Ø Credits', creditsTitle: 'Gemiddeld aantal credits voor dit inzettype', creditsEvent: factor => `Creditsactie: ${factor}`,
+            missionType: 'Inzettype', loadingType: 'Gegevens van het inzettype worden geladen …', possiblePatients: 'Mogelijke patiënten', upTo: count => `tot ${count}`,
+            transport: 'Transport', chances: 'Mogelijk benodigd', expansions: 'Uitbreiding', followups: 'Vervolginzetten', typeMore: 'Meer over het inzettype',
             needs: 'Benodigdheden', missing: 'ontbreekt', needed: 'nodig', byStart: 'ter plaatse voor begin', beforeStart: 'voor begin', afterStart: 'na begin', pending: 'onderweg', met: 'gedekt', allMet: 'Aan alle voorwaarden voldaan',
             needsVehicles: 'Voertuigen', needsPersonnel: 'Personeel', needsOther: 'Overig',
             response: 'Aanrijden', responseHint: 'geldt voor de volgende alarmering', siren: 'Prio 1', noSiren: 'Prio 2',
@@ -10067,6 +10076,151 @@ function lssRedesignStart(installerVersion, updates, platform) {
     }
 
     /**
+     * The mission type in the keys of the game's mission type list: "205", with its expansions "205/ab", or with an
+     * overlay index "2-0".
+     * @param {{ typeId: string, overlays: string, overlayIndex: string }} model
+     */
+    function simMissionTypeKey({ typeId, overlays, overlayIndex }) {
+        if (!/^\d+$/u.test(typeId)) return '';
+        if (/^[a-z]+$/u.test(overlays)) return `${typeId}/${overlays}`;
+        return /^\d+$/u.test(overlayIndex) ? `${typeId}-${overlayIndex}` : typeId;
+    }
+
+    /**
+     * The game's mission type list (/einsaetze.json), cut down to what the mission window shows and kept in the
+     * browser for a day per game address. The window never waits for it: on the first visit of a day it is loaded
+     * after the window is drawn, and `loaded` runs once it arrives.
+     * @param {() => void} loaded
+     * @returns {Record<string, SimMissionType> | null | undefined} undefined while it loads, null if it cannot load
+     *
+     * @typedef {{ name: string, credits: number | null, chances: Record<string, number>, patientsMin: number,
+     *   patients: number, expansions: number[], followups: number[] }} SimMissionType
+     */
+    function simMissionTypes(loaded) {
+        const key = 'lssw-mission-types';
+        const day = 24 * 60 * 60 * 1000;
+        const state = simMissionTypes.state ??= { types: null, failed: false, read: false, loading: false, waiting: new Set() };
+        if (!state.read) {
+            state.read = true;
+            try {
+                const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
+                if (saved?.version === 1 && saved.time > Date.now() - day && saved.types && typeof saved.types === 'object') state.types = saved.types;
+                // Another window of the same game address loads the list right now.
+                else if (saved?.loading > Date.now() - 60 * 1000) state.retry = true;
+            } catch {}
+        }
+        if (state.types) return state.types;
+        if (state.failed) return null;
+        state.waiting.add(loaded);
+        if (state.loading) return undefined;
+        state.loading = true;
+        const fetchList = () => fetch('/einsaetze.json', { mode: 'same-origin', redirect: 'error' })
+            .then(response => (response.ok ? response.json() : null))
+            .then(list => {
+                if (!Array.isArray(list)) return;
+                const ids = value => (Array.isArray(value) ? value.filter(Number.isSafeInteger) : []);
+                const types = {};
+                for (const item of list) {
+                    if (typeof item?.id !== 'string') continue;
+                    const more = item.additional ?? {};
+                    const chances = {};
+                    for (const [name, chance] of Object.entries(item.chances ?? {})) {
+                        if (Number.isFinite(chance) && chance > 0 && chance < 100) chances[name] = chance;
+                    }
+                    types[item.id] = {
+                        // The names are only needed for the links to other missions, which name their base types.
+                        name: /^\d+$/u.test(item.id) && typeof item.name === 'string' ? item.name : '',
+                        credits: Number.isFinite(item.average_credits) ? item.average_credits : null,
+                        chances,
+                        patientsMin: Number.isSafeInteger(more.possible_patient_min) ? more.possible_patient_min : 0,
+                        patients: Number.isSafeInteger(more.possible_patient) ? more.possible_patient : 0,
+                        expansions: ids(more.expansion_missions_ids),
+                        followups: [...new Set([...ids(more.followup_missions_ids), ...ids(more.subsequent_missions_ids)])],
+                    };
+                }
+                state.types = types;
+                try {
+                    localStorage.setItem(key, JSON.stringify({ version: 1, time: Date.now(), types }));
+                } catch {}
+            });
+        // Start after the window is drawn, so reading the list never holds it up.
+        setTimeout(() => {
+            try {
+                if (!state.retry) localStorage.setItem(key, JSON.stringify({ version: 1, loading: Date.now() }));
+            } catch {}
+            (state.retry ? new Promise(resolve => setTimeout(resolve, 3000)).then(() => {
+                // The other window may have stored the list meanwhile.
+                try {
+                    const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
+                    if (saved?.version === 1 && saved.time > Date.now() - day && saved.types) {
+                        state.types = saved.types;
+                        return undefined;
+                    }
+                } catch {}
+                return fetchList();
+            }) : fetchList())
+                .catch(() => {})
+                .finally(() => {
+                    state.failed = !state.types;
+                    for (const done of state.waiting) done();
+                    state.waiting.clear();
+                });
+        }, 0);
+        return undefined;
+    }
+
+    /**
+     * The factor of a running credits event, as the game's top bar shows it ("x2"), or ''. A mission window in the
+     * game's frame reads the bar of the page around it.
+     */
+    function simCreditFactor() {
+        let event = null;
+        for (const view of [window, window.top]) {
+            try {
+                event = view?.document.querySelector('.credit-modifier-event') ?? null;
+            } catch {}
+            if (event) break;
+        }
+        const text = simText(event);
+        const factor = /[x×]\s*(\d+(?:[.,]\d+)?)/iu.exec(text)?.[1] ?? /(\d+(?:[.,]\d+)?)\s*[x×]/iu.exec(text)?.[1];
+        return factor ? `×${factor}` : '';
+    }
+
+    /** Short vehicle names of the optional vehicles in the mission type list, per game edition. */
+    function simChanceNames() {
+        return {
+            'www.leitstellenspiel.de': {
+                battalion_chief_vehicles: 'ELW 1', civil_patrolcar: 'Zivilstreifenwagen', diver_units: 'GW-Taucher', firetrucks: 'LF',
+                fwk: 'FwK', gwmess: 'GW-Mess', gwoil: 'GW-Öl', hazmat_dekon: 'Dekon-P', hazmat_vehicles: 'GW-Gefahrgut',
+                heavy_rescue_vehicles: 'Rüstwagen', height_rescue_units: 'GW-Höhenrettung', helicopter: 'RTH', k9: 'DHuFüKW',
+                mobile_air_vehicles: 'GW-A', mobile_command_vehicles: 'ELW 2', nef: 'NEF',
+                oneof_police_patrol_or_motorcycle: 'FuStW oder Polizeimotorrad', patient_other_treatment: 'Tragehilfe',
+                platform_trucks: 'Drehleiter', police_cars: 'FuStW', rettungstreppe: 'Rettungstreppe', thw_brmg_r: 'BRmG R',
+                thw_lkw: 'THW-LKW', turboloescher: 'Turbolöscher', ulf: 'ULF', water_tankers: 'Schlauchwagen',
+            },
+            'www.meldkamerspel.com': {
+                battalion_chief_vehicles: 'OvD-B', bike_police: 'Biketeam', boats: 'Bootaanhanger', coastal_helicopter: 'SAR-heli',
+                diver_units: 'Waterongevallenvoertuig', elw3: 'Commandowagen', elw_airport: 'AFO/OSC', firetrucks: 'TS',
+                gwmess: 'Verkenningseenheid', hazmat_vehicles: 'AGS', heavy_rescue_vehicles: 'Hulpverleningsvoertuig',
+                mobile_air_vehicles: 'Adembeschermingsvoertuig', mobile_command_vehicles: 'HOVD', nef: 'MMT-arts', ovdp: 'OvD-P',
+                platform_trucks: 'Hoogwerker', spokesman: 'Voorlichter', water_tankers: 'Slangenwagen',
+            },
+            'www.missionchief.com': {
+                atv_carrier: 'Police ATV Trailer', battalion_chief_vehicles: 'Battalion Chief', fbi: 'FBI Unit', firetrucks: 'Firetruck',
+                fwk: 'Fire Crane', hazmat_vehicles: 'HazMat', heavy_rescue_vehicles: 'Heavy Rescue', k9: 'K-9 Unit',
+                mobile_air_vehicles: 'Mobile Air', mobile_command_vehicles: 'Mobile Command', platform_trucks: 'Platform Truck',
+                police_cars: 'Police', water_tankers: 'Water Tanker',
+            },
+            'www.missionchief.co.uk': {
+                battalion_chief_vehicles: 'Fire Officer', coastal_helicopter: 'Coastguard Helicopter', hazmat_vehicles: 'HazMat/CBRN',
+                heavy_rescue_vehicles: 'Rescue Support Unit', k9: 'Dog Support Unit', kdow_orgl: 'Operational Team Leader',
+                large_coastal_boat: 'ILB', mobile_air_vehicles: 'BA Support Unit', patient_critical_care: 'Critical Care',
+                platform_trucks: 'Aerial Appliance', police_cars: 'Police', traffic_car: 'Traffic Car', water_tankers: 'Water Carrier',
+            },
+        }[editionHost] ?? {};
+    }
+
+    /**
      * Reads the lines of free text the game writes as text nodes and <br>s, as in the facts of planned or shared
      * missions. A countdown inside a line is read with it.
      * @param {ChildNode[]} nodes
@@ -10376,6 +10530,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             address: info?.getAttribute('data-address') ?? '',
             typeId: info?.getAttribute('data-mission-type') ?? '',
             overlays: info?.getAttribute('data-additive-overlays') ?? '',
+            overlayIndex: info?.getAttribute('data-overlay-index') ?? '',
             generatingBuilding: info?.getAttribute('data-generating-building-id') ?? '',
             picture: picture?.getAttribute('src') ?? '',
             createdLabel: createdMatch?.[1] ?? '',
@@ -10861,6 +11016,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
             ${root} .sm-fld.sm-fo .sm-lk { position: absolute; right: 10px; top: 50%; translate: 0 -50%; }
             ${root} .sm-fld a { color: var(--sm-tx); text-decoration: none; font-weight: 600; }
             ${root} .sm-fld a:hover { text-decoration: underline; }
+            /* The folded rows about the mission type: a header bar like SimDispatcher's folding sections (12px/600, a step darker than its
+               surface, the arrow on the right), as tall as a field. */
+            ${root} .sm-ttoggle { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 28px; margin-bottom: 6px; padding: 4px 10px; border: 0; border-bottom: 1px solid var(--sm-line); background: var(--sm-b300); color: var(--sm-tx); font: inherit; font-size: 12px; font-weight: 600; text-align: left; cursor: pointer; }
+            ${root} .sm-ttoggle:hover { background: color-mix(in oklab, var(--sm-tx) 6%, var(--sm-b300)); }
+            ${root} .sm-ttoggle .sm-ic2 { display: inline-flex; margin-left: auto; color: var(--sm-mut); }
+            ${root} .sm-tmore .sm-fld a { text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 40%, transparent); text-underline-offset: 2px; }
             ${root} .sm-ok-ic { color: var(--sm-success); }
             ${root} .sm-coin-ic { color: var(--sm-warning-t); }
             ${root} .sm-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -11318,12 +11479,61 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const allianceIcon = h('span', 'sm-lk sm-ok-ic', icon('check'));
         alliance.box.append(allianceIcon);
         const patientsField = field(texts.patients);
+        const credits = field(texts.credits);
+        const missionType = field(texts.missionType);
+        const typeLink = h('a');
+        missionType.value.append(typeLink);
         mission.box.append(factGrid);
         const origin = field(texts.origin, true);
         const originLink = h('a');
         origin.value.append(originLink);
         origin.box.append(h('span', 'sm-lk', icon('buildings')));
         mission.box.append(origin.box);
+        // What the game's mission type list adds: possible patients, optional vehicles, expansions and follow-ups.
+        const typePatients = field(texts.possiblePatients, true);
+        const typeChances = field(texts.chances, true);
+        const typeExpansions = field(texts.expansions, true);
+        const typeFollowups = field(texts.followups, true);
+        // They are secondary, so they stay folded until the player opens them; the choice holds for the session.
+        // The header bar follows SimDispatcher's folding form sections (daisyUI collapse-arrow).
+        const typeRows = [typePatients, typeChances, typeExpansions, typeFollowups];
+        const typeMore = h('div', 'sm-tmore');
+        typeMore.id = 'lssw-sim-type-more';
+        const typeToggle = h('button', 'sm-ttoggle', h('span', '', texts.typeMore), h('span', 'sm-ic2'));
+        typeToggle.type = 'button';
+        typeToggle.setAttribute('aria-controls', typeMore.id);
+        let typeOpen = context.session.get('type-more', '0') === '1';
+        const showTypeMore = () => {
+            typeToggle.setAttribute('aria-expanded', String(typeOpen));
+            // As SimDispatcher's folding sections: the arrow on the right points down while closed, up while open.
+            typeToggle.lastElementChild.replaceChildren(icon(typeOpen ? 'caret-up' : 'caret-down'));
+            typeMore.hidden = !typeOpen;
+        };
+        typeToggle.addEventListener('click', () => {
+            typeOpen = !typeOpen;
+            context.session.set('type-more', typeOpen ? '1' : '0');
+            showTypeMore();
+        });
+        showTypeMore();
+        for (const row of typeRows) {
+            row.box.hidden = true;
+            typeMore.append(row.box);
+        }
+        typeToggle.hidden = true;
+        mission.box.append(typeToggle, typeMore);
+        const missionLinks = (row, ids, types) => {
+            const known = ids.filter(id => types[id]?.name);
+            row.box.hidden = !known.length;
+            const key = known.join();
+            if (row.value.dataset.key === key) return;
+            row.value.dataset.key = key;
+            row.value.replaceChildren(...known.flatMap((id, index) => {
+                const link = h('a', '', types[id].name);
+                link.href = `/einsaetze/${id}`;
+                return index ? [' · ', link] : [link];
+            }));
+            row.box.title = known.map(id => types[id].name).join(' · ');
+        };
 
         // Requirements.
         const legend = h('small', '', h('span', 'sm-miss', icon('x-circle'), ` ${texts.missing}`), ' · ',
@@ -11464,8 +11674,46 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 place.box.hidden = !model.address;
                 const facts = model.facts.filter(fact => fact.label && !/^(?:benötigte?|benodigde?|required|vereist)/iu.test(fact.label)
                     && !/start|beginn|begint/iu.test(fact.label) && fact.value !== model.countdown);
+                // The mission type and its data in the game's mission type list, which loads after the window.
+                const typeKey = simMissionTypeKey(model);
+                const types = typeKey ? simMissionTypes(context.refresh) : null;
+                const type = types?.[typeKey] ?? types?.[model.typeId] ?? null;
+                missionType.box.hidden = !typeKey;
+                const variant = typeKey.slice(model.typeId.length);
+                simSetText(typeLink, `#${model.typeId}${variant.startsWith('/') ? ` + ${variant.slice(1).toUpperCase()}` : variant}`);
+                const helpHref = model.controls.help?.getAttribute('href');
+                typeLink.href = helpHref && /^\/einsaetze\/\d+/u.test(helpHref) ? helpHref : `/einsaetze/${model.typeId}`
+                    + (model.overlays ? `?additive_overlays=${model.overlays}` : model.overlayIndex ? `?overlay_index=${model.overlayIndex}` : '');
+                typeLink.title = texts.openHelp;
+                // The game shows no credits in the mission window, except a planned mission's reward among its facts.
+                const factor = simCreditFactor();
+                credits.box.hidden = !typeKey || facts.some(fact => /credit/iu.test(fact.label)) || (types !== undefined && !Number.isFinite(type?.credits));
+                simSetText(credits.value, Number.isFinite(type?.credits) ? `${type.credits.toLocaleString(gameTextLanguage())}${factor ? ` ${factor}` : ''}` : '…');
+                credits.box.title = Number.isFinite(type?.credits) ? [texts.creditsTitle, factor && texts.creditsEvent(factor)].filter(Boolean).join(' · ') : texts.loadingType;
+                const names = simChanceNames();
+                const patientChances = ['nef', 'helicopter', 'patient_other_treatment', 'patient_critical_care']
+                    .filter(name => type?.chances[name] && names[name]).map(name => `${names[name]} ${type.chances[name]} %`);
+                if (type?.chances.patient_transport) patientChances.push(`${texts.transport} ${type.chances.patient_transport} %`);
+                const patientRange = !type?.patients ? '' : type.patientsMin && type.patientsMin < type.patients
+                    ? `${type.patientsMin}–${type.patients}` : type.patientsMin ? String(type.patients) : texts.upTo(type.patients);
+                const patientText = [patientRange, ...patientChances].filter(Boolean).join(' · ');
+                typePatients.box.hidden = !patientText;
+                simSetText(typePatients.value, patientText);
+                typePatients.box.title = patientText;
+                const vehicleText = Object.entries(type?.chances ?? {})
+                    .filter(([name]) => !/^(?:nef|helicopter|patient_)/u.test(name) && names[name])
+                    .map(([name, chance]) => `${names[name]} ${chance} %`).join(' · ');
+                typeChances.box.hidden = !vehicleText;
+                simSetText(typeChances.value, vehicleText);
+                typeChances.box.title = vehicleText;
+                missionLinks(typeExpansions, type?.expansions ?? [], types ?? {});
+                missionLinks(typeFollowups, type?.followups ?? [], types ?? {});
+                const typeShown = typeRows.filter(row => !row.box.hidden).map(row => row.box.firstElementChild.textContent);
+                typeToggle.hidden = !typeShown.length;
+                typeToggle.title = typeShown.join(' · ');
                 simSync(factGrid, [...facts.map(fact => ({ key: fact.label, ...fact })),
-                    { key: 'alliance', box: alliance.box }, { key: 'patients', box: patientsField.box }],
+                    { key: 'alliance', box: alliance.box }, { key: 'patients', box: patientsField.box },
+                    { key: 'type', box: missionType.box }, { key: 'credits', box: credits.box }],
                 item => item.key,
                 (item) => item.box ?? h('div', 'sm-fld', h('span', 'sm-l'), h('span')),
                 (box, item) => {

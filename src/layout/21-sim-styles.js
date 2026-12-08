@@ -124,6 +124,12 @@
             ${root} .sm-fld.sm-fo .sm-lk { position: absolute; right: 10px; top: 50%; translate: 0 -50%; }
             ${root} .sm-fld a { color: var(--sm-tx); text-decoration: none; font-weight: 600; }
             ${root} .sm-fld a:hover { text-decoration: underline; }
+            /* The folded rows about the mission type: a header bar like SimDispatcher's folding sections (12px/600, a step darker than its
+               surface, the arrow on the right), as tall as a field. */
+            ${root} .sm-ttoggle { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 28px; margin-bottom: 6px; padding: 4px 10px; border: 0; border-bottom: 1px solid var(--sm-line); background: var(--sm-b300); color: var(--sm-tx); font: inherit; font-size: 12px; font-weight: 600; text-align: left; cursor: pointer; }
+            ${root} .sm-ttoggle:hover { background: color-mix(in oklab, var(--sm-tx) 6%, var(--sm-b300)); }
+            ${root} .sm-ttoggle .sm-ic2 { display: inline-flex; margin-left: auto; color: var(--sm-mut); }
+            ${root} .sm-tmore .sm-fld a { text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 40%, transparent); text-underline-offset: 2px; }
             ${root} .sm-ok-ic { color: var(--sm-success); }
             ${root} .sm-coin-ic { color: var(--sm-warning-t); }
             ${root} .sm-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }

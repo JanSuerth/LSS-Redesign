@@ -1,0 +1,11 @@
+{
+  "component": "layout",
+  "bump": "minor",
+  "changelog": ["SimModus mission window: the mission card shows the mission type with its expansions, the average credits (with the factor of a running credits event), possible patients, optional vehicles with their chance, expansions and follow-up missions. The data comes from the game's mission type list, loads after the window is drawn and is kept for a day per game address (#131)."],
+  "readme": ["SimModus mission window: mission type, average credits, chances, expansions and follow-ups."],
+  "notes": {
+    "de": ["Das SimModus-Einsatzfenster zeigt Einsatztyp und Erweiterung, durchschnittliche Credits (bei einer Credits-Aktion mit Faktor), mögliche Patienten, eventuell benötigte Fahrzeuge, Ausbreitungen und Folgeeinsätze. Die Daten laden nach dem Fenster und bleiben einen Tag gespeichert."],
+    "en": ["The SimModus mission window shows the mission type and expansion, average credits (with the factor of a credits event), possible patients, possibly needed vehicles, expansions and follow-up missions. The data loads after the window and is kept for a day."],
+    "nl": ["Het SimModus-inzetvenster toont inzettype en uitbreiding, gemiddeld aantal credits (bij een creditsactie met factor), mogelijke patiënten, mogelijk benodigde voertuigen, uitbreidingen en vervolginzetten. De gegevens laden na het venster en blijven een dag bewaard."]
+  }
+}

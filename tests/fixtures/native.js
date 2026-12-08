@@ -355,6 +355,25 @@
         title.setAttribute('data-original-title', { de: 'Einsatz eingegangen: 06. Dezember, 20:59 Uhr', nl: 'Inzet begonnen: 07 dec 19:29' }[language] ?? 'Created at: 07 Dec 13:24');
         document.querySelector('#mission_general_info img').src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=#mission_gelb.png';
     }
+    // The mission's type and expansions, as the game writes them on the mission, and its help link.
+    if (left && query.has('missionType')) {
+        const info = document.getElementById('mission_general_info');
+        info.dataset.missionType = query.get('missionType');
+        info.dataset.additiveOverlays = query.get('overlays') ?? '';
+        const help = document.createElement('a');
+        help.id = 'mission_help';
+        help.className = 'btn btn-default btn-xs';
+        help.href = `/einsaetze/${query.get('missionType')}${query.get('overlays') ? `?additive_overlays=${query.get('overlays')}` : ''}`;
+        help.textContent = '?';
+        info.append(help);
+    }
+    // A running credits event in the game's top bar.
+    if (query.has('creditEvent')) {
+        const event = document.createElement('p');
+        event.className = 'credit-modifier-event navbar-text timer-event';
+        event.textContent = 'Credits x2';
+        document.body.prepend(event);
+    }
     // Content another script adds to the window, outside the game's columns.
     if (left && query.has('extraContent')) {
         document.getElementById('iframe-inside-container').insertAdjacentHTML('beforeend', '<div class="fixture-extra">Extra script panel</div>'

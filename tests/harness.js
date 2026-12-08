@@ -174,6 +174,19 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
             }
             if (url.pathname === '/fixture/native.js') return fulfill(read('tests/fixtures/native.js'));
             if (url.pathname === '/fixture/native.css') return fulfill(read('tests/fixtures/native.css'), 'text/css');
+            // The game's mission type list, cut down to what the windows read.
+            if (url.pathname === '/einsaetze.json') {
+                requests.push({ path: url.pathname, at: Date.now() });
+                const type = (id, name, credits, chances = {}, additional = {}) => ({ id, name, average_credits: credits, chances, additional });
+                return fulfill(JSON.stringify([
+                    type('205', 'Feuer auf Bauernhof - Mittel', 5100, { platform_trucks: 75, nef: 33, patient_transport: 30 },
+                        { possible_patient_min: 2, possible_patient: 4, expansion_missions_ids: [206] }),
+                    type('205/a', 'Feuer auf Bauernhof - Mittel', 5500, { platform_trucks: 75, mobile_command_vehicles: 75, nef: 33, patient_transport: 30 },
+                        { possible_patient_min: 2, possible_patient: 4, expansion_missions_ids: [206], followup_missions_ids: [207] }),
+                    type('206', 'Feuer auf Bauernhof - Groß', 9000),
+                    type('207', 'Nachlöscharbeiten', 400),
+                ]), 'application/json');
+            }
             if (url.pathname === '/favicon.ico') return route.fulfill({ status: 204 });
             // Mission state pictures, named like the game's: a synthetic dot in the state's colour.
             const state = /^\/images\/[A-Za-z]+_(rot|gelb|gruen)\.png$/.exec(url.pathname)?.[1];

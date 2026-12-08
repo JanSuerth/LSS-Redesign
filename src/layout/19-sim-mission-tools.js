@@ -86,6 +86,151 @@
     }
 
     /**
+     * The mission type in the keys of the game's mission type list: "205", with its expansions "205/ab", or with an
+     * overlay index "2-0".
+     * @param {{ typeId: string, overlays: string, overlayIndex: string }} model
+     */
+    function simMissionTypeKey({ typeId, overlays, overlayIndex }) {
+        if (!/^\d+$/u.test(typeId)) return '';
+        if (/^[a-z]+$/u.test(overlays)) return `${typeId}/${overlays}`;
+        return /^\d+$/u.test(overlayIndex) ? `${typeId}-${overlayIndex}` : typeId;
+    }
+
+    /**
+     * The game's mission type list (/einsaetze.json), cut down to what the mission window shows and kept in the
+     * browser for a day per game address. The window never waits for it: on the first visit of a day it is loaded
+     * after the window is drawn, and `loaded` runs once it arrives.
+     * @param {() => void} loaded
+     * @returns {Record<string, SimMissionType> | null | undefined} undefined while it loads, null if it cannot load
+     *
+     * @typedef {{ name: string, credits: number | null, chances: Record<string, number>, patientsMin: number,
+     *   patients: number, expansions: number[], followups: number[] }} SimMissionType
+     */
+    function simMissionTypes(loaded) {
+        const key = 'lssw-mission-types';
+        const day = 24 * 60 * 60 * 1000;
+        const state = simMissionTypes.state ??= { types: null, failed: false, read: false, loading: false, waiting: new Set() };
+        if (!state.read) {
+            state.read = true;
+            try {
+                const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
+                if (saved?.version === 1 && saved.time > Date.now() - day && saved.types && typeof saved.types === 'object') state.types = saved.types;
+                // Another window of the same game address loads the list right now.
+                else if (saved?.loading > Date.now() - 60 * 1000) state.retry = true;
+            } catch {}
+        }
+        if (state.types) return state.types;
+        if (state.failed) return null;
+        state.waiting.add(loaded);
+        if (state.loading) return undefined;
+        state.loading = true;
+        const fetchList = () => fetch('/einsaetze.json', { mode: 'same-origin', redirect: 'error' })
+            .then(response => (response.ok ? response.json() : null))
+            .then(list => {
+                if (!Array.isArray(list)) return;
+                const ids = value => (Array.isArray(value) ? value.filter(Number.isSafeInteger) : []);
+                const types = {};
+                for (const item of list) {
+                    if (typeof item?.id !== 'string') continue;
+                    const more = item.additional ?? {};
+                    const chances = {};
+                    for (const [name, chance] of Object.entries(item.chances ?? {})) {
+                        if (Number.isFinite(chance) && chance > 0 && chance < 100) chances[name] = chance;
+                    }
+                    types[item.id] = {
+                        // The names are only needed for the links to other missions, which name their base types.
+                        name: /^\d+$/u.test(item.id) && typeof item.name === 'string' ? item.name : '',
+                        credits: Number.isFinite(item.average_credits) ? item.average_credits : null,
+                        chances,
+                        patientsMin: Number.isSafeInteger(more.possible_patient_min) ? more.possible_patient_min : 0,
+                        patients: Number.isSafeInteger(more.possible_patient) ? more.possible_patient : 0,
+                        expansions: ids(more.expansion_missions_ids),
+                        followups: [...new Set([...ids(more.followup_missions_ids), ...ids(more.subsequent_missions_ids)])],
+                    };
+                }
+                state.types = types;
+                try {
+                    localStorage.setItem(key, JSON.stringify({ version: 1, time: Date.now(), types }));
+                } catch {}
+            });
+        // Start after the window is drawn, so reading the list never holds it up.
+        setTimeout(() => {
+            try {
+                if (!state.retry) localStorage.setItem(key, JSON.stringify({ version: 1, loading: Date.now() }));
+            } catch {}
+            (state.retry ? new Promise(resolve => setTimeout(resolve, 3000)).then(() => {
+                // The other window may have stored the list meanwhile.
+                try {
+                    const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
+                    if (saved?.version === 1 && saved.time > Date.now() - day && saved.types) {
+                        state.types = saved.types;
+                        return undefined;
+                    }
+                } catch {}
+                return fetchList();
+            }) : fetchList())
+                .catch(() => {})
+                .finally(() => {
+                    state.failed = !state.types;
+                    for (const done of state.waiting) done();
+                    state.waiting.clear();
+                });
+        }, 0);
+        return undefined;
+    }
+
+    /**
+     * The factor of a running credits event, as the game's top bar shows it ("x2"), or ''. A mission window in the
+     * game's frame reads the bar of the page around it.
+     */
+    function simCreditFactor() {
+        let event = null;
+        for (const view of [window, window.top]) {
+            try {
+                event = view?.document.querySelector('.credit-modifier-event') ?? null;
+            } catch {}
+            if (event) break;
+        }
+        const text = simText(event);
+        const factor = /[x×]\s*(\d+(?:[.,]\d+)?)/iu.exec(text)?.[1] ?? /(\d+(?:[.,]\d+)?)\s*[x×]/iu.exec(text)?.[1];
+        return factor ? `×${factor}` : '';
+    }
+
+    /** Short vehicle names of the optional vehicles in the mission type list, per game edition. */
+    function simChanceNames() {
+        return {
+            'www.leitstellenspiel.de': {
+                battalion_chief_vehicles: 'ELW 1', civil_patrolcar: 'Zivilstreifenwagen', diver_units: 'GW-Taucher', firetrucks: 'LF',
+                fwk: 'FwK', gwmess: 'GW-Mess', gwoil: 'GW-Öl', hazmat_dekon: 'Dekon-P', hazmat_vehicles: 'GW-Gefahrgut',
+                heavy_rescue_vehicles: 'Rüstwagen', height_rescue_units: 'GW-Höhenrettung', helicopter: 'RTH', k9: 'DHuFüKW',
+                mobile_air_vehicles: 'GW-A', mobile_command_vehicles: 'ELW 2', nef: 'NEF',
+                oneof_police_patrol_or_motorcycle: 'FuStW oder Polizeimotorrad', patient_other_treatment: 'Tragehilfe',
+                platform_trucks: 'Drehleiter', police_cars: 'FuStW', rettungstreppe: 'Rettungstreppe', thw_brmg_r: 'BRmG R',
+                thw_lkw: 'THW-LKW', turboloescher: 'Turbolöscher', ulf: 'ULF', water_tankers: 'Schlauchwagen',
+            },
+            'www.meldkamerspel.com': {
+                battalion_chief_vehicles: 'OvD-B', bike_police: 'Biketeam', boats: 'Bootaanhanger', coastal_helicopter: 'SAR-heli',
+                diver_units: 'Waterongevallenvoertuig', elw3: 'Commandowagen', elw_airport: 'AFO/OSC', firetrucks: 'TS',
+                gwmess: 'Verkenningseenheid', hazmat_vehicles: 'AGS', heavy_rescue_vehicles: 'Hulpverleningsvoertuig',
+                mobile_air_vehicles: 'Adembeschermingsvoertuig', mobile_command_vehicles: 'HOVD', nef: 'MMT-arts', ovdp: 'OvD-P',
+                platform_trucks: 'Hoogwerker', spokesman: 'Voorlichter', water_tankers: 'Slangenwagen',
+            },
+            'www.missionchief.com': {
+                atv_carrier: 'Police ATV Trailer', battalion_chief_vehicles: 'Battalion Chief', fbi: 'FBI Unit', firetrucks: 'Firetruck',
+                fwk: 'Fire Crane', hazmat_vehicles: 'HazMat', heavy_rescue_vehicles: 'Heavy Rescue', k9: 'K-9 Unit',
+                mobile_air_vehicles: 'Mobile Air', mobile_command_vehicles: 'Mobile Command', platform_trucks: 'Platform Truck',
+                police_cars: 'Police', water_tankers: 'Water Tanker',
+            },
+            'www.missionchief.co.uk': {
+                battalion_chief_vehicles: 'Fire Officer', coastal_helicopter: 'Coastguard Helicopter', hazmat_vehicles: 'HazMat/CBRN',
+                heavy_rescue_vehicles: 'Rescue Support Unit', k9: 'Dog Support Unit', kdow_orgl: 'Operational Team Leader',
+                large_coastal_boat: 'ILB', mobile_air_vehicles: 'BA Support Unit', patient_critical_care: 'Critical Care',
+                platform_trucks: 'Aerial Appliance', police_cars: 'Police', traffic_car: 'Traffic Car', water_tankers: 'Water Carrier',
+            },
+        }[editionHost] ?? {};
+    }
+
+    /**
      * Reads the lines of free text the game writes as text nodes and <br>s, as in the facts of planned or shared
      * missions. A countdown inside a line is read with it.
      * @param {ChildNode[]} nodes
@@ -395,6 +540,7 @@
             address: info?.getAttribute('data-address') ?? '',
             typeId: info?.getAttribute('data-mission-type') ?? '',
             overlays: info?.getAttribute('data-additive-overlays') ?? '',
+            overlayIndex: info?.getAttribute('data-overlay-index') ?? '',
             generatingBuilding: info?.getAttribute('data-generating-building-id') ?? '',
             picture: picture?.getAttribute('src') ?? '',
             createdLabel: createdMatch?.[1] ?? '',
