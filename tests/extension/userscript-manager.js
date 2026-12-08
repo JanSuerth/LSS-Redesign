@@ -145,6 +145,16 @@ export async function requestAttention(context, page, { focus = false } = {}) {
     return true;
 }
 
+/**
+ * Whether a window of this browser has the system focus, so the player works in it. Pages cannot tell: Playwright
+ * emulates document.hasFocus(). Null when the extension's service worker is gone.
+ */
+export async function windowFocused(context) {
+    const worker = quietWorkers.get(context);
+    if (!worker) return null;
+    return worker.evaluate(async () => (await chrome.windows.getAll()).some(window => window.focused)).catch(() => null);
+}
+
 /** MV3 userscript managers need Chrome's per-extension "Allow user scripts" switch. */
 async function allowUserScripts(context, extensionId) {
     const page = await openPage(context);
