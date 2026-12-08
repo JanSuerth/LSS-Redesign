@@ -381,6 +381,41 @@ test('the suggestion ticks free vehicles for the open needs and never dispatches
     expect(harness.errors).toEqual([]);
 });
 
+test('after more vehicles load, a second press completes the suggestion, and a third takes it back', async ({ context, page }) => {
+    const host = 'https://www.leitstellenspiel.de';
+    const harness = await prepare(context, { gameOrigin: host });
+    harness.saved[`${host}:einsatzfensterModus`] = 'sim';
+    await page.goto(`${host}/missions/1?kind=own&lang=de&theme=light&gameFrame&vehicleNeeds`);
+    const table = page.locator('#mission-form table[id^="vehicle_show_table_"] tbody');
+    // The second ELW 1 is not loaded yet.
+    await table.locator('input[value="3"]').evaluate(box => box.closest('tr').remove());
+    const checked = page.locator('#mission-form input.vehicle_checkbox:checked');
+    const panel = page.locator('#lssw-sim-panel-vehicles');
+    await panel.getByRole('button', { name: 'Vorschlag', exact: true }).click();
+    await expect(checked).toHaveCount(3);
+    await expect(panel.locator('.sm-gap')).toContainText('1 ELW 1');
+    // Nothing more fits yet: the press would take the suggestion back.
+    await expect(panel.getByRole('button', { name: 'Vorschlag', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+    // The game's "Mehr laden" adds a row; the player then completes the suggestion with the same button.
+    await table.evaluate(body => body.insertAdjacentHTML('beforeend',
+        '<tr><td><input type="checkbox" class="vehicle_checkbox" value="7" vehicle_type_id="3" aria-label="Testfahrzeug 7"></td></tr>'));
+    const more = panel.getByRole('button', { name: 'Vorschlag ergänzen' });
+    await expect(more).not.toHaveAttribute('aria-pressed');
+    await more.click();
+    await expect(checked).toHaveCount(4);
+    await expect(page.locator('#mission-form input.vehicle_checkbox[value="7"]')).toBeChecked();
+    await expect(panel.locator('.sm-gap')).toHaveCount(0);
+
+    // Complete now: the next press takes the whole suggestion back.
+    const again = panel.getByRole('button', { name: 'Vorschlag', exact: true });
+    await expect(again).toHaveAttribute('aria-pressed', 'true');
+    await again.click();
+    await expect(checked).toHaveCount(0);
+    expect(await nativeActions(page)).toBe(0);
+    expect(harness.errors).toEqual([]);
+});
+
 // The Dutch and US maps of vehicle types: the fixture names 2 fire engines, and its list holds one of them.
 for (const [host, lang, button] of [
     ['https://www.meldkamerspel.com', 'nl', 'Voorstel'],
