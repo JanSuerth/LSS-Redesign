@@ -559,15 +559,17 @@
         }
         context.cleanup.push(() => removeResponder?.());
 
-        // Suggestion: ticks the nearest free vehicles of the open requirements. A second press or Clear unticks them.
+        // Suggestion: ticks the nearest free vehicles of the open requirements. Once the player loaded more vehicles, a
+        // second press adds the ones that now fit; with nothing left to add, it unticks the suggestion again. Clear unticks the whole selection.
         suggest.addEventListener('click', event => {
             if (!event.isTrusted) return;
-            if (context.picks.size) {
-                for (const vehicle of readSimModel().vehicles) if (context.picks.has(vehicle.key) && vehicle.checked) vehicle.box.click();
+            const model = readSimModel();
+            const plan = planSimVehicles(model);
+            if (context.picks.size && !plan.picks.length) {
+                for (const vehicle of model.vehicles) if (context.picks.has(vehicle.key) && vehicle.checked) vehicle.box.click();
                 context.picks.clear();
                 context.suggested = false;
             } else {
-                const plan = planSimVehicles(readSimModel());
                 for (const { vehicle } of plan.picks) {
                     vehicle.box.click();
                     if (vehicle.box.checked) context.picks.add(vehicle.key);
@@ -760,7 +762,11 @@
                 share.disabled = !chosen.length;
                 share.hidden = !model.controls.shareNext;
                 suggest.disabled = !model.needs.some(need => need.kind === 'vehicles') && !context.picks.size;
-                suggest.setAttribute('aria-pressed', String(context.picks.size > 0));
+                // With a suggestion standing and more fitting vehicles loaded, the press completes it instead of taking
+                // it back. The button looks the same; only its toggle state leaves, so it never claims an undo.
+                const completes = context.picks.size > 0 && plan.picks.length > 0;
+                if (completes) suggest.removeAttribute('aria-pressed');
+                else suggest.setAttribute('aria-pressed', String(context.picks.size > 0));
                 clear.disabled = !chosen.length;
 
                 // Dispatch rules.
