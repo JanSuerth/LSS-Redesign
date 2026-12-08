@@ -334,12 +334,14 @@
             list.className = 'lssw-area-options';
             group.append(list);
             for (const option of settingOptions) {
-                if (option.area !== area || option.available === false || !option.stored) continue;
+                if (option.area !== area || option.available === false || !option.stored || option.hidden) continue;
                 let toggle;
                 if (option.choices) {
                     const field = createSelectField('lssw-setting-select', () => strings.options[option.id], option.choices,
                         optionChoice(option.id), value => strings.choices[option.id][value], value => {
                             setSetting(option.key, value);
+                            // The installer's mission start still reads the older restyle switch.
+                            if (option.id === 'missionDesign') setSetting(missionStyleKey, value !== 'standard');
                             syncFeatures();
                         });
                     list.append(field.label);
@@ -368,7 +370,7 @@
                     if (!note || !unmet) return false;
                     const required = optionById.get(typeof unmet === 'string' ? unmet : unmet.id);
                     const name = typeof unmet === 'string' ? strings.options[unmet]
-                        : `${strings.options[unmet.id]}: ${strings.choices[unmet.id][unmet.value]}`;
+                        : `${strings.options[unmet.id]}: ${[unmet.value].flat().map(value => strings.choices[unmet.id][value]).join(' / ')}`;
                     note.textContent = strings.optionRequires.replace('{name}', name).replace('{area}', strings.areas[required.area].name);
                     return true;
                 };

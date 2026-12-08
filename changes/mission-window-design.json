@@ -1,0 +1,21 @@
+{
+  "component": "layout",
+  "bump": "minor",
+  "changelog": [
+    "Mission window: the design is now a Redesign choice of its own (\"Mission window design\": Standard, Custom or Sim mode), apart from the Layout choice of the window (#131, #132). Standard is the game's own look (its colours, light and dark, and its font), Custom the layout's restyle, Sim mode the SimDispatcher look. Each window takes each design. The choice replaces the \"Restyle mission windows\" switch, which stays stored in step for the installer's mission start. Until a player chooses, each window keeps the look it had."
+  ],
+  "readme": [
+    "Mission window: choose the design (Standard, Custom or Sim mode) apart from the window arrangement."
+  ],
+  "notes": {
+    "de": [
+      "Neu: Unter Redesign wählst du das Einsatzfenster-Design getrennt von der Ansicht unter Layout: Standard (wie im Spiel), Custom (LSS-Redesign) oder SimModus. Jedes Fenster kann jedes Design tragen. Die Auswahl ersetzt den Schalter „Einsatzfenster gestalten“."
+    ],
+    "en": [
+      "New: under Redesign you choose the mission window design apart from the view under Layout: Standard (as in the game), Custom (LSS-Redesign) or Sim mode. Each window can wear each design. The choice replaces the “Restyle mission windows” switch."
+    ],
+    "nl": [
+      "Nieuw: onder Redesign kies je het ontwerp van het inzetvenster los van de weergave onder Layout: Standaard (zoals in het spel), Custom (LSS-Redesign) of SimModus. Elk venster kan elk ontwerp dragen. De keuze vervangt de schakelaar ‘Inzetvensters opmaken’."
+    ]
+  }
+}

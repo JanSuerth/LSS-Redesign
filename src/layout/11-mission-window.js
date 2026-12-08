@@ -1189,7 +1189,9 @@
             // One window at a time: the SimModus window (a layout choice) leaves before the standard one mounts, and
             // arrives after it left. First Responder is a feature of its own and also runs in the game's unstyled window.
             const sim = optionValue('missionWindow') === 'sim';
-            const enabled = optionOn('missionStyle') && !sim;
+            // The design (redesign) is chosen apart from the window (layout). "Standard" is the game's own look.
+            const design = optionValue('missionDesign');
+            const enabled = design !== 'standard' && !sim;
             const firstResponder = optionOn('firstResponder');
             // The SimModus window builds its features in once, so it is built again when one of them changes.
             const simFeatures = ['firstResponder', 'vehicleSuggestion', 'replyTemplates'].map(id => optionOn(id)).join();
@@ -1198,6 +1200,9 @@
                 removeSim = undefined;
             }
             documentBody.classList.toggle('lssw-sim', sim);
+            // The design's skin tokens (21-mission-designs.js) apply while a styled window shows.
+            if (sim || enabled) documentBody.dataset.lsswDesign = design;
+            else delete documentBody.dataset.lsswDesign;
             documentBody.classList.toggle('lssw-mission', enabled);
             documentBody.classList.toggle('lssw-ui', enabled || firstResponder);
             documentBody.classList.toggle('lssw-game-buttons', enabled && optionOn('gameButtons'));
@@ -1263,7 +1268,7 @@
                 syncStyle();
             });
         };
-        const watchKeys = new Set(['missionWindow', 'missionStyle', 'firstResponder', 'missionFacts', 'missionNeeds', 'gameButtons', 'vehicleSuggestion',
+        const watchKeys = new Set(['missionWindow', 'missionDesign', 'missionStyle', 'firstResponder', 'missionFacts', 'missionNeeds', 'gameButtons', 'vehicleSuggestion',
             'replyTemplates'].flatMap(optionWatchKeys));
         for (const key of watchKeys) {
             addValueChangeListener(settingKey(key), syncStyle);

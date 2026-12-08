@@ -22,7 +22,11 @@ test.describe('settings areas', () => {
             await expect(areaSwitch(page, name)).toHaveAccessibleDescription(/./u);
         }
         await expect(groups.nth(0).locator('.lssw-area-options > .lssw-feature-toggle'))
-            .toHaveText(['Restyle mission cards', 'Restyle game buttons', 'Restyle mission windows']);
+            .toHaveText(['Restyle mission cards', 'Restyle game buttons']);
+        // The mission window design replaces the older restyle switch: the game's look, the layout's restyle or SimModus.
+        const design = page.getByRole('combobox', { name: 'Mission window design' });
+        await expect(design.locator('option')).toHaveText(['Standard', 'Custom', 'Sim mode']);
+        await expect(design).toHaveValue('custom');
         await expect(groups.nth(1).locator('.lssw-area-options > .lssw-feature-toggle'))
             .toHaveText(['Map layout with sidebar', 'Collapsible needs and patients in the mission list',
                 'Show key details in the header', 'Collapsible vehicle requirements']);
@@ -87,12 +91,21 @@ test.describe('settings areas', () => {
         await expect(page.getByLabel('Restyle mission cards', { exact: true })).toBeDisabled();
         const facts = page.getByLabel('Show key details in the header', { exact: true });
         await expect(facts).toBeEnabled();
-        await expect(facts).toHaveAccessibleDescription('Needs “Restyle mission windows” under Redesign.');
+        await expect(facts).toHaveAccessibleDescription('Needs “Mission window design: Custom / Sim mode” under Redesign.');
         expect(harness.saved[area('redesign')]).toBe(false);
         expect(harness.saved[area('layout')]).toBe(true);
         expect(harness.saved[`${origin}:ansichtsmodus`]).toBe('layout');
 
         await areaSwitch(page, 'redesign').check();
+        await expect(facts).not.toHaveAttribute('aria-describedby');
+        // The game's own design leaves the window unstyled and keeps the installer's restyle switch in step.
+        const design = page.getByRole('combobox', { name: 'Mission window design' });
+        await design.selectOption('standard');
+        await expect(frameBody).not.toHaveClass(/lssw-mission/u);
+        await expect(facts).toHaveAccessibleDescription('Needs “Mission window design: Custom / Sim mode” under Redesign.');
+        expect(harness.saved[`${origin}:einsatzfensterOptik`]).toBe(false);
+        await design.selectOption('custom');
+        expect(harness.saved[`${origin}:einsatzfensterOptik`]).toBe(true);
         await expect(facts).not.toHaveAttribute('aria-describedby');
         await expect(frameBody).toHaveClass(/lssw-mission/u);
         await expect(mission.frameLocator('iframe').locator('.lssw-scheduled-facts')).toBeVisible();
@@ -269,7 +282,7 @@ test.describe('settings areas', () => {
             harness.saved[area('redesign')] = false;
             await page.goto(`${origin}/?theme=${theme}`);
             await openView(page, 'settings');
-            await expect(page.locator('.lssw-option-note').first()).toBeVisible();
+            await expect(page.locator('.lssw-option-note:not([hidden])').first()).toBeVisible();
             const results = await new AxeBuilder({ page }).include('#lssw-view-settings')
                 .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
             expect(results.violations).toEqual([]);

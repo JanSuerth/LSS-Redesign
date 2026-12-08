@@ -35,7 +35,7 @@ test.describe('settings files', () => {
         expect(file).toMatchObject({ format: 'lss-redesign-settings', schema: 2, edition: 'game.test' });
         expect(file.settings).toEqual({
             ansichtsmodus: 'layout', 'area.redesign': true, 'area.layout': true, 'area.features': true,
-            'option.mapLayout': true, 'option.missionCardSections': true,
+            'option.mapLayout': true, 'option.missionCardSections': true, 'option.missionDesign': 'custom',
             'option.firstResponder': true, 'option.vehicleSuggestion': true, 'option.replyTemplates': true,
             seitenleistenbreite: 'narrow', einsatzfensterOptik: true, einsatzfensterModus: 'standard', einsatzVorlagen: [],
             einsatzkartenOptik: true, spielbuttonsOptik: true, einsatzEckdaten: true, einsatzFahrzeugbedarf: true,

@@ -203,7 +203,7 @@
 
     /** Styles of the SimModus window, added once with the mission styles and scoped to body.lssw-sim. */
     function simMissionStyles() {
-        return simWindowStyles();
+        return missionDesignStyles() + simWindowStyles();
     }
 
     /**

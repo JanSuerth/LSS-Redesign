@@ -67,18 +67,28 @@
      * @property {string} area
      * @property {string} key storage key
      * @property {boolean} stored whether this installer can store the key
-     * @property {(string | {id: string, value: string})[]} [requires] options or choices this one builds on
+     * @property {(string | {id: string, value: string | string[]})[]} [requires] options or choices this one builds on;
+     * a choice may list several values that each meet the need
      * @property {string[]} [choices] the values of a choice, the first one being the default
-     * @property {() => boolean} [fallback] a switch's value while nothing is stored, `true` otherwise
+     * @property {() => (boolean | string)} [fallback] the value while nothing is stored: `true` for a switch, the first
+     * choice for a choice, unless this says otherwise
      * @property {boolean} [available] false when this installer cannot run the option at all
+     * @property {boolean} [hidden] true when the settings show another option in its place
      */
     const standardWindow = { id: 'missionWindow', value: 'standard' };
     const simWindow = { id: 'missionWindow', value: 'sim' };
+    // The mission window designs ("skins"): the game's own look, LSS-Redesign's ("Custom") and the SimDispatcher look.
+    // Each one is a set of skin tokens in 21-mission-designs.js, which also says how to add one.
+    const missionDesigns = ['standard', 'custom', 'sim'];
+    // Additions to the standard window that build on its restyle. With the design choice, either restyled look will do.
+    const restyledWindow = optionSettings ? { id: 'missionDesign', value: ['custom', 'sim'] } : 'missionStyle';
     /** @type {SettingOption[]} */
     const settingOptions = [
         { id: 'missionCards', area: 'redesign', key: missionCardsKey, stored: featureSettings },
         { id: 'gameButtons', area: 'redesign', key: gameButtonsKey, stored: featureSettings },
-        { id: 'missionStyle', area: 'redesign', key: missionStyleKey, stored: true },
+        // The older restyle switch. With the design choice the settings show that choice instead and keep this key in
+        // step with it, since the installer's mission start reads it.
+        { id: 'missionStyle', area: 'redesign', key: missionStyleKey, stored: true, hidden: optionSettings },
         { id: 'mapLayout', area: 'layout', key: mapLayoutKey, stored: optionSettings, fallback: () => legacyMode() === 'layout' },
         // Collapsible needs and patients in the mission list. Until chosen it follows the restyled cards it came with.
         { id: 'missionCardSections', area: 'layout', key: cardSectionsKey, stored: optionSettings,
@@ -86,8 +96,12 @@
         // The SimModus window (issue #131) replaces the game's mission window with its own arrangement.
         { id: 'missionWindow', area: 'layout', key: missionLayoutKey, stored: missionLayoutSetting, available: missionLayoutSetting,
             choices: missionLayouts },
-        { id: 'missionFacts', area: 'layout', key: missionFactsKey, stored: featureSettings, requires: ['missionStyle', standardWindow] },
-        { id: 'missionNeeds', area: 'layout', key: missionNeedsKey, stored: featureSettings, requires: ['missionStyle', standardWindow] },
+        // The look of either mission window (redesign), apart from its arrangement (layout). Until chosen it keeps what
+        // each window showed before: SimDispatcher for the SimModus window, the restyle switch for the standard one.
+        { id: 'missionDesign', area: 'redesign', key: 'option.missionDesign', stored: optionSettings, choices: missionDesigns,
+            fallback: () => (optionValue('missionWindow') === 'sim' ? 'sim' : optionChecked('missionStyle') ? 'custom' : 'standard') },
+        { id: 'missionFacts', area: 'layout', key: missionFactsKey, stored: featureSettings, requires: [restyledWindow, standardWindow] },
+        { id: 'missionNeeds', area: 'layout', key: missionNeedsKey, stored: featureSettings, requires: [restyledWindow, standardWindow] },
         // Older installers have no First Responder switch; there it keeps to the restyled mission window as before.
         { id: 'firstResponder', area: 'features', key: firstResponderKey, stored: optionSettings, available: firstResponderSettings,
             requires: optionSettings ? undefined : ['missionStyle'] },
@@ -111,9 +125,11 @@
     };
     /** The chosen value of a choice, regardless of its area. */
     const optionChoice = id => {
-        const { key, stored, choices } = optionById.get(id);
-        const saved = stored ? getSetting(key, choices[0]) : choices[0];
-        return choices.includes(saved) ? saved : choices[0];
+        const { key, stored, choices, fallback } = optionById.get(id);
+        const saved = stored ? getSetting(key, null) : null;
+        if (choices.includes(saved)) return saved;
+        const assumed = fallback?.();
+        return typeof assumed === 'string' && choices.includes(assumed) ? assumed : choices[0];
     };
     /** The value of a choice in effect: its default while unavailable or while its area is off. */
     const optionValue = id => {
@@ -122,7 +138,7 @@
     };
     /** Whether a requirement is met: an option in effect, or a choice set to the value. */
     const requirementMet = requirement => (typeof requirement === 'string' ? optionOn(requirement)
-        : optionValue(requirement.id) === requirement.value);
+        : [requirement.value].flat().includes(optionValue(requirement.id)));
     /** Whether an option takes effect: available, its area on, its switch on and what it builds on in effect. */
     const optionOn = id => {
         const option = optionById.get(id);
