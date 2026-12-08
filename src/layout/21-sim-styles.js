@@ -190,7 +190,7 @@
             ${root} .sm-vg .sm-miss { font-weight: 600; }
             ${root} .sm-bar > .sm-sp { flex: 1 0 0; }
             ${root} .sm-actbar { flex-wrap: nowrap; }
-            ${root} .sm-actbar > :not(.sm-vg) { flex: none; }
+            ${root} .sm-actbar > :not(.sm-vg, .sm-sp) { flex: none; }
             /* The buttons keep their place at the right edge; only the missing list shrinks, and its title holds the full list. */
             ${root} .sm-actbar .sm-vg { flex: 0 1 auto; }
             ${root} .sm-btn { height: 28px; padding: 0 12px; border: 0; border-radius: 0; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer;
