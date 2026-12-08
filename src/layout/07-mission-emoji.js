@@ -10,9 +10,15 @@
         mission_select_finishing: '🟢',
     };
 
+    // The mission list's layout and design are chosen apart (issue #146): the Custom layout arranges its head (types and
+    // filters in one framed grid, the search row, the alliance actions menu), the Custom design gives it LSS-Redesign's
+    // look. Either one works with the game's own version of the other.
+    const listLayout = 'body.lssw-list-custom';
+    const listLook = 'body.lssw-list-look';
     addStyle(`
         ${buttonStyles}
         ${uiStyles}
+        ${missionListSimStyles()}
         body.lssw-tone.lssw-mission-cards #missions_outer .missionSideBarEntry > .panel {
             border-radius: 8px;
             box-shadow: none;
@@ -56,31 +62,33 @@
         }
         /* Keep native filter nodes and counters intact; widths must not depend on counts. */
         /* Mission types and filters decide what the list shows, so they share one frame. */
-        body.lssw-tone #missions-panel-head {
+        ${listLayout} #missions-panel-head {
             --lssw-head-size: 32px;
             --lssw-head-gap: 5px;
+        }
+        ${listLook} #missions-panel-head {
             padding: 6px;
             border: 1px solid var(--lssw-control-line);
             border-radius: 8px;
             background: var(--lssw-surface);
             color: var(--lssw-text);
         }
-        body.lssw-tone #missions-panel-main {
+        ${listLayout} #missions-panel-main {
             display: grid;
             grid-template-columns: auto repeat(5, minmax(0, 1fr)) 22px;
             gap: var(--lssw-head-gap);
             align-items: stretch;
         }
-        body.lssw-tone #missions-panel-main > .dropdown { grid-column: auto; display: flex; }
+        ${listLayout} #missions-panel-main > .dropdown { grid-column: auto; display: flex; }
         /* The game's speed control is a label; give it the size, type and contrast of the buttons beside it. */
-        body.lssw-tone #missions-panel-main .label-speedbutton:not([style*="none"]) {
+        ${listLook} #missions-panel-main .label-speedbutton:not([style*="none"]) {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 4px;
             box-sizing: border-box;
-            min-width: var(--lssw-head-size);
-            min-height: var(--lssw-head-size);
+            min-width: var(--lssw-head-size, 24px);
+            min-height: var(--lssw-head-size, 24px);
             padding: 2px 7px;
             border: 1px solid var(--lssw-on-line);
             border-radius: 6px;
@@ -91,20 +99,20 @@
             white-space: nowrap;
             text-decoration: none;
         }
-        body.lssw-tone #missions-panel-main .label-speedbutton.label-warning {
+        ${listLook} #missions-panel-main .label-speedbutton.label-warning {
             border-color: var(--lssw-pause-line);
             background: var(--lssw-pause-surface);
             color: var(--lssw-pause-text);
         }
-        body.lssw-tone #missions-panel-main .label-speedbutton.label-danger {
+        ${listLook} #missions-panel-main .label-speedbutton.label-danger {
             border-color: var(--lssw-off-line);
             background: var(--lssw-off-surface);
             color: var(--lssw-off-text);
         }
-        body.lssw-tone #missions-panel-main .label-speedbutton:is(:hover, :focus-visible, [aria-expanded="true"]) { border-color: currentColor; }
-        body.lssw-tone #missions-panel-main .label-speedbutton > .glyphicon { top: 0; font-size: 10px; }
+        ${listLook} #missions-panel-main .label-speedbutton:is(:hover, :focus-visible, [aria-expanded="true"]) { border-color: currentColor; }
+        ${listLook} #missions-panel-main .label-speedbutton > .glyphicon { top: 0; font-size: 10px; }
         /* Square symbol: pause, slower than 1x (outlined), 1x, faster than 1x. The text stays for assistive technology. */
-        body.lssw-tone #missions-panel-main .label-speedbutton[data-lssw-speed]:not([style*="none"]) {
+        ${listLayout} #missions-panel-main .label-speedbutton[data-lssw-speed]:not([style*="none"]) {
             width: var(--lssw-head-side, var(--lssw-head-size));
             height: var(--lssw-head-side, var(--lssw-head-size));
             align-self: flex-start;
@@ -113,42 +121,42 @@
             padding: 0;
             font-size: 0;
         }
-        body.lssw-tone #missions-panel-main .label-speedbutton[data-lssw-speed] > .glyphicon { display: none; }
-        body.lssw-tone #missions-panel-main .label-speedbutton[data-lssw-speed]::before {
+        ${listLayout} #missions-panel-main .label-speedbutton[data-lssw-speed] > .glyphicon { display: none; }
+        ${listLayout} #missions-panel-main .label-speedbutton[data-lssw-speed]::before {
             content: "";
             width: 16px;
             height: 16px;
             background: currentColor;
             mask: center / contain no-repeat var(--lssw-speed-icon);
         }
-        body.lssw-tone #missions-panel-main .label-speedbutton[data-lssw-speed="pause"] {
+        ${listLayout} #missions-panel-main .label-speedbutton[data-lssw-speed="pause"] {
             --lssw-speed-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='%23fff'%3E%3Crect x='2' y='1.5' width='3' height='9'/%3E%3Crect x='7' y='1.5' width='3' height='9'/%3E%3C/svg%3E");
         }
-        body.lssw-tone #missions-panel-main .label-speedbutton[data-lssw-speed="slow"] {
+        ${listLayout} #missions-panel-main .label-speedbutton[data-lssw-speed="slow"] {
             --lssw-speed-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 1.5v9l8-4.5z' fill='none' stroke='%23fff' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E");
         }
-        body.lssw-tone #missions-panel-main .label-speedbutton[data-lssw-speed="normal"] {
+        ${listLayout} #missions-panel-main .label-speedbutton[data-lssw-speed="normal"] {
             --lssw-speed-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='%23fff'%3E%3Cpath d='M2.5 1.5v9l8-4.5z'/%3E%3C/svg%3E");
         }
-        body.lssw-tone #missions-panel-main .label-speedbutton[data-lssw-speed="fast"] {
+        ${listLayout} #missions-panel-main .label-speedbutton[data-lssw-speed="fast"] {
             --lssw-speed-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='%23fff'%3E%3Cpath d='M.5 2v8L6 6zM6 2v8l5.5-4z'/%3E%3C/svg%3E");
         }
         /* With our filter row in place, types and filters form one 2 × 5 grid: speed on the left and the
            alliance actions on the right are squares as tall as both rows. */
-        body.lssw-tone #missions-panel-main:has(~ .lssw-filter-toggle) { display: contents; }
-        body.lssw-tone #missions-panel-main:has(~ .lssw-filter-toggle) > .dropdown { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
-        body.lssw-tone #missions-panel-main:has(~ .lssw-filter-toggle) > .mission_selection { grid-row: 1; }
-        body.lssw-tone .lssw-mission-search {
+        ${listLayout} #missions-panel-main:has(~ .lssw-filter-toggle) { display: contents; }
+        ${listLayout} #missions-panel-main:has(~ .lssw-filter-toggle) > .dropdown { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+        ${listLayout} #missions-panel-main:has(~ .lssw-filter-toggle) > .mission_selection { grid-row: 1; }
+        ${listLayout} .lssw-mission-search {
             display: flex;
             align-items: center;
             gap: 5px;
             margin-block: 5px;
         }
-        body.lssw-tone .lssw-mission-search > #search_input_field_missions { flex: 1 1 auto; min-width: 0; }
-        body.lssw-tone #missions_outer .lssw-mission-search > .mission-sorting { flex: 0 1 42%; min-width: 0; width: auto; }
+        ${listLayout} .lssw-mission-search > #search_input_field_missions { flex: 1 1 auto; min-width: 0; }
+        ${listLayout} #missions_outer .lssw-mission-search > .mission-sorting { flex: 0 1 42%; min-width: 0; width: auto; }
         .lssw-mission-menu { position: relative; flex: none; display: flex; }
         .lssw-mission-menu:not(:has(> .alliance_events_buttons:not([hidden]):not([style*="none"]))) { display: none; }
-        body.lssw-tone .lssw-mission-menu-toggle {
+        ${listLayout} .lssw-mission-menu-toggle {
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -162,11 +170,11 @@
             font: 400 20px/1 system-ui, sans-serif;
             cursor: pointer;
         }
-        body.lssw-tone .lssw-mission-menu-toggle:hover,
-        body.lssw-tone .lssw-mission-menu-toggle[aria-expanded="true"] { background: var(--lssw-soft); }
-        body.lssw-tone .lssw-mission-menu-toggle:focus-visible { outline: 2px solid var(--lssw-focus); outline-offset: 1px; }
-        body.lssw-tone .lssw-mission-menu:not([data-open]) > .alliance_events_buttons { display: none !important; }
-        body.lssw-tone .lssw-mission-menu > .alliance_events_buttons:not([hidden]) {
+        ${listLayout} .lssw-mission-menu-toggle:hover,
+        ${listLayout} .lssw-mission-menu-toggle[aria-expanded="true"] { background: var(--lssw-soft); }
+        ${listLayout} .lssw-mission-menu-toggle:focus-visible { outline: 2px solid var(--lssw-focus); outline-offset: 1px; }
+        ${listLayout} .lssw-mission-menu:not([data-open]) > .alliance_events_buttons { display: none !important; }
+        ${listLayout} .lssw-mission-menu > .alliance_events_buttons:not([hidden]) {
             position: absolute;
             inset-block-start: calc(100% + 4px);
             inset-inline-end: 0;
@@ -182,14 +190,14 @@
             background: var(--lssw-surface);
             box-shadow: 0 4px 12px rgb(0 0 0 / 18%);
         }
-        body.lssw-tone .lssw-mission-menu > .alliance_events_buttons > .btn {
+        ${listLayout} .lssw-mission-menu > .alliance_events_buttons > .btn {
             margin: 0;
             border-radius: 6px;
             text-align: start;
             white-space: normal;
         }
         /* The filter buttons and their collapse toggle share the row below the mission types. */
-        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) {
+        ${listLayout} #missions-panel-head:has(> .lssw-filter-toggle) {
             /* Speed and alliance actions are squares centred beside both rows, a little smaller than the rows. */
             --lssw-head-side: 48px;
             display: grid;
@@ -197,41 +205,41 @@
             column-gap: var(--lssw-head-gap);
             align-items: start;
         }
-        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) > * { grid-column: 1 / -1; }
-        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) > #mission-filters-block { grid-column: 2 / -2; grid-row: 2; }
-        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) > .lssw-mission-menu { grid-column: -2; grid-row: 1 / span 2; align-self: center; }
+        ${listLayout} #missions-panel-head:has(> .lssw-filter-toggle) > * { grid-column: 1 / -1; }
+        ${listLayout} #missions-panel-head:has(> .lssw-filter-toggle) > #mission-filters-block { grid-column: 2 / -2; grid-row: 2; }
+        ${listLayout} #missions-panel-head:has(> .lssw-filter-toggle) > .lssw-mission-menu { grid-column: -2; grid-row: 1 / span 2; align-self: center; }
         /* The filters stay visible in this grid; the game's collapse toggle and its stored choice are left alone. */
-        body.lssw-tone #missions_outer #missions-panel-head > .lssw-filter-toggle { display: none; }
-        body.lssw-tone #missions-panel-head:has(> .lssw-filter-toggle) .mission-filters { display: flex !important; }
+        ${listLayout} #missions_outer #missions-panel-head > .lssw-filter-toggle { display: none; }
+        ${listLayout} #missions-panel-head:has(> .lssw-filter-toggle) .mission-filters { display: flex !important; }
         .lssw-filter-toggle > :is(span:not([class]), .lssw-summary-badge) { display: none; }
-        body.lssw-tone #missions-panel-head > .alliance_events_buttons:not([hidden]) {
+        ${listLayout} #missions-panel-head > .alliance_events_buttons:not([hidden]) {
             display: flex;
             flex-wrap: wrap;
             gap: 5px;
             margin-block: 5px;
         }
-        body.lssw-tone #missions-panel-head > .alliance_events_buttons > .btn {
+        ${listLayout} #missions-panel-head > .alliance_events_buttons > .btn {
             margin: 0;
             border-radius: 7px;
             white-space: normal;
             overflow-wrap: anywhere;
         }
-        body.lssw-tone #missions-panel-head .mission-filters-top { margin-top: var(--lssw-head-gap); }
-        body.lssw-tone #missions-panel-head .mission-filters {
+        ${listLayout} #missions-panel-head .mission-filters-top { margin-top: var(--lssw-head-gap); }
+        ${listLayout} #missions-panel-head .mission-filters {
             display: flex;
             flex-flow: row wrap;
             align-items: center;
             gap: 4px;
             min-width: 0;
         }
-        body.lssw-tone #missions-panel-head .mission-filters-row {
+        ${listLayout} #missions-panel-head .mission-filters-row {
             display: grid;
             grid-template-columns: repeat(5, minmax(0, 1fr));
             flex: 1 1 210px;
             gap: var(--lssw-head-gap);
             margin: 0;
         }
-        body.lssw-tone #missions-panel-head :is(.mission-state-filters, .mission-participation-filters) {
+        ${listLayout} #missions-panel-head :is(.mission-state-filters, .mission-participation-filters) {
             display: grid;
             grid-column: span 3;
             grid-template-columns: subgrid;
@@ -239,33 +247,35 @@
             min-width: 0;
             margin: 0;
         }
-        body.lssw-tone #missions-panel-head .mission-participation-filters {
+        ${listLayout} #missions-panel-head .mission-participation-filters {
             grid-column: span 2;
         }
-        body.lssw-tone #missions_outer #missions-panel-head :is(.mission_selection, .filters-display-control:where(:not(.lssw-filter-toggle))) {
+        ${listLayout} #missions_outer #missions-panel-head :is(.mission_selection, .filters-display-control:where(:not(.lssw-filter-toggle))) {
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 3px;
             min-width: 0;
-            min-height: var(--lssw-head-size);
             margin: 0;
+            /* Counts such as 361/361 stay whole; the icon and the count stack when space runs out. */
+            flex-wrap: wrap;
+            white-space: nowrap;
+        }
+        ${listLook} #missions_outer #missions-panel-head :is(.mission_selection, .filters-display-control:where(:not(.lssw-filter-toggle))) {
+            min-height: var(--lssw-head-size, 24px);
             padding: 2px 3px;
             font-size: 12px;
             border-radius: 6px;
             font-variant-numeric: tabular-nums;
             line-height: 1.3;
-            /* Counts such as 361/361 stay whole; the icon and the count stack when space runs out. */
-            flex-wrap: wrap;
-            white-space: nowrap;
         }
-        body.lssw-tone #missions-panel-head .mission_selection { position: relative; overflow: hidden; }
-        body.lssw-tone #missions-panel-main .lssw-count-unattended { display: none; }
+        ${listLayout} #missions-panel-head .mission_selection { position: relative; overflow: hidden; }
+        ${listLayout} #missions-panel-main .lssw-count-unattended { display: none; }
         @media (prefers-reduced-motion: no-preference) {
-            body.lssw-tone #missions_outer #missions-panel-main > .mission_selection.lssw-count-changed {
+            ${listLayout} #missions_outer #missions-panel-main > .mission_selection.lssw-count-changed {
                 animation: lssw-count-flash 900ms ease-out;
             }
-            body.lssw-tone #missions-panel-main > .mission_selection.lssw-count-changed[data-lssw-delta]::after {
+            ${listLayout} #missions-panel-main > .mission_selection.lssw-count-changed[data-lssw-delta]::after {
                 content: attr(data-lssw-delta);
                 position: absolute;
                 inset-inline-end: 5px;
@@ -283,40 +293,40 @@
             20% { opacity: 1; }
             to { opacity: 0; transform: translateY(-150%); }
         }
-        body.lssw-tone #missions-panel-head .mission_selection > :is(.icon, .glyphicon) {
+        ${listLayout} #missions-panel-head .mission_selection > :is(.icon, .glyphicon) {
             flex: 0 0 auto;
         }
         /* Soft tinted toggles. Excluded ones are struck through, so the state does not rely on color. */
-        body.lssw-tone #missions_outer #missions-panel-head .mission_selection.btn-success {
+        ${listLook} #missions_outer #missions-panel-head .mission_selection.btn-success {
             border: 1px solid var(--lssw-on-line);
             background: var(--lssw-on-surface);
             color: var(--lssw-on-text);
             text-decoration: none;
         }
-        body.lssw-tone #missions_outer #missions-panel-head .mission_selection.btn-danger:not(.btn-success) {
+        ${listLook} #missions_outer #missions-panel-head .mission_selection.btn-danger:not(.btn-success) {
             border: 1px solid var(--lssw-off-line);
             background: var(--lssw-off-surface);
             color: var(--lssw-off-text);
             text-decoration: none;
         }
         /* Excluded toggles are struck through corner to corner, so the state does not rely on color. */
-        body.lssw-tone #missions_outer #missions-panel-head .mission_selection.btn-danger:not(.btn-success) {
+        ${listLook} #missions_outer #missions-panel-head .mission_selection.btn-danger:not(.btn-success) {
             background-image: linear-gradient(to top right, transparent calc(50% - 0.75px),
                 color-mix(in srgb, currentColor 70%, transparent) calc(50% - 0.75px),
                 color-mix(in srgb, currentColor 70%, transparent) calc(50% + 0.75px), transparent calc(50% + 0.75px));
         }
         /* Emoji symbols for the mission types and the first three state filters; "new" and "started" keep the
            game's symbols. The game's icon stays in the markup, and the emoji has no text alternative of its own. */
-        body.lssw-tone #missions-panel-head :is(${Object.keys(missionEmoji).map(id => `#${id}`).join(', ')}) > :is(img.icon, .icon) { display: none; }
-        body.lssw-tone #missions-panel-head :is(${Object.keys(missionEmoji).map(id => `#${id}`).join(', ')})::before {
+        ${listLook} #missions-panel-head :is(${Object.keys(missionEmoji).map(id => `#${id}`).join(', ')}) > :is(img.icon, .icon) { display: none; }
+        ${listLook} #missions-panel-head :is(${Object.keys(missionEmoji).map(id => `#${id}`).join(', ')})::before {
             font: 13px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
             text-decoration: none;
         }
-        ${Object.entries(missionEmoji).map(([id, emoji]) => `body.lssw-tone #missions-panel-head #${id}::before { content: "${emoji}" / ""; }`).join('\n        ')}
-        body.lssw-tone #missions_outer #missions-panel-head .mission_selection:is(.btn-success, .btn-danger):is(:hover, :focus-visible) {
+        ${Object.entries(missionEmoji).map(([id, emoji]) => `${listLook} #missions-panel-head #${id}::before { content: "${emoji}" / ""; }`).join('\n        ')}
+        ${listLook} #missions_outer #missions-panel-head .mission_selection:is(.btn-success, .btn-danger):is(:hover, :focus-visible) {
             border-color: currentColor;
         }
-        body.lssw-tone #missions-panel-head .mission_selection > img.icon { width: 13px; height: 13px; filter: var(--lssw-toggle-icon); }
+        ${listLook} #missions-panel-head .mission_selection > img.icon { width: 13px; height: 13px; filter: var(--lssw-toggle-icon); }
         /* Building type filters: separate tinted toggles like the mission filters; hidden types are struck through. */
         body.lssw-tone #buildings_outer #btn-group-building-select { gap: 4px; margin-block-end: 7px; }
         /* The panel's "new building" and "new point of interest" buttons are 22 px; two more reach the target size. */
@@ -428,15 +438,15 @@
             outline-offset: 1px;
         }
         /* Same type as the tabs: semibold numbers, compact icons, a little air between them. */
-        body.lssw-tone #missions_outer #missions-panel-head .mission_selection { gap: 5px; font-weight: 600; line-height: 1; }
-        body.lssw-tone #missions-panel-head .mission_selection > .icon:not(img) { margin: 0; }
-        body.lssw-tone #missions-panel-head .mission_selection > .icon > svg { filter: var(--lssw-status-icon); }
-        body.lssw-tone #missions-panel-head .counter {
+        ${listLook} #missions_outer #missions-panel-head .mission_selection { gap: 5px; font-weight: 600; line-height: 1; }
+        ${listLook} #missions-panel-head .mission_selection > .icon:not(img) { margin: 0; }
+        ${listLook} #missions-panel-head .mission_selection > .icon > svg { filter: var(--lssw-status-icon); }
+        ${listLook} #missions-panel-head .counter {
             min-width: 0;
             font-weight: 600;
         }
-        body.lssw-tone :is(#missions-panel-head, .lssw-mission-search) .mission-sorting { flex: 1 1 120px; width: auto; min-width: 0; }
-        body.lssw-tone :is(#missions-panel-head, .lssw-mission-search) :is(#missions-sortable-select, #search_input_field_missions) {
+        ${listLayout} :is(#missions-panel-head, .lssw-mission-search) .mission-sorting { flex: 1 1 120px; width: auto; min-width: 0; }
+        ${listLook} :is(#missions-panel-head, .lssw-mission-search) :is(#missions-sortable-select, #search_input_field_missions) {
             box-sizing: border-box;
             width: 100%;
             height: 24px;
@@ -448,14 +458,14 @@
             background-color: var(--lssw-soft);
             color: var(--lssw-text);
         }
-        body.lssw-tone #missions-panel-head #search_input_field_missions { margin: 4px 0 0; }
-        body.lssw-tone #missions_outer .lssw-mission-search :is(#search_input_field_missions, #missions-sortable-select) {
+        ${listLook} #missions-panel-head #search_input_field_missions { margin: 4px 0 0; }
+        ${listLayout} #missions_outer .lssw-mission-search :is(#search_input_field_missions, #missions-sortable-select) {
             height: 32px;
             margin: 0;
             border-radius: 6px;
             background: var(--lssw-surface);
         }
-        body.lssw-tone :is(#missions-panel-head, .lssw-mission-search) :focus-visible {
+        ${listLook} :is(#missions-panel-head, .lssw-mission-search) :focus-visible {
             outline: 2px solid var(--lssw-focus);
             outline-offset: -2px;
         }
@@ -1162,21 +1172,21 @@
         }
         body.lssw-tone .lssw-sidebar { color-scheme: light; }
         body.lssw-tone${nativeDark} .lssw-sidebar { color-scheme: dark; }
-        body.lssw-tone :is(#missions_outer, #buildings_outer, #chat_outer, #radio_outer) :is(.panel-default, .panel-default > .panel-body):where(:not(.missionSideBarEntry *)) {
+        :is(${listLook} #missions_outer, body.lssw-tone :is(#buildings_outer, #chat_outer, #radio_outer)) :is(.panel-default, .panel-default > .panel-body):where(:not(.missionSideBarEntry *)) {
             background-color: var(--lssw-surface);
             border-color: var(--lssw-line);
         }
-        body.lssw-tone :is(#missions_outer, #buildings_outer, #chat_outer, #radio_outer) .panel-default > :is(.panel-heading, .panel-footer):where(:not(.missionSideBarEntry *)) {
+        :is(${listLook} #missions_outer, body.lssw-tone :is(#buildings_outer, #chat_outer, #radio_outer)) .panel-default > :is(.panel-heading, .panel-footer):where(:not(.missionSideBarEntry *)) {
             background: var(--lssw-raised);
             border-color: var(--lssw-line);
             color: var(--lssw-text);
         }
-        body.lssw-tone :is(#missions_outer, #buildings_outer, #chat_outer, #radio_outer) .form-control:not(:disabled, [readonly]) {
+        :is(${listLook} #missions_outer, body.lssw-tone :is(#buildings_outer, #chat_outer, #radio_outer)) .form-control:not(:disabled, [readonly]) {
             background-color: var(--lssw-soft);
             border-color: var(--lssw-control-line);
             color: var(--lssw-text);
         }
-        body.lssw-tone :is(#missions_outer, #buildings_outer, #chat_outer, #radio_outer) .form-control::placeholder {
+        :is(${listLook} #missions_outer, body.lssw-tone :is(#buildings_outer, #chat_outer, #radio_outer)) .form-control::placeholder {
             color: var(--lssw-muted);
         }
         body.lssw-tone .lssw-site-footer a { color: var(--lssw-link); }

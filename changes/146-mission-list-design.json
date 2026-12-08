@@ -1,0 +1,11 @@
+{
+  "component": "layout",
+  "bump": "minor",
+  "changelog": ["Mission list: its layout and design are chosen apart (#146). Layout: Standard (the game's arrangement) or Custom (the framed head grid, search row, alliance actions menu and collapsible needs). Design: Standard (the game's look), Custom (LSS-Redesign's look, with the mission card switch) or SimModus (the SimDispatcher look of the mission window: rows with a state stripe, 6 px progress bars, tinted missing requirements, filled and muted filters). The arrangement now follows the Layout area and the look the Redesign area."],
+  "readme": ["Mission list: choose its layout and design apart, including a SimModus design."],
+  "notes": {
+    "de": ["Neu: Für die Einsatzliste wählst du Layout und Design getrennt, darunter ein SimModus-Design im Stil des SimModus-Einsatzfensters."],
+    "en": ["New: choose the mission list's layout and design separately, including a Sim mode design that matches the Sim mode mission window."],
+    "nl": ["Nieuw: kies indeling en ontwerp van de inzetlijst apart, met een SimModus-ontwerp in de stijl van het SimModus-inzetvenster."]
+  }
+}
