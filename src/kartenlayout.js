@@ -1,7 +1,7 @@
 function lssRedesignStart(installerVersion, updates, platform) {
     'use strict';
 
-    const releaseVersion = '1.15.1';
+    const releaseVersion = '1.16.0';
     const {
         getValue = (key, fallback) => GM_getValue(key, fallback),
         setValue = (key, value) => GM_setValue(key, value),
@@ -737,6 +737,21 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const releases = [
         {
             version: releaseVersion,
+            de: [
+                'Das SimModus-Einsatzfenster zeigt Einsatztyp und Erweiterung, durchschnittliche Credits (bei einer Credits-Aktion mit Faktor), mögliche Patienten, eventuell benötigte Fahrzeuge, Ausbreitungen und Folgeeinsätze. Die Daten laden nach dem Fenster und bleiben einen Tag gespeichert.',
+                'SimModus-Einsatzfenster: Vorheriger und Nächster zeigen wie im Spiel, wie viele Einsätze davor und danach kommen.',
+            ],
+            en: [
+                'The SimModus mission window shows the mission type and expansion, average credits (with the factor of a credits event), possible patients, possibly needed vehicles, expansions and follow-up missions. The data loads after the window and is kept for a day.',
+                'Sim mode mission window: Previous and Next show how many missions come before and after, as in the game.',
+            ],
+            nl: [
+                'Het SimModus-inzetvenster toont inzettype en uitbreiding, gemiddeld aantal credits (bij een creditsactie met factor), mogelijke patiënten, mogelijk benodigde voertuigen, uitbreidingen en vervolginzetten. De gegevens laden na het venster en blijven een dag bewaard.',
+                'Sim-modus inzetvenster: Vorige en Volgende tonen zoals in het spel hoeveel inzetten ervoor en erna komen.',
+            ],
+        },
+        {
+            version: '1.15.1',
             de: [
                 'SimModus: Vorschlag, Alarmieren und die übrigen Buttons im Tab Fahrzeuge stehen jetzt auch in breiten Fenstern fest am rechten Rand und wandern nicht mehr mit der Länge der Fehlt-Liste.',
             ],

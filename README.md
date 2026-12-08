@@ -46,6 +46,11 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Layout 1.16.0
+
+- SimModus mission window: mission type, average credits, chances, expansions and follow-ups.
+- SimModus mission window: mission counts on the previous and next buttons.
+
 ### Layout 1.15.1
 
 - Sim mode mission window: dispatch buttons stay at the right edge.

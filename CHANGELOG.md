@@ -2,6 +2,11 @@
 
 ## Layout
 
+### 1.16.0
+
+- SimModus mission window: the mission card shows the mission type with its expansions, the average credits (with the factor of a running credits event), possible patients, optional vehicles with their chance, expansions and follow-up missions. The data comes from the game's mission type list, loads after the window is drawn and is kept for a day per game address (#131).
+- SimModus mission window: the previous and next buttons show how many missions lie before and after this one, as the game's own buttons do, and the previous or next button is greyed out at 0.
+
 ### 1.15.1
 
 - Sim mode mission window: the Suggest, Dispatch and other buttons in the Vehicles tab now sit at the right edge in wide windows too, so they no longer move with the length of the missing list. The spacer before them had lost its flex growth to the rule that keeps the buttons from shrinking.
