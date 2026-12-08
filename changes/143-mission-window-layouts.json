@@ -1,0 +1,21 @@
+{
+  "component": "layout",
+  "bump": "minor",
+  "changelog": [
+    "Mission window: the layout choice has three values, Standard (the game's own arrangement), Custom (LSS-Redesign's arrangement with collapsible sections, panes and key details in the header) and Sim mode, and every layout takes every design (#143). The game's own arrangement in the Custom or Sim mode design only changes colours. The Custom layout works without the Redesign area, in the game's colours. Key details in the header and collapsible vehicle requirements belong to the Custom layout. Until a player chooses, the window keeps what it showed before."
+  ],
+  "readme": [
+    "Mission window: three layouts (Standard, Custom, Sim mode), each in each design."
+  ],
+  "notes": {
+    "de": [
+      "Neu: Unter Layout wählst du das Einsatzfenster-Layout: Standard (Anordnung des Spiels), Custom (LSS-Redesign mit einklappbaren Bereichen und Eckdaten) oder SimModus. Jedes Layout lässt sich mit jedem Design kombinieren."
+    ],
+    "en": [
+      "New: under Layout you choose the mission window layout: Standard (the game's arrangement), Custom (LSS-Redesign with collapsible sections and key details) or Sim mode. Every layout works with every design."
+    ],
+    "nl": [
+      "Nieuw: onder Layout kies je de indeling van het inzetvenster: Standaard (indeling van het spel), Custom (LSS-Redesign met inklapbare delen en kerngegevens) of SimModus. Elke indeling werkt met elk ontwerp."
+    ]
+  }
+}

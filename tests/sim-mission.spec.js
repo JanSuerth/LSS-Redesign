@@ -8,7 +8,7 @@ const origin = 'https://game.test';
 const flags = 'unitTables&vehicleTable&aaoGrid&gameFrame&distance&vehicleNeeds&patients&shared';
 const missionUrl = (theme = 'light', lang = 'de', host = origin, extra = '') =>
     `${host}/missions/1?kind=own&lang=${lang}&theme=${theme}&${flags}${extra}`;
-const choose = (page, value) => page.evaluate(value => GM_setValue(`${location.origin}:einsatzfensterModus`, value), value);
+const choose = (page, value) => page.evaluate(value => GM_setValue(`${location.origin}:option.missionWindow`, value), value);
 // The game's live countdowns keep ticking between two reads, so their times are left out of the comparison.
 const nativeMarkup = page => page.locator('#iframe-inside-container')
     .evaluate(node => node.innerHTML.replace(/\b\d{2}:\d{2}:\d{2}\b/gu, '--:--:--'));
@@ -77,69 +77,83 @@ test('SimModus is a layout choice, and its suggestion and templates are features
     expect(harness.unexpected).toEqual([]);
 });
 
-test('the design is a redesign choice apart from the window: the game\'s look, Custom or SimModus', async ({ context, page }) => {
+// Layout (arrangement) and design (colours) are separate choices (issues #132, #143): every layout takes every design.
+for (const layout of ['standard', 'custom', 'sim']) {
+    for (const design of ['standard', 'custom', 'sim']) {
+        test(`the ${layout} layout takes the ${design} design`, async ({ context, page }) => {
+            const harness = await prepare(context, { bridge: true });
+            harness.saved[`${origin}:option.missionWindow`] = layout;
+            harness.saved[`${origin}:option.missionDesign`] = design;
+            await page.goto(missionUrl());
+            const body = page.locator('body');
+            const original = layout === 'standard' && design === 'standard';
+            await expect(page.locator('#lssw-sim')).toHaveCount(layout === 'sim' ? 1 : 0);
+            await expect(body).toHaveClass(layout === 'custom' ? /(^|\s)lssw-mission(\s|$)/u : /^(?!.*(^|\s)lssw-mission(\s|$))/u);
+            await expect(body).toHaveClass(layout === 'standard' && !original ? /lssw-mission-skin/u : /^(?!.*lssw-mission-skin)/u);
+            if (original) await expect(body).not.toHaveAttribute('data-lssw-design');
+            else await expect(body).toHaveAttribute('data-lssw-design', design);
+            // The game's own arrangement keeps every native control in place.
+            if (layout === 'standard') await expect(page.locator('#mission-form')).toBeVisible();
+            expect(await nativeActions(page)).toBe(0);
+            expect(harness.errors).toEqual([]);
+            expect(harness.unexpected).toEqual([]);
+        });
+    }
+}
+
+test('each design brings its own colours to every layout, and the game\'s design is the game\'s look', async ({ context, page }) => {
     const harness = await prepare(context, { bridge: true });
-    harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
-    await page.goto(missionUrl());
-    const body = page.locator('body');
-    const shell = page.locator('#lssw-sim');
-    const background = () => shell.evaluate(node => getComputedStyle(node).backgroundColor);
-    const text = () => shell.evaluate(node => getComputedStyle(node).color);
-    const font = () => shell.evaluate(node => getComputedStyle(node).fontFamily);
     const design = value => page.evaluate(value => GM_setValue(`${location.origin}:option.missionDesign`, value), value);
+    const backgroundOf = selector => page.locator(selector).first().evaluate(node => getComputedStyle(node).backgroundColor);
+    const colourOf = selector => page.locator(selector).first().evaluate(node => getComputedStyle(node).color);
+    harness.saved[`${origin}:option.missionWindow`] = 'sim';
+    await page.goto(missionUrl());
     // Until chosen, the design keeps what the window showed before: SimDispatcher for the SimModus window.
-    await expect(body).toHaveAttribute('data-lssw-design', 'sim');
-    const simLook = await background();
-    expect(await font()).toContain('Noto Sans');
-
-    // SimModus arrangement in the game's own look: its colours and its font.
+    await expect(page.locator('body')).toHaveAttribute('data-lssw-design', 'sim');
+    expect(await page.locator('#lssw-sim').evaluate(node => getComputedStyle(node).fontFamily)).toContain('Noto Sans');
+    const simSurface = await backgroundOf('#lssw-sim');
+    // The SimModus window in the game's colours and font, and in LSS-Redesign's palette.
     await design('standard');
-    await expect(body).toHaveAttribute('data-lssw-design', 'standard');
-    await expect(shell).toBeVisible();
-    await expect.poll(text).toBe('rgb(51, 51, 51)');
-    expect(await font()).not.toContain('Noto Sans');
-
-    // SimModus arrangement in the Custom look: the layout's own palette.
+    await expect.poll(() => colourOf('#lssw-sim')).toBe('rgb(51, 51, 51)');
+    expect(await page.locator('#lssw-sim').evaluate(node => getComputedStyle(node).fontFamily)).not.toContain('Noto Sans');
     await design('custom');
-    await expect(body).toHaveAttribute('data-lssw-design', 'custom');
-    await expect.poll(text).toBe('rgb(32, 44, 60)');
+    await expect.poll(() => colourOf('#lssw-sim')).toBe('rgb(32, 44, 60)');
 
-    // The standard window in the SimModus look: the layout's restyle with the SimDispatcher values.
+    // The Custom layout in the SimModus colours, and in the game's colours.
+    await choose(page, 'custom');
+    await design('sim');
+    await expect.poll(() => backgroundOf('.mission_header_info')).toBe(simSurface);
+    await design('standard');
+    await expect.poll(() => backgroundOf('.mission_header_info')).toBe('rgb(255, 255, 255)');
+    expect(await colourOf('.mission_header_info')).toBe('rgb(51, 51, 51)');
+
+    // The game's own arrangement in the SimModus colours: the panels change colour, the game's own design does not.
     await choose(page, 'standard');
     await design('sim');
-    await expect(shell).toHaveCount(0);
-    await expect(body).toHaveClass(/lssw-mission/u);
-    await expect(body).toHaveAttribute('data-lssw-design', 'sim');
-    expect(await page.locator('.mission_header_info').first().evaluate(node => getComputedStyle(node).backgroundColor)).toBe(simLook);
-
-    // The standard window in the game's own look: no restyle and no SimModus palette. Custom is the layout's restyle.
+    await expect.poll(() => backgroundOf('.mission_header_info')).toBe(simSurface);
     await design('standard');
-    await expect(body).not.toHaveClass(/lssw-mission/u);
-    await expect(body).not.toHaveAttribute('data-lssw-design');
-    await design('custom');
-    await expect(body).toHaveClass(/lssw-mission/u);
-    await expect(body).toHaveAttribute('data-lssw-design', 'custom');
+    await expect(page.locator('body')).not.toHaveAttribute('data-lssw-design');
+    await expect.poll(() => backgroundOf('.mission_header_info')).not.toBe(simSurface);
 
-    // The SimModus window in the game's look takes the game's dark surface in its dark theme.
+    // The SimModus window in the game's design takes the game's dark surface in its dark theme.
     await choose(page, 'sim');
-    await design('standard');
     await page.goto(missionUrl('dark'));
-    await expect.poll(background).toBe('rgb(80, 80, 80)');
+    await expect.poll(() => backgroundOf('#lssw-sim')).toBe('rgb(80, 80, 80)');
     expect(await nativeActions(page)).toBe(0);
     expect(harness.errors).toEqual([]);
     expect(harness.unexpected).toEqual([]);
 });
 
-// Contrast of the restyled designs. The game's own look keeps the game's colours and contrast, as the game shows them.
+// Contrast of the designs other than the game's own, which keeps the game's colours and contrast as the game shows them.
 for (const theme of ['light', 'dark']) {
-    for (const [window, design] of [['standard', 'sim'], ['sim', 'custom']]) {
-        test(`axe: the ${window} window in the ${design} design, ${theme}`, async ({ context, page }) => {
+    for (const [layout, design] of [['standard', 'custom'], ['standard', 'sim'], ['custom', 'sim'], ['sim', 'custom']]) {
+        test(`axe: the ${layout} layout in the ${design} design, ${theme}`, async ({ context, page }) => {
             const harness = await prepare(context, { bridge: true });
-            harness.saved[`${origin}:einsatzfensterModus`] = window;
+            harness.saved[`${origin}:option.missionWindow`] = layout;
             harness.saved[`${origin}:option.missionDesign`] = design;
             await page.goto(missionUrl(theme));
             await expect(page.locator('body')).toHaveAttribute('data-lssw-design', design);
-            const results = await new AxeBuilder({ page }).include(window === 'sim' ? '#lssw-sim' : '#iframe-inside-container')
+            const results = await new AxeBuilder({ page }).include(layout === 'sim' ? '#lssw-sim' : '#iframe-inside-container')
                 .withRules(['color-contrast']).analyze();
             expect(results.violations).toEqual([]);
             expect(harness.errors).toEqual([]);
@@ -522,7 +536,7 @@ test('the standard window button and the menu switch windows and keep the native
     await page.locator('#lssw-sim-panel-vehicles').getByRole('button', { name: 'Engine 12-131 vormerken' }).click();
     await expect(checked).toHaveCount(1);
     for (let round = 0; round < 2; round += 1) {
-        await choose(page, 'standard');
+        await choose(page, 'custom');
         await expect(body).toHaveClass(/(^|\s)lssw-mission(\s|$)/u);
         await expect(page.locator('#lssw-sim')).toHaveCount(0);
         await expect(page.locator('#mission-form')).toBeVisible();
@@ -536,6 +550,8 @@ test('the standard window button and the menu switch windows and keep the native
     await page.getByRole('button', { name: 'Zurück zum Standard-Einsatzfenster' }).click();
     await expect(body).toHaveClass(/(^|\s)lssw-mission(\s|$)/u);
     await expect(page.locator('#missionH1')).toBeFocused();
+    // Back to the Custom layout the restyle switch keeps, with the installer's own key in step.
+    expect(harness.saved[`${origin}:option.missionWindow`]).toBe('custom');
     expect(harness.saved[`${origin}:einsatzfensterModus`]).toBe('standard');
     // The SimModus window is a layout choice: it stays without the restyled window and leaves with the Layout area.
     await choose(page, 'sim');
@@ -783,17 +799,20 @@ test.describe('view menu', () => {
         await openView(page, 'settings');
         // The window choice is part of the Layout area; the SimModus tools are features that need it.
         const group = page.getByRole('group', { name: 'Layout' });
-        const select = group.getByRole('combobox', { name: 'Mission window view' });
+        const select = group.getByRole('combobox', { name: 'Mission window layout' });
         const facts = page.getByRole('checkbox', { name: 'Show key details in the header' });
         const suggestion = page.getByRole('checkbox', { name: 'Vehicle suggestion' });
-        await expect(select).toHaveValue('standard');
-        await expect(select.locator('option')).toHaveText(['Standard', 'Sim mode']);
-        await expect(suggestion).toHaveAccessibleDescription('Needs “Mission window view: Sim mode” under Layout.');
+        // Until chosen, the restyle that is on by default keeps the Custom layout.
+        await expect(select).toHaveValue('custom');
+        await expect(select.locator('option')).toHaveText(['Standard', 'Custom', 'Sim mode']);
+        await expect(suggestion).toHaveAccessibleDescription('Needs “Mission window layout: Sim mode” under Layout.');
         await select.selectOption('sim');
-        await expect.poll(() => harness.saved[`${origin}:einsatzfensterModus`]).toBe('sim');
-        expect(harness.saved['https://other-game.test:einsatzfensterModus']).toBeUndefined();
-        // Key details and the collapsible requirements belong to the standard window and say so.
-        await expect(facts).toHaveAccessibleDescription('Needs “Mission window view: Standard” under Layout.');
+        await expect.poll(() => harness.saved[`${origin}:option.missionWindow`]).toBe('sim');
+        // The installer's own key follows for its mission start.
+        expect(harness.saved[`${origin}:einsatzfensterModus`]).toBe('sim');
+        expect(harness.saved['https://other-game.test:option.missionWindow']).toBeUndefined();
+        // Key details and the collapsible requirements belong to the Custom layout and say so.
+        await expect(facts).toHaveAccessibleDescription('Needs “Mission window layout: Custom” under Layout.');
         await expect(suggestion).not.toHaveAttribute('aria-describedby');
         // The choice needs the Layout area, not the redesign.
         await page.getByRole('checkbox', { name: 'Use the redesign', exact: true }).uncheck();
@@ -803,6 +822,11 @@ test.describe('view menu', () => {
         await page.getByRole('checkbox', { name: 'Use the layout', exact: true }).check();
         await page.getByRole('checkbox', { name: 'Use the redesign', exact: true }).check();
         await select.selectOption('standard');
+        expect(harness.saved[`${origin}:einsatzfensterModus`]).toBe('standard');
+        expect(harness.saved[`${origin}:einsatzfensterOptik`]).toBe(false);
+        await expect(facts).toHaveAccessibleDescription('Needs “Mission window layout: Custom” under Layout.');
+        await select.selectOption('custom');
+        expect(harness.saved[`${origin}:einsatzfensterOptik`]).toBe(true);
         await expect(facts).not.toHaveAttribute('aria-describedby');
         expect(harness.errors).toEqual([]);
         expect(harness.unexpected).toEqual([]);
@@ -814,7 +838,7 @@ test.describe('view menu', () => {
         await page.goto(`${origin}/`);
         await openView(page, 'settings');
         await expect(page.getByRole('group', { name: 'Layout' })).toBeVisible();
-        await expect(page.getByRole('combobox', { name: 'Mission window view' })).toHaveCount(0);
+        await expect(page.getByRole('combobox', { name: 'Mission window layout' })).toHaveCount(0);
         await expect(page.getByRole('checkbox', { name: 'Vehicle suggestion' })).toHaveCount(0);
         await page.goto(missionUrl());
         await expect(page.locator('body')).toHaveClass(/(^|\s)lssw-mission(\s|$)/u);

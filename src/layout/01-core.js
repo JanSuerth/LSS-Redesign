@@ -77,31 +77,39 @@
      */
     const standardWindow = { id: 'missionWindow', value: 'standard' };
     const simWindow = { id: 'missionWindow', value: 'sim' };
+    // The mission window layouts (issue #143): the game's own arrangement, LSS-Redesign's ("Custom": collapsible
+    // sections, panes, key details in the header) and the SimModus window. The installer's own key knows only standard
+    // and sim, so the choice lives in an option key, and installers without option keys keep the two older windows.
+    const layoutChoice = optionSettings && missionLayoutSetting;
+    const missionWindows = layoutChoice ? ['standard', 'custom', 'sim'] : missionLayouts;
+    // Additions that belong to the Custom layout. Without the layout choice the restyle switch still brings that layout.
+    const customWindow = layoutChoice ? [{ id: 'missionWindow', value: 'custom' }] : ['missionStyle', standardWindow];
     // The mission window designs ("skins"): the game's own look, LSS-Redesign's ("Custom") and the SimDispatcher look.
     // Each one is a set of skin tokens in 21-mission-designs.js, which also says how to add one.
     const missionDesigns = ['standard', 'custom', 'sim'];
-    // Additions to the standard window that build on its restyle. With the design choice, either restyled look will do.
-    const restyledWindow = optionSettings ? { id: 'missionDesign', value: ['custom', 'sim'] } : 'missionStyle';
     /** @type {SettingOption[]} */
     const settingOptions = [
         { id: 'missionCards', area: 'redesign', key: missionCardsKey, stored: featureSettings },
         { id: 'gameButtons', area: 'redesign', key: gameButtonsKey, stored: featureSettings },
-        // The older restyle switch. With the design choice the settings show that choice instead and keep this key in
-        // step with it, since the installer's mission start reads it.
-        { id: 'missionStyle', area: 'redesign', key: missionStyleKey, stored: true, hidden: optionSettings },
+        // The older restyle switch. With option keys the settings show the layout and design choices instead and keep
+        // this key in step with the Custom layout, since the installer's mission start reads it.
+        { id: 'missionStyle', area: 'redesign', key: missionStyleKey, stored: true, hidden: layoutChoice },
         { id: 'mapLayout', area: 'layout', key: mapLayoutKey, stored: optionSettings, fallback: () => legacyMode() === 'layout' },
         // Collapsible needs and patients in the mission list. Until chosen it follows the restyled cards it came with.
         { id: 'missionCardSections', area: 'layout', key: cardSectionsKey, stored: optionSettings,
             fallback: () => optionChecked('missionCards') },
         // The SimModus window (issue #131) replaces the game's mission window with its own arrangement.
-        { id: 'missionWindow', area: 'layout', key: missionLayoutKey, stored: missionLayoutSetting, available: missionLayoutSetting,
-            choices: missionLayouts },
+        // Until chosen it keeps what the player saw: the SimModus window, or the restyled window while the restyle is on.
+        { id: 'missionWindow', area: 'layout', key: layoutChoice ? 'option.missionWindow' : missionLayoutKey,
+            stored: missionLayoutSetting, available: missionLayoutSetting, choices: missionWindows,
+            fallback: () => (getSetting(missionLayoutKey, 'standard') === 'sim' ? 'sim'
+                : optionChecked('missionStyle') ? 'custom' : 'standard') },
         // The look of either mission window (redesign), apart from its arrangement (layout). Until chosen it keeps what
         // each window showed before: SimDispatcher for the SimModus window, the restyle switch for the standard one.
         { id: 'missionDesign', area: 'redesign', key: 'option.missionDesign', stored: optionSettings, choices: missionDesigns,
-            fallback: () => (optionValue('missionWindow') === 'sim' ? 'sim' : optionChecked('missionStyle') ? 'custom' : 'standard') },
-        { id: 'missionFacts', area: 'layout', key: missionFactsKey, stored: featureSettings, requires: [restyledWindow, standardWindow] },
-        { id: 'missionNeeds', area: 'layout', key: missionNeedsKey, stored: featureSettings, requires: [restyledWindow, standardWindow] },
+            fallback: () => (missionWindowValue() === 'sim' ? 'sim' : optionChecked('missionStyle') ? 'custom' : 'standard') },
+        { id: 'missionFacts', area: 'layout', key: missionFactsKey, stored: featureSettings, requires: customWindow },
+        { id: 'missionNeeds', area: 'layout', key: missionNeedsKey, stored: featureSettings, requires: customWindow },
         // Older installers have no First Responder switch; there it keeps to the restyled mission window as before.
         { id: 'firstResponder', area: 'features', key: firstResponderKey, stored: optionSettings, available: firstResponderSettings,
             requires: optionSettings ? undefined : ['missionStyle'] },
@@ -145,6 +153,21 @@
         return Boolean(option) && option.available !== false && areaOn(option.area) && optionChecked(id) &&
             (option.requires ?? []).every(requirementMet);
     };
+    /** The mission window layout in effect. Without the layout choice the restyle switch brings the Custom layout. */
+    const missionWindowValue = () => {
+        const value = optionValue('missionWindow');
+        return layoutChoice || value === 'sim' ? value : optionOn('missionStyle') ? 'custom' : 'standard';
+    };
+    /**
+     * Stores the mission window layout, with the older keys the installer's mission start reads: the SimModus window,
+     * and the restyle switch for the Custom layout. Leaving the SimModus window keeps the switch for the way back.
+     * @param {string} value
+     */
+    function storeMissionWindow(value) {
+        if (layoutChoice) setSetting('option.missionWindow', value);
+        setSetting(missionLayoutKey, value === 'sim' ? 'sim' : 'standard');
+        if (value !== 'sim') setSetting(missionStyleKey, value === 'custom');
+    }
     /** The stored keys whose change can switch an option, for change listeners. */
     const optionWatchKeys = id => {
         const option = optionById.get(id);
