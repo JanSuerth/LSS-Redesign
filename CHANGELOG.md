@@ -215,6 +215,10 @@
 
 ## Tampermonkey installer
 
+### 1.8.14
+
+- The installer stores the mission window choice (standard or SimModus) and the SimModus reply templates, each with a name and a text, per game address and passes them to the layout (#131).
+
 ### 1.8.13
 
 - Load the layout on the dispatch rules page (/aaos). ([#110](https://github.com/JanSuerth/LSS-Redesign/issues/110))

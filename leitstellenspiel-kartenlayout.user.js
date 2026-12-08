@@ -2,7 +2,7 @@
 // Tampermonkey uses the base name and namespace to match direct installer updates.
 // @name         Leitstellenspiel – Kartenlayout
 // @namespace    lss-kartenlayout
-// @version      1.8.16
+// @version      1.8.17
 // Display name for the languages used by Tampermonkey, Chromium and Firefox.
 // @name:ach     LSS-Redesign
 // @name:af      LSS-Redesign
@@ -161,7 +161,7 @@
 // @connect      jansuerth.github.io
 // @updateURL    https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
 // @downloadURL  https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
-// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/ffbe2c0d8a463dda61fa40bbf50f30d11f86ed87/src/kartenlayout.js#sha256=e3fd9bb78cf7cf09a85fa4c077e1bcb68bd4e5c6e5fd6abf35e606a06872c4a2
+// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/d634ae0dbd8ed02403e4b1cc917881625d100f4f/src/kartenlayout.js#sha256=4ce0359b116cd82bdef950625ddb1b12f6890ff9a0597fd861357984eddcda5e
 // ==/UserScript==
 
 (() => {
@@ -182,9 +182,9 @@
         return;
     }
 
-    const installerVersion = '1.8.13';
-    const packageVersion = '1.8.16';
-    const fallbackVersion = '1.9.1';
+    const installerVersion = '1.8.14';
+    const packageVersion = '1.8.17';
+    const fallbackVersion = '1.11.0';
     const pages = 'https://jansuerth.github.io/LSS-Redesign';
     const publicKey = {"kty":"EC","crv":"P-256","x":"pTcfeP4HhRDqW0vxzfZ9_zpQPD7ooFKlmIGzcQ9lQ7E","y":"9arF5vwOzEj8FaCRz4uIU_sphXgCTbykSZqqOjSH0Sw"};
     const updateUrl = 'https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js';
@@ -211,7 +211,7 @@
     // Hide the initial unstyled frame briefly while keeping slow or failed starts visible after the deadline.
     const startupStyle = missionPage && viewSetting('ansichtsmodus', 'layout') !== 'off' &&
         viewSetting('einsatzfensterOptik', true) !== false
-        ? GM_addStyle('body:has(#missionH1):not(.lssw-mission) { visibility: hidden !important; }')
+        ? GM_addStyle('body:has(#missionH1):not(.lssw-mission, .lssw-sim) { visibility: hidden !important; }')
         : null;
     const startupTimer = startupStyle && setTimeout(revealMission, revealDelay);
 
@@ -349,6 +349,7 @@
             }, {
                 languageSetting: true,
                 firstResponderSettings: true,
+                missionLayoutSetting: true,
                 getValue: (key, fallback) => GM_getValue(layoutStorageKey(key), fallback),
                 setValue: (key, value) => GM_setValue(layoutStorageKey(key), value),
             });
@@ -366,6 +367,7 @@
         script.integrity = source.integrity;
         script.dataset.lsswConfig = JSON.stringify({
             installerVersion, packageVersion, updateUrl, featureSettings: true, languageSetting: true, firstResponderSettings: true,
+            missionLayoutSetting: true,
         });
         script.src = source.url;
 
@@ -389,13 +391,20 @@
         writable.set(scoped('firstResponderMode'), value => value === 'alarm' || value === 'alarmNext');
         writable.set(scoped('firstResponderHotkey'), value => typeof value === 'string' && /^[a-z0-9]?$/u.test(value));
         writable.set(languageKey, value => value === 'auto' || languages.includes(value));
+        writable.set(scoped('einsatzfensterModus'), value => value === 'standard' || value === 'sim');
+        const templateText = (text, max) => typeof text === 'string' && text.trim() === text && text.length > 0 && text.length <= max;
+        writable.set(scoped('einsatzVorlagen'), value => Array.isArray(value) && value.length <= 20 &&
+            value.every(item => item !== null && typeof item === 'object' && !Array.isArray(item) && Object.keys(item).length === 2 &&
+                templateText(item.name, 60) && templateText(item.text, 500)) &&
+            new Set(value.map(item => item.name)).size === value.length);
         writable.set(updateNoticeKey, validVersion);
         writable.set('lssw-update-check-v1', value => value !== null && typeof value === 'object' &&
             Number.isFinite(value.checkedAt) && value.checkedAt >= 0 && value.checkedAt <= Date.now() + 60000 &&
             (value.version === undefined || validVersion(value.version)) &&
             Object.keys(value).every(key => key === 'checkedAt' || key === 'version'));
         for (const [key, validate] of writable) readable.set(key, validate);
-        const watchable = [...['ansichtsmodus', 'seitenleistenbreite', 'einsatzfensterOptik', ...featureKeys].map(scoped), languageKey];
+        const watchable = [...['ansichtsmodus', 'seitenleistenbreite', 'einsatzfensterOptik', 'einsatzfensterModus', 'einsatzVorlagen', ...featureKeys]
+            .map(scoped), languageKey];
         const watches = new Set();
         // Mode command ids, so a language change updates the existing entries in place.
         const menu = new Map();
