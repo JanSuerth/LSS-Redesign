@@ -612,8 +612,16 @@ for (const width of [640, 760, 1100, 1280]) {
         const before = await place();
         expect(before.tops).toBe(1);
         expect(before.overflow).toBeLessThanOrEqual(0);
+        // The last button ends at the bar's padding, not wherever the text before it stops.
+        expect(before.gap).toBeLessThanOrEqual(12);
         // Below 720 px they take a row of their own. A long missing list shortens instead of moving them.
-        await bar.locator('.sm-vg > span:last-child').evaluate(node => { node.textContent = Array.from({ length: 30 }, (_, i) => `${i + 1} LF`).join(' · '); });
+        const missing = bar.locator('.sm-vg > span:last-child');
+        await missing.evaluate(node => { node.textContent = Array.from({ length: 30 }, (_, i) => `${i + 1} LF`).join(' · '); });
+        expect(await place()).toEqual(before);
+        // A short or empty missing list does not move them either.
+        await missing.evaluate(node => { node.textContent = '1 LF'; });
+        expect(await place()).toEqual(before);
+        await missing.evaluate(node => { node.textContent = ''; });
         expect(await place()).toEqual(before);
         expect(harness.errors).toEqual([]);
     });
