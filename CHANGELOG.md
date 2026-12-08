@@ -2,6 +2,10 @@
 
 ## Layout
 
+### 1.12.0
+
+- Settings: the view separates three areas that players turn on separately (#132). Redesign covers colours, surfaces and effects of the game's elements, Layout covers changes that move or group elements, including the map layout with sidebar and the collapsible needs and patients in the mission list, which used to come with the restyled mission cards, and the choice of the SimModus mission window, and Features covers added functions such as First Responder and, in the SimModus window, the vehicle suggestion and reply templates, which can now be turned off. The map layout and the SimModus window now work without the redesign, and First Responder also runs in the unstyled mission window. Options that need another option say so. The Tampermonkey menu keeps Map layout, Restyle only and Original view as shortcuts. Stored view modes keep their meaning until an area is chosen, and settings files move to schema 2 with a migration for older files.
+
 ### 1.11.0
 
 - Mission window: a new SimModus window, chosen in the view menu next to the standard window (#131). It draws its own window over the game's, which stays in the page unchanged with its live counters; each press acts through exactly one of the game's own controls. The mission data sits in a column on the left: picture, location, facts, requirements, response with or without siren, patients, care and the situation on scene. The top bar shows navigation, share, finish, progress, remaining time, creation time, state and number. Tabs hold the assigned vehicles (requests to speak first, arrival times, recall), the vehicles with the dispatch rules, a suggestion and First Responder, the patients, the actions and the log with “@” replies and named reply templates with variables, saved per game address. “Suggest” ticks free vehicles for the missing ones and never dispatches. A request to speak makes the Assigned tab blink. Below 1000 px the column folds into a rail with a drawer. Only one of the two windows runs at a time.

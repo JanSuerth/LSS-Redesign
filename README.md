@@ -46,6 +46,10 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Layout 1.12.0
+
+- Settings: Redesign, Layout and Features are separate areas, each with its own switches.
+
 ### Installer 1.8.14
 
 - Installer: stores the mission window choice and the SimModus reply templates.

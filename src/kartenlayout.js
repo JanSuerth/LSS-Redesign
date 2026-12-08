@@ -1,7 +1,7 @@
 function lssRedesignStart(installerVersion, updates, platform) {
     'use strict';
 
-    const releaseVersion = '1.11.0';
+    const releaseVersion = '1.12.0';
     const {
         getValue = (key, fallback) => GM_getValue(key, fallback),
         setValue = (key, value) => GM_setValue(key, value),
@@ -657,6 +657,18 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const releases = [
         {
             version: releaseVersion,
+            de: [
+                'Neu: Die Einstellungen trennen drei Bereiche, die du einzeln schaltest: Redesign (Farben und Effekte), Layout (Anordnung, z. B. das Kartenlayout, die SimModus-Ansicht und der einklappbare Bedarf in der Einsatzliste) und Features (z. B. First Responder sowie Fahrzeugvorschlag und Rückmeldevorlagen im SimModus). First Responder funktioniert jetzt auch ohne gestaltetes Einsatzfenster.',
+            ],
+            en: [
+                'New: the settings separate three areas that you turn on separately: Redesign (colours and effects), Layout (arrangement, such as the map layout, the Sim mode view and the collapsible needs in the mission list) and Features (such as First Responder, and the vehicle suggestion and reply templates in Sim mode). First Responder now also works without the restyled mission window.',
+            ],
+            nl: [
+                'Nieuw: de instellingen scheiden drie onderdelen die je apart schakelt: Redesign (kleuren en effecten), Lay-out (indeling, zoals de kaartindeling, de SimModus-weergave en de inklapbare behoeften in de inzetlijst) en Functies (zoals First Responder en het voertuigvoorstel en de terugmeldingssjablonen in SimModus). First Responder werkt nu ook zonder opgemaakt inzetvenster.',
+            ],
+        },
+        {
+            version: '1.11.0',
             de: [
                 'Neu: das SimModus-Einsatzfenster. Du wählst es in der Ansicht unter „Einsatzfenster-Ansicht“. Links stehen die Einsatzdaten mit Bedarf, Anfahrt mit oder ohne Sondersignal, Patienten und Lage vor Ort. Oben siehst du Fortschritt, Restzeit, Eingangszeit, Status und Einsatznummer. Die Tabs heißen Im Einsatz, Fahrzeuge (mit AAO, Vorschlag und First Responder), Patienten, Maßnahmen und Dokumentation. „Vorschlag“ merkt freie Fahrzeuge für den offenen Bedarf vor, alarmiert aber nicht. In der Dokumentation antwortest du mit „@“ und nutzt Vorlagen mit Variablen wie {einsatz} oder {fehlt}. Ein Sprechwunsch lässt den Tab Im Einsatz blinken. Jeder Klick löst genau eine Aktion des Spiels aus. Über „Standardfenster“ geht es zurück.',
             ],
