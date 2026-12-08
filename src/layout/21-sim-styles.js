@@ -55,7 +55,7 @@
             ${root} .sm-mono { font-family: ui-monospace, Menlo, monospace; }
 
             /* top bar */
-            ${root} .sm-top { display: flex; align-items: stretch; min-width: 0; background: var(--sm-b200); border-bottom: 1px solid var(--sm-line); font-size: 12px; }
+            ${root} .sm-top { position: relative; display: flex; align-items: stretch; min-width: 0; background: var(--sm-b200); border-bottom: 1px solid var(--sm-line); font-size: 12px; }
             body.lssw-sim:has(#lightbox_close_inside) #lssw-sim .sm-top { padding-right: 40px; }
             ${root} .sm-tb { position: relative; display: flex; align-items: center; gap: 6px; padding: 0 10px; border: 0; background: none; color: var(--sm-tx); white-space: nowrap; cursor: pointer; font-size: 12px; }
             ${root} .sm-tb:hover:not(:disabled) { background: color-mix(in oklab, var(--sm-tx) 8%, transparent); }
@@ -78,6 +78,25 @@
                 color: var(--sm-tx); font: 600 12px/16px ui-monospace, Menlo, monospace; }
             ${root} .sm-pw:hover .sm-pct { opacity: 1; }
             ${root} .sm-rz { margin-left: 18px; }
+            /* the game's message after a dispatch: a strip under the top bar, as wide as the window, over the content for a moment */
+            ${root} .sm-note { position: absolute; top: 100%; left: 0; right: 0; z-index: 5; display: flex; align-items: center; gap: 4px; min-height: 36px; padding: 4px 6px 4px 10px; overflow: hidden;
+                background: var(--sm-b100); color: var(--sm-tx); border-left: 3px solid var(--sm-tone); border-bottom: 1px solid var(--sm-line); box-shadow: 0 3px 8px #0000002e; font-size: 12.5px; animation: sm-note-in .15s ease-out; }
+            ${root} .sm-note:not([data-tone]) { width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; clip-path: inset(50%); animation: none; }
+            ${root} .sm-note[data-tone="g"] { --sm-tone: var(--sm-success); }
+            ${root} .sm-note[data-tone="r"] { --sm-tone: var(--sm-error); }
+            ${root} .sm-note[data-tone="b"] { --sm-tone: var(--sm-info); }
+            ${root} .sm-note-m { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+            ${root} .sm-note-m > .lssw-sim-icon { color: var(--sm-tone); }
+            ${root} .sm-note-t { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 15px; overflow-wrap: anywhere; }
+            /* Pointer or keyboard on the strip shows a shortened message in full. */
+            ${root} .sm-note:is(:hover, :focus-within) .sm-note-t { display: block; }
+            ${root} .sm-note-x { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 3px; background: none; color: var(--sm-mut); cursor: pointer; }
+            ${root} .sm-note-x:hover { color: var(--sm-tx); background: color-mix(in oklab, var(--sm-tx) 8%, transparent); }
+            ${root} .sm-note-x .lssw-sim-icon { width: 13px; height: 13px; }
+            ${root} .sm-note[data-run]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--sm-tone); opacity: .45; transform-origin: left; animation: sm-note-run 5s linear forwards; }
+            ${root} .sm-note:is(:hover, :focus-within)::after { animation-play-state: paused; }
+            @keyframes sm-note-in { from { opacity: 0; } }
+            @keyframes sm-note-run { to { transform: scaleX(0); } }
             ${root} .sm-gen { display: flex; align-items: center; gap: 5px; color: var(--sm-tx); }
             ${root} .sm-ulink { display: inline-block; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 24px; line-height: 22px;
                 padding: 1px 4px; margin-left: -2px; border-radius: 3px; color: var(--sm-mut); text-decoration: none; cursor: pointer; transition: color .15s, background-color .15s; }
@@ -423,13 +442,12 @@
             ${root} .sm-tpln input { min-width: 0; height: 28px; padding: 0 8px; border: 1px solid var(--sm-field); background: var(--sm-b100); color: var(--sm-tx); font: 12px "Noto Sans", system-ui, sans-serif; }
             ${root} .sm-tplv { padding: 0 12px 8px; color: var(--sm-mut); font-size: 11.5px; }
             ${root} .sm-tplv code { color: var(--sm-tx); background: none; padding: 0; font: 11.5px ui-monospace, Menlo, monospace; }
-            ${root} .sm-msgs { display: grid; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--sm-line); }
-            ${root} .sm-msgs:empty { display: none; }
-            ${root} .sm-msgs .alert { margin: 0; }
 
             @media (prefers-reduced-motion: reduce) {
                 ${root} .sm-aura[data-live], ${root} .sm-aura[data-live]::before, ${root} .sm-aura[data-live]::after,
-                ${root} .sm-tab[data-alarm] > :is(.lssw-sim-icon, .sm-lb), ${root} .sm-u.sm-s5row { animation: none; }
+                ${root} .sm-tab[data-alarm] > :is(.lssw-sim-icon, .sm-lb), ${root} .sm-u.sm-s5row,
+                ${root} .sm-note { animation: none; }
+                ${root} .sm-note[data-run]::after { display: none; }
             }
             /* Under 1200 px: a narrower column, icon-only navigation and tabs. */
             @container sim-window (max-width: 1199px) {
