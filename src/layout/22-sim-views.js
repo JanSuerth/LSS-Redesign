@@ -249,6 +249,8 @@
                 legend.hidden = !rows.length;
                 simSync(needBody, rows.length ? rows : [{ label: texts.allMet, ok: true }], row => row.label, () => h('tr'), (row, need) => {
                     const label = need.label.charAt(0).toLocaleUpperCase() + need.label.slice(1);
+                    // Large amounts (water, foam) read better with the game language's grouping.
+                    if (/^\d{4,}$/u.test(need.countText ?? '')) need = { ...need, countText: Number(need.countText).toLocaleString(gameTextLanguage()) };
                     if (need.ok) return needRow(row, 'check-circle', 'ok', label, need.total ? `${need.total}/${need.total}` : '✓');
                     if (need.unknown) return needRow(row, 'question', 'mut', label, `${need.countText} ${texts.needed}`);
                     const pending = Math.min(need.pending, need.amount);
@@ -315,14 +317,19 @@
                 simSync(supplies, model.supplies, supply => supply.key, () => h('div', '', h('div', 'sm-wl'), h('div', 'sm-wbar')), (box, supply) => {
                     const [line, barBox] = box.children;
                     const label = { water: texts.water, foam: texts.foam, pump: texts.pump }[supply.kind];
-                    const key = `${label}|${supply.text}`;
+                    const number = value => value.toLocaleString(gameTextLanguage());
+                    const amounts = supply.need !== undefined ? `${number(supply.have)} / ${number(supply.need)}` : supply.text;
+                    const key = `${label}|${amounts}|${supply.missing}`;
                     if (line.dataset.key !== key) {
                         line.dataset.key = key;
-                        line.replaceChildren(icon('drop-fill'), label, h('b', '', supply.text));
+                        line.replaceChildren(icon('drop-fill'), label, h('b', '', amounts));
+                        if (supply.missing > 0) line.append(h('span', 'sm-miss', `${texts.missing} ${number(supply.missing)}`));
                     }
-                    simSync(barBox, supply.bars, bar => String(supply.bars.indexOf(bar)), () => h('i'), (fill, bar) => {
+                    line.title = supply.text;
+                    // On scene solid, en route and selected striped; the rest of the bar is what is missing.
+                    simSync(barBox, supply.bars, bar => bar.part, () => h('i'), (fill, bar) => {
                         fill.style.width = `${bar.width}%`;
-                        fill.className = bar.striped || supply.bars.indexOf(bar) > 0 ? 'sm-p' : '';
+                        fill.className = bar.part === 'at' ? '' : 'sm-p';
                     });
                 });
                 simSync(peopleChips, model.people, person => person.label, () => h('span'), (chip, person) => {

@@ -263,16 +263,34 @@
             return { label: simText(copy), value: simText(badge), tone: badge?.classList.contains('label-danger') ? 'miss' : badge?.classList.contains('label-success') ? 'ok' : '' };
         });
         // Water, foam and pumping: the game's bars of what is on scene and en route.
-        const supplies = all('[id^="mission_water_holder_"], [id^="mission_foam_holder_"], [id^="mission_pump_holder_"]').map(holder => ({
-            key: holder.id,
-            kind: /water/u.test(holder.id) ? 'water' : /foam/u.test(holder.id) ? 'foam' : 'pump',
-            text: simText(holder),
-            bars: [...holder.querySelectorAll('.progress-bar')].map(node => ({
-                width: Math.max(0, Math.min(100, Number.parseFloat(node.style.width) || 0)),
-                text: simText(node),
-                striped: node.classList.contains('progress-bar-striped') || /driving|anfahrt/u.test(node.className),
-            })),
-        }));
+        // Each bar names its part in its class (at_mission, driving, selected, missing) and carries the amounts.
+        const supplies = all('[id^="mission_water_holder_"], [id^="mission_foam_holder_"], [id^="mission_pump_holder_"]').map(holder => {
+            const bars = [...holder.querySelectorAll('.progress-bar')].map(node => {
+                const part = /_at_mission_/u.test(node.className) ? 'at' : /_driving_/u.test(node.className) ? 'driving'
+                    : /_selected_/u.test(node.className) ? 'selected' : /_missing_/u.test(node.className) ? 'missing' : 'at';
+                const amount = node.getAttribute('data-water-has');
+                return {
+                    part,
+                    width: node.style.display === 'none' ? 0 : Math.max(0, Math.min(100, Number.parseFloat(node.style.width) || 0)),
+                    amount: amount !== null && part !== 'missing' ? readCount(amount) : readCount(/[\d.,]+\s*$/u.exec(simText(node))?.[0] ?? ''),
+                    need: readCount(node.getAttribute('data-need_water') ?? ''),
+                };
+            });
+            const sum = part => bars.filter(bar => bar.part === part).reduce((total, bar) => total + (Number.isFinite(bar.amount) ? bar.amount : 0), 0);
+            const need = bars.map(bar => bar.need).find(Number.isFinite);
+            const have = sum('at') + sum('driving');
+            const missingBar = bars.find(bar => bar.part === 'missing');
+            return {
+                key: holder.id,
+                kind: /water/u.test(holder.id) ? 'water' : /foam/u.test(holder.id) ? 'foam' : 'pump',
+                text: simText(holder),
+                have,
+                need: Number.isFinite(need) ? need : undefined,
+                // Live, the missing bar carries 0 in its data; its text and the need tell the amount.
+                missing: Number.isFinite(need) ? Math.max(0, need - have) : missingBar && Number.isFinite(missingBar.amount) ? missingBar.amount : 0,
+                bars: bars.filter(bar => bar.part !== 'missing' && bar.width > 0),
+            };
+        });
 
         // Facts the game writes as lines before the dispatch rules (planned and shared missions).
         const left = byId('col_left');
@@ -286,12 +304,14 @@
             const time = item.querySelector('.mission_reply_time, time, small, .text-muted');
             const copy = item.cloneNode(true);
             for (const remove of copy.querySelectorAll('a[href^="/profile/"], .mission_reply_time, time, small, .text-muted, .lssw-sim-reply-to, script')) remove.remove();
+            // Live, the time leads the line in brackets: "[05:17] Name: text".
+            const stamp = /^\s*\[(\d{1,2}:\d{2}(?::\d{2})?)\]\s*/u.exec(simText(copy));
             return {
-                key: item.id || String(index),
+                key: item.id || item.getAttribute('data-message-time') || String(index),
                 author: simText(author).replace(/[:：]$/u, ''),
                 authorLink: author?.getAttribute('href') ?? '',
-                time: simText(time),
-                text: simText(copy).replace(/^[:：]\s*/u, ''),
+                time: simText(time) || stamp?.[1] || '',
+                text: simText(copy).replace(/^\s*\[\d{1,2}:\d{2}(?::\d{2})?\]\s*/u, '').replace(/^[:：]\s*/u, ''),
                 alliance: /alliance|verband/iu.test(item.className),
             };
         });

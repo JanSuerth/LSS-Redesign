@@ -353,6 +353,15 @@
         document.getElementById('iframe-inside-container').insertAdjacentHTML('beforeend', '<div class="fixture-extra">Extra script panel</div>'
             + '<div class="alert alert-danger fixture-speak">Ein Fahrzeug hat einen Sprechwunsch!</div>');
     }
+    // The water bar as live: each part a bar of its own with the amounts in data attributes. Numbers are synthetic.
+    if (left && query.has('supplies')) {
+        const bar = (part, has, width, text, extra = '') => `<div data-water-has="${has}" data-water-modifier="0" data-need_water="12000" `
+            + `class="mission_water_bar_${part}_1 progress-bar progress-bar-mission-window-water" style="width: ${width}%;${extra}" role="progressbar">${text}</div>`;
+        left.insertAdjacentHTML('afterbegin', '<div id="mission_water_holder_1" role="button" title="Wasser benötigt">'
+            + '<div class="progress mission_water_progress_1" aria-hidden="true">'
+            + bar('at_mission', 6000, 50, 'Einsatzstelle: 6.000') + bar('driving', 3600, 30, 'Anfahrt: 3.600')
+            + bar('selected', 0, 0, 'Ausgewählt: 0', ' display: none;') + bar('missing', 2400, 20, 'Fehlen: 2.400') + '</div></div>');
+    }
     if (left && query.has('speak')) {
         document.querySelector('#mission_vehicle_at_mission tbody .building_list_fms')?.classList.replace('building_list_fms_4', 'building_list_fms_5');
     }

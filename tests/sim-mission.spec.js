@@ -169,6 +169,21 @@ test('patients and care read the game\'s live markup', async ({ context, page })
     expect(harness.errors).toEqual([]);
 });
 
+test('the water supply and the log read the game\'s live markup', async ({ context, page }) => {
+    const harness = await prepare(context);
+    harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
+    await page.goto(missionUrl('light', 'de', origin, '&supplies'));
+    const line = page.locator('#lssw-sim-column .sm-wl');
+    // On scene and en route against the need; the game's missing part stays empty in the bar.
+    await expect(line).toHaveText(/Wasser\s*9.600 \/ 12.000\s*fehlt 2.400/u);
+    await expect(page.locator('#lssw-sim-column .sm-wbar i')).toHaveCount(2);
+    await page.locator('#lssw-sim-tab-log').click();
+    const message = page.locator('#lssw-sim-panel-log .sm-msg').first();
+    await expect(message).toContainText('20:31');
+    await expect(message.locator('.sm-h + div')).not.toContainText('[20:31]');
+    expect(harness.errors).toEqual([]);
+});
+
 test('the top bar names the creation time, state and number', async ({ context, page }) => {
     const harness = await prepare(context);
     harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
