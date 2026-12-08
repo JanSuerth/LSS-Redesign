@@ -226,6 +226,24 @@ test('the suggestion ticks free vehicles for the open needs and never dispatches
     expect(harness.errors).toEqual([]);
 });
 
+// The Dutch and US maps of vehicle types: the fixture names 2 fire engines, and its list holds one of them.
+for (const [host, lang, button, status] of [
+    ['https://www.meldkamerspel.com', 'nl', 'Voorstel', '1 voertuig geselecteerd'],
+    ['https://www.missionchief.com', 'en', 'Suggest', '1 vehicle selected'],
+]) {
+    test(`the suggestion uses the vehicle types of ${new URL(host).hostname}`, async ({ context, page }) => {
+        const harness = await prepare(context, { gameOrigin: host });
+        harness.saved[`${host}:einsatzfensterModus`] = 'sim';
+        await page.goto(`${host}/missions/1?kind=own&lang=${lang}&theme=light&gameFrame&vehicleNeeds&parity`);
+        const panel = page.locator('#lssw-sim-panel-vehicles');
+        await panel.getByRole('button', { name: button, exact: true }).click();
+        await expect(panel.getByRole('status')).toHaveText(status);
+        await expect(panel.locator('input.vehicle_checkbox:checked')).toHaveAttribute('vehicle_type_id', '1');
+        expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+        expect(harness.errors).toEqual([]);
+    });
+}
+
 test('the log answers an author and keeps reply templates per game address', async ({ context, page }) => {
     const harness = await prepare(context, { bridge: true });
     harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
