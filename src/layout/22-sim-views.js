@@ -215,6 +215,8 @@
                 // Mission card.
                 if (picture.getAttribute('src') !== model.picture) picture.src = model.picture;
                 pictureBox.hidden = !model.picture;
+                // As in the mockup, the tile takes the colour of the mission's state.
+                pictureBox.dataset.tone = model.state;
                 simSetText(title, model.title);
                 simSetText(subtitle, model.createdLabel ? `${model.createdLabel}: ${model.created}` : model.created);
                 expansion.hidden = !model.overlays;

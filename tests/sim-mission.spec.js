@@ -239,6 +239,8 @@ test('the top bar names the creation time, state and number', async ({ context, 
     // Another day keeps the game's date, without its clock word.
     await expect(top).toContainText('06. Dezember, 20:59');
     await expect(top.getByRole('status')).toHaveText('In Bearbeitung');
+    // As in the mockup, the mission tile takes the state's colour.
+    await expect(page.locator('#lssw-sim .sm-title .sm-ic')).toHaveAttribute('data-tone', 'y');
     await expect(top).toContainText('#1');
     await expect(top.getByRole('progressbar')).toHaveAttribute('aria-valuemax', '100');
     expect(harness.errors).toEqual([]);

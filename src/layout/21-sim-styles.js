@@ -102,9 +102,9 @@
             ${root} .sm-sb { padding: 8px 10px 12px; border-bottom: 1px solid var(--sm-line); }
             ${root} .sm-title { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
             ${root} .sm-title .sm-ic { width: 40px; height: 40px; flex: none; display: grid; place-items: center; background: var(--sm-error); color: var(--sm-error-c); }
-            ${root} [data-tone="y"] .sm-title .sm-ic { background: var(--sm-warning); }
-            ${root} [data-tone="g"] .sm-title .sm-ic { background: var(--sm-success); }
-            ${root} [data-tone="b"] .sm-title .sm-ic { background: var(--sm-info); }
+            ${root} .sm-title .sm-ic[data-tone="y"] { background: var(--sm-warning); }
+            ${root} .sm-title .sm-ic[data-tone="g"] { background: var(--sm-success); }
+            ${root} .sm-title .sm-ic[data-tone="b"] { background: var(--sm-info); }
             ${root} .sm-title .sm-ic img { max-width: 32px; max-height: 32px; }
             ${root} .sm-title b { display: block; font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; }
             ${root} .sm-title small { color: var(--sm-mut); font-size: 12px; }
