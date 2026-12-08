@@ -87,17 +87,28 @@
     // The mission window designs ("skins"): the game's own look, LSS-Redesign's ("Custom") and the SimDispatcher look.
     // Each one is a set of skin tokens in 21-mission-designs.js, which also says how to add one.
     const missionDesigns = ['standard', 'custom', 'sim'];
+    // The mission list (issue #146) takes its own layout and design: the game's own, LSS-Redesign's ("Custom") and,
+    // for the design, the SimDispatcher look. Until chosen both keep what the redesign showed before: Custom.
+    const missionLists = ['standard', 'custom'];
+    const missionListDesigns = ['standard', 'custom', 'sim'];
+    const customList = { id: 'missionList', value: 'custom' };
     /** @type {SettingOption[]} */
     const settingOptions = [
-        { id: 'missionCards', area: 'redesign', key: missionCardsKey, stored: featureSettings },
+        { id: 'missionListDesign', area: 'redesign', key: 'option.missionListDesign', stored: optionSettings,
+            choices: missionListDesigns, fallback: () => 'custom' },
+        // The card look belongs to the Custom design of the list. Older installers keep it as their own switch.
+        { id: 'missionCards', area: 'redesign', key: missionCardsKey, stored: featureSettings,
+            requires: optionSettings ? [{ id: 'missionListDesign', value: 'custom' }] : undefined },
         { id: 'gameButtons', area: 'redesign', key: gameButtonsKey, stored: featureSettings },
         // The older restyle switch. With option keys the settings show the layout and design choices instead and keep
         // this key in step with the Custom layout, since the installer's mission start reads it.
         { id: 'missionStyle', area: 'redesign', key: missionStyleKey, stored: true, hidden: layoutChoice },
         { id: 'mapLayout', area: 'layout', key: mapLayoutKey, stored: optionSettings, fallback: () => legacyMode() === 'layout' },
+        { id: 'missionList', area: 'layout', key: 'option.missionList', stored: optionSettings, choices: missionLists,
+            fallback: () => 'custom' },
         // Collapsible needs and patients in the mission list. Until chosen it follows the restyled cards it came with.
         { id: 'missionCardSections', area: 'layout', key: cardSectionsKey, stored: optionSettings,
-            fallback: () => optionChecked('missionCards') },
+            fallback: () => optionChecked('missionCards'), requires: optionSettings ? [customList] : undefined },
         // The SimModus window (issue #131) replaces the game's mission window with its own arrangement.
         // Until chosen it keeps what the player saw: the SimModus window, or the restyled window while the restyle is on.
         { id: 'missionWindow', area: 'layout', key: layoutChoice ? 'option.missionWindow' : missionLayoutKey,

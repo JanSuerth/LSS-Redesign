@@ -29,7 +29,7 @@
                 (!missionActions && [...addedNodes].some(node => node.nodeType === Node.ELEMENT_NODE &&
                     (/** @type {Element} */ (node).matches(missionActionsSelector) ||
                         /** @type {Element} */ (node).querySelector(missionActionsSelector))));
-        })) syncOverviewAccessibility(true, records);
+        })) syncOverviewAccessibility(documentBody.classList.contains('lssw-tone'), records);
     });
 
     // The chat icons exposed as buttons answer Enter and Space. They act on release: the game then moves focus to
@@ -359,14 +359,16 @@
         }
     }
 
+    // `styled` (the redesign) brings names and states; the Custom list layout arranges the mission list's head.
     function syncOverviewAccessibility(styled, records = overviewAccessibility.takeRecords()) {
         overviewAccessibility.disconnect();
         const labels = overviewLabels[gameTextLanguage()];
-        syncMissionFilters(styled, labels);
-        syncMissionActions(styled);
+        const arranged = documentBody.classList.contains('lssw-list-custom');
+        syncMissionFilters(arranged, labels);
+        syncMissionActions(arranged);
         missionFilters?.actionsMenu.name(labels);
-        syncMissionSpeed(styled);
-        syncMissionCounts(styled, labels);
+        syncMissionSpeed(arranged);
+        syncMissionCounts(arranged, labels);
         for (const { target, attributeName } of records) {
             // External writes take ownership, even if they repeat the current value.
             ownedOverviewAttributes.get(target)?.delete(attributeName);
@@ -409,7 +411,7 @@
         }
 
         applyOwnedAttributes(ownedOverviewAttributes, wanted);
-        if (!styled) return;
+        if (!styled && !arranged) return;
         for (const root of [mapOuter, missionsOuter].filter(Boolean)) {
             overviewAccessibility.observe(root, {
                 subtree: true, childList: true, characterData: true,
@@ -490,6 +492,19 @@
         chatAccessibility.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     }
 
+    // The mission list's layout and design (issue #146). Says whether the arrangement changed.
+    function syncListClasses() {
+        const own = !legacyActive;
+        const arranged = own && optionValue('missionList') === 'custom';
+        const design = own && areaOn('redesign') ? optionValue('missionListDesign') : 'standard';
+        const changed = documentBody.classList.contains('lssw-list-custom') !== arranged;
+        documentBody.classList.toggle('lssw-list-custom', arranged);
+        documentBody.classList.toggle('lssw-list-look', design === 'custom');
+        if (design === 'sim') documentBody.dataset.lsswListDesign = design;
+        else delete documentBody.dataset.lsswListDesign;
+        return changed;
+    }
+
     let stopOverviewNeeds;
     let stopNavbarNames;
     let stopMissionCardNames;
@@ -502,7 +517,8 @@
         }
         syncSettingControls();
         const tone = documentBody.classList.contains('lssw-tone');
-        const cards = tone && optionOn('missionCards');
+        if (syncListClasses()) syncOverviewAccessibility(tone);
+        const cards = documentBody.classList.contains('lssw-list-look') && optionOn('missionCards');
         documentBody.classList.toggle('lssw-mission-cards', cards);
         const sections = styled && optionOn('missionCardSections');
         documentBody.classList.toggle('lssw-card-sections', sections);
@@ -645,6 +661,7 @@
         const styled = (redesign || areaOn('layout')) && !legacyActive;
         documentBody.classList.toggle('lssw-ui', styled);
         documentBody.classList.toggle('lssw-tone', redesign);
+        syncListClasses();
         // Names and states that go with the restyled lists follow the redesign.
         syncOverviewAccessibility(redesign);
         syncChatAccessibility(redesign);

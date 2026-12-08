@@ -17,15 +17,14 @@
     // Layouts (issue #143) are `missionWindows` in 01-core.js: the game's own arrangement (Standard), LSS-Redesign's
     // (Custom, body.lssw-mission) and the SimModus window (body.lssw-sim). A new layout reads its colours from the skin
     // tokens, either directly like the SimModus window, or through the shared --lssw-* tokens they are handed to below.
-    function missionDesignStyles() {
-        const design = id => `body[data-lssw-design="${id}"]`;
+    /**
+     * The skin tokens of every design, for the elements that `design(id)` selects. The mission window and the mission
+     * list (issue #146) share them, so a design looks the same in both.
+     * @param {(id: string) => string} design
+     */
+    function missionSkinTokens(design) {
         // The game's own font, from its application stylesheet.
         const gameFont = '"Helvetica Neue", Helvetica, Arial, sans-serif';
-        // The game's own arrangement in another design: only colours change, nothing moves.
-        const skin = 'body.lssw-mission-skin';
-        // Under the container's id, so the skin outranks the game's id and dark theme rules.
-        const inside = `${skin} #iframe-inside-container`;
-        const accents = { primary: 'primary', success: 'success', danger: 'error', warning: 'warning', info: 'info' };
         return `
             /* Standard: the game's own colours (its Bootstrap 3 palette and its dark theme, read from the game's
                application stylesheet) and the game's font. Contrast is the game's. */
@@ -82,6 +81,18 @@
                 --sm-error: oklch(70% .191 22.216); --sm-error-c: oklch(0% 0 0);
                 --sm-info: oklch(74% .16 232.661); --sm-info-t: var(--sm-info);
             }
+        `;
+    }
+
+    function missionDesignStyles() {
+        const design = id => `body[data-lssw-design="${id}"]`;
+        // The game's own arrangement in another design: only colours change, nothing moves.
+        const skin = 'body.lssw-mission-skin';
+        // Under the container's id, so the skin outranks the game's id and dark theme rules.
+        const inside = `${skin} #iframe-inside-container`;
+        const accents = { primary: 'primary', success: 'success', danger: 'error', warning: 'warning', info: 'info' };
+        return `
+            ${missionSkinTokens(design)}
             /* The Custom layout and our own elements are drawn with the shared --lssw-* tokens. Every design but Custom,
                whose skin tokens come from them, hands its skin tokens down to them. */
             body[data-lssw-design]:not([data-lssw-design="custom"]),
