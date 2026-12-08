@@ -477,9 +477,13 @@
         const group = document.createElement(toggle ? 'div' : 'fieldset');
         group.className = toggle ? 'lssw-option-details' : 'lssw-setting-group';
         if (toggle) {
-            toggle.parentElement.id = 'lssw-option-firstResponder-name';
+            // The group takes the switch's text as its name, not the label around the checkbox.
+            const name = document.createElement('span');
+            name.id = 'lssw-option-firstResponder-name';
+            name.append(/** @type {Node} */ (toggle.nextSibling));
+            toggle.after(name);
             group.setAttribute('role', 'group');
-            group.setAttribute('aria-labelledby', toggle.parentElement.id);
+            group.setAttribute('aria-labelledby', name.id);
         } else {
             const legend = document.createElement('legend');
             legend.textContent = 'First Responder';
