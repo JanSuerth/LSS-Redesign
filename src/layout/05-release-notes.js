@@ -3,6 +3,18 @@
         {
             version: releaseVersion,
             de: [
+                'SimModus-Einsatzliste: Einsatzarten als Tabs mit Anzahl, darunter Suche, Sortierung und Geschwindigkeit, dann die Status-Filter. Eine Fußzeile zählt Einsätze und Patienten.',
+            ],
+            en: [
+                'SimModus mission list: mission types as tabs with their count, then search, sorting and speed, then the state filters. A footer counts missions and patients.',
+            ],
+            nl: [
+                'SimModus-inzetlijst: inzetsoorten als tabbladen met aantal, daaronder zoeken, sorteren en snelheid, dan de statusfilters. Een voettekst telt inzetten en patiënten.',
+            ],
+        },
+        {
+            version: '1.14.0',
+            de: [
                 'Neu: Für die Einsatzliste wählst du Layout und Design getrennt, darunter ein SimModus-Design im Stil des SimModus-Einsatzfensters.',
                 'Neu: SimModus-Layout für die Einsatzliste – jeder Einsatz eine Zeile, nach Status gruppiert, wahlweise kompakt.',
             ],

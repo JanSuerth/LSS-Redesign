@@ -2,6 +2,10 @@
 
 ## Layout
 
+### 1.15.0
+
+- Mission list, SimModus layout: the head follows the mockup (#146). The mission types are tabs with their total (several can stay selected, as the game's filters allow), search, sorting and speed share a row below them, and the state and participation filters stay open in their own row. A footer counts the listed missions and their patients. All controls remain the game's own nodes and return to their places when the layout is switched off.
+
 ### 1.14.0
 
 - Mission list: its layout and design are chosen apart (#146). Layout: Standard (the game's arrangement) or Custom (the framed head grid, search row, alliance actions menu and collapsible needs). Design: Standard (the game's look), Custom (LSS-Redesign's look, with the mission card switch) or SimModus (the SimDispatcher look of the mission window: rows with a state stripe, 6 px progress bars, tinted missing requirements, filled and muted filters). The arrangement now follows the Layout area and the look the Redesign area.

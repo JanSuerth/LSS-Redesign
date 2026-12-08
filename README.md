@@ -46,6 +46,10 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Layout 1.15.0
+
+- Mission list: the SimModus layout has tabs for the mission types, a search row, filter chips and a footer.
+
 ### Layout 1.14.0
 
 - Mission list: choose its layout and design apart, including a SimModus design.
