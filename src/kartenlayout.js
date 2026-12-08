@@ -8479,7 +8479,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
             speakCount: count => `${count}× 5`,
             selected: 'Selected', after: 'still missing then', nothingMissing: 'nothing', suggest: 'Suggest',
             suggestTitle: 'Selects the nearest free vehicles for the open requirements. Does not dispatch.',
-            suggestMore: 'Complete suggestion', suggestMoreTitle: 'Adds free vehicles from the loaded list for what is still missing. Does not dispatch.',
             clear: 'Clear selection', dispatch: 'Dispatch', dispatchNext: 'Dispatch and next', dispatchShare: 'Dispatch and share with the alliance',
             suggestionTag: 'Suggestion', forNeed: label => `for ${label}`, notLoaded: 'not among the loaded vehicles', loadMore: 'Load more',
             rules: 'ARR', matching: 'Matching', all: 'All', filterRules: 'Filter ARR …', more: count => `${count} more`, less: 'Show less',
@@ -8543,7 +8542,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
             speakCount: count => `${count}× 5`,
             selected: 'Vorgemerkt', after: 'danach fehlt', nothingMissing: 'nichts', suggest: 'Vorschlag',
             suggestTitle: 'Wählt die nächsten freien Fahrzeuge für den offenen Bedarf aus. Alarmiert nicht.',
-            suggestMore: 'Vorschlag ergänzen', suggestMoreTitle: 'Wählt aus den geladenen Fahrzeugen freie für den restlichen Bedarf dazu. Alarmiert nicht.',
             clear: 'Auswahl leeren', dispatch: 'Alarmieren', dispatchNext: 'Alarmieren und weiter', dispatchShare: 'Alarmieren und im Verband freigeben',
             suggestionTag: 'Vorschlag', forNeed: label => `für ${label}`, notLoaded: 'nicht unter den geladenen Fahrzeugen', loadMore: 'Mehr laden',
             rules: 'AAO', matching: 'Passend', all: 'Alle', filterRules: 'AAO filtern …', more: count => `${count} weitere`, less: 'Weniger zeigen',
@@ -8607,7 +8605,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
             speakCount: count => `${count}× 5`,
             selected: 'Geselecteerd', after: 'daarna ontbreekt nog', nothingMissing: 'niets', suggest: 'Voorstel',
             suggestTitle: 'Selecteert de dichtstbijzijnde vrije voertuigen voor wat nog nodig is. Alarmeert niet.',
-            suggestMore: 'Voorstel aanvullen', suggestMoreTitle: 'Voegt vrije voertuigen uit de geladen lijst toe voor wat nog ontbreekt. Alarmeert niet.',
             clear: 'Selectie wissen', dispatch: 'Alarmeren', dispatchNext: 'Alarmeren en volgende', dispatchShare: 'Alarmeren en met het team delen',
             suggestionTag: 'Voorstel', forNeed: label => `voor ${label}`, notLoaded: 'niet bij de geladen voertuigen', loadMore: 'Meer laden',
             rules: 'Uitrukvoorstel', matching: 'Passend', all: 'Alle', filterRules: 'Uitrukvoorstellen filteren …', more: count => `${count} meer`, less: 'Minder tonen',
@@ -10582,9 +10579,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const bar = h('div', 'sm-bar sm-actbar');
         const count = h('span', 'sm-cnt');
         const after = h('span', 'sm-vg', texts.after, h('span', 'sm-miss'));
-        const suggestIcons = { suggest: icon('magic-wand'), complete: icon('plus-circle') };
-        const suggestLabel = h('span', '', texts.suggest);
-        const suggest = h('button', 'sm-btn sm-vs', suggestIcons.suggest, suggestLabel);
+        const suggest = h('button', 'sm-btn sm-vs', icon('magic-wand'), texts.suggest);
         suggest.title = texts.suggestTitle;
         const clear = h('button', 'sm-btn sm-sq', icon('eraser'));
         clear.title = texts.clear;
@@ -10617,8 +10612,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         context.cleanup.push(() => removeResponder?.());
 
         // Suggestion: ticks the nearest free vehicles of the open requirements. Once the player loaded more vehicles, a
-        // second press adds the ones that now fit (Complete suggestion); with nothing left to add, it unticks the
-        // suggestion again. Clear unticks the whole selection.
+        // second press adds the ones that now fit; with nothing left to add, it unticks the suggestion again. Clear unticks the whole selection.
         suggest.addEventListener('click', event => {
             if (!event.isTrusted) return;
             const model = readSimModel();
@@ -10821,12 +10815,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 share.hidden = !model.controls.shareNext;
                 suggest.disabled = !model.needs.some(need => need.kind === 'vehicles') && !context.picks.size;
                 // With a suggestion standing and more fitting vehicles loaded, the press completes it instead of taking
-                // it back: a plain action then, no longer a toggle.
+                // it back. The button looks the same; only its toggle state leaves, so it never claims an undo.
                 const completes = context.picks.size > 0 && plan.picks.length > 0;
-                simSetText(suggestLabel, completes ? texts.suggestMore : texts.suggest);
-                suggest.title = completes ? texts.suggestMoreTitle : texts.suggestTitle;
-                const suggestIcon = completes ? suggestIcons.complete : suggestIcons.suggest;
-                if (suggest.firstElementChild !== suggestIcon) suggest.firstElementChild.replaceWith(suggestIcon);
                 if (completes) suggest.removeAttribute('aria-pressed');
                 else suggest.setAttribute('aria-pressed', String(context.picks.size > 0));
                 clear.disabled = !chosen.length;

@@ -527,9 +527,7 @@
         const bar = h('div', 'sm-bar sm-actbar');
         const count = h('span', 'sm-cnt');
         const after = h('span', 'sm-vg', texts.after, h('span', 'sm-miss'));
-        const suggestIcons = { suggest: icon('magic-wand'), complete: icon('plus-circle') };
-        const suggestLabel = h('span', '', texts.suggest);
-        const suggest = h('button', 'sm-btn sm-vs', suggestIcons.suggest, suggestLabel);
+        const suggest = h('button', 'sm-btn sm-vs', icon('magic-wand'), texts.suggest);
         suggest.title = texts.suggestTitle;
         const clear = h('button', 'sm-btn sm-sq', icon('eraser'));
         clear.title = texts.clear;
@@ -562,8 +560,7 @@
         context.cleanup.push(() => removeResponder?.());
 
         // Suggestion: ticks the nearest free vehicles of the open requirements. Once the player loaded more vehicles, a
-        // second press adds the ones that now fit (Complete suggestion); with nothing left to add, it unticks the
-        // suggestion again. Clear unticks the whole selection.
+        // second press adds the ones that now fit; with nothing left to add, it unticks the suggestion again. Clear unticks the whole selection.
         suggest.addEventListener('click', event => {
             if (!event.isTrusted) return;
             const model = readSimModel();
@@ -766,12 +763,8 @@
                 share.hidden = !model.controls.shareNext;
                 suggest.disabled = !model.needs.some(need => need.kind === 'vehicles') && !context.picks.size;
                 // With a suggestion standing and more fitting vehicles loaded, the press completes it instead of taking
-                // it back: a plain action then, no longer a toggle.
+                // it back. The button looks the same; only its toggle state leaves, so it never claims an undo.
                 const completes = context.picks.size > 0 && plan.picks.length > 0;
-                simSetText(suggestLabel, completes ? texts.suggestMore : texts.suggest);
-                suggest.title = completes ? texts.suggestMoreTitle : texts.suggestTitle;
-                const suggestIcon = completes ? suggestIcons.complete : suggestIcons.suggest;
-                if (suggest.firstElementChild !== suggestIcon) suggest.firstElementChild.replaceWith(suggestIcon);
                 if (completes) suggest.removeAttribute('aria-pressed');
                 else suggest.setAttribute('aria-pressed', String(context.picks.size > 0));
                 clear.disabled = !chosen.length;

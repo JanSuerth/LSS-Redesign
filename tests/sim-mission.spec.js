@@ -397,10 +397,10 @@ test('after more vehicles load, a second press completes the suggestion, and a t
     // Nothing more fits yet: the press would take the suggestion back.
     await expect(panel.getByRole('button', { name: 'Vorschlag', exact: true })).toHaveAttribute('aria-pressed', 'true');
 
-    // The game's "Mehr laden" adds a row; the player then completes the suggestion with the same button.
+    // The game's "Mehr laden" adds a row; the player then completes the suggestion with the same, unchanged button.
     await table.evaluate(body => body.insertAdjacentHTML('beforeend',
         '<tr><td><input type="checkbox" class="vehicle_checkbox" value="7" vehicle_type_id="3" aria-label="Testfahrzeug 7"></td></tr>'));
-    const more = panel.getByRole('button', { name: 'Vorschlag ergänzen' });
+    const more = panel.getByRole('button', { name: 'Vorschlag', exact: true });
     await expect(more).not.toHaveAttribute('aria-pressed');
     await more.click();
     await expect(checked).toHaveCount(4);
