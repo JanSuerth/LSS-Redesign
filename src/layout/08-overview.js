@@ -339,9 +339,8 @@
                 if (option.choices) {
                     const field = createSelectField('lssw-setting-select', () => strings.options[option.id], option.choices,
                         optionChoice(option.id), value => strings.choices[option.id][value], value => {
-                            setSetting(option.key, value);
-                            // The installer's mission start still reads the older restyle switch.
-                            if (option.id === 'missionDesign') setSetting(missionStyleKey, value !== 'standard');
+                            if (option.id === 'missionWindow') storeMissionWindow(value);
+                            else setSetting(option.key, value);
                             syncFeatures();
                         });
                     list.append(field.label);

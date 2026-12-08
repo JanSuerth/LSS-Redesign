@@ -1188,10 +1188,14 @@
         const syncStyle = () => {
             // One window at a time: the SimModus window (a layout choice) leaves before the standard one mounts, and
             // arrives after it left. First Responder is a feature of its own and also runs in the game's unstyled window.
-            const sim = optionValue('missionWindow') === 'sim';
-            // The design (redesign) is chosen apart from the window (layout). "Standard" is the game's own look.
+            // The layout (arrangement) and the design (colours) are chosen apart: every layout takes every design.
+            // The Custom layout is our restyled window, the standard layout the game's own, which a design other
+            // than the game's own only colours (lssw-mission-skin).
+            const layout = missionWindowValue();
+            const sim = layout === 'sim';
             const design = optionValue('missionDesign');
-            const enabled = design !== 'standard' && !sim;
+            const enabled = layout === 'custom';
+            const skin = layout === 'standard' && design !== 'standard';
             const firstResponder = optionOn('firstResponder');
             // The SimModus window builds its features in once, so it is built again when one of them changes.
             const simFeatures = ['firstResponder', 'vehicleSuggestion', 'replyTemplates'].map(id => optionOn(id)).join();
@@ -1200,8 +1204,9 @@
                 removeSim = undefined;
             }
             documentBody.classList.toggle('lssw-sim', sim);
+            documentBody.classList.toggle('lssw-mission-skin', skin);
             // The design's skin tokens (21-mission-designs.js) apply while a styled window shows.
-            if (sim || enabled) documentBody.dataset.lsswDesign = design;
+            if (sim || enabled || skin) documentBody.dataset.lsswDesign = design;
             else delete documentBody.dataset.lsswDesign;
             documentBody.classList.toggle('lssw-mission', enabled);
             documentBody.classList.toggle('lssw-ui', enabled || firstResponder);
@@ -1264,12 +1269,14 @@
             refreshStickyHeader();
             mountedSimFeatures = simFeatures;
             if (sim) removeSim ??= mountSimMission(() => {
-                setSetting(missionLayoutKey, 'standard');
+                storeMissionWindow(optionChecked('missionStyle') ? 'custom' : 'standard');
                 syncStyle();
             });
         };
         const watchKeys = new Set(['missionWindow', 'missionDesign', 'missionStyle', 'firstResponder', 'missionFacts', 'missionNeeds', 'gameButtons', 'vehicleSuggestion',
             'replyTemplates'].flatMap(optionWatchKeys));
+        // The window's fallback follows the installer's own SimModus key.
+        watchKeys.add(missionLayoutKey);
         for (const key of watchKeys) {
             addValueChangeListener(settingKey(key), syncStyle);
         }

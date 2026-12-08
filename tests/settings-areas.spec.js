@@ -86,34 +86,35 @@ test.describe('settings areas', () => {
         await expect(page.locator('.lssw-workspace')).toBeVisible();
         await expect(page.locator('body')).toHaveClass(/lssw-ui/u);
         await expect(page.locator('body')).not.toHaveClass(/lssw-tone|lssw-mission-cards|lssw-game-buttons/u);
-        await expect(frameBody).not.toHaveClass(/lssw-mission/u);
+        // The Custom layout stays, in the game's own colours.
+        await expect(frameBody).toHaveClass(/(^|\s)lssw-mission(\s|$)/u);
+        await expect(frameBody).toHaveAttribute('data-lssw-design', 'standard');
         // Options of an area that is off cannot be changed; an option building on one that is off says so.
         await expect(page.getByLabel('Restyle mission cards', { exact: true })).toBeDisabled();
         const facts = page.getByLabel('Show key details in the header', { exact: true });
         await expect(facts).toBeEnabled();
-        await expect(facts).toHaveAccessibleDescription('Needs “Mission window design: Custom / Sim mode” under Redesign.');
+        await expect(facts).not.toHaveAttribute('aria-describedby');
+        await expect(mission.frameLocator('iframe').locator('.lssw-scheduled-facts')).toBeVisible();
         expect(harness.saved[area('redesign')]).toBe(false);
         expect(harness.saved[area('layout')]).toBe(true);
         expect(harness.saved[`${origin}:ansichtsmodus`]).toBe('layout');
 
         await areaSwitch(page, 'redesign').check();
-        await expect(facts).not.toHaveAttribute('aria-describedby');
-        // The game's own design leaves the window unstyled and keeps the installer's restyle switch in step.
+        await expect(frameBody).toHaveAttribute('data-lssw-design', 'custom');
+        // The design only colours: the game's own design keeps the Custom layout and its additions.
         const design = page.getByRole('combobox', { name: 'Mission window design' });
         await design.selectOption('standard');
-        await expect(frameBody).not.toHaveClass(/lssw-mission/u);
-        await expect(facts).toHaveAccessibleDescription('Needs “Mission window design: Custom / Sim mode” under Redesign.');
-        expect(harness.saved[`${origin}:einsatzfensterOptik`]).toBe(false);
+        await expect(frameBody).toHaveAttribute('data-lssw-design', 'standard');
+        await expect(frameBody).toHaveClass(/(^|\s)lssw-mission(\s|$)/u);
         await design.selectOption('custom');
-        expect(harness.saved[`${origin}:einsatzfensterOptik`]).toBe(true);
-        await expect(facts).not.toHaveAttribute('aria-describedby');
-        await expect(frameBody).toHaveClass(/lssw-mission/u);
-        await expect(mission.frameLocator('iframe').locator('.lssw-scheduled-facts')).toBeVisible();
+        await expect(frameBody).toHaveAttribute('data-lssw-design', 'custom');
         await areaSwitch(page, 'layout').uncheck();
         await expect(page.locator('.lssw-workspace')).toHaveCount(0);
         await expect(page.locator('body')).toHaveClass(/lssw-tone/u);
+        // Without the layout the game's own arrangement shows, in the chosen design.
         await expect(mission.frameLocator('iframe').locator('.lssw-scheduled-facts')).toHaveCount(0);
-        await expect(frameBody).toHaveClass(/lssw-mission/u);
+        await expect(frameBody).not.toHaveClass(/(^|\s)lssw-mission(\s|$)/u);
+        await expect(frameBody).toHaveClass(/lssw-mission-skin/u);
         await expect(areaSwitch(page, 'layout')).toBeFocused();
         expect(harness.saved[`${origin}:ansichtsmodus`]).toBe('appearance');
 
@@ -131,6 +132,7 @@ test.describe('settings areas', () => {
     test('First Responder runs in the unstyled mission window while Features is on', async ({ context, page }) => {
         const harness = await prepare(context);
         harness.saved[area('redesign')] = false;
+        harness.saved[`${origin}:option.missionWindow`] = 'standard';
         harness.saved[`${origin}:firstResponderVehicleTypes`] = [0, 1];
         await page.goto(`${origin}/missions/1?kind=own&vehicleTable&firstResponder=own`);
         const alarm = page.locator('.lssw-first-responder').getByRole('button', { name: 'FR dispatch', exact: true });

@@ -54,6 +54,9 @@
                 /** @type {[string, unknown, (value: any) => boolean, boolean]} */ (option.choices
                     ? [option.key, option.choices[0], value => option.choices.includes(value), option.stored]
                     : [option.key, true, isBoolean, option.stored])),
+            // The installer's own SimModus key, kept in step with the layout choice for its mission start.
+            ...(layoutChoice ? [/** @type {[string, unknown, (value: any) => boolean, boolean]} */ (
+                [missionLayoutKey, 'standard', value => missionLayouts.includes(value), true])] : []),
             [simTemplatesKey, [], validSimTemplates, missionLayoutSetting],
             [languageKey, 'auto', value => value === 'auto' || uiLanguages.includes(value), languageSetting],
             [firstResponderTypesKey, [], value => Array.isArray(value) && value.length <= 1024 &&

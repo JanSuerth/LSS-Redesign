@@ -21,7 +21,7 @@
                 color: var(--sm-tx);
                 font-size: 14px;
                 line-height: 1.4;
-                font-family: var(--sm-font, inherit);
+                font-family: var(--sm-font);
                 container: sim-window / inline-size;
                 color-scheme: light;
                 text-align: start;
