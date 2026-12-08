@@ -45,6 +45,7 @@
             ${root} .sm-tb:hover:not(:disabled) { background: color-mix(in oklab, var(--sm-tx) 8%, transparent); }
             ${root} .sm-tb:disabled { opacity: .4; cursor: default; }
             ${root} .sm-tb.sm-split { border-right: 1px solid var(--sm-line); }
+            ${root} .sm-top .sm-cnt { background: var(--sm-b300); font-variant-numeric: tabular-nums; }
             ${root} .sm-coin { display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; background: color-mix(in oklab, var(--sm-warning) 35%, transparent); color: oklch(30% .06 73); font: 600 11px ui-monospace, Menlo, monospace; }
             body.lssw-sim${nativeDark} #lssw-sim .sm-coin { background: color-mix(in oklab, var(--sm-warning) 22%, transparent); color: color-mix(in oklab, var(--sm-warning) 80%, white); }
             ${root} .sm-coin .lssw-sim-icon { width: 11px; height: 11px; }
