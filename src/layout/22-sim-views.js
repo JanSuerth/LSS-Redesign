@@ -92,6 +92,7 @@
         const legend = h('small', '', h('span', 'sm-miss', icon('x-circle'), ` ${texts.missing}`), ' · ',
             h('span', 'sm-pend', icon('clock'), ` ${texts.pending}`), ' · ', h('span', 'sm-ok', icon('check-circle'), ` ${texts.met}`));
         const needs = section(texts.needs, legend);
+        const needsTitle = needs.head.firstElementChild;
         needs.head.classList.add('sm-alert');
         const needTable = h('table', 'sm-need');
         const needBody = h('tbody');
@@ -259,6 +260,8 @@
                             : { label: need.label, ok: true, total: need.amount };
                     }) : [];
                 const openNeeds = rows.filter(row => !row.ok);
+                // A planned mission needs its vehicles on scene by the start.
+                simSetText(needsTitle, model.planned ? `${texts.needs} · ${texts.byStart}` : texts.needs);
                 const showNeeds = rows.length > 0 || model.state !== 'r';
                 needs.head.hidden = !showNeeds;
                 needs.box.hidden = !showNeeds;
@@ -456,11 +459,17 @@
             crew.hidden = !vehicle.crew;
             simSetText(crew.lastElementChild, vehicle.crew);
             crew.title = `${texts.crew} ${vehicle.crew}`;
-            const progressKey = vehicle.fms === '5' ? 'speak' : vehicle.driving ? `eta|${vehicle.eta}` : 'scene';
+            // On a planned mission, whether the vehicle arrives before the start decides whether it counts.
+            const eta = simSeconds(vehicle.eta);
+            const intime = item.startIn !== undefined && eta !== undefined ? eta <= item.startIn : undefined;
+            const progressKey = vehicle.fms === '5' ? 'speak' : vehicle.driving ? `eta|${vehicle.eta}|${intime}` : 'scene';
             if (progress.dataset.key !== progressKey) {
                 progress.dataset.key = progressKey;
                 if (vehicle.fms === '5') progress.replaceChildren(speakButton(vehicle.key));
-                else if (vehicle.driving) progress.replaceChildren(h('span', 'sm-chp sm-an', h('small', '', texts.arrives), vehicle.eta));
+                else if (vehicle.driving) {
+                    progress.replaceChildren(h('span', 'sm-chp sm-an', h('small', '', texts.arrives), vehicle.eta));
+                    if (intime !== undefined) progress.append(h('span', `sm-chp ${intime ? 'sm-intime' : 'sm-late'}`, intime ? texts.beforeStart : texts.afterStart));
+                }
                 else progress.replaceChildren(texts.onScene);
             }
             recall.hidden = !vehicle.recall;
@@ -485,15 +494,14 @@
                 recallAll.hidden = !recallLink;
                 simSetText(recallAll.lastElementChild, simText(recallLink) || texts.recallAll);
                 plan.hidden = !model.planned;
-                const startFact = model.facts.find(fact => /start|begin|beginn/iu.test(fact.label));
-                simSetText(plan.lastElementChild, texts.planned(startFact?.value || model.start));
+                simSetText(plan.lastElementChild, texts.planned(simStartClock(model) || model.start));
                 rowsByKey.clear();
                 const items = [
                     ...speak.map(vehicle => ({ key: vehicle.key, vehicle })),
                     ...(scene.length ? [{ key: 'g-scene', group: `${texts.onScene} · ${scene.length}` }] : []),
                     ...scene.map(vehicle => ({ key: vehicle.key, vehicle })),
                     ...(route.length ? [{ key: 'g-route', group: `${texts.travel} · ${route.length}` }] : []),
-                    ...route.map(vehicle => ({ key: vehicle.key, vehicle })),
+                    ...route.map(vehicle => ({ key: vehicle.key, vehicle, startIn: model.planned ? simSeconds(model.start) : undefined })),
                 ];
                 simSync(rows, items, item => (item.group ? item.key : `v-${item.key}`), createRow, updateRow);
                 grid.hidden = !model.assigned.length;

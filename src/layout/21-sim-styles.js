@@ -270,6 +270,9 @@
             ${root} .sm-u.sm-gap .sm-s { background: var(--sm-b300); color: var(--sm-mut); }
             ${root} .sm-vtag { margin-left: 6px; padding: 0 5px; background: color-mix(in oklab, var(--sm-primary) 25%, transparent); color: var(--sm-tx); font: 600 10.5px system-ui; vertical-align: 1px; }
             ${root} .sm-cell { display: contents; }
+            ${root} .sm-e .sm-chp + .sm-chp { margin-left: 4px; }
+            ${root} .sm-chp.sm-intime { color: var(--sm-success); background: color-mix(in oklab, var(--sm-success) 16%, transparent); }
+            ${root} .sm-chp.sm-late { color: var(--sm-error); background: color-mix(in oklab, var(--sm-error) 16%, transparent); }
             /* The game's dark theme colours every table; ours take their colours from the tokens. */
             ${root} :is(table, tbody, tr, td, th) { background: transparent; color: inherit; }
             ${root} .sm-grp { min-height: 26px; display: flex; align-items: center; padding: 0 10px; background: var(--sm-b200); border-bottom: 1px solid var(--sm-line); color: var(--sm-mut); font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; }

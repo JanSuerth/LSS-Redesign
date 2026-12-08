@@ -149,8 +149,21 @@ test('a planned mission counts its assigned vehicles against what it needs', asy
     // The RTW en route counts as pending; a label without a known type stays a plain count.
     await expect(needs.getByRole('row', { name: /^RTW/u })).toContainText('+1 · 1 missing');
     await expect(needs.getByRole('row', { name: /^Löschfahrzeuge/u })).toContainText('2 needed');
+    await expect(page.locator('#lssw-sim-column h2').filter({ hasText: 'Requirements' })).toHaveText('Requirements · on scene by the start');
     await page.locator('#lssw-sim-tab-units').click();
-    await expect(page.locator('#lssw-sim-panel-units')).toContainText('Planned mission: every vehicle must be on scene by');
+    const units = page.locator('#lssw-sim-panel-units');
+    await expect(units).toContainText('Planned mission: every vehicle must be on scene by');
+    // The fixture's start is two minutes away; every vehicle en route arrives later.
+    await expect(units.locator('.sm-late')).toHaveCount(3);
+    await expect(units.locator('.sm-late').first()).toHaveText('after start');
+    for (const theme of ['light', 'dark']) {
+        await page.evaluate(theme => {
+            document.body.classList.toggle('dark', theme === 'dark');
+            document.body.classList.toggle('bright', theme !== 'dark');
+        }, theme);
+        const scan = await new AxeBuilder({ page }).include('#lssw-sim-panel-units').withRules(['color-contrast']).analyze();
+        expect(scan.violations).toEqual([]);
+    }
     expect(harness.errors).toEqual([]);
 });
 

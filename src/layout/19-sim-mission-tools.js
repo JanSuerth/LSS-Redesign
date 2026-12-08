@@ -38,6 +38,26 @@
     /** @type {boolean | undefined} */
     simGameKeys.found = undefined;
 
+    /** Seconds of a countdown the game writes as h:mm:ss, mm:ss or a plain number of seconds; undefined otherwise. */
+    function simSeconds(text) {
+        const value = String(text ?? '').trim();
+        if (/^\d+$/u.test(value)) return Number(value);
+        if (!/^\d{1,3}(?::\d{2}){1,2}$/u.test(value)) return undefined;
+        return value.split(':').reduce((total, part) => total * 60 + Number(part), 0);
+    }
+
+    /**
+     * The clock time a planned mission starts at: the game's own fact when it names a time, otherwise now plus the
+     * start countdown, so the player reads "18:30" rather than the countdown twice.
+     */
+    function simStartClock(model) {
+        const fact = model.facts.find(item => /start|begin|beginn/iu.test(item.label))?.value ?? '';
+        if (fact && fact !== model.start && simSeconds(fact) === undefined) return fact;
+        const seconds = simSeconds(model.start);
+        if (seconds === undefined) return fact;
+        return new Date(Date.now() + seconds * 1000).toLocaleTimeString(gameTextLanguage(), { hour: '2-digit', minute: '2-digit' });
+    }
+
     /** Names a game shortcut in a control's tooltip and for assistive technology. */
     function simKeyHint(node, key) {
         if (!key || !(node instanceof HTMLElement)) return;
@@ -346,7 +366,8 @@
 
         // The vehicles and the game's missing list decide. The picture comes last: on alliance missions it stays red
         // while only other players' vehicles are there.
-        const state = start && !assigned.length && !simText(countdown) ? 'b'
+        // Before its start, a planned mission is "planned" even with vehicles on the way, as in the mockup.
+        const state = start && ((simSeconds(simText(start)) ?? 0) > 0 || (!assigned.length && !simText(countdown))) ? 'b'
             : assigned.length ? (missingShown ? 'y' : 'g')
                 : pictureState === 'gelb' ? 'y' : pictureState === 'gruen' ? 'g' : 'r';
         return {

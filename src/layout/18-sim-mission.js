@@ -13,14 +13,14 @@
             previous: 'Previous', next: 'Next', share: 'Share', shared: 'Shared', finish: 'Finish now', coins: 'Coins',
             finishTitle: 'Only own and event missions. The game asks before it spends coins.',
             finishNo: 'Not possible for alliance missions',
-            progress: percent => `Progress ${percent} %`, timeLeft: 'Time left', start: 'Start', startsIn: 'in', created: 'Created',
+            progress: percent => `Progress ${percent} %`, timeLeft: 'Time left', start: 'Start', startsIn: 'in', duration: 'Duration', created: 'Created',
             profile: 'Open profile',
             state: { r: 'Unattended', y: 'In progress', g: 'Requirements met', b: 'Planned' },
             number: 'Mission number',
             mission: 'Mission', help: 'Help for this mission', expansion: 'Expansion',
             location: 'Location', alliance: 'Alliance', sharedValue: 'shared', notShared: 'not shared', patients: 'Patients',
             origin: 'Origin at station', openStation: 'Open station',
-            needs: 'Requirements', missing: 'missing', needed: 'needed', pending: 'en route', met: 'met', allMet: 'All requirements met',
+            needs: 'Requirements', missing: 'missing', needed: 'needed', byStart: 'on scene by the start', beforeStart: 'before start', afterStart: 'after start', pending: 'en route', met: 'met', allMet: 'All requirements met',
             needsVehicles: 'Vehicles', needsPersonnel: 'Personnel', needsOther: 'Other',
             response: 'Response', responseHint: 'applies to the next dispatch', siren: 'Lights and siren', noSiren: 'No lights or siren',
             toPatients: 'Open Patients tab', total: 'total', inTreatment: 'in treatment', openNeeds: 'with open needs',
@@ -76,14 +76,14 @@
             previous: 'Vorheriger', next: 'Nächster', share: 'Freigeben', shared: 'Freigegeben', finish: 'Abschließen', coins: 'Coins',
             finishTitle: 'Nur eigene und Event-Einsätze. Das Spiel fragt, bevor es Coins ausgibt.',
             finishNo: 'Bei Verbandseinsätzen nicht möglich',
-            progress: percent => `Fortschritt ${percent} %`, timeLeft: 'Restzeit', start: 'Beginn', startsIn: 'in', created: 'Eingegangen',
+            progress: percent => `Fortschritt ${percent} %`, timeLeft: 'Restzeit', start: 'Beginn', startsIn: 'in', duration: 'Dauer', created: 'Eingegangen',
             profile: 'Profil öffnen',
             state: { r: 'Unbearbeitet', y: 'In Bearbeitung', g: 'Bedarf erfüllt', b: 'Geplant' },
             number: 'Einsatznummer',
             mission: 'Einsatz', help: 'Hilfe zu diesem Einsatz', expansion: 'Erweiterung',
             location: 'Einsatzort', alliance: 'Verband', sharedValue: 'freigegeben', notShared: 'nicht freigegeben', patients: 'Patienten',
             origin: 'Entstanden bei Wache', openStation: 'Wache öffnen',
-            needs: 'Bedarf', missing: 'fehlt', needed: 'benötigt', pending: 'anfahrend', met: 'erfüllt', allMet: 'Alle Anforderungen erfüllt',
+            needs: 'Bedarf', missing: 'fehlt', needed: 'benötigt', byStart: 'bis Beginn vor Ort', beforeStart: 'vor Beginn', afterStart: 'nach Beginn', pending: 'anfahrend', met: 'erfüllt', allMet: 'Alle Anforderungen erfüllt',
             needsVehicles: 'Fahrzeuge', needsPersonnel: 'Personal', needsOther: 'Sonstiges',
             response: 'Anfahrt', responseHint: 'gilt für die nächste Alarmierung', siren: 'Mit Sondersignal', noSiren: 'Ohne Sondersignal',
             toPatients: 'Zum Tab Patienten', total: 'gesamt', inTreatment: 'in Behandlung', openNeeds: 'mit offenem Bedarf',
@@ -139,14 +139,14 @@
             previous: 'Vorige', next: 'Volgende', share: 'Vrijgeven', shared: 'Vrijgegeven', finish: 'Direct afronden', coins: 'Coins',
             finishTitle: 'Alleen eigen en evenementinzetten. Het spel vraagt het eerst voordat het coins uitgeeft.',
             finishNo: 'Niet mogelijk bij teaminzetten',
-            progress: percent => `Voortgang ${percent} %`, timeLeft: 'Resterende tijd', start: 'Begin', startsIn: 'over', created: 'Begonnen',
+            progress: percent => `Voortgang ${percent} %`, timeLeft: 'Resterende tijd', start: 'Begin', startsIn: 'over', duration: 'Duur', created: 'Begonnen',
             profile: 'Profiel openen',
             state: { r: 'Onbehandeld', y: 'In behandeling', g: 'Benodigdheden gedekt', b: 'Gepland' },
             number: 'Inzetnummer',
             mission: 'Inzet', help: 'Hulp bij deze inzet', expansion: 'Uitbreiding',
             location: 'Locatie', alliance: 'Team', sharedValue: 'gedeeld', notShared: 'niet gedeeld', patients: 'Patiënten',
             origin: 'Ontstaan bij post', openStation: 'Post openen',
-            needs: 'Benodigdheden', missing: 'ontbreekt', needed: 'nodig', pending: 'onderweg', met: 'gedekt', allMet: 'Aan alle voorwaarden voldaan',
+            needs: 'Benodigdheden', missing: 'ontbreekt', needed: 'nodig', byStart: 'ter plaatse voor begin', beforeStart: 'voor begin', afterStart: 'na begin', pending: 'onderweg', met: 'gedekt', allMet: 'Aan alle voorwaarden voldaan',
             needsVehicles: 'Voertuigen', needsPersonnel: 'Personeel', needsOther: 'Overig',
             response: 'Aanrijden', responseHint: 'geldt voor de volgende alarmering', siren: 'Prio 1', noSiren: 'Prio 2',
             toPatients: 'Naar tabblad Patiënten', total: 'totaal', inTreatment: 'in behandeling', openNeeds: 'met openstaande behoefte',
@@ -471,7 +471,9 @@
         const planStart = h('b');
         const planIn = h('b');
         planIn.style.color = 'var(--sm-info-t)';
-        planMeta.append(h('span', '', `${texts.start} `, planStart), h('span', '', `${texts.startsIn} `, planIn));
+        const planDuration = h('b');
+        const planDurationBox = h('span', '', `${texts.duration} `, planDuration);
+        planMeta.append(h('span', '', `${texts.start} `, planStart), h('span', '', `${texts.startsIn} `, planIn), planDurationBox);
 
         const createdMeta = h('div', 'sm-meta');
         const created = h('span', 'sm-gen', icon('plus-circle'));
@@ -522,9 +524,11 @@
                 progressMeta.dataset.tone = model.state;
                 simSetText(rest, model.countdown);
                 restBox.hidden = !model.countdown;
-                const startFact = model.facts.find(fact => /start|begin|beginn/iu.test(fact.label));
-                simSetText(planStart, startFact?.value ?? '');
+                simSetText(planStart, simStartClock(model));
                 simSetText(planIn, model.start);
+                const duration = model.facts.find(fact => /dauer|duration|duur/iu.test(fact.label))?.value ?? '';
+                simSetText(planDuration, duration);
+                planDurationBox.hidden = !duration;
 
                 // Compact like the mockup: the time alone today, otherwise the game's date without its clock word.
                 const clock = /(\d{1,2}:\d{2})(?!.*\d{1,2}:\d{2})/u.exec(model.created)?.[1];

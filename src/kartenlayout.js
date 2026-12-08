@@ -8155,14 +8155,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
             previous: 'Previous', next: 'Next', share: 'Share', shared: 'Shared', finish: 'Finish now', coins: 'Coins',
             finishTitle: 'Only own and event missions. The game asks before it spends coins.',
             finishNo: 'Not possible for alliance missions',
-            progress: percent => `Progress ${percent} %`, timeLeft: 'Time left', start: 'Start', startsIn: 'in', created: 'Created',
+            progress: percent => `Progress ${percent} %`, timeLeft: 'Time left', start: 'Start', startsIn: 'in', duration: 'Duration', created: 'Created',
             profile: 'Open profile',
             state: { r: 'Unattended', y: 'In progress', g: 'Requirements met', b: 'Planned' },
             number: 'Mission number',
             mission: 'Mission', help: 'Help for this mission', expansion: 'Expansion',
             location: 'Location', alliance: 'Alliance', sharedValue: 'shared', notShared: 'not shared', patients: 'Patients',
             origin: 'Origin at station', openStation: 'Open station',
-            needs: 'Requirements', missing: 'missing', needed: 'needed', pending: 'en route', met: 'met', allMet: 'All requirements met',
+            needs: 'Requirements', missing: 'missing', needed: 'needed', byStart: 'on scene by the start', beforeStart: 'before start', afterStart: 'after start', pending: 'en route', met: 'met', allMet: 'All requirements met',
             needsVehicles: 'Vehicles', needsPersonnel: 'Personnel', needsOther: 'Other',
             response: 'Response', responseHint: 'applies to the next dispatch', siren: 'Lights and siren', noSiren: 'No lights or siren',
             toPatients: 'Open Patients tab', total: 'total', inTreatment: 'in treatment', openNeeds: 'with open needs',
@@ -8218,14 +8218,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
             previous: 'Vorheriger', next: 'Nächster', share: 'Freigeben', shared: 'Freigegeben', finish: 'Abschließen', coins: 'Coins',
             finishTitle: 'Nur eigene und Event-Einsätze. Das Spiel fragt, bevor es Coins ausgibt.',
             finishNo: 'Bei Verbandseinsätzen nicht möglich',
-            progress: percent => `Fortschritt ${percent} %`, timeLeft: 'Restzeit', start: 'Beginn', startsIn: 'in', created: 'Eingegangen',
+            progress: percent => `Fortschritt ${percent} %`, timeLeft: 'Restzeit', start: 'Beginn', startsIn: 'in', duration: 'Dauer', created: 'Eingegangen',
             profile: 'Profil öffnen',
             state: { r: 'Unbearbeitet', y: 'In Bearbeitung', g: 'Bedarf erfüllt', b: 'Geplant' },
             number: 'Einsatznummer',
             mission: 'Einsatz', help: 'Hilfe zu diesem Einsatz', expansion: 'Erweiterung',
             location: 'Einsatzort', alliance: 'Verband', sharedValue: 'freigegeben', notShared: 'nicht freigegeben', patients: 'Patienten',
             origin: 'Entstanden bei Wache', openStation: 'Wache öffnen',
-            needs: 'Bedarf', missing: 'fehlt', needed: 'benötigt', pending: 'anfahrend', met: 'erfüllt', allMet: 'Alle Anforderungen erfüllt',
+            needs: 'Bedarf', missing: 'fehlt', needed: 'benötigt', byStart: 'bis Beginn vor Ort', beforeStart: 'vor Beginn', afterStart: 'nach Beginn', pending: 'anfahrend', met: 'erfüllt', allMet: 'Alle Anforderungen erfüllt',
             needsVehicles: 'Fahrzeuge', needsPersonnel: 'Personal', needsOther: 'Sonstiges',
             response: 'Anfahrt', responseHint: 'gilt für die nächste Alarmierung', siren: 'Mit Sondersignal', noSiren: 'Ohne Sondersignal',
             toPatients: 'Zum Tab Patienten', total: 'gesamt', inTreatment: 'in Behandlung', openNeeds: 'mit offenem Bedarf',
@@ -8281,14 +8281,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
             previous: 'Vorige', next: 'Volgende', share: 'Vrijgeven', shared: 'Vrijgegeven', finish: 'Direct afronden', coins: 'Coins',
             finishTitle: 'Alleen eigen en evenementinzetten. Het spel vraagt het eerst voordat het coins uitgeeft.',
             finishNo: 'Niet mogelijk bij teaminzetten',
-            progress: percent => `Voortgang ${percent} %`, timeLeft: 'Resterende tijd', start: 'Begin', startsIn: 'over', created: 'Begonnen',
+            progress: percent => `Voortgang ${percent} %`, timeLeft: 'Resterende tijd', start: 'Begin', startsIn: 'over', duration: 'Duur', created: 'Begonnen',
             profile: 'Profiel openen',
             state: { r: 'Onbehandeld', y: 'In behandeling', g: 'Benodigdheden gedekt', b: 'Gepland' },
             number: 'Inzetnummer',
             mission: 'Inzet', help: 'Hulp bij deze inzet', expansion: 'Uitbreiding',
             location: 'Locatie', alliance: 'Team', sharedValue: 'gedeeld', notShared: 'niet gedeeld', patients: 'Patiënten',
             origin: 'Ontstaan bij post', openStation: 'Post openen',
-            needs: 'Benodigdheden', missing: 'ontbreekt', needed: 'nodig', pending: 'onderweg', met: 'gedekt', allMet: 'Aan alle voorwaarden voldaan',
+            needs: 'Benodigdheden', missing: 'ontbreekt', needed: 'nodig', byStart: 'ter plaatse voor begin', beforeStart: 'voor begin', afterStart: 'na begin', pending: 'onderweg', met: 'gedekt', allMet: 'Aan alle voorwaarden voldaan',
             needsVehicles: 'Voertuigen', needsPersonnel: 'Personeel', needsOther: 'Overig',
             response: 'Aanrijden', responseHint: 'geldt voor de volgende alarmering', siren: 'Prio 1', noSiren: 'Prio 2',
             toPatients: 'Naar tabblad Patiënten', total: 'totaal', inTreatment: 'in behandeling', openNeeds: 'met openstaande behoefte',
@@ -8613,7 +8613,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const planStart = h('b');
         const planIn = h('b');
         planIn.style.color = 'var(--sm-info-t)';
-        planMeta.append(h('span', '', `${texts.start} `, planStart), h('span', '', `${texts.startsIn} `, planIn));
+        const planDuration = h('b');
+        const planDurationBox = h('span', '', `${texts.duration} `, planDuration);
+        planMeta.append(h('span', '', `${texts.start} `, planStart), h('span', '', `${texts.startsIn} `, planIn), planDurationBox);
 
         const createdMeta = h('div', 'sm-meta');
         const created = h('span', 'sm-gen', icon('plus-circle'));
@@ -8664,9 +8666,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 progressMeta.dataset.tone = model.state;
                 simSetText(rest, model.countdown);
                 restBox.hidden = !model.countdown;
-                const startFact = model.facts.find(fact => /start|begin|beginn/iu.test(fact.label));
-                simSetText(planStart, startFact?.value ?? '');
+                simSetText(planStart, simStartClock(model));
                 simSetText(planIn, model.start);
+                const duration = model.facts.find(fact => /dauer|duration|duur/iu.test(fact.label))?.value ?? '';
+                simSetText(planDuration, duration);
+                planDurationBox.hidden = !duration;
 
                 // Compact like the mockup: the time alone today, otherwise the game's date without its clock word.
                 const clock = /(\d{1,2}:\d{2})(?!.*\d{1,2}:\d{2})/u.exec(model.created)?.[1];
@@ -8729,6 +8733,26 @@ function lssRedesignStart(installerVersion, updates, platform) {
     }
     /** @type {boolean | undefined} */
     simGameKeys.found = undefined;
+
+    /** Seconds of a countdown the game writes as h:mm:ss, mm:ss or a plain number of seconds; undefined otherwise. */
+    function simSeconds(text) {
+        const value = String(text ?? '').trim();
+        if (/^\d+$/u.test(value)) return Number(value);
+        if (!/^\d{1,3}(?::\d{2}){1,2}$/u.test(value)) return undefined;
+        return value.split(':').reduce((total, part) => total * 60 + Number(part), 0);
+    }
+
+    /**
+     * The clock time a planned mission starts at: the game's own fact when it names a time, otherwise now plus the
+     * start countdown, so the player reads "18:30" rather than the countdown twice.
+     */
+    function simStartClock(model) {
+        const fact = model.facts.find(item => /start|begin|beginn/iu.test(item.label))?.value ?? '';
+        if (fact && fact !== model.start && simSeconds(fact) === undefined) return fact;
+        const seconds = simSeconds(model.start);
+        if (seconds === undefined) return fact;
+        return new Date(Date.now() + seconds * 1000).toLocaleTimeString(gameTextLanguage(), { hour: '2-digit', minute: '2-digit' });
+    }
 
     /** Names a game shortcut in a control's tooltip and for assistive technology. */
     function simKeyHint(node, key) {
@@ -9038,7 +9062,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
         // The vehicles and the game's missing list decide. The picture comes last: on alliance missions it stays red
         // while only other players' vehicles are there.
-        const state = start && !assigned.length && !simText(countdown) ? 'b'
+        // Before its start, a planned mission is "planned" even with vehicles on the way, as in the mockup.
+        const state = start && ((simSeconds(simText(start)) ?? 0) > 0 || (!assigned.length && !simText(countdown))) ? 'b'
             : assigned.length ? (missingShown ? 'y' : 'g')
                 : pictureState === 'gelb' ? 'y' : pictureState === 'gruen' ? 'g' : 'r';
         return {
@@ -9489,6 +9514,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
             ${root} .sm-u.sm-gap .sm-s { background: var(--sm-b300); color: var(--sm-mut); }
             ${root} .sm-vtag { margin-left: 6px; padding: 0 5px; background: color-mix(in oklab, var(--sm-primary) 25%, transparent); color: var(--sm-tx); font: 600 10.5px system-ui; vertical-align: 1px; }
             ${root} .sm-cell { display: contents; }
+            ${root} .sm-e .sm-chp + .sm-chp { margin-left: 4px; }
+            ${root} .sm-chp.sm-intime { color: var(--sm-success); background: color-mix(in oklab, var(--sm-success) 16%, transparent); }
+            ${root} .sm-chp.sm-late { color: var(--sm-error); background: color-mix(in oklab, var(--sm-error) 16%, transparent); }
             /* The game's dark theme colours every table; ours take their colours from the tokens. */
             ${root} :is(table, tbody, tr, td, th) { background: transparent; color: inherit; }
             ${root} .sm-grp { min-height: 26px; display: flex; align-items: center; padding: 0 10px; background: var(--sm-b200); border-bottom: 1px solid var(--sm-line); color: var(--sm-mut); font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; }
@@ -9773,6 +9801,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const legend = h('small', '', h('span', 'sm-miss', icon('x-circle'), ` ${texts.missing}`), ' · ',
             h('span', 'sm-pend', icon('clock'), ` ${texts.pending}`), ' · ', h('span', 'sm-ok', icon('check-circle'), ` ${texts.met}`));
         const needs = section(texts.needs, legend);
+        const needsTitle = needs.head.firstElementChild;
         needs.head.classList.add('sm-alert');
         const needTable = h('table', 'sm-need');
         const needBody = h('tbody');
@@ -9940,6 +9969,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                             : { label: need.label, ok: true, total: need.amount };
                     }) : [];
                 const openNeeds = rows.filter(row => !row.ok);
+                // A planned mission needs its vehicles on scene by the start.
+                simSetText(needsTitle, model.planned ? `${texts.needs} · ${texts.byStart}` : texts.needs);
                 const showNeeds = rows.length > 0 || model.state !== 'r';
                 needs.head.hidden = !showNeeds;
                 needs.box.hidden = !showNeeds;
@@ -10137,11 +10168,17 @@ function lssRedesignStart(installerVersion, updates, platform) {
             crew.hidden = !vehicle.crew;
             simSetText(crew.lastElementChild, vehicle.crew);
             crew.title = `${texts.crew} ${vehicle.crew}`;
-            const progressKey = vehicle.fms === '5' ? 'speak' : vehicle.driving ? `eta|${vehicle.eta}` : 'scene';
+            // On a planned mission, whether the vehicle arrives before the start decides whether it counts.
+            const eta = simSeconds(vehicle.eta);
+            const intime = item.startIn !== undefined && eta !== undefined ? eta <= item.startIn : undefined;
+            const progressKey = vehicle.fms === '5' ? 'speak' : vehicle.driving ? `eta|${vehicle.eta}|${intime}` : 'scene';
             if (progress.dataset.key !== progressKey) {
                 progress.dataset.key = progressKey;
                 if (vehicle.fms === '5') progress.replaceChildren(speakButton(vehicle.key));
-                else if (vehicle.driving) progress.replaceChildren(h('span', 'sm-chp sm-an', h('small', '', texts.arrives), vehicle.eta));
+                else if (vehicle.driving) {
+                    progress.replaceChildren(h('span', 'sm-chp sm-an', h('small', '', texts.arrives), vehicle.eta));
+                    if (intime !== undefined) progress.append(h('span', `sm-chp ${intime ? 'sm-intime' : 'sm-late'}`, intime ? texts.beforeStart : texts.afterStart));
+                }
                 else progress.replaceChildren(texts.onScene);
             }
             recall.hidden = !vehicle.recall;
@@ -10166,15 +10203,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 recallAll.hidden = !recallLink;
                 simSetText(recallAll.lastElementChild, simText(recallLink) || texts.recallAll);
                 plan.hidden = !model.planned;
-                const startFact = model.facts.find(fact => /start|begin|beginn/iu.test(fact.label));
-                simSetText(plan.lastElementChild, texts.planned(startFact?.value || model.start));
+                simSetText(plan.lastElementChild, texts.planned(simStartClock(model) || model.start));
                 rowsByKey.clear();
                 const items = [
                     ...speak.map(vehicle => ({ key: vehicle.key, vehicle })),
                     ...(scene.length ? [{ key: 'g-scene', group: `${texts.onScene} · ${scene.length}` }] : []),
                     ...scene.map(vehicle => ({ key: vehicle.key, vehicle })),
                     ...(route.length ? [{ key: 'g-route', group: `${texts.travel} · ${route.length}` }] : []),
-                    ...route.map(vehicle => ({ key: vehicle.key, vehicle })),
+                    ...route.map(vehicle => ({ key: vehicle.key, vehicle, startIn: model.planned ? simSeconds(model.start) : undefined })),
                 ];
                 simSync(rows, items, item => (item.group ? item.key : `v-${item.key}`), createRow, updateRow);
                 grid.hidden = !model.assigned.length;
