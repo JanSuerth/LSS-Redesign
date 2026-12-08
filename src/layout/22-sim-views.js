@@ -279,7 +279,8 @@
                 // The mission type and its data in the game's mission type list, which loads after the window.
                 const typeKey = simMissionTypeKey(model);
                 const types = typeKey ? simMissionTypes(context.refresh) : null;
-                const type = types?.[typeKey] ?? types?.[model.typeId] ?? null;
+                // A variant has its own numbers: the base type's would look right and be wrong.
+                const type = types?.[typeKey] ?? null;
                 missionType.box.hidden = !typeKey;
                 const variant = typeKey.slice(model.typeId.length);
                 simSetText(typeLink, `#${model.typeId}${variant.startsWith('/') ? ` + ${variant.slice(1).toUpperCase()}` : variant}`);
@@ -287,9 +288,8 @@
                 typeLink.href = helpHref && /^\/einsaetze\/\d+/u.test(helpHref) ? helpHref : `/einsaetze/${model.typeId}`
                     + (model.overlays ? `?additive_overlays=${model.overlays}` : model.overlayIndex ? `?overlay_index=${model.overlayIndex}` : '');
                 typeLink.title = texts.openHelp;
-                // The game shows no credits in the mission window, except a planned mission's reward among its facts.
                 const factor = simCreditFactor();
-                credits.box.hidden = !typeKey || facts.some(fact => /credit/iu.test(fact.label)) || (types !== undefined && !Number.isFinite(type?.credits));
+                credits.box.hidden = !typeKey || (types !== undefined && !Number.isFinite(type?.credits));
                 simSetText(credits.value, Number.isFinite(type?.credits) ? `${type.credits.toLocaleString(gameTextLanguage())}${factor ? ` ${factor}` : ''}` : '…');
                 credits.box.title = Number.isFinite(type?.credits) ? [texts.creditsTitle, factor && texts.creditsEvent(factor)].filter(Boolean).join(' · ') : texts.loadingType;
                 const names = simChanceNames();

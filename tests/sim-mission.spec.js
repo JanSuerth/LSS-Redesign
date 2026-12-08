@@ -949,8 +949,14 @@ test('the mission card adds the mission type data after the window is drawn and 
     const more = column.getByRole('button', { name: 'Mehr zum Einsatztyp' });
     await expect(more).toHaveAttribute('aria-expanded', 'false');
     await expect(field('Mögliche Patienten')).toBeHidden();
+    await expect(more).toHaveAttribute('aria-controls', 'lssw-sim-type-more');
+    await expect(page.locator('#lssw-sim-type-more')).toBeHidden();
     await more.click();
     await expect(more).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#lssw-sim-type-more')).toBeVisible();
+    const results = await new AxeBuilder({ page }).include('#lssw-sim-column')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(results.violations.map(violation => `${violation.id} ${violation.nodes[0]?.target}`)).toEqual([]);
     await expect(field('Mögliche Patienten')).toHaveText('Mögliche Patienten2–4 · NEF 33 % · Transport 30 %');
     await expect(field('Eventuell benötigt')).toHaveText('Eventuell benötigtDrehleiter 75 % · ELW 2 75 %');
     await expect(field('Ausbreitung').locator('a')).toHaveText(['Feuer auf Bauernhof - Groß']);
@@ -975,4 +981,33 @@ test('the mission card adds the mission type data after the window is drawn and 
     expect(await nativeActions(page)).toBe(0);
     expect(harness.errors).toEqual([]);
     expect(harness.unexpected).toEqual([]);
+});
+
+test('the mission card leaves out the type data when the list cannot load, or a variant is unknown', async ({ context, page }) => {
+    const host = 'https://www.leitstellenspiel.de';
+    const harness = await prepare(context, { gameOrigin: host });
+    harness.saved[`${host}:einsatzfensterModus`] = 'sim';
+    const column = page.locator('#lssw-sim-column');
+    const field = label => column.locator('.sm-fld').filter({ has: page.locator('.sm-l', { hasText: new RegExp(`^${label}$`, 'u') }) });
+    const more = column.getByRole('button', { name: 'Mehr zum Einsatztyp' });
+
+    // A variant the list does not know shows no numbers of its base type.
+    await page.goto(missionUrl('light', 'de', host, '&missionType=205&overlays=z'));
+    await expect(field('Einsatztyp')).toHaveText('Einsatztyp#205 + Z');
+    await expect(field('Ø Credits')).toBeHidden();
+    await expect(more).toBeHidden();
+
+    // A failed load leaves the type and no loading mark for the next window.
+    await page.evaluate(() => localStorage.removeItem('lssw-mission-types'));
+    await context.unroute('**/einsaetze.json').catch(() => {});
+    await context.route('**/einsaetze.json', route => route.fulfill({ status: 404, body: '' }));
+    const fresh = await context.newPage();
+    await fresh.goto(missionUrl('light', 'de', host, '&missionType=205'));
+    const freshField = label => fresh.locator('#lssw-sim-column .sm-fld').filter({ has: fresh.locator('.sm-l', { hasText: new RegExp(`^${label}$`, 'u') }) });
+    await expect(freshField('Einsatztyp')).toHaveText('Einsatztyp#205');
+    await expect(freshField('Ø Credits')).toBeHidden();
+    await expect(fresh.getByRole('button', { name: 'Mehr zum Einsatztyp' })).toBeHidden();
+    expect(await fresh.evaluate(() => localStorage.getItem('lssw-mission-types'))).toBeNull();
+    expect(await nativeActions(page)).toBe(0);
+    expect(harness.errors).toEqual([]);
 });

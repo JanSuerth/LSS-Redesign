@@ -154,10 +154,18 @@
                 } catch {}
             });
         // Start after the window is drawn, so reading the list never holds it up.
+        // A load that ends without a list, or a page left while loading, takes its mark back, so the next window
+        // does not wait for a load that no longer runs.
+        const unmark = () => {
+            try {
+                if (JSON.parse(localStorage.getItem(key) ?? 'null')?.loading) localStorage.removeItem(key);
+            } catch {}
+        };
         setTimeout(() => {
             try {
                 if (!state.retry) localStorage.setItem(key, JSON.stringify({ version: 1, loading: Date.now() }));
             } catch {}
+            addEventListener('pagehide', unmark, { once: true });
             (state.retry ? new Promise(resolve => setTimeout(resolve, 3000)).then(() => {
                 // The other window may have stored the list meanwhile.
                 try {
@@ -171,6 +179,8 @@
             }) : fetchList())
                 .catch(() => {})
                 .finally(() => {
+                    removeEventListener('pagehide', unmark);
+                    if (!state.types) unmark();
                     state.failed = !state.types;
                     for (const done of state.waiting) done();
                     state.waiting.clear();
