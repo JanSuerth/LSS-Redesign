@@ -2104,7 +2104,15 @@ function lssRedesignStart(installerVersion, updates, platform) {
         .lssw-settings-dock .lssw-area-options > .lssw-setting-group { margin-inline: 2px 0; }
         .lssw-settings-dock .lssw-area-options .lssw-width-options button { padding-inline: 0; }
         .lssw-view-hint.lssw-option-note { margin-block-start: -4px; padding-inline-start: 20px; }
-        .lssw-option-details { margin-inline-start: 20px; }
+        .lssw-option-details { min-inline-size: 0; margin: 0; margin-inline-start: 20px; padding: 0; border: 0; }
+        .lssw-option-details > legend {
+            position: absolute;
+            inline-size: 1px;
+            block-size: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
         .lssw-feature-toggle:has(input:disabled) { opacity: 0.65; cursor: default; }
         .lssw-first-responder-select {
             display: grid;
@@ -2672,7 +2680,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 }
                 optionToggles.set(option.id, { toggle, note });
                 if (option.id === 'mapLayout') addMapLayoutDetails(list);
-                if (option.id === 'firstResponder') list.append(createFirstResponderSettings(toggle));
+                if (option.id === 'firstResponder') list.append(createFirstResponderSettings(true));
             }
             // Older installers know the map layout only as a view mode and keep its width with the area.
             if (area === 'layout' && !optionSettings) addMapLayoutDetails(list);
@@ -2783,26 +2791,17 @@ function lssRedesignStart(installerVersion, updates, platform) {
     }
 
     /**
-     * The First Responder choices. Under its switch they form a group named by the switch; older installers have no
-     * switch and get a titled group.
-     * @param {HTMLInputElement} [toggle]
+     * The First Responder choices. Under its switch, which already shows the name, the group's title is only read
+     * out; older installers have no switch and show it.
+     * (A div with role="group" named through aria-labelledby crashed Firefox in the type list test.)
+     * @param {boolean} [underSwitch]
      */
-    function createFirstResponderSettings(toggle) {
-        const group = document.createElement(toggle ? 'div' : 'fieldset');
-        group.className = toggle ? 'lssw-option-details' : 'lssw-setting-group';
-        if (toggle) {
-            // The group takes the switch's text as its name, not the label around the checkbox.
-            const name = document.createElement('span');
-            name.id = 'lssw-option-firstResponder-name';
-            name.append(/** @type {Node} */ (toggle.nextSibling));
-            toggle.after(name);
-            group.setAttribute('role', 'group');
-            group.setAttribute('aria-labelledby', name.id);
-        } else {
-            const legend = document.createElement('legend');
-            legend.textContent = 'First Responder';
-            group.append(legend);
-        }
+    function createFirstResponderSettings(underSwitch = false) {
+        const group = document.createElement('fieldset');
+        group.className = underSwitch ? 'lssw-option-details' : 'lssw-setting-group';
+        const legend = document.createElement('legend');
+        legend.textContent = 'First Responder';
+        group.append(legend);
 
         function addSelect(key, title, values, selected, optionName) {
             const label = document.createElement('label');

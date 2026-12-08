@@ -996,7 +996,15 @@
         .lssw-settings-dock .lssw-area-options > .lssw-setting-group { margin-inline: 2px 0; }
         .lssw-settings-dock .lssw-area-options .lssw-width-options button { padding-inline: 0; }
         .lssw-view-hint.lssw-option-note { margin-block-start: -4px; padding-inline-start: 20px; }
-        .lssw-option-details { margin-inline-start: 20px; }
+        .lssw-option-details { min-inline-size: 0; margin: 0; margin-inline-start: 20px; padding: 0; border: 0; }
+        .lssw-option-details > legend {
+            position: absolute;
+            inline-size: 1px;
+            block-size: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
         .lssw-feature-toggle:has(input:disabled) { opacity: 0.65; cursor: default; }
         .lssw-first-responder-select {
             display: grid;
