@@ -8180,7 +8180,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             collapse: 'Hide ARR', expandRules: 'Show ARR',
             available: 'Available', fits: 'Matches requirements', fitsMark: '✓ matches · ', search: 'Search vehicle or station',
             vehicle: 'Vehicle', station: 'Station', travel: 'Response', add: name => `Select ${name}`, remove: name => `Deselect ${name}`,
-            limited: 'Vehicle list limited', loaded: count => `${count} vehicles loaded, the game holds back more`,
+            limited: 'Vehicle list limited', freeVehicles: 'free vehicles loaded', loaded: count => `${count} vehicles loaded, the game holds back more`,
             loadMoreVehicles: 'Load more vehicles', noVehicles: 'No free vehicle matches.',
             assigned: 'Assigned', enRoute: 'en route', onScene: 'on scene', personnelCount: 'personnel', recallAll: 'Recall all own units',
             crew: 'Crew', progressCol: 'Progress', arrives: 'Arrives', speak: 'Handle transport request', recall: name => `Recall ${name}`,
@@ -8243,7 +8243,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             collapse: 'AAO ausblenden', expandRules: 'AAO einblenden',
             available: 'Verfügbar', fits: 'Passt zum Bedarf', fitsMark: '✓ passt · ', search: 'Fahrzeug oder Wache suchen',
             vehicle: 'Fahrzeug', station: 'Wache', travel: 'Anfahrt', add: name => `${name} vormerken`, remove: name => `${name} nicht mehr vormerken`,
-            limited: 'Fahrzeuganzeige begrenzt', loaded: count => `${count} Fahrzeuge geladen, das Spiel hält weitere zurück`,
+            limited: 'Fahrzeuganzeige begrenzt', freeVehicles: 'freie Fahrzeuge geladen', loaded: count => `${count} Fahrzeuge geladen, das Spiel hält weitere zurück`,
             loadMoreVehicles: 'Mehr Fahrzeuge laden', noVehicles: 'Kein freies Fahrzeug passt.',
             assigned: 'Im Einsatz', enRoute: 'anfahrend', onScene: 'vor Ort', personnelCount: 'Kräfte', recallAll: 'Alle eigenen rückalarmieren',
             crew: 'Besatzung', progressCol: 'Verlauf', arrives: 'Ankunft', speak: 'Sprechwunsch bearbeiten', recall: name => `${name} rückalarmieren`,
@@ -8306,7 +8306,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             collapse: 'Uitrukvoorstellen verbergen', expandRules: 'Uitrukvoorstellen tonen',
             available: 'Beschikbaar', fits: 'Past bij benodigdheden', fitsMark: '✓ past · ', search: 'Voertuig of post zoeken',
             vehicle: 'Voertuig', station: 'Post', travel: 'Aanrijden', add: name => `${name} selecteren`, remove: name => `${name} deselecteren`,
-            limited: 'Voertuigweergave beperkt', loaded: count => `${count} voertuigen geladen, het spel houdt er meer achter`,
+            limited: 'Voertuigweergave beperkt', freeVehicles: 'vrije voertuigen geladen', loaded: count => `${count} voertuigen geladen, het spel houdt er meer achter`,
             loadMoreVehicles: 'Meer voertuigen laden', noVehicles: 'Geen vrij voertuig past.',
             assigned: 'Ingezet', enRoute: 'onderweg', onScene: 'ter plaatse', personnelCount: 'hulpverleners', recallAll: 'Alle eigen eenheden terugalarmeren',
             crew: 'Bemanning', progressCol: 'Verloop', arrives: 'Aankomst', speak: 'Spraakaanvraag afhandelen', recall: name => `${name} terugalarmeren`,
@@ -9107,10 +9107,17 @@ function lssRedesignStart(installerVersion, updates, platform) {
      * Plans the vehicles for the open vehicle requirements: vehicles the player already picked count first, then the
      * nearest free vehicles in the game's order. Picks nothing; returns what fits.
      * @param {ReturnType<typeof readSimModel>} model
+     * @param {{ label: string, amount: number }[]} [wanted] other needs than the mission's, such as its patients'
      */
-    function planSimVehicles(model) {
+    function planSimVehicles(model, wanted) {
         const { typesByLabel, normalize } = simVehicleTypes();
-        const entries = model.needs.filter(need => need.kind === 'vehicles').map(need => ({ ...need, types: typesByLabel.get(normalize(need.label)) }));
+        const entries = (wanted ?? model.needs.filter(need => need.kind === 'vehicles')).map(need => {
+            const types = typesByLabel.get(normalize(need.label));
+            if (types || !wanted) return { ...need, types };
+            // A patient's need names a vehicle type ("NEF"); take the free vehicles of that exact type.
+            const byName = [...new Set(model.vehicles.filter(vehicle => normalize(vehicle.type) === normalize(need.label)).map(vehicle => vehicle.typeId))];
+            return { ...need, types: byName.length ? byName : undefined };
+        });
         const counted = new Set();
         const picks = [];
         const open = [];
@@ -9266,7 +9273,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 inset: 0;
                 z-index: 1000;
                 display: grid;
-                grid-template-rows: 39px minmax(0, 1fr);
+                grid-template-rows: minmax(39px, auto) minmax(0, 1fr);
                 grid-template-columns: minmax(0, 1fr);
                 overflow: hidden;
                 background: var(--sm-b100);
@@ -9407,7 +9414,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             ${root} .sm-lrail { display: none; }
 
             /* right: tabs and panes */
-            ${root} .sm-right { display: grid; grid-template-rows: 35px minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 0; }
+            ${root} .sm-right { display: grid; grid-template-rows: minmax(35px, auto) minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 0; }
             ${root} .sm-tabs { display: flex; min-width: 0; overflow: hidden; background: var(--sm-b300); }
             ${root} .sm-tab { position: relative; display: flex; align-items: center; gap: 8px; padding: 0 14px; border: 0; background: none; color: var(--sm-mut); white-space: nowrap; cursor: pointer; font-size: 14px; }
             ${root} .sm-tab:hover { color: var(--sm-tx); }
@@ -9580,6 +9587,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
             ${root} .sm-psbar { grid-column: 1 / -1; display: flex; height: 6px; background: var(--sm-b300); }
             ${root} .sm-psbar i { display: block; height: 100%; }
             ${root} .sm-pg { width: 100%; display: grid; grid-template-columns: 28px 6px 54px minmax(0, 1fr) minmax(0, 190px); align-items: center; min-height: 38px; border: 0; border-bottom: 1px solid var(--sm-line); background: var(--sm-b200); color: var(--sm-tx); font-size: 13.5px; text-align: start; cursor: pointer; }
+            ${root} .sm-pgr { display: flex; align-items: center; gap: 8px; padding-right: 10px; border-bottom: 1px solid var(--sm-line); background: var(--sm-b200); }
+            ${root} .sm-pgr > .sm-pg { flex: 1; min-width: 0; border-bottom: 0; }
+            ${root} .sm-pgv { flex: none; width: 190px; justify-content: center; }
+            ${root} .sm-pgv.sm-off { visibility: hidden; }
             ${root} .sm-pg[aria-expanded="true"] { background: var(--sm-b100); }
             ${root} .sm-pg > .lssw-sim-icon { justify-self: center; color: var(--sm-mut); }
             ${root} .sm-pg .sm-pgs { height: 22px; }
@@ -9704,6 +9715,16 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 ${root} .sm-mx { grid-template-columns: minmax(0, 1fr); }
                 ${root} .sm-rail { display: flex; flex-wrap: wrap; padding: 4px; border-right: 0; border-bottom: 1px solid var(--sm-line); }
                 ${root} .sm-rail button { width: auto; gap: 6px; }
+            }
+            /* Under 600 px (a desktop at high zoom): the top bar and the tabs wrap instead of cutting off the state. */
+            @container sim-window (max-width: 599px) {
+                ${root} .sm-top { flex-wrap: wrap; }
+                ${root} .sm-top > :is(.sm-pw, .sm-plan-meta, .sm-meta) { order: 1; flex: 1 1 100%; min-height: 28px; justify-content: flex-start; padding: 0 10px; border-top: 1px solid var(--sm-line); }
+                ${root} .sm-state { flex: 1 1 0; min-width: 0; justify-content: center; padding: 0 8px; }
+                ${root} .sm-state > :last-child { overflow: hidden; text-overflow: ellipsis; }
+                ${root} .sm-top .sm-tb, ${root} .sm-mid { padding: 0 8px; }
+                ${root} .sm-tabs { flex-wrap: wrap; }
+                ${root} .sm-tab { padding: 0 8px; }
             }
         `;
     }
@@ -10438,8 +10459,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
         return {
             nodes: [bar, scroll],
             counts(model) {
-                const chosen = model.vehicles.filter(vehicle => vehicle.checked).length;
-                return [{ text: chosen ? String(chosen) : '', tone: 'w', label: texts.selected }];
+                // As in the mockup: the free vehicles the game loaded; the selection stands in the action bar.
+                const free = model.vehicles.filter(vehicle => !vehicle.disabled).length;
+                return [{ text: free ? String(free) : '', tone: 'w', label: texts.freeVehicles }];
             },
             update(model) {
                 const plan = planSimVehicles(model);
@@ -10603,6 +10625,18 @@ function lssRedesignStart(installerVersion, updates, platform) {
         scroll.append(patientsGroup, stats, manv, modes, grid, affectedGroup, care);
         const open = new Set();
         rows.addEventListener('click', event => {
+            const pick = event.target instanceof Element ? event.target.closest('.sm-pgv') : null;
+            if (pick instanceof HTMLElement && event.isTrusted) {
+                const model = readSimModel();
+                const plan = planSimVehicles(model, JSON.parse(pick.dataset.wanted || '[]'));
+                for (const { vehicle } of plan.picks) {
+                    vehicle.box.click();
+                    if (vehicle.box.checked) context.picks.add(vehicle.key);
+                }
+                context.suggested = context.picks.size > 0;
+                context.select('vehicles', true);
+                return;
+            }
             const button = event.target instanceof Element ? event.target.closest('.sm-pg') : null;
             if (!(button instanceof HTMLElement)) return;
             const key = button.dataset.group;
@@ -10617,7 +10651,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const createPatient = item => {
             if (item.group) {
                 const button = h('button', 'sm-pg', h('span'), h('span', 'sm-pgs'), h('b'), h('span'), h('span', 'sm-nd'));
-                return button;
+                const suggestion = h('button', 'sm-btn sm-pgv', icon('magic-wand'), h('span'));
+                suggestion.title = texts.suggestTitle;
+                return h('div', 'sm-pgr', button, suggestion);
             }
             if (item.more) return h('div', 'sm-pmore');
             const row = h('div', 'sm-pr', h('span', 'sm-pst'), h('div', 'sm-nm', h('span'), h('small')),
@@ -10627,9 +10663,16 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const needChips = (box, needs) => simSync(box, needs.length ? needs : ['✓'], need => need, need => h('span', need === '✓' ? 'sm-ok' : need === '–' ? 'sm-none' : ''), (chip, need) => simSetText(chip, need === '✓' ? texts.cared : need));
         const updatePatient = (node, item) => {
             if (item.group) {
-                const [caret, stripe, amount, label, needs] = node.children;
-                node.dataset.group = item.key;
-                node.setAttribute('aria-expanded', String(open.has(item.key)));
+                const [toggle, suggestion] = node.children;
+                const [caret, stripe, amount, label, needs] = toggle.children;
+                // "Suggest: 11 NEF" ticks free vehicles for the group's patients, as the Vehicles tab's suggestion does.
+                const wanted = item.key.startsWith('w-') ? item.needs.map(need => ({ label: need, amount: item.count })) : [];
+                // Kept in place without a need, so the need chips of all groups line up.
+                suggestion.classList.toggle('sm-off', !wanted.length);
+                suggestion.dataset.wanted = JSON.stringify(wanted);
+                simSetText(suggestion.lastElementChild, `${texts.suggest}: ${wanted.map(need => `${need.amount} ${need.label}`).join(' · ')}`);
+                toggle.dataset.group = item.key;
+                toggle.setAttribute('aria-expanded', String(open.has(item.key)));
                 caret.replaceChildren(icon(open.has(item.key) ? 'caret-down' : 'caret-right'));
                 stripe.style.background = item.color;
                 simSetText(amount, `${item.count}×`);

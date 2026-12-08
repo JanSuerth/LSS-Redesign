@@ -729,8 +729,9 @@
         return {
             nodes: [bar, scroll],
             counts(model) {
-                const chosen = model.vehicles.filter(vehicle => vehicle.checked).length;
-                return [{ text: chosen ? String(chosen) : '', tone: 'w', label: texts.selected }];
+                // As in the mockup: the free vehicles the game loaded; the selection stands in the action bar.
+                const free = model.vehicles.filter(vehicle => !vehicle.disabled).length;
+                return [{ text: free ? String(free) : '', tone: 'w', label: texts.freeVehicles }];
             },
             update(model) {
                 const plan = planSimVehicles(model);
@@ -894,6 +895,18 @@
         scroll.append(patientsGroup, stats, manv, modes, grid, affectedGroup, care);
         const open = new Set();
         rows.addEventListener('click', event => {
+            const pick = event.target instanceof Element ? event.target.closest('.sm-pgv') : null;
+            if (pick instanceof HTMLElement && event.isTrusted) {
+                const model = readSimModel();
+                const plan = planSimVehicles(model, JSON.parse(pick.dataset.wanted || '[]'));
+                for (const { vehicle } of plan.picks) {
+                    vehicle.box.click();
+                    if (vehicle.box.checked) context.picks.add(vehicle.key);
+                }
+                context.suggested = context.picks.size > 0;
+                context.select('vehicles', true);
+                return;
+            }
             const button = event.target instanceof Element ? event.target.closest('.sm-pg') : null;
             if (!(button instanceof HTMLElement)) return;
             const key = button.dataset.group;
@@ -908,7 +921,9 @@
         const createPatient = item => {
             if (item.group) {
                 const button = h('button', 'sm-pg', h('span'), h('span', 'sm-pgs'), h('b'), h('span'), h('span', 'sm-nd'));
-                return button;
+                const suggestion = h('button', 'sm-btn sm-pgv', icon('magic-wand'), h('span'));
+                suggestion.title = texts.suggestTitle;
+                return h('div', 'sm-pgr', button, suggestion);
             }
             if (item.more) return h('div', 'sm-pmore');
             const row = h('div', 'sm-pr', h('span', 'sm-pst'), h('div', 'sm-nm', h('span'), h('small')),
@@ -918,9 +933,16 @@
         const needChips = (box, needs) => simSync(box, needs.length ? needs : ['✓'], need => need, need => h('span', need === '✓' ? 'sm-ok' : need === '–' ? 'sm-none' : ''), (chip, need) => simSetText(chip, need === '✓' ? texts.cared : need));
         const updatePatient = (node, item) => {
             if (item.group) {
-                const [caret, stripe, amount, label, needs] = node.children;
-                node.dataset.group = item.key;
-                node.setAttribute('aria-expanded', String(open.has(item.key)));
+                const [toggle, suggestion] = node.children;
+                const [caret, stripe, amount, label, needs] = toggle.children;
+                // "Suggest: 11 NEF" ticks free vehicles for the group's patients, as the Vehicles tab's suggestion does.
+                const wanted = item.key.startsWith('w-') ? item.needs.map(need => ({ label: need, amount: item.count })) : [];
+                // Kept in place without a need, so the need chips of all groups line up.
+                suggestion.classList.toggle('sm-off', !wanted.length);
+                suggestion.dataset.wanted = JSON.stringify(wanted);
+                simSetText(suggestion.lastElementChild, `${texts.suggest}: ${wanted.map(need => `${need.amount} ${need.label}`).join(' · ')}`);
+                toggle.dataset.group = item.key;
+                toggle.setAttribute('aria-expanded', String(open.has(item.key)));
                 caret.replaceChildren(icon(open.has(item.key) ? 'caret-down' : 'caret-right'));
                 stripe.style.background = item.color;
                 simSetText(amount, `${item.count}×`);

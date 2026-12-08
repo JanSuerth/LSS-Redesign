@@ -411,10 +411,17 @@
      * Plans the vehicles for the open vehicle requirements: vehicles the player already picked count first, then the
      * nearest free vehicles in the game's order. Picks nothing; returns what fits.
      * @param {ReturnType<typeof readSimModel>} model
+     * @param {{ label: string, amount: number }[]} [wanted] other needs than the mission's, such as its patients'
      */
-    function planSimVehicles(model) {
+    function planSimVehicles(model, wanted) {
         const { typesByLabel, normalize } = simVehicleTypes();
-        const entries = model.needs.filter(need => need.kind === 'vehicles').map(need => ({ ...need, types: typesByLabel.get(normalize(need.label)) }));
+        const entries = (wanted ?? model.needs.filter(need => need.kind === 'vehicles')).map(need => {
+            const types = typesByLabel.get(normalize(need.label));
+            if (types || !wanted) return { ...need, types };
+            // A patient's need names a vehicle type ("NEF"); take the free vehicles of that exact type.
+            const byName = [...new Set(model.vehicles.filter(vehicle => normalize(vehicle.type) === normalize(need.label)).map(vehicle => vehicle.typeId))];
+            return { ...need, types: byName.length ? byName : undefined };
+        });
         const counted = new Set();
         const picks = [];
         const open = [];

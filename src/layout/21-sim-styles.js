@@ -22,7 +22,7 @@
                 inset: 0;
                 z-index: 1000;
                 display: grid;
-                grid-template-rows: 39px minmax(0, 1fr);
+                grid-template-rows: minmax(39px, auto) minmax(0, 1fr);
                 grid-template-columns: minmax(0, 1fr);
                 overflow: hidden;
                 background: var(--sm-b100);
@@ -163,7 +163,7 @@
             ${root} .sm-lrail { display: none; }
 
             /* right: tabs and panes */
-            ${root} .sm-right { display: grid; grid-template-rows: 35px minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 0; }
+            ${root} .sm-right { display: grid; grid-template-rows: minmax(35px, auto) minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 0; }
             ${root} .sm-tabs { display: flex; min-width: 0; overflow: hidden; background: var(--sm-b300); }
             ${root} .sm-tab { position: relative; display: flex; align-items: center; gap: 8px; padding: 0 14px; border: 0; background: none; color: var(--sm-mut); white-space: nowrap; cursor: pointer; font-size: 14px; }
             ${root} .sm-tab:hover { color: var(--sm-tx); }
@@ -336,6 +336,10 @@
             ${root} .sm-psbar { grid-column: 1 / -1; display: flex; height: 6px; background: var(--sm-b300); }
             ${root} .sm-psbar i { display: block; height: 100%; }
             ${root} .sm-pg { width: 100%; display: grid; grid-template-columns: 28px 6px 54px minmax(0, 1fr) minmax(0, 190px); align-items: center; min-height: 38px; border: 0; border-bottom: 1px solid var(--sm-line); background: var(--sm-b200); color: var(--sm-tx); font-size: 13.5px; text-align: start; cursor: pointer; }
+            ${root} .sm-pgr { display: flex; align-items: center; gap: 8px; padding-right: 10px; border-bottom: 1px solid var(--sm-line); background: var(--sm-b200); }
+            ${root} .sm-pgr > .sm-pg { flex: 1; min-width: 0; border-bottom: 0; }
+            ${root} .sm-pgv { flex: none; width: 190px; justify-content: center; }
+            ${root} .sm-pgv.sm-off { visibility: hidden; }
             ${root} .sm-pg[aria-expanded="true"] { background: var(--sm-b100); }
             ${root} .sm-pg > .lssw-sim-icon { justify-self: center; color: var(--sm-mut); }
             ${root} .sm-pg .sm-pgs { height: 22px; }
@@ -460,6 +464,16 @@
                 ${root} .sm-mx { grid-template-columns: minmax(0, 1fr); }
                 ${root} .sm-rail { display: flex; flex-wrap: wrap; padding: 4px; border-right: 0; border-bottom: 1px solid var(--sm-line); }
                 ${root} .sm-rail button { width: auto; gap: 6px; }
+            }
+            /* Under 600 px (a desktop at high zoom): the top bar and the tabs wrap instead of cutting off the state. */
+            @container sim-window (max-width: 599px) {
+                ${root} .sm-top { flex-wrap: wrap; }
+                ${root} .sm-top > :is(.sm-pw, .sm-plan-meta, .sm-meta) { order: 1; flex: 1 1 100%; min-height: 28px; justify-content: flex-start; padding: 0 10px; border-top: 1px solid var(--sm-line); }
+                ${root} .sm-state { flex: 1 1 0; min-width: 0; justify-content: center; padding: 0 8px; }
+                ${root} .sm-state > :last-child { overflow: hidden; text-overflow: ellipsis; }
+                ${root} .sm-top .sm-tb, ${root} .sm-mid { padding: 0 8px; }
+                ${root} .sm-tabs { flex-wrap: wrap; }
+                ${root} .sm-tab { padding: 0 8px; }
             }
         `;
     }

@@ -31,8 +31,10 @@ test('SimModus draws its own window over the hidden game window and leaves it un
     await expect(page.locator('#missionH1')).toBeHidden();
     await expect(page.locator('#mission-form')).toBeAttached();
     await expect(shell).toContainText('Übung im Gerätehaus');
-    await expect(shell.getByRole('tab')).toHaveText([/^Im Einsatz/u, 'Fahrzeuge', /^Patienten/u, /^Maßnahmen/u, /^Dokumentation/u]);
-    await expect(activeTab(page)).toHaveText('Fahrzeuge');
+    await expect(shell.getByRole('tab')).toHaveText([/^Im Einsatz/u, 'Fahrzeuge8', /^Patienten/u, /^Maßnahmen/u, /^Dokumentation/u]);
+    // As in the mockup, the Vehicles tab counts the free vehicles the game loaded.
+    await expect(activeTab(page)).toHaveText('Fahrzeuge8');
+    await expect(activeTab(page).locator('[title="freie Fahrzeuge geladen"]')).toHaveText('8');
 
     await page.evaluate(() => GM_setValue(`${location.origin}:ansichtsmodus`, 'off'));
     await expect(body).not.toHaveClass(/lssw-/u);
@@ -195,6 +197,20 @@ test('a mass-casualty incident groups its patients by need', async ({ context, p
     await expect(panel.getByText('Sample 9.', { exact: true })).toHaveCount(0);
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.screenshot({ path: test.info().outputPath('manv.png') });
+    // "Vorschlag: 11 NEF" only ticks the free vehicles of that type and opens the Vehicles tab; it dispatches nothing.
+    await page.evaluate(() => {
+        const boxes = document.querySelectorAll('#vehicle_show_table_all input.vehicle_checkbox');
+        for (const [index, [type, id]] of [[3, ['RTW', 28]], [5, ['NEF', 29]]]) {
+            boxes[index].closest('tr').setAttribute('vehicle_type', type);
+            boxes[index].setAttribute('vehicle_type_id', String(id));
+        }
+    });
+    await panel.getByRole('button', { name: /^Vorschlag: \d+ NEF$/u }).click();
+    await expect(activeTab(page)).toHaveAttribute('id', 'lssw-sim-tab-vehicles');
+    await expect(page.locator('#vehicle_show_table_all input.vehicle_checkbox').nth(5)).toBeChecked();
+    await expect(page.locator('#vehicle_show_table_all input.vehicle_checkbox').nth(3)).not.toBeChecked();
+    expect(await nativeActions(page)).toBe(0);
+    await page.locator('#lssw-sim-tab-patients').click();
     await panel.getByRole('button', { name: 'Einzeln' }).click();
     await expect(panel.getByText('Sample 9.', { exact: true })).toBeVisible();
     expect(harness.errors).toEqual([]);
@@ -496,14 +512,15 @@ test('below 1000 px the mission data folds into a rail with a drawer', async ({ 
 });
 
 for (const theme of ['light', 'dark']) {
-    for (const width of [900, 1280]) {
+    // 390 px stands in for a 1280 px desktop at about 330 % zoom.
+    for (const width of [390, 900, 1280]) {
         test(`axe: SimModus window, ${theme}, ${width} px`, async ({ context, page }) => {
             const harness = await prepare(context);
             harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
             await page.setViewportSize({ width, height: 800 });
             // The blinking tab is checked at rest; both of its states use readable colors.
             await page.emulateMedia({ reducedMotion: 'reduce' });
-            await page.goto(missionUrl(theme, 'de', origin, '&speak&missionMeta&extraContent'));
+            await page.goto(missionUrl(theme, 'de', origin, `&speak&missionMeta&extraContent${width === 1280 ? '&patients=40' : ''}`));
             const shell = page.locator('#lssw-sim');
             await expect(shell).toBeVisible();
             for (const key of ['units', 'vehicles', 'patients', 'actions', 'log']) {
@@ -514,6 +531,8 @@ for (const theme of ['light', 'dark']) {
             }
             const box = await shell.boundingBox();
             expect(box.x + box.width).toBeLessThanOrEqual(width);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+            await page.screenshot({ path: test.info().outputPath('shot.png') });
             expect(harness.errors).toEqual([]);
         });
     }
