@@ -46,6 +46,11 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Layout 1.14.0
+
+- Mission list: choose its layout and design apart, including a SimModus design.
+- Mission list: a SimModus layout with one row per mission, grouped by state.
+
 ### Layout 1.13.0
 
 - SimModus: the game's dispatch message shows briefly under the top bar.

@@ -3,6 +3,21 @@
         {
             version: releaseVersion,
             de: [
+                'Neu: Für die Einsatzliste wählst du Layout und Design getrennt, darunter ein SimModus-Design im Stil des SimModus-Einsatzfensters.',
+                'Neu: SimModus-Layout für die Einsatzliste – jeder Einsatz eine Zeile, nach Status gruppiert, wahlweise kompakt.',
+            ],
+            en: [
+                'New: choose the mission list\'s layout and design separately, including a Sim mode design that matches the Sim mode mission window.',
+                'New: Sim mode layout for the mission list – one row per mission, grouped by state, optionally compact.',
+            ],
+            nl: [
+                'Nieuw: kies indeling en ontwerp van de inzetlijst apart, met een SimModus-ontwerp in de stijl van het SimModus-inzetvenster.',
+                'Nieuw: SimModus-indeling voor de inzetlijst – één regel per inzet, gegroepeerd op status, optioneel compact.',
+            ],
+        },
+        {
+            version: '1.13.0',
+            de: [
                 'Neu im SimModus: Nach „Alarmieren und weiter“ zeigt ein Streifen unter der oberen Leiste kurz die Meldung des Spiels, zum Beispiel welches Fahrzeug informiert wurde. Erfolg verschwindet nach fünf Sekunden, ein Fehler bleibt, bis du ihn schließt.',
                 'Neu: Unter Layout wählst du das Einsatzfenster-Layout: Standard (Anordnung des Spiels), Custom (LSS-Redesign mit einklappbaren Bereichen und Eckdaten) oder SimModus. Jedes Layout lässt sich mit jedem Design kombinieren.',
                 'Neu: Unter Redesign wählst du das Einsatzfenster-Design getrennt von der Ansicht unter Layout: Standard (wie im Spiel), Custom (LSS-Redesign) oder SimModus. Jedes Fenster kann jedes Design tragen. Die Auswahl ersetzt den Schalter „Einsatzfenster gestalten“.',

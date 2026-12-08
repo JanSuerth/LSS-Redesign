@@ -2,6 +2,11 @@
 
 ## Layout
 
+### 1.14.0
+
+- Mission list: its layout and design are chosen apart (#146). Layout: Standard (the game's arrangement) or Custom (the framed head grid, search row, alliance actions menu and collapsible needs). Design: Standard (the game's look), Custom (LSS-Redesign's look, with the mission card switch) or SimModus (the SimDispatcher look of the mission window: rows with a state stripe, 6 px progress bars, tinted missing requirements, filled and muted filters). The arrangement now follows the Layout area and the look the Redesign area.
+- Mission list: a SimModus layout (#146) shows each mission as one SimDispatcher row (state cell with the mission icon, name and address, patients, time and the Alarm link, a progress line along the bottom), grouped by state under headings with counts. The grouping and a compact one-line row are options. Missing requirements open below a row on hover or focus and close with Escape. New missions flash briefly. It works in the Standard, Custom and SimModus designs and keeps the game's sorting, filters and counters.
+
 ### 1.13.0
 
 - SimModus mission window: the game's answer to a dispatch or another action (success or error, for example "<vehicle> wurde erfolgreich informiert") shows for a moment in a strip under the top bar, as wide as the window (#131). The game puts it in a message slot the window hides. Confirmations leave after five seconds, errors stay until closed. Without a message from the game nothing shows.
