@@ -12,6 +12,9 @@
         const body = `${list} #missions-panel-body`;
         // Two ids, so these rules outrank the game's own and its dark theme rules for the same elements.
         const row = `${body} .missionSideBarEntry > .panel`;
+        const head = `${list} #missions-panel-head`;
+        // Three ids, so the tabs outrank every design's own rules for the game's type filters.
+        const types = `${head} #missions-panel-main > .mission_selection`;
         return `
             ${list} {
                 /* The game's muted grey is too light for small text on its own panel colours. */
@@ -19,18 +22,155 @@
                 color: var(--sm-tx);
                 font-family: var(--sm-font);
             }
-            ${list} #missions-panel-head {
-                padding: 6px 8px;
+            /* The head in three rows, as in SimDispatcher: the mission types as tabs, then search, sorting and speed,
+               then the state and participation filters. They stay the game's own controls (mountSimMissionList). */
+            ${head} {
+                display: flex;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 0;
+                margin: 0;
+                padding: 0;
+                border: 0;
                 border-block-end: 1px solid var(--sm-line);
+                border-radius: 0;
                 background: var(--sm-b200);
+                color: var(--sm-tx);
             }
-            ${list} #missions-panel-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-            /* Every control in the head stays at least 24px for the pointer (WCAG 2.5.8), in every design. */
-            ${list} #missions-panel-head :is(.mission_selection, .label-speedbutton, .filters-display-control) {
+            ${head} > #missions-panel-main {
+                container: lssw-list-tabs / inline-size;
+                display: flex;
+                flex-wrap: nowrap;
+                align-items: stretch;
+                gap: 0;
+                margin: 0;
+                padding: 4px 6px 0;
+                border-block-end: 1px solid var(--sm-line);
+            }
+            /* The filters stay open: their row replaces the game's switch that folds them away. */
+            ${head} .filters-display-control { display: none; }
+            ${types} {
+                display: inline-flex;
+                flex: 0 1 auto;
+                align-items: center;
+                gap: 5px;
+                min-width: 24px;
+                min-height: 30px;
+                margin: 0 0 -1px;
+                padding: 4px 9px;
+                border: 0;
+                border-block-end: 2px solid transparent;
+                border-radius: 0;
+                background: transparent;
+                background-image: none;
+                box-shadow: none;
+                color: var(--lssw-list-mut);
+                font: 400 12.5px/1.2 var(--sm-font);
+                text-decoration: none;
+                text-shadow: none;
+                white-space: nowrap;
+            }
+            /* A shown type is the selected tab; several can be selected, as the game's filters allow. */
+            ${types}.btn-success:not(.btn-danger) {
+                border-block-end-color: var(--sm-primary);
+                background: var(--sm-b100);
+                color: var(--sm-tx);
+                font-weight: 600;
+            }
+            ${types}:is(:hover, :focus-visible) { background: color-mix(in oklab, var(--sm-tx) 8%, var(--sm-b200)); color: var(--sm-tx); }
+            /* The game's type icons are white for its coloured buttons; the difference blend shows them dark on a
+               light tab and light on a dark one. */
+            ${types} > img { order: 0; flex: none; mix-blend-mode: difference; }
+            ${types}.btn-danger:not(.btn-success) > img { opacity: 0.6; }
+            /* The game's own name of the type (its accessible name) is the tab's visible label. */
+            /* Long names shorten, so the tabs stay on one line. */
+            ${types}::before {
+                content: attr(aria-label);
+                order: 1;
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            ${types} > .lssw-count-unattended { display: none; }
+            ${types} > .lssw-count-total {
+                order: 2;
+                flex: none;
+                min-width: 18px;
+                padding: 1px 5px;
+                border-radius: 9px;
+                background: color-mix(in oklab, var(--sm-tx) 14%, transparent);
+                font: 600 11px/1.3 var(--sm-font);
+                font-variant-numeric: tabular-nums;
+                text-align: center;
+            }
+            /* Below 600px the tabs show only their icon and count; the name stays the accessible name and the tooltip. */
+            @container lssw-list-tabs (max-width: 600px) {
+                ${types}::before { display: none; }
+            }
+            @container lssw-list-tabs (max-width: 340px) {
+                ${types} { padding-inline: 5px; }
+            }
+            ${head} > .lssw-list-tools {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 4px;
+                padding: 6px 6px 0;
+            }
+            ${head} > .lssw-list-tools > #search_input_field_missions {
+                flex: 1 1 140px;
+                float: none;
+                width: auto;
+                min-width: 0;
+                min-height: 28px;
+                margin: 0;
+            }
+            ${head} > .lssw-list-tools > :is(.mission-sorting, .dropdown) { flex: none; float: none; margin: 0; }
+            ${head} > .lssw-list-tools #missions-sortable-select { width: auto; min-height: 28px; margin: 0; }
+            ${head} > #mission-filters-block { margin: 0; padding: 6px; }
+            ${head} > #mission-filters-block :is(.mission-filters-top, .mission-filters-row, .mission-state-filters, .mission-participation-filters) {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 4px;
+                margin: 0;
+                padding: 0;
+            }
+            ${head} > #mission-filters-block .mission-filters {
+                display: flex !important;
+                margin: 0;
+                padding: 0;
+            }
+            ${head} > #mission-filters-block .mission-participation-filters {
+                padding-inline-start: 6px;
+                border-inline-start: 1px solid var(--sm-line);
+            }
+            ${head} > #mission-filters-block .mission_selection {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
                 min-width: 24px;
                 min-height: 24px;
+                margin: 0;
+                padding: 0 7px;
+                font-variant-numeric: tabular-nums;
             }
-            ${list} #missions-panel-head :is(#search_input_field_missions, #missions-sortable-select) { min-height: 28px; }
+            ${head} > #mission-filters-block .mission_selection .icon { display: inline-flex; width: 12px; height: 12px; }
+            ${head} > #mission-filters-block .mission_selection svg { width: 12px; height: 12px; fill: currentColor; }
+            /* Every other control in the head stays at least 24px for the pointer (WCAG 2.5.8), in every design. */
+            ${head} .label-speedbutton { min-width: 24px; min-height: 24px; }
+            ${list} .lssw-list-foot {
+                display: flex;
+                flex-shrink: 0;
+                flex-wrap: wrap;
+                gap: 4px 14px;
+                padding: 5px 10px;
+                border-block-start: 1px solid var(--sm-line);
+                background: var(--sm-b200);
+                color: var(--lssw-list-mut);
+                font: 12px/1.4 var(--sm-font);
+            }
+            ${list} .lssw-list-foot b { color: var(--sm-tx); font-variant-numeric: tabular-nums; }
             /* One column of rows: the game's lists only group the nodes, so their missions join one flex column and
                can be ordered by state while each state keeps the game's own sorting. */
             ${body} {
@@ -204,6 +344,41 @@
     }
 
     /**
+     * Arranges the head of the SimModus list in rows: the mission types stay in the game's #missions-panel-main and
+     * become the tabs; search, sorting and speed move into a row of their own below them; the state and participation
+     * filters follow in the game's filter block. The nodes keep their ids, classes and handlers, and return to
+     * their places on teardown. Returns the teardown.
+     * @param {Element} missionsOuter
+     */
+    function mountSimListHead(missionsOuter) {
+        const head = missionsOuter.querySelector('#missions-panel-head');
+        const main = head?.querySelector(':scope > #missions-panel-main');
+        if (!head || !main) return () => {};
+        const tools = document.createElement('div');
+        tools.className = 'lssw-list-tools';
+        const originals = [];
+        const move = node => {
+            if (!node) return;
+            const marker = document.createComment('lssw');
+            node.before(marker);
+            originals.push([node, marker]);
+            tools.append(node);
+        };
+        const sort = missionsOuter.querySelector('#missions-sortable-select');
+        move(missionsOuter.querySelector('#search_input_field_missions'));
+        move(sort?.closest('.mission-sorting') ?? sort);
+        move(main.querySelector(':scope > .dropdown'));
+        main.after(tools);
+        return () => {
+            for (const [node, marker] of originals.reverse()) {
+                if (marker.isConnected) marker.replaceWith(node);
+                else marker.remove();
+            }
+            tools.remove();
+        };
+    }
+
+    /**
      * Mounts the SimModus list's own parts: a heading per state, the patient count of each mission, the flash of a
      * new mission and Escape for the details. Returns the teardown.
      * @param {Element} missionsOuter
@@ -211,6 +386,19 @@
     function mountSimMissionList(missionsOuter) {
         const listBody = missionsOuter.querySelector('#missions-panel-body');
         if (!listBody) return () => {};
+        const stopHead = mountSimListHead(missionsOuter);
+        // A footer with the number of listed missions and their patients.
+        const foot = document.createElement('div');
+        foot.className = 'lssw-list-foot';
+        const totals = strings.listTotals.map(() => {
+            const item = document.createElement('span');
+            const value = document.createElement('b');
+            const label = document.createTextNode('');
+            item.append(value, ' ', label);
+            foot.append(item);
+            return { value, label };
+        });
+        listBody.after(foot);
         const groups = simListStates().map((state, index) => {
             const group = document.createElement('h3');
             group.className = 'lssw-list-group';
@@ -235,6 +423,8 @@
         const sync = () => {
             frame = 0;
             const counts = new Map(simListStates().map(state => [state, 0]));
+            let shown = 0;
+            let shownPatients = 0;
             for (const entry of /** @type {NodeListOf<HTMLElement>} */ (listBody.querySelectorAll('.missionSideBarEntry'))) {
                 const panel = entry.querySelector(':scope > .panel');
                 if (!known.has(entry)) {
@@ -249,8 +439,13 @@
                         timers.add(timer);
                     }
                 }
+                const visible = !entry.classList.contains('hidden') && entry.offsetParent !== null;
                 if (panel) {
                     const patients = patientsOf(panel);
+                    if (visible) {
+                        shown += 1;
+                        shownPatients += patients;
+                    }
                     const value = patients ? String(patients) : null;
                     if (panel.getAttribute('data-lssw-patients') !== value) {
                         if (value) panel.setAttribute('data-lssw-patients', value);
@@ -258,7 +453,7 @@
                     }
                 }
                 const state = entry.getAttribute('data-mission-state-filter');
-                if (counts.has(state) && !entry.classList.contains('hidden') && entry.offsetParent !== null) {
+                if (counts.has(state) && visible) {
                     counts.set(state, counts.get(state) + 1);
                 }
             }
@@ -273,6 +468,13 @@
                 if (group.dataset.count !== value) group.dataset.count = value;
                 if (!group.isConnected) listBody.append(group);
             }
+            [shown, shownPatients].forEach((number, index) => {
+                const { value, label } = totals[index];
+                const text = strings.listTotals[index][number === 1 ? 0 : 1];
+                if (value.textContent !== String(number)) value.textContent = String(number);
+                if (label.data !== text) label.data = text;
+            });
+            if (!foot.isConnected) listBody.after(foot);
         };
         const schedule = () => { frame ||= requestAnimationFrame(sync); };
         const observer = new MutationObserver(records => {
@@ -301,6 +503,8 @@
             listBody.removeEventListener('pointerleave', loud, true);
             listBody.removeEventListener('focusout', loud);
             for (const { group } of groups) group.remove();
+            foot.remove();
+            stopHead();
             for (const panel of listBody.querySelectorAll('.missionSideBarEntry > .panel')) {
                 panel.classList.remove('lssw-list-new');
                 panel.removeAttribute('data-lssw-patients');
