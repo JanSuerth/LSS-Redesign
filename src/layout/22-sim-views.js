@@ -4,18 +4,26 @@
 
     /** Counts the vehicles en route of the types a requirement can mean. */
     function simPendingFor(model, label) {
-        const { typesByLabel, normalize } = simVehicleTypes();
-        const types = typesByLabel.get(normalize(label));
-        if (!types) return 0;
-        return model.assigned.filter(vehicle => vehicle.driving && types.includes(Number(vehicle.typeId))).length;
+        return simAssignedFor(model, label)?.driving ?? 0;
     }
 
-    /** The mission column: mission card, requirements, response, patients, care and the situation on scene. */
+    /** Counts the assigned vehicles of the types a requirement can mean, or undefined for an unknown label. */
+    function simAssignedFor(model, label) {
+        const { typesByLabel, normalize } = simVehicleTypes();
+        const types = typesByLabel.get(normalize(label));
+        // Without a known type, the game's own type caption of a vehicle may still name the requirement.
+        const matching = types ? model.assigned.filter(vehicle => types.includes(Number(vehicle.typeId)))
+            : model.assigned.filter(vehicle => vehicle.type && normalize(vehicle.type) === normalize(label));
+        if (!types && !matching.length) return undefined;
+        return { driving: matching.filter(vehicle => vehicle.driving).length, present: matching.filter(vehicle => !vehicle.driving).length };
+    }
+
     /** A table cell around a button, so the button keeps its role; it takes no box of its own in the grid. */
     function simCell(h, button) {
         return h('div', 'sm-cell', button);
     }
 
+    /** The mission column: mission card, requirements, response, patients, care and the situation on scene. */
     function simMissionColumn(context) {
         const { texts, h, icon, act } = context;
         const node = h('div', 'sm-left');
@@ -224,19 +232,29 @@
                 const required = model.facts.filter(fact => /^(?:benötigte?|benodigde?|required|vereist)/iu.test(fact.label))
                     .map(fact => ({ label: fact.label.replace(/^(?:benötigte?|benodigde?|required|vereiste?)\s*/iu, ''), amount: readCount(fact.value.split(/\s/u)[0] ?? '') }))
                     .filter(fact => Number.isFinite(fact.amount) && fact.amount > 0);
+                // A planned mission lists what it needs, not what is missing: the assigned vehicles count against it.
                 const rows = model.needs.length ? model.needs.map(need => ({ ...need, pending: simPendingFor(model, need.label) }))
-                    : model.planned ? required.map(need => ({ ...need, countText: String(need.amount), pending: 0 })) : [];
+                    : model.planned ? required.map(need => {
+                        const assigned = simAssignedFor(model, need.label);
+                        if (!assigned) return { ...need, countText: String(need.amount), pending: 0, unknown: true };
+                        const left = Math.max(0, need.amount - assigned.present);
+                        return left ? { ...need, amount: left, countText: String(left), pending: assigned.driving }
+                            : { label: need.label, ok: true, total: need.amount };
+                    }) : [];
+                const openNeeds = rows.filter(row => !row.ok);
                 const showNeeds = rows.length > 0 || model.state !== 'r';
                 needs.head.hidden = !showNeeds;
                 needs.box.hidden = !showNeeds;
-                needs.head.classList.toggle('sm-alert', rows.length > 0);
+                needs.head.classList.toggle('sm-alert', openNeeds.length > 0);
                 legend.hidden = !rows.length;
                 simSync(needBody, rows.length ? rows : [{ label: texts.allMet, ok: true }], row => row.label, () => h('tr'), (row, need) => {
-                    if (need.ok) return needRow(row, 'check-circle', 'ok', need.label, '✓');
+                    const label = need.label.charAt(0).toLocaleUpperCase() + need.label.slice(1);
+                    if (need.ok) return needRow(row, 'check-circle', 'ok', label, need.total ? `${need.total}/${need.total}` : '✓');
+                    if (need.unknown) return needRow(row, 'question', 'mut', label, `${need.countText} ${texts.needed}`);
                     const pending = Math.min(need.pending, need.amount);
                     const tone = pending >= need.amount ? 'pend' : 'miss';
                     // The game lists what is still missing; vehicles en route of a matching type come on top.
-                    needRow(row, tone === 'pend' ? 'clock' : 'x-circle', tone, need.label.charAt(0).toLocaleUpperCase() + need.label.slice(1),
+                    needRow(row, tone === 'pend' ? 'clock' : 'x-circle', tone, label,
                         pending ? `+${pending} · ${need.countText} ${texts.missing}` : `${need.countText} ${texts.missing}`,
                         `${need.countText} ${texts.missing}${pending ? ` · ${pending} ${texts.pending}` : ''}`);
                 });
@@ -316,7 +334,7 @@
                 scene.box.hidden = !hasScene;
                 peopleRow.hidden = !model.people.length;
 
-                const missingCount = rows.length;
+                const missingCount = openNeeds.length;
                 simSetText(railNeeds.querySelector('em'), missingCount ? String(missingCount) : '');
                 railNeeds.toggleAttribute('data-r', missingCount > 0);
                 railNeeds.title = `${texts.needs}${missingCount ? `: ${missingCount} ${texts.missing}` : ''}`;

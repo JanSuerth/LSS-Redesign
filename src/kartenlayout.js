@@ -8162,7 +8162,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             mission: 'Mission', help: 'Help for this mission', expansion: 'Expansion',
             location: 'Location', alliance: 'Alliance', sharedValue: 'shared', notShared: 'not shared', patients: 'Patients',
             origin: 'Origin at station', openStation: 'Open station',
-            needs: 'Requirements', missing: 'missing', pending: 'en route', met: 'met', allMet: 'All requirements met',
+            needs: 'Requirements', missing: 'missing', needed: 'needed', pending: 'en route', met: 'met', allMet: 'All requirements met',
             needsVehicles: 'Vehicles', needsPersonnel: 'Personnel', needsOther: 'Other',
             response: 'Response', responseHint: 'applies to the next dispatch', siren: 'Lights and siren', noSiren: 'No lights or siren',
             toPatients: 'Open Patients tab', total: 'total', inTreatment: 'in treatment', openNeeds: 'with open needs',
@@ -8225,7 +8225,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             mission: 'Einsatz', help: 'Hilfe zu diesem Einsatz', expansion: 'Erweiterung',
             location: 'Einsatzort', alliance: 'Verband', sharedValue: 'freigegeben', notShared: 'nicht freigegeben', patients: 'Patienten',
             origin: 'Entstanden bei Wache', openStation: 'Wache öffnen',
-            needs: 'Bedarf', missing: 'fehlt', pending: 'anfahrend', met: 'erfüllt', allMet: 'Alle Anforderungen erfüllt',
+            needs: 'Bedarf', missing: 'fehlt', needed: 'benötigt', pending: 'anfahrend', met: 'erfüllt', allMet: 'Alle Anforderungen erfüllt',
             needsVehicles: 'Fahrzeuge', needsPersonnel: 'Personal', needsOther: 'Sonstiges',
             response: 'Anfahrt', responseHint: 'gilt für die nächste Alarmierung', siren: 'Mit Sondersignal', noSiren: 'Ohne Sondersignal',
             toPatients: 'Zum Tab Patienten', total: 'gesamt', inTreatment: 'in Behandlung', openNeeds: 'mit offenem Bedarf',
@@ -8288,7 +8288,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             mission: 'Inzet', help: 'Hulp bij deze inzet', expansion: 'Uitbreiding',
             location: 'Locatie', alliance: 'Team', sharedValue: 'gedeeld', notShared: 'niet gedeeld', patients: 'Patiënten',
             origin: 'Ontstaan bij post', openStation: 'Post openen',
-            needs: 'Benodigdheden', missing: 'ontbreekt', pending: 'onderweg', met: 'gedekt', allMet: 'Aan alle voorwaarden voldaan',
+            needs: 'Benodigdheden', missing: 'ontbreekt', needed: 'nodig', pending: 'onderweg', met: 'gedekt', allMet: 'Aan alle voorwaarden voldaan',
             needsVehicles: 'Voertuigen', needsPersonnel: 'Personeel', needsOther: 'Overig',
             response: 'Aanrijden', responseHint: 'geldt voor de volgende alarmering', siren: 'Prio 1', noSiren: 'Prio 2',
             toPatients: 'Naar tabblad Patiënten', total: 'totaal', inTreatment: 'in behandeling', openNeeds: 'met openstaande behoefte',
@@ -9315,6 +9315,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             ${root} .sm-miss { color: var(--sm-error); }
             ${root} .sm-pend { color: var(--sm-warning-t); }
             ${root} .sm-ok { color: var(--sm-success); }
+            ${root} .sm-need .sm-mut { color: var(--sm-mut); }
             ${root} .sm-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
             ${root} .sm-sg { min-height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--sm-field); background: var(--sm-b100); font-size: 13px; font-weight: 600; cursor: pointer; text-align: start; }
             ${root} .sm-sg .sm-k { width: 18px; height: 18px; flex: none; display: grid; place-items: center; border: 1.5px solid currentColor; font: 700 11px system-ui; }
@@ -9641,18 +9642,26 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
     /** Counts the vehicles en route of the types a requirement can mean. */
     function simPendingFor(model, label) {
-        const { typesByLabel, normalize } = simVehicleTypes();
-        const types = typesByLabel.get(normalize(label));
-        if (!types) return 0;
-        return model.assigned.filter(vehicle => vehicle.driving && types.includes(Number(vehicle.typeId))).length;
+        return simAssignedFor(model, label)?.driving ?? 0;
     }
 
-    /** The mission column: mission card, requirements, response, patients, care and the situation on scene. */
+    /** Counts the assigned vehicles of the types a requirement can mean, or undefined for an unknown label. */
+    function simAssignedFor(model, label) {
+        const { typesByLabel, normalize } = simVehicleTypes();
+        const types = typesByLabel.get(normalize(label));
+        // Without a known type, the game's own type caption of a vehicle may still name the requirement.
+        const matching = types ? model.assigned.filter(vehicle => types.includes(Number(vehicle.typeId)))
+            : model.assigned.filter(vehicle => vehicle.type && normalize(vehicle.type) === normalize(label));
+        if (!types && !matching.length) return undefined;
+        return { driving: matching.filter(vehicle => vehicle.driving).length, present: matching.filter(vehicle => !vehicle.driving).length };
+    }
+
     /** A table cell around a button, so the button keeps its role; it takes no box of its own in the grid. */
     function simCell(h, button) {
         return h('div', 'sm-cell', button);
     }
 
+    /** The mission column: mission card, requirements, response, patients, care and the situation on scene. */
     function simMissionColumn(context) {
         const { texts, h, icon, act } = context;
         const node = h('div', 'sm-left');
@@ -9861,19 +9870,29 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 const required = model.facts.filter(fact => /^(?:benötigte?|benodigde?|required|vereist)/iu.test(fact.label))
                     .map(fact => ({ label: fact.label.replace(/^(?:benötigte?|benodigde?|required|vereiste?)\s*/iu, ''), amount: readCount(fact.value.split(/\s/u)[0] ?? '') }))
                     .filter(fact => Number.isFinite(fact.amount) && fact.amount > 0);
+                // A planned mission lists what it needs, not what is missing: the assigned vehicles count against it.
                 const rows = model.needs.length ? model.needs.map(need => ({ ...need, pending: simPendingFor(model, need.label) }))
-                    : model.planned ? required.map(need => ({ ...need, countText: String(need.amount), pending: 0 })) : [];
+                    : model.planned ? required.map(need => {
+                        const assigned = simAssignedFor(model, need.label);
+                        if (!assigned) return { ...need, countText: String(need.amount), pending: 0, unknown: true };
+                        const left = Math.max(0, need.amount - assigned.present);
+                        return left ? { ...need, amount: left, countText: String(left), pending: assigned.driving }
+                            : { label: need.label, ok: true, total: need.amount };
+                    }) : [];
+                const openNeeds = rows.filter(row => !row.ok);
                 const showNeeds = rows.length > 0 || model.state !== 'r';
                 needs.head.hidden = !showNeeds;
                 needs.box.hidden = !showNeeds;
-                needs.head.classList.toggle('sm-alert', rows.length > 0);
+                needs.head.classList.toggle('sm-alert', openNeeds.length > 0);
                 legend.hidden = !rows.length;
                 simSync(needBody, rows.length ? rows : [{ label: texts.allMet, ok: true }], row => row.label, () => h('tr'), (row, need) => {
-                    if (need.ok) return needRow(row, 'check-circle', 'ok', need.label, '✓');
+                    const label = need.label.charAt(0).toLocaleUpperCase() + need.label.slice(1);
+                    if (need.ok) return needRow(row, 'check-circle', 'ok', label, need.total ? `${need.total}/${need.total}` : '✓');
+                    if (need.unknown) return needRow(row, 'question', 'mut', label, `${need.countText} ${texts.needed}`);
                     const pending = Math.min(need.pending, need.amount);
                     const tone = pending >= need.amount ? 'pend' : 'miss';
                     // The game lists what is still missing; vehicles en route of a matching type come on top.
-                    needRow(row, tone === 'pend' ? 'clock' : 'x-circle', tone, need.label.charAt(0).toLocaleUpperCase() + need.label.slice(1),
+                    needRow(row, tone === 'pend' ? 'clock' : 'x-circle', tone, label,
                         pending ? `+${pending} · ${need.countText} ${texts.missing}` : `${need.countText} ${texts.missing}`,
                         `${need.countText} ${texts.missing}${pending ? ` · ${pending} ${texts.pending}` : ''}`);
                 });
@@ -9953,7 +9972,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 scene.box.hidden = !hasScene;
                 peopleRow.hidden = !model.people.length;
 
-                const missingCount = rows.length;
+                const missingCount = openNeeds.length;
                 simSetText(railNeeds.querySelector('em'), missingCount ? String(missingCount) : '');
                 railNeeds.toggleAttribute('data-r', missingCount > 0);
                 railNeeds.title = `${texts.needs}${missingCount ? `: ${missingCount} ${texts.missing}` : ''}`;

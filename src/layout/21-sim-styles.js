@@ -130,6 +130,7 @@
             ${root} .sm-miss { color: var(--sm-error); }
             ${root} .sm-pend { color: var(--sm-warning-t); }
             ${root} .sm-ok { color: var(--sm-success); }
+            ${root} .sm-need .sm-mut { color: var(--sm-mut); }
             ${root} .sm-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
             ${root} .sm-sg { min-height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--sm-field); background: var(--sm-b100); font-size: 13px; font-weight: 600; cursor: pointer; text-align: start; }
             ${root} .sm-sg .sm-k { width: 18px; height: 18px; flex: none; display: grid; place-items: center; border: 1.5px solid currentColor; font: 700 11px system-ui; }

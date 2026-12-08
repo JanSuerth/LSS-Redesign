@@ -141,6 +141,19 @@ test('an AAO chip presses the game\'s rule button once', async ({ context, page 
     expect(harness.errors).toEqual([]);
 });
 
+test('a planned mission counts its assigned vehicles against what it needs', async ({ context, page }) => {
+    const harness = await prepare(context);
+    harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
+    await page.goto(`${origin}/missions/1?lang=en&theme=light&unitTables&vehicleNeeds&scheduled`);
+    const needs = page.locator('#lssw-sim-column .sm-need');
+    // The RTW en route counts as pending; a label without a known type stays a plain count.
+    await expect(needs.getByRole('row', { name: /^RTW/u })).toContainText('+1 · 1 missing');
+    await expect(needs.getByRole('row', { name: /^Löschfahrzeuge/u })).toContainText('2 needed');
+    await page.locator('#lssw-sim-tab-units').click();
+    await expect(page.locator('#lssw-sim-panel-units')).toContainText('Planned mission: every vehicle must be on scene by');
+    expect(harness.errors).toEqual([]);
+});
+
 test('the top bar names the creation time, state and number', async ({ context, page }) => {
     const harness = await prepare(context);
     harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
