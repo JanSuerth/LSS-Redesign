@@ -1,0 +1,10 @@
+{
+  "component": "layout",
+  "changelog": ["SimModus mission window: the previous and next buttons show how many missions lie before and after this one, as the game's own buttons do, and the previous or next button is greyed out at 0."],
+  "readme": ["SimModus mission window: mission counts on the previous and next buttons."],
+  "notes": {
+    "de": ["SimModus-Einsatzfenster: Vorheriger und Nächster zeigen wie im Spiel, wie viele Einsätze davor und danach kommen."],
+    "en": ["Sim mode mission window: Previous and Next show how many missions come before and after, as in the game."],
+    "nl": ["Sim-modus inzetvenster: Vorige en Volgende tonen zoals in het spel hoeveel inzetten ervoor en erna komen."]
+  }
+}

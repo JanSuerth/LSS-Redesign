@@ -10,7 +10,7 @@
             region: 'Sim mode mission window',
             standard: 'Standard window',
             standardTitle: 'Back to the standard mission window',
-            previous: 'Previous', next: 'Next', share: 'Share', shared: 'Shared', finish: 'Finish now', coins: 'Coins',
+            previous: 'Previous', next: 'Next', remaining: count => `${count} more`, share: 'Share', shared: 'Shared', finish: 'Finish now', coins: 'Coins',
             finishTitle: 'Only own and event missions. The game asks before it spends coins.',
             finishNo: 'Not possible for alliance missions',
             progress: percent => `Progress ${percent} %`, timeLeft: 'Time left', start: 'Start', startsIn: 'in', duration: 'Duration', created: 'Created',
@@ -74,7 +74,7 @@
             region: 'SimModus-Einsatzfenster',
             standard: 'Standardfenster',
             standardTitle: 'Zurück zum Standard-Einsatzfenster',
-            previous: 'Vorheriger', next: 'Nächster', share: 'Freigeben', shared: 'Freigegeben', finish: 'Abschließen', coins: 'Coins',
+            previous: 'Vorheriger', next: 'Nächster', remaining: count => `noch ${count}`, share: 'Freigeben', shared: 'Freigegeben', finish: 'Abschließen', coins: 'Coins',
             finishTitle: 'Nur eigene und Event-Einsätze. Das Spiel fragt, bevor es Coins ausgibt.',
             finishNo: 'Bei Verbandseinsätzen nicht möglich',
             progress: percent => `Fortschritt ${percent} %`, timeLeft: 'Restzeit', start: 'Beginn', startsIn: 'in', duration: 'Dauer', created: 'Eingegangen',
@@ -138,7 +138,7 @@
             region: 'SimModus-inzetvenster',
             standard: 'Standaardvenster',
             standardTitle: 'Terug naar het standaard inzetvenster',
-            previous: 'Vorige', next: 'Volgende', share: 'Vrijgeven', shared: 'Vrijgegeven', finish: 'Direct afronden', coins: 'Coins',
+            previous: 'Vorige', next: 'Volgende', remaining: count => `nog ${count}`, share: 'Vrijgeven', shared: 'Vrijgegeven', finish: 'Direct afronden', coins: 'Coins',
             finishTitle: 'Alleen eigen en evenementinzetten. Het spel vraagt het eerst voordat het coins uitgeeft.',
             finishNo: 'Niet mogelijk bij teaminzetten',
             progress: percent => `Voortgang ${percent} %`, timeLeft: 'Resterende tijd', start: 'Begin', startsIn: 'over', duration: 'Duur', created: 'Begonnen',
@@ -450,8 +450,11 @@
             button.addEventListener('click', act(find));
             return button;
         };
-        const previous = tb('caret-left', texts.previous, () => document.getElementById('mission_previous_mission_btn'));
-        const next = h('button', 'sm-tb sm-split', h('span', 'sm-lb', texts.next), icon('caret-right'));
+        // The game shows how many missions lie before and after this one in its navigation buttons.
+        const previousCount = h('span', 'sm-cnt');
+        const nextCount = h('span', 'sm-cnt');
+        const previous = tb('caret-left', texts.previous, () => document.getElementById('mission_previous_mission_btn'), previousCount);
+        const next = h('button', 'sm-tb sm-split', h('span', 'sm-lb', texts.next), nextCount, icon('caret-right'));
         next.title = texts.next;
         next.addEventListener('click', act(() => document.getElementById('mission_next_mission_btn')));
         const share = tb('share-network', texts.share, () => readSimModel().controls.share);
@@ -566,6 +569,15 @@
                 const { controls } = model;
                 previous.hidden = !controls.previous;
                 next.hidden = !controls.next;
+                for (const [button, count, label, key, native] of [[previous, previousCount, texts.previous, keys.previous, controls.previous],
+                    [next, nextCount, texts.next, keys.next, controls.next]]) {
+                    const value = simText(native).match(/\d+/u)?.[0] ?? '';
+                    simSetText(count, value);
+                    // At 0 the game greys its button out and links nowhere.
+                    button.disabled = value === '0' && native?.getAttribute('href') === '#';
+                    button.title = value ? `${label} · ${texts.remaining(value)}` : label;
+                    simKeyHint(button, key);
+                }
                 const shareable = Boolean(controls.share) && !model.shared;
                 share.hidden = !controls.share && !model.shared;
                 share.disabled = !shareable;
