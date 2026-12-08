@@ -598,10 +598,24 @@
         ruleInput.setAttribute('aria-label', texts.filterRules);
         ruleSearch.append(ruleInput);
         const collapse = h('button', 'sm-at sm-aao-collapse', icon('caret-up'));
+        // Until the game's first availability pass ends, a loading state holds the rules' place.
+        // The tabs stand from the start; their counts turn while the game still works them out.
+        const rulesLoading = h('span', 'sm-vh');
+        rulesLoading.setAttribute('role', 'status');
         rulesHead.append(ruleTabs, ruleSearch, collapse);
         const ruleBox = h('div', 'sm-abx');
         const moreRules = h('button', 'sm-ab1 sm-more', icon('caret-down'), h('span'));
+        const ruleSkeleton = h('span', 'sm-skr', h('i', 'sm-sk'));
+        ruleSkeleton.setAttribute('aria-hidden', 'true');
+        const ruleEmpty = h('span', 'sm-aem');
         rules.append(rulesHead, ruleBox);
+        let rulesReady = false;
+        const readyTimer = setTimeout(() => {
+            rulesReady = true;
+            fitted = '';
+            context.refresh();
+        }, 5000);
+        context.cleanup.push(() => clearTimeout(readyTimer));
         let ruleTab = session.get('aao-tab', 'matching');
         let rulesOpen = false;
         let rulesCollapsed = false;
@@ -629,6 +643,60 @@
             session.set('aao-tab', ruleTab);
             context.refresh();
         });
+        // One row: the rules that fit, then "N more". The rest stay rendered out of sight for their hotkeys.
+        let fitted = '';
+        const hideRule = (chip, off) => {
+            chip.classList.toggle('sm-off', off);
+            chip.tabIndex = off ? -1 : 0;
+            if (off) chip.setAttribute('aria-hidden', 'true');
+            else chip.removeAttribute('aria-hidden');
+        };
+        // A hotkey focuses a rule out of sight: it shows until the next change, with its focus ring.
+        ruleBox.addEventListener('focusin', event => {
+            if (event.target instanceof HTMLElement && event.target.classList.contains('sm-off')) hideRule(event.target, false);
+        });
+        const fitRules = () => {
+            const chips = [...ruleBox.querySelectorAll('[data-aao]')];
+            const fold = !rulesOpen && !ruleInput.value.trim() && moreRules.isConnected;
+            const width = ruleBox.clientWidth;
+            const signature = [width, fold, chips.map(chip => chip.dataset.aao).join()].join('|');
+            // While the tab is hidden nothing can be measured; its chips may be rebuilt meanwhile, so fit again later.
+            if (!width) {
+                fitted = '';
+                return;
+            }
+            if (signature === fitted) return;
+            fitted = signature;
+            // Until availability arrives every chip waits out of sight, so its hotkey already works.
+            if (!rulesReady) {
+                for (const chip of chips) hideRule(chip, true);
+                return;
+            }
+            for (const chip of chips) hideRule(chip, false);
+            moreRules.hidden = false;
+            if (!fold || !chips.length) return;
+            const top = chips[0].offsetTop;
+            let cut = chips.findIndex(chip => chip.offsetTop > top);
+            if (cut < 0) {
+                moreRules.hidden = true;
+                return;
+            }
+            // The button's own label counts, so it is set before each measurement.
+            for (const chip of chips.slice(cut)) hideRule(chip, true);
+            simSetText(moreRules.lastElementChild, texts.more(chips.length - cut));
+            while (cut > 1 && moreRules.offsetTop > top) {
+                hideRule(chips[--cut], true);
+                simSetText(moreRules.lastElementChild, texts.more(chips.length - cut));
+            }
+        };
+        // Chip widths change once the window's fonts arrive.
+        document.fonts?.ready.then(() => {
+            fitted = '';
+            fitRules();
+        });
+        const ruleWidth = new ResizeObserver(fitRules);
+        ruleWidth.observe(ruleBox);
+        context.cleanup.push(() => ruleWidth.disconnect());
         const aaoByKey = new Map();
         ruleBox.addEventListener('click', event => {
             const chip = event.target instanceof Element ? event.target.closest('[data-aao]') : null;
@@ -664,7 +732,8 @@
         moreButton.addEventListener('click', act(() => readSimModel().controls.loadMore));
         simKeyHint(moreButton, simGameKeys().loadMore);
         list.append(listHead, listRows);
-        scroll.append(rules, picked, gaps, filter, list, noVehicles, more);
+        // The status stays outside the busy region, so screen readers announce it.
+        scroll.append(rulesLoading, rules, picked, gaps, filter, list, noVehicles, more);
         let vehicleFilter = session.get('vehicle-filter', 'fits');
         chips.addEventListener('click', event => {
             const chip = event.target instanceof Element ? event.target.closest('[data-filter]') : null;
@@ -771,6 +840,14 @@
 
                 // Dispatch rules.
                 rules.hidden = !model.aao.length;
+                if (!model.aaoPending && !rulesReady) {
+                    rulesReady = true;
+                    fitted = '';
+                }
+                if (rulesReady) rules.removeAttribute('aria-busy');
+                else rules.setAttribute('aria-busy', 'true');
+                simSetText(rulesLoading, rulesReady ? '' : `${texts.rules}: ${texts.loadingRules}`);
+                ruleInput.disabled = !rulesReady;
                 aaoByKey.clear();
                 for (const rule of model.aao) aaoByKey.set(rule.key, rule);
                 const tabsList = [
@@ -779,25 +856,32 @@
                     { key: 'all', label: texts.all, rules: model.aao },
                 ].filter(tab => tab.key === 'all' || tab.rules.length || tab.key === 'matching');
                 if (!tabsList.some(tab => tab.key === ruleTab)) ruleTab = tabsList.some(tab => tab.key === 'matching' && tab.rules.length) ? 'matching' : 'all';
-                simSync(ruleTabs, tabsList, tab => tab.key, () => h('button', 'sm-at', h('span'), h('small')), (button, tab) => {
+                simSync(ruleTabs, tabsList, tab => tab.key, () => h('button', 'sm-at', h('span'), h('small'), h('i', 'sm-spin')), (button, tab) => {
+                    const [label, number, spin] = button.children;
                     button.dataset.ruleTab = tab.key;
-                    simSetText(button.firstElementChild, tab.label);
-                    simSetText(button.lastElementChild, String(tab.rules.length));
+                    simSetText(label, tab.label);
+                    simSetText(number, String(tab.rules.length));
+                    number.hidden = !rulesReady;
+                    spin.hidden = rulesReady;
                     button.setAttribute('aria-pressed', String(tab.key === ruleTab));
                 });
                 const term = ruleInput.value.trim().toLowerCase();
                 const shown = (tabsList.find(tab => tab.key === ruleTab)?.rules ?? []).filter(rule => !term || rule.name.toLowerCase().includes(term));
-                const limit = rulesOpen || term ? shown.length : Math.min(shown.length, 16);
-                const items = shown.slice(0, limit).map(rule => ({ key: rule.key, rule }));
-                if (shown.length > 16 && !term) items.push({ key: 'more' });
+                const items = !rulesReady ? [{ key: 'loading' }, ...model.aao.map(rule => ({ key: rule.key, rule }))]
+                    : shown.length ? shown.map(rule => ({ key: rule.key, rule })) : [{ key: 'empty' }];
+                if (rulesReady && shown.length && !term) items.push({ key: 'more' });
+                simSetText(ruleEmpty, term ? texts.noRulesFound : texts.noMatchingRules);
                 simSync(ruleBox, items, item => item.key, item => {
+                    if (item.key === 'loading') return ruleSkeleton;
+                    if (item.key === 'empty') return ruleEmpty;
                     if (!item.rule) return moreRules;
                     const chip = h('button', 'sm-ab1', h('i', 'sm-dot'), h('span', 'sm-nm'), h('kbd'));
                     chip.dataset.aao = item.key;
                     return chip;
                 }, (chip, item) => {
+                    if (item.key === 'loading' || item.key === 'empty') return;
                     if (!item.rule) {
-                        simSetText(chip.lastElementChild, rulesOpen ? texts.less : texts.more(shown.length - limit));
+                        if (rulesOpen) simSetText(chip.lastElementChild, texts.less);
                         chip.setAttribute('aria-expanded', String(rulesOpen));
                         chip.firstElementChild.replaceWith(icon(rulesOpen ? 'caret-up' : 'caret-down'));
                         return;
@@ -815,6 +899,7 @@
                     else chip.removeAttribute('accesskey');
                     chip.toggleAttribute('data-na', rule.available === 'no');
                 });
+                fitRules();
 
                 // The selection, then the gaps the suggestion could not fill.
                 const needOf = new Map(plan.picks.map(pick => [pick.vehicle.key, pick.label]));

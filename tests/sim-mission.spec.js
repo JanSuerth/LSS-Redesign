@@ -255,6 +255,80 @@ test('the AAO shows the matching rules and folds away with the standard window\'
     expect(harness.errors).toEqual([]);
 });
 
+test('the AAO holds one row while the game works out availability, so nothing below moves', async ({ context, page }) => {
+    const harness = await prepare(context);
+    harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
+    await page.goto(missionUrl('light', 'de', origin, '&aaoPending'));
+    const panel = page.locator('#lssw-sim-panel-vehicles');
+    const rules = panel.locator('.sm-aaop');
+    const below = panel.locator('.sm-filt');
+    // The tabs stand at once; their counts turn, and a bar holds the row.
+    await expect(rules).toHaveAttribute('aria-busy', 'true');
+    await expect(panel.getByRole('button', { name: /^Passend/u })).toBeVisible();
+    await expect(panel.locator('.sm-ah .sm-spin:visible')).toHaveCount(2);
+    await expect(panel.locator('.sm-abx .sm-skr')).toBeVisible();
+    // The rules already wait out of sight, so a hotkey works from the start.
+    await expect(panel.locator('.sm-abx .sm-ab1.sm-off[accesskey="k"]')).toHaveCount(1);
+    await expect(panel.getByRole('status').filter({ hasText: 'AAO: wird geladen …' })).toHaveCount(1);
+    await expect(panel.getByPlaceholder('AAO filtern …')).toBeDisabled();
+    const before = await below.boundingBox();
+
+    // The game's pass ends: its labels turn green or red.
+    await page.evaluate(() => {
+        for (const button of document.querySelectorAll('#mission-aao-group .aao_btn')) {
+            button.querySelector('.label').className = `label ${button.dataset.fixtureAvailable === 'true' ? 'label-success' : 'label-danger'}`;
+        }
+    });
+    // Well before the five-second fallback.
+    await expect(rules).not.toHaveAttribute('aria-busy', { timeout: 2000 });
+    await expect(panel.locator('.sm-ah .sm-spin:visible')).toHaveCount(0);
+    await expect(panel.locator('.sm-abx .sm-ab1:not(.sm-more):not(.sm-off)').first()).toBeVisible();
+    expect(await below.boundingBox()).toEqual(before);
+    // A later pass greys the buttons out again; the loading state does not come back.
+    await page.evaluate(() => { for (const button of document.querySelectorAll('#mission-aao-group .aao_btn')) button.classList.add('aao_btn-disabled'); });
+    await page.waitForTimeout(200);
+    await expect(rules).not.toHaveAttribute('aria-busy');
+    expect(await nativeActions(page)).toBe(0);
+    expect(harness.errors).toEqual([]);
+});
+
+test('the AAO shows one row and "N more" until the player opens it', async ({ context, page }) => {
+    const harness = await prepare(context);
+    harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await page.goto(missionUrl());
+    const panel = page.locator('#lssw-sim-panel-vehicles');
+    await panel.locator('.sm-ah [data-rule-tab="all"]').click();
+    const shown = panel.locator('.sm-abx .sm-ab1:not(.sm-more):not(.sm-off)');
+    const folded = panel.locator('.sm-abx .sm-ab1.sm-off');
+    const more = panel.locator('.sm-abx .sm-more');
+    // One row: every shown rule and the button stand on the same line.
+    const tops = await panel.locator('.sm-abx > :not(.sm-off)').evaluateAll(nodes => new Set(nodes.map(node => node.offsetTop)).size);
+    expect(tops).toBe(1);
+    const hidden = await folded.count();
+    expect(hidden).toBeGreaterThan(0);
+    await expect(more).toHaveText(`${hidden} weitere`);
+    // Folded rules stay rendered for their hotkeys, but out of sight, the tab order and the accessibility tree.
+    await expect(folded.first()).toHaveAttribute('tabindex', '-1');
+    await expect(folded.first()).toHaveAttribute('aria-hidden', 'true');
+    // A folded rule keeps its hotkey and comes into view when it takes the focus.
+    const keyed = panel.locator('.sm-abx .sm-ab1[accesskey="k"]');
+    await expect(keyed).toHaveClass(/sm-off/u);
+    await keyed.focus();
+    await expect(keyed).not.toHaveClass(/sm-off/u);
+    await expect(keyed).not.toHaveAttribute('aria-hidden');
+    await keyed.blur();
+    await more.click();
+    await expect(folded).toHaveCount(0);
+    await expect(more).toHaveText('Weniger zeigen');
+    await expect(more).toHaveAttribute('aria-expanded', 'true');
+    await more.click();
+    await expect(folded).toHaveCount(hidden);
+    expect(await shown.count()).toBeGreaterThan(0);
+    expect(await nativeActions(page)).toBe(0);
+    expect(harness.errors).toEqual([]);
+});
+
 test('an AAO chip presses the game\'s rule button once', async ({ context, page }) => {
     const harness = await prepare(context);
     harness.saved[`${origin}:einsatzfensterModus`] = 'sim';

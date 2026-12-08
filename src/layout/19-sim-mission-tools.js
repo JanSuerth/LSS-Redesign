@@ -219,7 +219,8 @@
             const button = /** @type {HTMLElement} */ (node);
             const id = button.getAttribute('aao_id') ?? button.id.replace(/^aao_/u, '');
             // The game marks availability in a label with the AAO's id, inside or next to the button.
-            const available = (id ? byId(`available_aao_${id}`) : null) ?? button.querySelector('.label-success, .label-danger, .label-warning');
+            const available = (id ? byId(`available_aao_${id}`) : null) ?? button.querySelector('.label-success, .label-danger, .label-warning') ??
+                button.querySelector('.label-default');
             const pane = button.closest('.tab-pane, [id^="aao_category_"]');
             return {
                 key: button.id || id || `aao-${index}`,
@@ -228,9 +229,12 @@
                 accesskey: button.getAttribute('accesskey') ?? '',
                 background: button.style.backgroundColor,
                 color: button.style.color,
-                available: !available ? 'unknown' : available.classList.contains('label-success') ? 'ok'
+                available: !available || available.classList.contains('label-default') ? 'unknown' : available.classList.contains('label-success') ? 'ok'
                     : available.classList.contains('label-danger') ? 'no' : 'part',
                 category: pane?.id ?? '',
+                // The game renders the labels grey (label-default) and greys the buttons out while it works out which
+                // rules the free vehicles can serve. Its first pass ends shortly after the window opens.
+                pending: button.classList.contains('aao_btn-disabled') || Boolean(available?.classList.contains('label-default')),
             };
         });
 
@@ -416,6 +420,7 @@
             vehicles,
             vehicleTabs,
             aao,
+            aaoPending: aao.some(rule => rule.pending),
             aaoCategories,
             replies,
             controls,
