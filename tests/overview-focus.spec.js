@@ -51,13 +51,13 @@ test('View shares sidebar keyboard navigation, opens notes inline and returns fo
     await page.keyboard.press('Shift+Tab');
     await expect(view).toBeFocused();
 
-    await expect(pane.getByRole('button', { name: 'Map layout' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(pane.getByRole('checkbox', { name: 'Map layout with sidebar' })).toBeChecked();
     const news = pane.getByRole('tab', { name: "What's new", exact: true });
     await pane.getByRole('tab', { name: 'Settings', exact: true }).focus();
     await page.keyboard.press('ArrowRight');
     await expect(news).toBeFocused();
     await expect(news).toHaveAttribute('aria-selected', 'true');
-    await expect(pane.getByRole('button', { name: 'Map layout' })).toBeHidden();
+    await expect(pane.getByRole('checkbox', { name: 'Map layout with sidebar' })).toBeHidden();
     await expect(pane.getByRole('heading', { name: version, exact: true })).toBeInViewport();
     await expect(pane.getByRole('button', { name: 'Close', exact: true })).toBeHidden();
     await page.keyboard.press('End');
@@ -75,11 +75,17 @@ test('View shares sidebar keyboard navigation, opens notes inline and returns fo
     await expect(view).toBeFocused();
     await expect(pane).toBeVisible();
 
-    await pane.getByRole('button', { name: 'Original view', exact: true }).click();
-    await expect(fallback).toBeFocused();
-    await fallback.press('Enter');
-    await page.getByRole('button', { name: 'Map layout', exact: true }).click();
-    await expect(view).toBeFocused();
+    // Switching the layout off in the sidebar keeps the switch focused in the dock, and back on in the sidebar.
+    const layoutSwitch = page.getByRole('checkbox', { name: 'Use the layout', exact: true });
+    await layoutSwitch.focus();
+    await page.keyboard.press('Space');
+    await expect(view).toHaveCount(0);
+    await expect(layoutSwitch).toBeFocused();
+    await expect(page.locator('.lssw-settings-dock .lssw-view')).toHaveAttribute('open', '');
+    await page.keyboard.press('Space');
+    await expect(pane).toBeVisible();
+    await expect(layoutSwitch).toBeFocused();
+    await view.focus();
     await page.keyboard.press('Home');
     await expect(missions).toBeFocused();
     await expect(pane).toBeHidden();

@@ -14,6 +14,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
         featureSettings = true,
         languageSetting = true,
         firstResponderSettings = platform == null,
+        optionSettings = platform == null,
     } = platform ?? {};
     // Layout-Referenzen: LSSM v3 Layout 01 und Redesign 01 (LSS-Manager/lss-manager-v3).
     // Richtlinie: https://forum.leitstellenspiel.de/index.php?thread/30427-skript-vs-bot-was-ist-erlaubt-was-nicht/
@@ -32,8 +33,87 @@ function lssRedesignStart(installerVersion, updates, platform) {
     const settingKey = name => `${location.origin}:${name}`;
     const getSetting = (name, fallback) => getValue(settingKey(name), getValue(name, fallback));
     const setSetting = (name, value) => setValue(settingKey(name), value);
-    const featureEnabled = key => key === missionStyleKey ? getSetting(key, true) !== false
-        : !featureSettings || getValue(settingKey(key), true) !== false;
+
+    // Settings areas (issue #132). The player turns each area on or off separately:
+    //   redesign: colours, surfaces and effects of the game's own elements,
+    //   layout:   changes that move, regroup or collapse elements,
+    //   features: added functions, each started by a deliberate player action.
+    // Every option belongs to one area and works only while that area is on. To add an option, add an entry to
+    // `settingOptions`, its name under `strings.options` in every language, and ask `optionOn(id)` where it applies.
+    // Installers with `optionSettings` store every `area.*` and `option.*` key holding a boolean or a short word, so a
+    // new option needs no installer release. With older installers the areas follow the stored view mode, and only
+    // the options with keys that installer already knows can be changed.
+    const viewModes = ['layout', 'appearance', 'off'];
+    const settingAreas = ['redesign', 'layout', 'features'];
+    const areaKey = area => `area.${area}`;
+    const mapLayoutKey = 'option.mapLayout';
+    const firstResponderKey = 'option.firstResponder';
+    const legacyMode = () => {
+        const saved = getSetting(modeKey, 'layout');
+        return viewModes.includes(saved) ? saved : 'layout';
+    };
+    /**
+     * @typedef {object} SettingOption
+     * @property {string} id the option's name in `strings.options` and for `optionOn`
+     * @property {string} area
+     * @property {string} key storage key
+     * @property {boolean} stored whether this installer can store the key
+     * @property {string} [requires] another option this one builds on
+     * @property {() => boolean} [fallback] the value while nothing is stored, `true` otherwise
+     * @property {boolean} [available] false when this installer cannot run the option at all
+     */
+    /** @type {SettingOption[]} */
+    const settingOptions = [
+        { id: 'missionCards', area: 'redesign', key: missionCardsKey, stored: featureSettings },
+        { id: 'gameButtons', area: 'redesign', key: gameButtonsKey, stored: featureSettings },
+        { id: 'missionStyle', area: 'redesign', key: missionStyleKey, stored: true },
+        { id: 'mapLayout', area: 'layout', key: mapLayoutKey, stored: optionSettings, fallback: () => legacyMode() === 'layout' },
+        { id: 'missionFacts', area: 'layout', key: missionFactsKey, stored: featureSettings, requires: 'missionStyle' },
+        { id: 'missionNeeds', area: 'layout', key: missionNeedsKey, stored: featureSettings, requires: 'missionStyle' },
+        { id: 'firstResponder', area: 'features', key: firstResponderKey, stored: optionSettings, available: firstResponderSettings },
+    ];
+    const optionById = new Map(settingOptions.map(option => [option.id, option]));
+    const savedFlag = (key, fallback) => {
+        const saved = getSetting(key, null);
+        return typeof saved === 'boolean' ? saved : fallback();
+    };
+    /** Whether an area is on. Without a stored choice it follows the older view mode. */
+    const areaOn = area => (optionSettings ? savedFlag(areaKey(area), () => legacyMode() !== 'off') : legacyMode() !== 'off');
+    /** The option's own switch, regardless of its area. */
+    const optionChecked = id => {
+        const option = optionById.get(id);
+        const fallback = option.fallback ?? (() => true);
+        return option.stored ? savedFlag(option.key, fallback) : fallback();
+    };
+    /** Whether an option takes effect: available, its area on, its switch on and what it builds on in effect. */
+    const optionOn = id => {
+        const option = optionById.get(id);
+        return Boolean(option) && option.available !== false && areaOn(option.area) && optionChecked(id) &&
+            (!option.requires || optionOn(option.requires));
+    };
+    /** The stored keys whose change can switch an option, for change listeners. */
+    const optionWatchKeys = id => {
+        const option = optionById.get(id);
+        const keys = [modeKey];
+        if (optionSettings) keys.push(areaKey(option.area));
+        if (option.stored) keys.push(option.key);
+        return option.requires ? [...new Set([...keys, ...optionWatchKeys(option.requires)])] : keys;
+    };
+    /**
+     * Stores the three areas and the map layout together, with the matching view mode for older readers such as the
+     * installer's mission start, so nothing falls back to a mode that no longer fits.
+     * @param {{redesign: boolean, layout: boolean, features: boolean, mapLayout: boolean}} view
+     */
+    function storeView(view) {
+        if (optionSettings) {
+            for (const area of settingAreas) setSetting(areaKey(area), view[area]);
+            setSetting(mapLayoutKey, view.mapLayout);
+        }
+        setSetting(modeKey, view.redesign || view.layout ? (view.layout && view.mapLayout ? 'layout' : 'appearance') : 'off');
+    }
+    const currentView = () => ({
+        redesign: areaOn('redesign'), layout: areaOn('layout'), features: areaOn('features'), mapLayout: optionChecked('mapLayout'),
+    });
     // Our own interface (sidebar tabs, view menu, changelog) follows the player's choice for this game address,
     // otherwise the game's language. Additions inside the game's lists and windows always follow the game, so
     // they match the text around them and the names of its controls. Other editions fall back to the browser.
@@ -60,9 +140,10 @@ function lssRedesignStart(installerVersion, updates, platform) {
     // Das Spiel wertet „Automatisch“ selbst aus. bigMapDark färbt nur die Fenster-Kopfzeilen.
     const nativeDark = '.dark:not(.bright)';
 
-    // Shared palette: only the game decides the effective theme, including Automatic.
+    // Shared palette: only the game decides the effective theme, including Automatic. `lssw-ui` carries only the
+    // tokens, for our own elements (the sidebar, First Responder) while the game's elements keep their look.
     const themeStyles = `
-        body.lssw-tone, body.lssw-mission, body.lssw-window, .lssw-settings-dock, .lssw-changelog {
+        body.lssw-ui, body.lssw-tone, body.lssw-mission, body.lssw-window, .lssw-settings-dock, .lssw-changelog {
             --lssw-surface: #fff;
             --lssw-soft: #f1f5f9;
             --lssw-raised: #eaf0f6;
@@ -93,7 +174,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             /* The game's bright status colours get a dark rim on light surfaces. */
             --lssw-status-icon: drop-shadow(0 0 0.6px #000d) drop-shadow(0 0 0.6px #000d) drop-shadow(0 0 0.3px #000);
         }
-        body.lssw-tone${nativeDark}, body.lssw-mission${nativeDark}, body.lssw-window${nativeDark},
+        body.lssw-ui${nativeDark}, body.lssw-tone${nativeDark}, body.lssw-mission${nativeDark}, body.lssw-window${nativeDark},
         body${nativeDark} :is(.lssw-settings-dock, .lssw-changelog) {
             --lssw-surface: #242c37;
             --lssw-soft: #1c222b;
@@ -326,11 +407,20 @@ function lssRedesignStart(installerVersion, updates, platform) {
             tabs: 'Seitenleiste', view: 'Ansicht', layout: 'Kartenlayout',
             appearance: 'Nur Optik', off: 'Originalansicht',
             width: 'Breite der Seitenleiste', narrow: 'Schmal', standard: 'Standard', wide: 'Breit',
-            gameLinks: 'Spielinfos & Links', display: 'Darstellung', missionStyle: 'Einsatzfenster gestalten',
-            appearanceOptions: 'Optik', missionOptions: 'Einsatzfenster',
-            missionCards: 'Einsatzkarten gestalten', gameButtons: 'Spielbuttons gestalten',
-            missionFacts: 'Eckdaten in den Einsatzkopf', missionNeeds: 'Fahrzeugbedarf einklappbar',
+            gameLinks: 'Spielinfos & Links', display: 'Darstellung',
+            areas: {
+                redesign: { name: 'Redesign', toggle: 'Redesign verwenden', about: 'Farben, Flächen und Effekte der Spielelemente.' },
+                layout: { name: 'Layout', toggle: 'Layout verwenden', about: 'Ordnet Elemente neu an, gruppiert oder klappt sie ein.' },
+                features: { name: 'Features', toggle: 'Features verwenden', about: 'Zusätzliche Funktionen, die du selbst auslöst.' },
+            },
+            options: {
+                missionCards: 'Einsatzkarten gestalten', gameButtons: 'Spielbuttons gestalten', missionStyle: 'Einsatzfenster gestalten',
+                mapLayout: 'Kartenlayout mit Seitenleiste', missionFacts: 'Eckdaten in den Einsatzkopf',
+                missionNeeds: 'Fahrzeugbedarf einklappbar', firstResponder: 'First Responder',
+            },
+            optionRequires: 'Braucht „{name}“ unter {area}.',
             featureSettingsUpdate: 'Für einzelne Schalter ist ein Installer-Update nötig.',
+            areaSettingsUpdate: 'Um Redesign, Layout und Features einzeln zu schalten, aktualisiere den Installer.',
             language: 'Sprache', languageAuto: 'Automatisch',
             changelog: 'Changelog', close: 'Schließen',
             viewSettings: 'Einstellungen', viewNews: 'Neuigkeiten', viewInfo: 'Info', viewSections: 'Bereiche der Ansicht', olderReleases: 'Frühere Versionen',
@@ -385,11 +475,20 @@ function lssRedesignStart(installerVersion, updates, platform) {
             tabs: 'Sidebar', view: 'View', layout: 'Map layout',
             appearance: 'Restyle only', off: 'Original view',
             width: 'Sidebar width', narrow: 'Narrow', standard: 'Standard', wide: 'Wide',
-            gameLinks: 'Game info & links', display: 'Display mode', missionStyle: 'Restyle mission windows',
-            appearanceOptions: 'Appearance', missionOptions: 'Mission windows',
-            missionCards: 'Restyle mission cards', gameButtons: 'Restyle game buttons',
-            missionFacts: 'Show key details in the header', missionNeeds: 'Collapsible vehicle requirements',
+            gameLinks: 'Game info & links', display: 'Display mode',
+            areas: {
+                redesign: { name: 'Redesign', toggle: 'Use the redesign', about: 'Colours, surfaces and effects of the game’s elements.' },
+                layout: { name: 'Layout', toggle: 'Use the layout', about: 'Moves, groups or collapses elements.' },
+                features: { name: 'Features', toggle: 'Use the features', about: 'Extra functions that you start yourself.' },
+            },
+            options: {
+                missionCards: 'Restyle mission cards', gameButtons: 'Restyle game buttons', missionStyle: 'Restyle mission windows',
+                mapLayout: 'Map layout with sidebar', missionFacts: 'Show key details in the header',
+                missionNeeds: 'Collapsible vehicle requirements', firstResponder: 'First Responder',
+            },
+            optionRequires: 'Needs “{name}” under {area}.',
             featureSettingsUpdate: 'Update the installer to use individual switches.',
+            areaSettingsUpdate: 'Update the installer to switch Redesign, Layout and Features separately.',
             language: 'Language', languageAuto: 'Automatic',
             changelog: 'Changelog', close: 'Close',
             viewSettings: 'Settings', viewNews: "What's new", viewInfo: 'About', viewSections: 'View sections', olderReleases: 'Previous versions',
@@ -444,11 +543,20 @@ function lssRedesignStart(installerVersion, updates, platform) {
             tabs: 'Zijbalk', view: 'Weergave', layout: 'Kaartindeling',
             appearance: 'Alleen stijl', off: 'Oorspronkelijke weergave',
             width: 'Breedte van de zijbalk', narrow: 'Smal', standard: 'Standaard', wide: 'Breed',
-            gameLinks: 'Spelinfo & links', display: 'Weergavemodus', missionStyle: 'Inzetvensters opmaken',
-            appearanceOptions: 'Vormgeving', missionOptions: 'Inzetvensters',
-            missionCards: 'Inzetkaarten opmaken', gameButtons: 'Spelknoppen opmaken',
-            missionFacts: 'Kerngegevens in de inzetkop', missionNeeds: 'Inklapbare voertuigvereisten',
+            gameLinks: 'Spelinfo & links', display: 'Weergavemodus',
+            areas: {
+                redesign: { name: 'Redesign', toggle: 'Redesign gebruiken', about: 'Kleuren, vlakken en effecten van de spelelementen.' },
+                layout: { name: 'Lay-out', toggle: 'Lay-out gebruiken', about: 'Verplaatst, groepeert of klapt elementen in.' },
+                features: { name: 'Functies', toggle: 'Functies gebruiken', about: 'Extra functies die je zelf start.' },
+            },
+            options: {
+                missionCards: 'Inzetkaarten opmaken', gameButtons: 'Spelknoppen opmaken', missionStyle: 'Inzetvensters opmaken',
+                mapLayout: 'Kaartindeling met zijbalk', missionFacts: 'Kerngegevens in de inzetkop',
+                missionNeeds: 'Inklapbare voertuigvereisten', firstResponder: 'First Responder',
+            },
+            optionRequires: 'Vereist ‘{name}’ onder {area}.',
             featureSettingsUpdate: 'Werk de installer bij voor afzonderlijke schakelaars.',
+            areaSettingsUpdate: 'Werk de installer bij om Redesign, Lay-out en Functies apart te schakelen.',
             language: 'Taal', languageAuto: 'Automatisch',
             changelog: 'Wijzigingen', close: 'Sluiten',
             viewSettings: 'Instellingen', viewNews: 'Nieuw', viewInfo: 'Info', viewSections: 'Onderdelen van weergave', olderReleases: 'Eerdere versies',
@@ -1979,7 +2087,22 @@ function lssRedesignStart(installerVersion, updates, platform) {
         }
         .lssw-feature-toggle input { margin: 0; flex: 0 0 auto; accent-color: var(--lssw-focus); }
         .lssw-feature-toggle:hover { background: var(--lssw-soft); border-radius: 6px; }
-        .lssw-mission-options .lssw-feature-toggle ~ .lssw-feature-toggle { padding-inline-start: 18px; }
+        /* Settings areas: the area's switch and what it covers, then its options on an indented rail. */
+        .lssw-area > legend { color: var(--lssw-text); font-size: 13px; }
+        .lssw-area > .lssw-area-toggle { font-size: 13px; }
+        .lssw-area > .lssw-area-about { margin-block-start: 0; }
+        .lssw-area-options {
+            margin-inline-start: 12px;
+            padding-inline-start: 4px;
+            border-inline-start: 2px solid var(--lssw-line);
+        }
+        .lssw-area-options > .lssw-setting-group { margin-inline: 8px 0; padding-inline: 3px; }
+        /* The narrow dock keeps the rail but gives its width to the choices. */
+        .lssw-settings-dock .lssw-area-options { margin-inline-start: 6px; padding-inline-start: 2px; }
+        .lssw-settings-dock .lssw-area-options > .lssw-setting-group { margin-inline: 2px 0; }
+        .lssw-settings-dock .lssw-area-options .lssw-width-options button { padding-inline: 0; }
+        .lssw-view-hint.lssw-option-note { margin-block-start: -4px; padding-inline-start: 20px; }
+        .lssw-option-details { margin-inline-start: 20px; }
         .lssw-feature-toggle:has(input:disabled) { opacity: 0.65; cursor: default; }
         .lssw-first-responder-select {
             display: grid;
@@ -2188,11 +2311,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
     `);
 
     const desktop = matchMedia('(min-width: 992px)');
-    const modes = ['layout', 'appearance', 'off'];
+    const modes = viewModes;
     const widths = ['narrow', 'standard', 'wide'];
     const legacy = '#lss-layout-01, #lssm_layout01_menu, #lss-redesign-01, .lssmv3-redesign-01';
-    const storedMode = getSetting(modeKey, 'layout');
-    let mode = modes.includes(storedMode) ? storedMode : 'layout';
     const storedWidth = getSetting(widthKey, 'standard');
     let sidebarWidth = widths.includes(storedWidth) ? storedWidth : 'standard';
     let active = panels[0].id;
@@ -2223,9 +2344,19 @@ function lssRedesignStart(installerVersion, updates, platform) {
         applyMode();
     }
 
+    // The view modes stay as presets for the Tampermonkey menu: the map layout turns every area on, Restyle only
+    // keeps the redesign without the layout, and the original view turns every area off.
     function setMode(next) {
-        mode = next;
-        setSetting(modeKey, next);
+        const view = currentView();
+        if (next === 'layout') storeView({ redesign: true, layout: true, features: true, mapLayout: true });
+        else if (next === 'appearance') storeView({ ...view, redesign: true, layout: false });
+        else storeView({ redesign: false, layout: false, features: false, mapLayout: view.mapLayout });
+        applyMode();
+    }
+
+    /** Changes areas or the map layout from the settings. */
+    function changeView(change) {
+        storeView({ ...currentView(), ...change });
         applyMode();
     }
 
@@ -2419,7 +2550,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             showSection(next, true);
         });
 
-        function addGroup(title, options, onSelect, layout = '', name = option => strings[option]) {
+        function addGroup(title, options, onSelect, layout = '', name = option => strings[option], parent = settingsSection) {
             const group = document.createElement('fieldset');
             group.className = 'lssw-setting-group';
             const legend = document.createElement('legend');
@@ -2436,11 +2567,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 buttons.set(option, button);
             }
             group.append(legend, controls);
-            settingsSection.append(group);
+            parent.append(group);
             return buttons;
         }
 
-        const modeButtons = addGroup('display', modes, option => {
+        // Installers without area storage keep the three view modes; the areas then follow the chosen mode.
+        const modeButtons = optionSettings ? new Map() : addGroup('display', modes, option => {
             const fromDock = !workspace;
             setMode(option);
             if (!workspace) {
@@ -2450,62 +2582,104 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 selectPanel('view', true);
             }
         });
+        if (!optionSettings) {
+            const updateHint = document.createElement('p');
+            updateHint.className = 'lssw-view-hint';
+            localize(() => { updateHint.textContent = strings[featureSettings ? 'areaSettingsUpdate' : 'featureSettingsUpdate']; });
+            settingsSection.append(updateHint);
+        }
+
+        /** A checkbox with its visible name. */
+        function addToggle(parent, text, onChange, className = '') {
+            const control = document.createElement('label');
+            control.className = `lssw-feature-toggle ${className}`.trim();
+            const toggle = document.createElement('input');
+            toggle.type = 'checkbox';
+            const name = document.createTextNode('');
+            localize(() => { name.data = text(); });
+            toggle.addEventListener('change', () => onChange(toggle.checked));
+            control.append(toggle, name);
+            parent.append(control);
+            return toggle;
+        }
+
+        // One group per area: its switch, what it covers, and its options. An option's details follow its switch.
+        /** @type {Map<string, HTMLInputElement>} */
+        const areaToggles = new Map();
+        /** @type {Map<string, {toggle: HTMLInputElement, note?: HTMLElement}>} */
+        const optionToggles = new Map();
         const hint = document.createElement('p');
         hint.className = 'lssw-view-hint';
         hint.hidden = true;
-        settingsSection.append(hint);
-
-        const widthButtons = addGroup('width', widths, width => {
-            sidebarWidth = width;
-            setSetting(widthKey, width);
-            if (workspace) workspace.shell.dataset.width = width;
-            setPressed(widthButtons, width);
-        }, 'lssw-width-options');
-        setPressed(widthButtons, sidebarWidth);
-
-        function addToggles(title, options, className = '') {
+        let widthButtons = new Map();
+        // The map layout's notice and its sidebar width.
+        function addMapLayoutDetails(list) {
+            list.append(hint);
+            widthButtons = addGroup('width', widths, width => {
+                sidebarWidth = width;
+                setSetting(widthKey, width);
+                if (workspace) workspace.shell.dataset.width = width;
+                setPressed(widthButtons, width);
+            }, 'lssw-width-options', undefined, list);
+        }
+        for (const area of settingAreas) {
             const group = document.createElement('fieldset');
-            group.className = `lssw-setting-group ${className}`.trim();
+            group.className = 'lssw-setting-group lssw-area';
+            group.dataset.area = area;
             const legend = document.createElement('legend');
-            localize(() => { legend.textContent = strings[title]; });
+            const about = document.createElement('p');
+            about.className = 'lssw-view-hint lssw-area-about';
+            about.id = `lssw-area-${area}-about`;
+            localize(() => {
+                legend.textContent = strings.areas[area].name;
+                about.textContent = strings.areas[area].about;
+            });
             group.append(legend);
-            const toggles = new Map();
-            for (const [key, text] of options) {
-                const name = document.createTextNode('');
-                localize(() => { name.data = strings[text]; });
-                const control = document.createElement('label');
-                control.className = 'lssw-feature-toggle';
-                const toggle = document.createElement('input');
-                toggle.type = 'checkbox';
-                toggle.addEventListener('change', () => {
-                    setSetting(key, toggle.checked);
-                    syncFeatures();
-                });
-                control.append(toggle, name);
-                group.append(control);
-                toggles.set(key, toggle);
+            if (optionSettings) {
+                const toggle = addToggle(group, () => strings.areas[area].toggle, checked => changeView({ [area]: checked }),
+                    'lssw-area-toggle');
+                toggle.setAttribute('aria-describedby', about.id);
+                areaToggles.set(area, toggle);
             }
-            settingsSection.append(group);
-            return toggles;
+            group.append(about);
+            const list = document.createElement('div');
+            list.className = 'lssw-area-options';
+            group.append(list);
+            for (const option of settingOptions) {
+                if (option.area !== area || option.available === false || !option.stored) continue;
+                const toggle = addToggle(list, () => strings.options[option.id], checked => {
+                    if (option.id === 'mapLayout') changeView({ mapLayout: checked });
+                    else {
+                        setSetting(option.key, checked);
+                        syncFeatures();
+                    }
+                });
+                // An option that builds on another says so while that one is off.
+                let note;
+                if (option.requires) {
+                    note = document.createElement('p');
+                    note.className = 'lssw-view-hint lssw-option-note';
+                    note.id = `lssw-option-${option.id}-note`;
+                    note.hidden = true;
+                    list.append(note);
+                    localize(() => {
+                        const required = optionById.get(option.requires);
+                        note.textContent = strings.optionRequires.replace('{name}', strings.options[required.id])
+                            .replace('{area}', strings.areas[required.area].name);
+                    });
+                }
+                optionToggles.set(option.id, { toggle, note });
+                if (option.id === 'mapLayout') addMapLayoutDetails(list);
+                if (option.id === 'firstResponder') list.append(createFirstResponderSettings(toggle));
+            }
+            // Older installers know the map layout only as a view mode and keep its width with the area.
+            if (area === 'layout' && !optionSettings) addMapLayoutDetails(list);
+            if (area === 'features' && firstResponderSettings && !optionSettings) {
+                list.append(createFirstResponderSettings());
+            }
+            if (list.childElementCount) settingsSection.append(group);
         }
-
-        const appearanceToggles = featureSettings ? addToggles('appearanceOptions', [
-            [missionCardsKey, 'missionCards'],
-            [gameButtonsKey, 'gameButtons'],
-        ]) : new Map();
-        const missionOptions = [[missionStyleKey, 'missionStyle']];
-        if (featureSettings) missionOptions.push(
-            [missionFactsKey, 'missionFacts'],
-            [missionNeedsKey, 'missionNeeds'],
-        );
-        const missionToggles = addToggles('missionOptions', missionOptions, 'lssw-mission-options');
-        if (!featureSettings) {
-            const updateHint = document.createElement('p');
-            updateHint.className = 'lssw-view-hint';
-            localize(() => { updateHint.textContent = strings.featureSettingsUpdate; });
-            settingsSection.append(updateHint);
-        }
-        if (firstResponderSettings) settingsSection.append(createFirstResponderSettings());
+        setPressed(widthButtons, sidebarWidth);
         // Language names stay in their own language, so a player can always find theirs.
         const languageNames = { de: 'Deutsch', en: 'English', nl: 'Nederlands' };
         const languageButtons = languageSetting ? addGroup('language', ['auto', ...uiLanguages], choice => {
@@ -2578,7 +2752,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
             const part = node.closest('.lssw-view-section');
             if (part) showSection(part.id.replace('lssw-view-', ''));
         };
-        return { dock, view, label, syncSection, revealSection, modeButtons, widthButtons, languageButtons, hint, gameLinks, appearanceToggles, missionToggles, restoreChangelog };
+        return { dock, view, label, syncSection, revealSection, modeButtons, widthButtons, languageButtons, hint, gameLinks, areaToggles, optionToggles,
+            restoreChangelog };
     }
 
     // Type names come from the LSS-Manager vehicle catalog of the edition (#120). /api/vehicles names only the player's own
@@ -2605,12 +2780,23 @@ function lssRedesignStart(installerVersion, updates, platform) {
         }
     }
 
-    function createFirstResponderSettings() {
-        const group = document.createElement('fieldset');
-        group.className = 'lssw-setting-group';
-        const legend = document.createElement('legend');
-        legend.textContent = 'First Responder';
-        group.append(legend);
+    /**
+     * The First Responder choices. Under its switch they form a group named by the switch; older installers have no
+     * switch and get a titled group.
+     * @param {HTMLInputElement} [toggle]
+     */
+    function createFirstResponderSettings(toggle) {
+        const group = document.createElement(toggle ? 'div' : 'fieldset');
+        group.className = toggle ? 'lssw-option-details' : 'lssw-setting-group';
+        if (toggle) {
+            toggle.parentElement.id = 'lssw-option-firstResponder-name';
+            group.setAttribute('role', 'group');
+            group.setAttribute('aria-labelledby', toggle.parentElement.id);
+        } else {
+            const legend = document.createElement('legend');
+            legend.textContent = 'First Responder';
+            group.append(legend);
+        }
 
         function addSelect(key, title, values, selected, optionName) {
             const label = document.createElement('label');
@@ -3670,33 +3856,44 @@ function lssRedesignStart(installerVersion, updates, platform) {
     let stopNavbarNames;
     let stopMissionCardNames;
     function syncFeatures() {
-        const styled = documentBody.classList.contains('lssw-tone');
+        const styled = documentBody.classList.contains('lssw-ui');
         if (styled && navbar) stopNavbarNames ??= mountNavbarNames(navbar);
         else if (stopNavbarNames) {
             stopNavbarNames();
             stopNavbarNames = undefined;
         }
-        const missionStyled = featureEnabled(missionStyleKey);
-        for (const [key, toggle] of settings.appearanceToggles) {
-            toggle.checked = featureEnabled(key);
-            toggle.disabled = key === gameButtonsKey ? mode === 'off' || (!styled && !missionStyled) : !styled;
-        }
-        for (const [key, toggle] of settings.missionToggles) {
-            toggle.checked = featureEnabled(key);
-            toggle.disabled = mode === 'off' || (key !== missionStyleKey && !missionStyled);
-        }
-        const cards = styled && featureEnabled(missionCardsKey);
+        syncSettingControls();
+        const tone = documentBody.classList.contains('lssw-tone');
+        const cards = tone && optionOn('missionCards');
         documentBody.classList.toggle('lssw-mission-cards', cards);
         if (cards) stopOverviewNeeds ??= mountOverviewNeeds(missionsOuter);
         else if (stopOverviewNeeds) {
             stopOverviewNeeds();
             stopOverviewNeeds = undefined;
         }
-        documentBody.classList.toggle('lssw-game-buttons', styled && featureEnabled(gameButtonsKey));
+        documentBody.classList.toggle('lssw-game-buttons', tone && optionOn('gameButtons'));
         if (styled) stopMissionCardNames ??= mountMissionCardNames(missionsOuter);
         else if (stopMissionCardNames) {
             stopMissionCardNames();
             stopMissionCardNames = undefined;
+        }
+    }
+
+    // The switches show what is stored. An option is off limits while its area is off; one that builds on another
+    // option says so while that one is off.
+    function syncSettingControls() {
+        for (const [area, toggle] of settings.areaToggles) toggle.checked = areaOn(area);
+        for (const [id, { toggle, note }] of settings.optionToggles) {
+            const option = optionById.get(id);
+            const areaActive = areaOn(option.area);
+            const blocked = Boolean(option.requires) && !optionOn(option.requires);
+            toggle.checked = optionChecked(id);
+            toggle.disabled = !areaActive;
+            if (note) {
+                note.hidden = !areaActive || !blocked;
+                if (note.hidden) toggle.removeAttribute('aria-describedby');
+                else toggle.setAttribute('aria-describedby', note.id);
+            }
         }
     }
 
@@ -3801,18 +3998,23 @@ function lssRedesignStart(installerVersion, updates, platform) {
     function applyMode() {
         nativeWindows = documentBody.classList.contains('bigMap');
         legacyActive = Boolean(document.querySelector(legacy));
-        const styled = mode !== 'off' && !legacyActive;
-        documentBody.classList.toggle('lssw-tone', styled);
-        syncOverviewAccessibility(styled);
-        syncChatAccessibility(styled);
-        syncRadioLabels(styled);
-        setPressed(settings.modeButtons, mode);
+        // Redesign recolours the game's panels; the layout only needs our tokens for the sidebar around them.
+        const redesign = areaOn('redesign') && !legacyActive;
+        const mapLayout = optionOn('mapLayout');
+        const styled = (redesign || areaOn('layout')) && !legacyActive;
+        documentBody.classList.toggle('lssw-ui', styled);
+        documentBody.classList.toggle('lssw-tone', redesign);
+        // Names and states that go with the restyled lists follow the redesign.
+        syncOverviewAccessibility(redesign);
+        syncChatAccessibility(redesign);
+        syncRadioLabels(redesign);
+        setPressed(settings.modeButtons, legacyMode());
         syncFeatures();
-        const hint = mode !== 'layout' ? '' : legacyActive ? strings.legacyLayout
+        const hint = !mapLayout ? '' : legacyActive ? strings.legacyLayout
             : nativeWindows ? strings.windowDesign : !desktop.matches ? strings.narrowScreen : '';
         settings.hint.hidden = !hint;
         settings.hint.textContent = hint;
-        if (styled && mode === 'layout' && desktop.matches && !nativeWindows) {
+        if (styled && mapLayout && desktop.matches && !nativeWindows) {
             if (!workspace) mount();
         } else {
             unmount();
@@ -3839,14 +4041,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
     });
     layoutChanges.observe(documentBody, { attributes: true, attributeFilter: ['class'] });
     layoutChanges.observe(document.head, { childList: true });
-    for (const key of [...settings.appearanceToggles.keys(), ...settings.missionToggles.keys()]) {
-        addValueChangeListener(settingKey(key), syncFeatures);
+    // Another tab or window may change a setting; the area switches and the map layout change what is mounted.
+    for (const id of settings.optionToggles.keys()) {
+        if (id !== 'mapLayout') addValueChangeListener(settingKey(optionById.get(id).key), syncFeatures);
     }
-    addValueChangeListener(settingKey(modeKey), () => {
-        const saved = getSetting(modeKey, 'layout');
-        mode = modes.includes(saved) ? saved : 'layout';
-        applyMode();
-    });
+    for (const key of [modeKey, mapLayoutKey, ...settingAreas.map(areaKey)]) {
+        if (key === modeKey || optionSettings) addValueChangeListener(settingKey(key), applyMode);
+    }
     if (languageSetting) addValueChangeListener(settingKey(languageKey), applyLanguage);
     addValueChangeListener(settingKey(widthKey), () => {
         const saved = getSetting(widthKey, 'standard');
@@ -4352,14 +4553,13 @@ function lssRedesignStart(installerVersion, updates, platform) {
             }
         };
         const sync = () => {
-            enabled = getSetting(modeKey, 'layout') !== 'off';
+            enabled = areaOn('redesign');
             documentBody.classList.toggle('lssw-window', enabled);
-            documentBody.classList.toggle('lssw-game-buttons', enabled && featureEnabled(gameButtonsKey));
+            documentBody.classList.toggle('lssw-game-buttons', optionOn('gameButtons'));
             describe();
             observe();
         };
-        addValueChangeListener(settingKey(modeKey), sync);
-        if (featureSettings) addValueChangeListener(settingKey(gameButtonsKey), sync);
+        for (const key of optionWatchKeys('gameButtons')) addValueChangeListener(settingKey(key), sync);
         sync();
     }
 
@@ -5328,14 +5528,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
             .lssw-mission table[id^="vehicle_show_table_"] > tbody > tr:has(input.vehicle_checkbox:checked) > td:first-child {
                 box-shadow: inset 4px 0 0 var(--lssw-on-text);
             }
-            .lssw-mission #container_navbar_alarm > .lssw-first-responder {
+            #container_navbar_alarm > .lssw-first-responder {
                 display: flex;
                 flex-wrap: wrap;
                 align-items: center;
                 gap: 4px 8px;
                 min-inline-size: 0;
             }
-            .lssw-mission #container_navbar_alarm:has(> .container-fluid) > .lssw-first-responder {
+            #container_navbar_alarm:has(> .container-fluid) > .lssw-first-responder {
                 margin: 0 10px 6px;
             }
             .lssw-first-responder > button {
@@ -5548,9 +5748,12 @@ function lssRedesignStart(installerVersion, updates, platform) {
         let showFacts;
         let showNeeds;
         const syncStyle = () => {
-            const enabled = getSetting(modeKey, 'layout') !== 'off' && featureEnabled(missionStyleKey);
+            const enabled = optionOn('missionStyle');
+            // First Responder is a feature of its own and also runs in the game's unstyled window.
+            const firstResponder = optionOn('firstResponder');
             documentBody.classList.toggle('lssw-mission', enabled);
-            documentBody.classList.toggle('lssw-game-buttons', enabled && featureEnabled(gameButtonsKey));
+            documentBody.classList.toggle('lssw-ui', enabled || firstResponder);
+            documentBody.classList.toggle('lssw-game-buttons', enabled && optionOn('gameButtons'));
             if (enabled) {
                 removePatients ??= mountMissionPatients(document.getElementById('iframe-inside-container') ?? documentBody);
                 removeNames ??= mountMissionNames(document.getElementById('iframe-inside-container') ?? documentBody, header);
@@ -5565,7 +5768,6 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 removeStationTitles ??= mountStationTitles();
                 removeTravelTimes ??= mountTravelTimes();
                 removePicked ??= mountPickedVehicles();
-                if (firstResponderSettings) removeFirstResponder ??= mountFirstResponder();
                 removePanes ??= mountMissionPanes(columns);
                 removeDistance ??= mountDistanceMenu();
             } else {
@@ -5583,11 +5785,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 removeTravelTimes = undefined;
                 removePicked?.();
                 removePicked = undefined;
+            }
+            if (firstResponder) removeFirstResponder ??= mountFirstResponder();
+            else {
                 removeFirstResponder?.();
                 removeFirstResponder = undefined;
             }
-            const nextFacts = enabled && featureEnabled(missionFactsKey);
-            const nextNeeds = enabled && featureEnabled(missionNeedsKey);
+            const nextFacts = optionOn('missionFacts');
+            const nextNeeds = optionOn('missionNeeds');
             if (showFacts !== nextFacts || showNeeds !== nextNeeds) {
                 const wasOpen = scheduledSummary?.details?.open;
                 removeVehicleNeeds?.();
@@ -5605,8 +5810,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             else headerSize?.disconnect();
             refreshStickyHeader();
         };
-        const watchKeys = [modeKey, missionStyleKey];
-        if (featureSettings) watchKeys.push(missionFactsKey, missionNeedsKey, gameButtonsKey);
+        const watchKeys = new Set(['missionStyle', 'firstResponder', 'missionFacts', 'missionNeeds', 'gameButtons'].flatMap(optionWatchKeys));
         for (const key of watchKeys) {
             addValueChangeListener(settingKey(key), syncStyle);
         }
@@ -7845,7 +8049,21 @@ function lssRedesignStart(installerVersion, updates, platform) {
         // Entry n turns schema n + 1 into schema n + 2. Add an entry with each change of meaning and never remove one;
         // the schema number follows from the list.
         /** @type {Array<(settings: Record<string, unknown>) => Record<string, unknown>>} */
-        const migrations = [];
+        const migrations = [
+            // Schema 2 splits the view mode into the Redesign, Layout and Features areas and the map layout option.
+            // Under schema 1, First Responder ran only in restyled mission windows, so features follow the mode.
+            settings => {
+                const mode = settings[modeKey];
+                if (typeof mode !== 'string' || !viewModes.includes(mode)) return settings;
+                return {
+                    ...settings,
+                    [areaKey('redesign')]: mode !== 'off',
+                    [areaKey('layout')]: mode !== 'off',
+                    [areaKey('features')]: mode !== 'off',
+                    [mapLayoutKey]: mode === 'layout',
+                };
+            },
+        ];
         return {
             format: 'lss-redesign-settings',
             schema: migrations.length + 1,
@@ -7863,10 +8081,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const isBoolean = value => typeof value === 'boolean';
         return [
             [modeKey, 'layout', value => modes.includes(value), true],
+            ...settingAreas.map(area => /** @type {[string, unknown, (value: any) => boolean, boolean]} */ (
+                [areaKey(area), true, isBoolean, optionSettings])),
             [widthKey, 'standard', value => widths.includes(value), true],
-            [missionStyleKey, true, isBoolean, true],
-            ...[missionCardsKey, gameButtonsKey, missionFactsKey, missionNeedsKey]
-                .map(key => /** @type {[string, unknown, (value: any) => boolean, boolean]} */ ([key, true, isBoolean, featureSettings])),
+            ...settingOptions.filter(option => option.available !== false).map(option =>
+                /** @type {[string, unknown, (value: any) => boolean, boolean]} */ ([option.key, true, isBoolean, option.stored])),
             [languageKey, 'auto', value => value === 'auto' || uiLanguages.includes(value), languageSetting],
             [firstResponderTypesKey, [], value => Array.isArray(value) && value.length <= 1024 &&
                 value.every(id => Number.isSafeInteger(id) && id >= 0) && new Set(value).size === value.length,
@@ -7883,7 +8102,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
         for (const [key, fallback, valid, stored] of transferableSettings()) {
             if (!stored) continue;
             // The type list drops broken entries instead of the whole list, like the First Responder code does.
-            const value = key === firstResponderTypesKey ? [...firstResponderVehicleTypes()].slice(0, 1024) : getSetting(key, fallback);
+            // Areas and options without a stored choice export what is in effect, which may follow the view mode.
+            const area = settingAreas.find(name => areaKey(name) === key);
+            const option = settingOptions.find(entry => entry.key === key);
+            const value = key === firstResponderTypesKey ? [...firstResponderVehicleTypes()].slice(0, 1024)
+                : area ? areaOn(area) : option ? optionChecked(option.id) : getSetting(key, fallback);
             settings[key] = valid(value) ? value : fallback;
         }
         return {
@@ -7916,12 +8139,17 @@ function lssRedesignStart(installerVersion, updates, platform) {
         /** @type {Array<[string, unknown]>} */
         const values = [];
         let unsupported = 0;
+        let covered = 0;
+        // An installer without area storage keeps the areas in the view mode, so they need no report of their own.
+        const inMode = key => !optionSettings && Object.hasOwn(settings, modeKey) &&
+            (key === mapLayoutKey || settingAreas.some(area => areaKey(area) === key));
         for (const [key, , valid, stored] of transferableSettings()) {
             if (!Object.hasOwn(settings, key) || !valid(settings[key])) continue;
             if (stored) values.push([key, settings[key]]);
+            else if (inMode(key)) covered++;
             else unsupported++;
         }
-        const skipped = Object.keys(settings).length - values.length - unsupported;
+        const skipped = Object.keys(settings).length - values.length - unsupported - covered;
         return values.length ? { values, skipped, unsupported } : { error: 'empty' };
     }
 
@@ -8029,20 +8257,14 @@ function lssRedesignStart(installerVersion, updates, platform) {
             const values = pending;
             pending = null;
             appliedAt = performance.now();
-            // The mode goes last and through the mode switch, so the view moves to the dock at once if needed.
+            // The view follows at once, so it moves to the dock if the map layout ends.
             let saved = 0;
             const same = (key, value) => JSON.stringify(getSetting(key, null)) === JSON.stringify(value);
             for (const [key, value] of values) {
-                if (key === modeKey) continue;
                 setSetting(key, value);
                 if (same(key, value)) saved++;
             }
-            const nextMode = values.find(([key]) => key === modeKey)?.[1];
-            if (nextMode !== undefined) {
-                if (nextMode !== mode) setMode(nextMode);
-                else setSetting(modeKey, nextMode);
-                if (same(modeKey, nextMode)) saved++;
-            }
+            applyMode();
             /** @type {Array<[string, Record<string, unknown>]>} */
             const parts = [['imported', { count: saved }]];
             // An older installer can refuse a value this layout accepts.

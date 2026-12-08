@@ -963,14 +963,14 @@
             .lssw-mission table[id^="vehicle_show_table_"] > tbody > tr:has(input.vehicle_checkbox:checked) > td:first-child {
                 box-shadow: inset 4px 0 0 var(--lssw-on-text);
             }
-            .lssw-mission #container_navbar_alarm > .lssw-first-responder {
+            #container_navbar_alarm > .lssw-first-responder {
                 display: flex;
                 flex-wrap: wrap;
                 align-items: center;
                 gap: 4px 8px;
                 min-inline-size: 0;
             }
-            .lssw-mission #container_navbar_alarm:has(> .container-fluid) > .lssw-first-responder {
+            #container_navbar_alarm:has(> .container-fluid) > .lssw-first-responder {
                 margin: 0 10px 6px;
             }
             .lssw-first-responder > button {
@@ -1183,9 +1183,12 @@
         let showFacts;
         let showNeeds;
         const syncStyle = () => {
-            const enabled = getSetting(modeKey, 'layout') !== 'off' && featureEnabled(missionStyleKey);
+            const enabled = optionOn('missionStyle');
+            // First Responder is a feature of its own and also runs in the game's unstyled window.
+            const firstResponder = optionOn('firstResponder');
             documentBody.classList.toggle('lssw-mission', enabled);
-            documentBody.classList.toggle('lssw-game-buttons', enabled && featureEnabled(gameButtonsKey));
+            documentBody.classList.toggle('lssw-ui', enabled || firstResponder);
+            documentBody.classList.toggle('lssw-game-buttons', enabled && optionOn('gameButtons'));
             if (enabled) {
                 removePatients ??= mountMissionPatients(document.getElementById('iframe-inside-container') ?? documentBody);
                 removeNames ??= mountMissionNames(document.getElementById('iframe-inside-container') ?? documentBody, header);
@@ -1200,7 +1203,6 @@
                 removeStationTitles ??= mountStationTitles();
                 removeTravelTimes ??= mountTravelTimes();
                 removePicked ??= mountPickedVehicles();
-                if (firstResponderSettings) removeFirstResponder ??= mountFirstResponder();
                 removePanes ??= mountMissionPanes(columns);
                 removeDistance ??= mountDistanceMenu();
             } else {
@@ -1218,11 +1220,14 @@
                 removeTravelTimes = undefined;
                 removePicked?.();
                 removePicked = undefined;
+            }
+            if (firstResponder) removeFirstResponder ??= mountFirstResponder();
+            else {
                 removeFirstResponder?.();
                 removeFirstResponder = undefined;
             }
-            const nextFacts = enabled && featureEnabled(missionFactsKey);
-            const nextNeeds = enabled && featureEnabled(missionNeedsKey);
+            const nextFacts = optionOn('missionFacts');
+            const nextNeeds = optionOn('missionNeeds');
             if (showFacts !== nextFacts || showNeeds !== nextNeeds) {
                 const wasOpen = scheduledSummary?.details?.open;
                 removeVehicleNeeds?.();
@@ -1240,8 +1245,7 @@
             else headerSize?.disconnect();
             refreshStickyHeader();
         };
-        const watchKeys = [modeKey, missionStyleKey];
-        if (featureSettings) watchKeys.push(missionFactsKey, missionNeedsKey, gameButtonsKey);
+        const watchKeys = new Set(['missionStyle', 'firstResponder', 'missionFacts', 'missionNeeds', 'gameButtons'].flatMap(optionWatchKeys));
         for (const key of watchKeys) {
             addValueChangeListener(settingKey(key), syncStyle);
         }

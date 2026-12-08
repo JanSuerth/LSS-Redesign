@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openView, prepare, version } from './harness.js';
+import { openView, prepare, turnAreasOff, version } from './harness.js';
 
 for (const language of ['en', 'de']) {
     for (const framed of [false, true]) {
@@ -165,7 +165,7 @@ for (const bridge of [false, true]) {
         await page.setViewportSize({ width: 1280, height: 900 });
         await expect(page.locator('.lssw-workspace')).toBeVisible();
         await openView(page);
-        await page.getByRole('button', { name: 'Original view', exact: true }).click();
+        await turnAreasOff(page);
         await expect(page.locator('.lssw-workspace')).toHaveCount(0);
         await expect(page.locator('body')).not.toHaveClass(/lssw-tone/);
         expect(harness.errors).toEqual([]);
@@ -190,7 +190,7 @@ for (const bridge of [false, true]) {
         await page.getByLabel('Show key details in the header', { exact: true }).uncheck();
         await expect(mission.frameLocator('iframe').locator('.lssw-scheduled-facts')).toHaveCount(0);
         await expect(mission.frameLocator('iframe').locator('.lssw-scheduled-mission')).toBeVisible();
-        await page.getByRole('button', { name: 'Original view', exact: true }).click();
+        await turnAreasOff(page);
         await expect(second.locator('.lssw-workspace')).toHaveCount(0);
         await expect(mission.frameLocator('iframe').locator('body')).not.toHaveClass(/lssw-mission/);
         await expect(other.locator('.lssw-workspace')).toBeVisible();
@@ -348,7 +348,7 @@ test('mission cards group native requirements and update patient counts in place
     });
     await expect(need.locator('dd')).toHaveText(['2', '1', '5', '1,000 gal.']);
     await openView(page);
-    await page.getByRole('button', { name: 'Original view', exact: true }).click();
+    await turnAreasOff(page);
     await expect(need).toHaveCount(0);
     await expect(card.locator('[data-requirement-type="vehicles"]')).toBeVisible();
     expect(harness.errors).toEqual([]);

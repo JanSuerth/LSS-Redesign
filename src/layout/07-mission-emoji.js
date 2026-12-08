@@ -981,7 +981,22 @@
         }
         .lssw-feature-toggle input { margin: 0; flex: 0 0 auto; accent-color: var(--lssw-focus); }
         .lssw-feature-toggle:hover { background: var(--lssw-soft); border-radius: 6px; }
-        .lssw-mission-options .lssw-feature-toggle ~ .lssw-feature-toggle { padding-inline-start: 18px; }
+        /* Settings areas: the area's switch and what it covers, then its options on an indented rail. */
+        .lssw-area > legend { color: var(--lssw-text); font-size: 13px; }
+        .lssw-area > .lssw-area-toggle { font-size: 13px; }
+        .lssw-area > .lssw-area-about { margin-block-start: 0; }
+        .lssw-area-options {
+            margin-inline-start: 12px;
+            padding-inline-start: 4px;
+            border-inline-start: 2px solid var(--lssw-line);
+        }
+        .lssw-area-options > .lssw-setting-group { margin-inline: 8px 0; padding-inline: 3px; }
+        /* The narrow dock keeps the rail but gives its width to the choices. */
+        .lssw-settings-dock .lssw-area-options { margin-inline-start: 6px; padding-inline-start: 2px; }
+        .lssw-settings-dock .lssw-area-options > .lssw-setting-group { margin-inline: 2px 0; }
+        .lssw-settings-dock .lssw-area-options .lssw-width-options button { padding-inline: 0; }
+        .lssw-view-hint.lssw-option-note { margin-block-start: -4px; padding-inline-start: 20px; }
+        .lssw-option-details { margin-inline-start: 20px; }
         .lssw-feature-toggle:has(input:disabled) { opacity: 0.65; cursor: default; }
         .lssw-first-responder-select {
             display: grid;

@@ -209,7 +209,10 @@
         : Promise.resolve();
     const viewSetting = (key, fallback) => GM_getValue(`${location.origin}:${key}`, GM_getValue(key, fallback));
     // Hide the initial unstyled frame briefly while keeping slow or failed starts visible after the deadline.
-    const startupStyle = missionPage && viewSetting('ansichtsmodus', 'layout') !== 'off' &&
+    // The mission window is restyled when the Redesign area is on; without a stored area the view mode decides.
+    const redesignArea = viewSetting('area.redesign', null);
+    const startupStyle = missionPage && (typeof redesignArea === 'boolean' ? redesignArea
+        : viewSetting('ansichtsmodus', 'layout') !== 'off') &&
         viewSetting('einsatzfensterOptik', true) !== false
         ? GM_addStyle('body:has(#missionH1):not(.lssw-mission) { visibility: hidden !important; }')
         : null;
@@ -349,6 +352,7 @@
             }, {
                 languageSetting: true,
                 firstResponderSettings: true,
+                optionSettings: true,
                 getValue: (key, fallback) => GM_getValue(layoutStorageKey(key), fallback),
                 setValue: (key, value) => GM_setValue(layoutStorageKey(key), value),
             });
@@ -366,6 +370,7 @@
         script.integrity = source.integrity;
         script.dataset.lsswConfig = JSON.stringify({
             installerVersion, packageVersion, updateUrl, featureSettings: true, languageSetting: true, firstResponderSettings: true,
+            optionSettings: true,
         });
         script.src = source.url;
 
@@ -396,6 +401,11 @@
             Object.keys(value).every(key => key === 'checkedAt' || key === 'version'));
         for (const [key, validate] of writable) readable.set(key, validate);
         const watchable = [...['ansichtsmodus', 'seitenleistenbreite', 'einsatzfensterOptik', ...featureKeys].map(scoped), languageKey];
+        // Settings areas and their options (area.redesign, option.mapLayout, …) share one rule, so a new switch or
+        // choice needs no installer release: a scoped name and a boolean or a short lowercase word.
+        const optionKey = key => typeof key === 'string' && key.startsWith(`${location.origin}:`) &&
+            /^(?:area|option)\.[a-z][A-Za-z0-9]{0,39}$/u.test(key.slice(location.origin.length + 1));
+        const optionValue = value => typeof value === 'boolean' || (typeof value === 'string' && /^[a-z][a-z0-9-]{0,31}$/u.test(value));
         const watches = new Set();
         // Mode command ids, so a language change updates the existing entries in place.
         const menu = new Map();
@@ -450,12 +460,12 @@
                 return;
             }
             if (!active) return;
-            if (action === 'get' && readable.has(key)) {
+            if (action === 'get' && (readable.has(key) || optionKey(key))) {
                 const saved = GM_getValue(layoutStorageKey(key), null);
-                reply(readable.get(key)(saved) ? saved : null);
-            } else if (action === 'set' && !windowPage && writable.get(key)?.(value)) {
+                reply((readable.get(key) ?? optionValue)(saved) ? saved : null);
+            } else if (action === 'set' && !windowPage && (writable.get(key) ?? (optionKey(key) ? optionValue : null))?.(value)) {
                 GM_setValue(layoutStorageKey(key), value);
-            } else if (action === 'watch' && watchable.includes(key) && !watches.has(key)) {
+            } else if (action === 'watch' && (watchable.includes(key) || optionKey(key)) && !watches.has(key)) {
                 watches.add(key);
                 GM_addValueChangeListener(key, () => signal('change', key));
             } else if (action === 'menu' && homePage && modes.includes(key) && !menu.has(key)) {

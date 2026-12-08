@@ -10,7 +10,7 @@ Een Tampermonkey-userscript voor de kaart, de inzetlijst en inzetvensters in Mel
 2. Open het [installatiescript van LSS-Redesign](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js) en bevestig de installatie.
 3. Laad het speloverzicht opnieuw. Onder **Weergave** vind je de instellingen, beide versienummers en **Controleren op updates**.
 
-**Kaartindeling** toont de kaart en zijbalk naast elkaar vanaf 992 pixels. **Alleen stijl** past de bestaande indeling aan en **Oorspronkelijke weergave** herstelt de spelweergave. Je kunt inzetkaarten, spelknoppen en delen van het inzetvenster afzonderlijk instellen. De lay-out volgt het kleurenschema van het spel en bewaart je instellingen per speladres.
+Onder **Weergave** → **Instellingen** schakel je drie onderdelen apart: **Redesign** (kleuren, vlakken en effecten van de spelelementen), **Lay-out** (verplaatst of groepeert elementen, bijvoorbeeld **Kaartindeling met zijbalk** vanaf 992 pixels) en **Functies** (extra functies zoals First Responder). Elk onderdeel heeft eigen schakelaars. In het Tampermonkey-menu zet **Kaartindeling** alles aan, houdt **Alleen stijl** de redesign zonder lay-out en zet **Oorspronkelijke weergave** alles uit. De lay-out volgt het kleurenschema van het spel en bewaart je instellingen per speladres.
 
 Ondertekende lay-outupdates komen via GitHub Pages. Kies **Spelpagina met de nieuwe lay-out laden** wanneer de knop verschijnt. Tampermonkey werkt het installatiescript afzonderlijk bij. In het [wijzigingsoverzicht](../../../CHANGELOG.md) hebben beide onderdelen een eigen geschiedenis.
 

@@ -14,14 +14,15 @@ A customizable Tampermonkey userscript for Leitstellenspiel, MissionChief, Meldk
 
 ## Features
 
-| Setting | What it does |
-|---|---|
-| **Map layout** | Puts missions, buildings, chat, and radio in a sidebar next to the map. Available from 992 pixels wide. |
-| **Restyle only** | Applies the visual changes to the game's arrangement. |
-| **Original view** | Restores the game's view. |
-| **Restyle mission windows** | Organizes scheduled mission details and vehicle requirements. Dispatch rules and the vehicle list sit side by side from 900 pixels of mission width. |
+**View → Settings** has three areas that you turn on separately. Each area has its own switches.
 
-The script follows the game's Light, Dark, or Automatic setting. **View** lets you toggle mission cards, game buttons, mission header details, collapsible requirements, and mission columns individually. Settings are saved per game address.
+| Area | What it covers | Switches |
+|---|---|---|
+| **Redesign** | Colours, surfaces and effects of the game's elements | Mission cards, game buttons, mission windows |
+| **Layout** | Changes that move, group or collapse elements | **Map layout with sidebar** (missions, buildings, chat and radio next to the map, from 992 pixels wide), mission header details, collapsible vehicle requirements |
+| **Features** | Extra functions that you start yourself | First Responder |
+
+**Restyle mission windows** organizes scheduled mission details and vehicle requirements. Dispatch rules and the vehicle list sit side by side from 900 pixels of mission width. The Tampermonkey menu keeps three shortcuts: **Map layout** turns every area on, **Restyle only** keeps the redesign without the layout, and **Original view** turns every area off. The script follows the game's Light, Dark, or Automatic setting. Settings are saved per game address.
 
 The installer covers 38 game addresses across 24 regional editions, including 14 Police variants. See the [installer's match list](installer.user.js.in) for the current domains. The View menu supports English, German, and Dutch based on browser preference. Scheduled mission details retain the game's own labels.
 

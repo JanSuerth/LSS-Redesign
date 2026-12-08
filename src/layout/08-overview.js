@@ -1,9 +1,7 @@
     const desktop = matchMedia('(min-width: 992px)');
-    const modes = ['layout', 'appearance', 'off'];
+    const modes = viewModes;
     const widths = ['narrow', 'standard', 'wide'];
     const legacy = '#lss-layout-01, #lssm_layout01_menu, #lss-redesign-01, .lssmv3-redesign-01';
-    const storedMode = getSetting(modeKey, 'layout');
-    let mode = modes.includes(storedMode) ? storedMode : 'layout';
     const storedWidth = getSetting(widthKey, 'standard');
     let sidebarWidth = widths.includes(storedWidth) ? storedWidth : 'standard';
     let active = panels[0].id;
@@ -34,9 +32,19 @@
         applyMode();
     }
 
+    // The view modes stay as presets for the Tampermonkey menu: the map layout turns every area on, Restyle only
+    // keeps the redesign without the layout, and the original view turns every area off.
     function setMode(next) {
-        mode = next;
-        setSetting(modeKey, next);
+        const view = currentView();
+        if (next === 'layout') storeView({ redesign: true, layout: true, features: true, mapLayout: true });
+        else if (next === 'appearance') storeView({ ...view, redesign: true, layout: false });
+        else storeView({ redesign: false, layout: false, features: false, mapLayout: view.mapLayout });
+        applyMode();
+    }
+
+    /** Changes areas or the map layout from the settings. */
+    function changeView(change) {
+        storeView({ ...currentView(), ...change });
         applyMode();
     }
 
@@ -230,7 +238,7 @@
             showSection(next, true);
         });
 
-        function addGroup(title, options, onSelect, layout = '', name = option => strings[option]) {
+        function addGroup(title, options, onSelect, layout = '', name = option => strings[option], parent = settingsSection) {
             const group = document.createElement('fieldset');
             group.className = 'lssw-setting-group';
             const legend = document.createElement('legend');
@@ -247,11 +255,12 @@
                 buttons.set(option, button);
             }
             group.append(legend, controls);
-            settingsSection.append(group);
+            parent.append(group);
             return buttons;
         }
 
-        const modeButtons = addGroup('display', modes, option => {
+        // Installers without area storage keep the three view modes; the areas then follow the chosen mode.
+        const modeButtons = optionSettings ? new Map() : addGroup('display', modes, option => {
             const fromDock = !workspace;
             setMode(option);
             if (!workspace) {
@@ -261,62 +270,104 @@
                 selectPanel('view', true);
             }
         });
+        if (!optionSettings) {
+            const updateHint = document.createElement('p');
+            updateHint.className = 'lssw-view-hint';
+            localize(() => { updateHint.textContent = strings[featureSettings ? 'areaSettingsUpdate' : 'featureSettingsUpdate']; });
+            settingsSection.append(updateHint);
+        }
+
+        /** A checkbox with its visible name. */
+        function addToggle(parent, text, onChange, className = '') {
+            const control = document.createElement('label');
+            control.className = `lssw-feature-toggle ${className}`.trim();
+            const toggle = document.createElement('input');
+            toggle.type = 'checkbox';
+            const name = document.createTextNode('');
+            localize(() => { name.data = text(); });
+            toggle.addEventListener('change', () => onChange(toggle.checked));
+            control.append(toggle, name);
+            parent.append(control);
+            return toggle;
+        }
+
+        // One group per area: its switch, what it covers, and its options. An option's details follow its switch.
+        /** @type {Map<string, HTMLInputElement>} */
+        const areaToggles = new Map();
+        /** @type {Map<string, {toggle: HTMLInputElement, note?: HTMLElement}>} */
+        const optionToggles = new Map();
         const hint = document.createElement('p');
         hint.className = 'lssw-view-hint';
         hint.hidden = true;
-        settingsSection.append(hint);
-
-        const widthButtons = addGroup('width', widths, width => {
-            sidebarWidth = width;
-            setSetting(widthKey, width);
-            if (workspace) workspace.shell.dataset.width = width;
-            setPressed(widthButtons, width);
-        }, 'lssw-width-options');
-        setPressed(widthButtons, sidebarWidth);
-
-        function addToggles(title, options, className = '') {
+        let widthButtons = new Map();
+        // The map layout's notice and its sidebar width.
+        function addMapLayoutDetails(list) {
+            list.append(hint);
+            widthButtons = addGroup('width', widths, width => {
+                sidebarWidth = width;
+                setSetting(widthKey, width);
+                if (workspace) workspace.shell.dataset.width = width;
+                setPressed(widthButtons, width);
+            }, 'lssw-width-options', undefined, list);
+        }
+        for (const area of settingAreas) {
             const group = document.createElement('fieldset');
-            group.className = `lssw-setting-group ${className}`.trim();
+            group.className = 'lssw-setting-group lssw-area';
+            group.dataset.area = area;
             const legend = document.createElement('legend');
-            localize(() => { legend.textContent = strings[title]; });
+            const about = document.createElement('p');
+            about.className = 'lssw-view-hint lssw-area-about';
+            about.id = `lssw-area-${area}-about`;
+            localize(() => {
+                legend.textContent = strings.areas[area].name;
+                about.textContent = strings.areas[area].about;
+            });
             group.append(legend);
-            const toggles = new Map();
-            for (const [key, text] of options) {
-                const name = document.createTextNode('');
-                localize(() => { name.data = strings[text]; });
-                const control = document.createElement('label');
-                control.className = 'lssw-feature-toggle';
-                const toggle = document.createElement('input');
-                toggle.type = 'checkbox';
-                toggle.addEventListener('change', () => {
-                    setSetting(key, toggle.checked);
-                    syncFeatures();
-                });
-                control.append(toggle, name);
-                group.append(control);
-                toggles.set(key, toggle);
+            if (optionSettings) {
+                const toggle = addToggle(group, () => strings.areas[area].toggle, checked => changeView({ [area]: checked }),
+                    'lssw-area-toggle');
+                toggle.setAttribute('aria-describedby', about.id);
+                areaToggles.set(area, toggle);
             }
-            settingsSection.append(group);
-            return toggles;
+            group.append(about);
+            const list = document.createElement('div');
+            list.className = 'lssw-area-options';
+            group.append(list);
+            for (const option of settingOptions) {
+                if (option.area !== area || option.available === false || !option.stored) continue;
+                const toggle = addToggle(list, () => strings.options[option.id], checked => {
+                    if (option.id === 'mapLayout') changeView({ mapLayout: checked });
+                    else {
+                        setSetting(option.key, checked);
+                        syncFeatures();
+                    }
+                });
+                // An option that builds on another says so while that one is off.
+                let note;
+                if (option.requires) {
+                    note = document.createElement('p');
+                    note.className = 'lssw-view-hint lssw-option-note';
+                    note.id = `lssw-option-${option.id}-note`;
+                    note.hidden = true;
+                    list.append(note);
+                    localize(() => {
+                        const required = optionById.get(option.requires);
+                        note.textContent = strings.optionRequires.replace('{name}', strings.options[required.id])
+                            .replace('{area}', strings.areas[required.area].name);
+                    });
+                }
+                optionToggles.set(option.id, { toggle, note });
+                if (option.id === 'mapLayout') addMapLayoutDetails(list);
+                if (option.id === 'firstResponder') list.append(createFirstResponderSettings(toggle));
+            }
+            // Older installers know the map layout only as a view mode and keep its width with the area.
+            if (area === 'layout' && !optionSettings) addMapLayoutDetails(list);
+            if (area === 'features' && firstResponderSettings && !optionSettings) {
+                list.append(createFirstResponderSettings());
+            }
+            if (list.childElementCount) settingsSection.append(group);
         }
-
-        const appearanceToggles = featureSettings ? addToggles('appearanceOptions', [
-            [missionCardsKey, 'missionCards'],
-            [gameButtonsKey, 'gameButtons'],
-        ]) : new Map();
-        const missionOptions = [[missionStyleKey, 'missionStyle']];
-        if (featureSettings) missionOptions.push(
-            [missionFactsKey, 'missionFacts'],
-            [missionNeedsKey, 'missionNeeds'],
-        );
-        const missionToggles = addToggles('missionOptions', missionOptions, 'lssw-mission-options');
-        if (!featureSettings) {
-            const updateHint = document.createElement('p');
-            updateHint.className = 'lssw-view-hint';
-            localize(() => { updateHint.textContent = strings.featureSettingsUpdate; });
-            settingsSection.append(updateHint);
-        }
-        if (firstResponderSettings) settingsSection.append(createFirstResponderSettings());
+        setPressed(widthButtons, sidebarWidth);
         // Language names stay in their own language, so a player can always find theirs.
         const languageNames = { de: 'Deutsch', en: 'English', nl: 'Nederlands' };
         const languageButtons = languageSetting ? addGroup('language', ['auto', ...uiLanguages], choice => {
@@ -389,7 +440,8 @@
             const part = node.closest('.lssw-view-section');
             if (part) showSection(part.id.replace('lssw-view-', ''));
         };
-        return { dock, view, label, syncSection, revealSection, modeButtons, widthButtons, languageButtons, hint, gameLinks, appearanceToggles, missionToggles, restoreChangelog };
+        return { dock, view, label, syncSection, revealSection, modeButtons, widthButtons, languageButtons, hint, gameLinks, areaToggles, optionToggles,
+            restoreChangelog };
     }
 
     // Type names come from the LSS-Manager vehicle catalog of the edition (#120). /api/vehicles names only the player's own
@@ -416,12 +468,23 @@
         }
     }
 
-    function createFirstResponderSettings() {
-        const group = document.createElement('fieldset');
-        group.className = 'lssw-setting-group';
-        const legend = document.createElement('legend');
-        legend.textContent = 'First Responder';
-        group.append(legend);
+    /**
+     * The First Responder choices. Under its switch they form a group named by the switch; older installers have no
+     * switch and get a titled group.
+     * @param {HTMLInputElement} [toggle]
+     */
+    function createFirstResponderSettings(toggle) {
+        const group = document.createElement(toggle ? 'div' : 'fieldset');
+        group.className = toggle ? 'lssw-option-details' : 'lssw-setting-group';
+        if (toggle) {
+            toggle.parentElement.id = 'lssw-option-firstResponder-name';
+            group.setAttribute('role', 'group');
+            group.setAttribute('aria-labelledby', toggle.parentElement.id);
+        } else {
+            const legend = document.createElement('legend');
+            legend.textContent = 'First Responder';
+            group.append(legend);
+        }
 
         function addSelect(key, title, values, selected, optionName) {
             const label = document.createElement('label');
