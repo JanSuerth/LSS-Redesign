@@ -9310,7 +9310,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
 
             /* body */
             ${root} .sm-bd { display: grid; grid-template-columns: 400px minmax(0, 1fr); min-height: 0; }
-            ${root} .sm-left { position: relative; min-height: 0; overflow: auto; background: var(--sm-b200); border-right: 4px solid var(--sm-b300); }
+            ${root} .sm-left { position: relative; min-height: 0; overflow: auto; scrollbar-width: thin; background: var(--sm-b200); border-right: 4px solid var(--sm-b300); }
             ${root} .sm-sh { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 8px; min-height: 36px; padding: 6px 10px; border-bottom: 1px solid var(--sm-line); font-weight: 700; font-size: 13px; }
             ${root} .sm-sh > h2 { font: inherit; }
             ${root} .sm-sh small { color: var(--sm-mut); font-weight: 400; font-size: 12px; }
@@ -9330,7 +9330,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             ${root} .sm-help:hover { color: var(--sm-tx); background: color-mix(in oklab, var(--sm-tx) 8%, transparent); }
             ${root} .sm-fld { position: relative; min-height: 28px; margin-bottom: 6px; padding: 4px 10px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--sm-field); background: var(--sm-b100); font-size: 12px; overflow-wrap: break-word; }
             ${root} .sm-fld > :not(.sm-l, .sm-lk) { min-width: 0; }
-            ${root} .sm-fld .sm-l { flex: none; max-width: 55%; color: var(--sm-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            ${root} .sm-fld .sm-l { flex: none; max-width: 70%; color: var(--sm-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
             ${root} .sm-fld .sm-lk { margin-left: auto; flex: none; color: var(--sm-mut); }
             ${root} .sm-fld.sm-fo { flex-wrap: wrap; gap: 0 8px; padding-right: 36px; }
             ${root} .sm-fld.sm-fo .sm-l { width: 100%; font-size: 11px; }
@@ -9649,6 +9649,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
                 ${root} .sm-compose { margin: 8px 16px 12px; }
                 ${root} .sm-fld .sm-l { width: auto; }
                 ${root} .sm-actbar { flex-wrap: wrap; }
+                /* The missing list shrinks first, so the label, the list and the main buttons share the first row. */
+                ${root} .sm-actbar .sm-vg { flex: 1 1 120px; }
                 ${root} .sm-mi { grid-template-columns: 34px minmax(0, 1fr) 90px minmax(0, 200px); }
                 ${root} .sm-mx { grid-template-columns: 150px minmax(0, 1fr); }
             }
