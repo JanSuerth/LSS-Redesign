@@ -9119,9 +9119,11 @@ function lssRedesignStart(installerVersion, updates, platform) {
      */
     function fillSimTemplate(text, model) {
         const own = model.assigned.filter(vehicle => vehicle.own && vehicle.driving);
+        // The game's "[Verband]" or "[Alliance]" prefix says nothing in a reply to the alliance.
+        const title = model.title.replace(/^\s*\[[^\]]+\]\s*/u, '');
         const values = {
-            einsatz: model.title,
-            mission: model.title,
+            einsatz: title,
+            mission: title,
             ort: model.address,
             address: model.address,
             fortschritt: model.percent === undefined ? '' : `${model.percent} %`,
@@ -9593,7 +9595,7 @@ function lssRedesignStart(installerVersion, updates, platform) {
             ${root} .sm-mtool .sm-search { flex: 1 1 220px; }
 
             /* log */
-            ${root} .sm-docpane { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+            ${root} .sm-docpane { grid-row: 1 / -1; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
             ${root} .sm-doc { display: grid; gap: 10px; align-content: start; padding: 16px 40px; min-height: 0; overflow: auto; }
             ${root} .sm-msg { padding: 10px 14px; background: var(--sm-b200); border-left: 3px solid var(--sm-info); overflow-wrap: anywhere; }
             ${root} .sm-msg.sm-me { border-left-color: var(--sm-warning); }
@@ -9621,7 +9623,9 @@ function lssRedesignStart(installerVersion, updates, platform) {
             ${root} .sm-tpli > button:first-child:is(:hover, :focus-visible) { background: color-mix(in oklab, var(--sm-primary) 16%, transparent); }
             ${root} .sm-tpli b { overflow-wrap: anywhere; }
             ${root} .sm-tpli code { color: var(--sm-mut); background: none; padding: 0; font: 12px ui-monospace, Menlo, monospace; overflow-wrap: anywhere; white-space: normal; }
-            ${root} .sm-tpli small { grid-column: 2; color: var(--sm-tx); font-size: 12px; overflow-wrap: anywhere; }
+            ${root} .sm-tpli small { grid-column: 2; display: none; color: var(--sm-tx); font-size: 12px; overflow-wrap: anywhere; }
+            /* As in the mockup, the filled-in preview shows for the template under the pointer or the keyboard. */
+            ${root} .sm-tpli > button:first-child:is(:hover, :focus-visible) small { display: block; }
             ${root} .sm-tpli .sm-x { width: 36px; color: var(--sm-mut); }
             ${root} .sm-tpln { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 6px; padding: 8px 12px; }
             ${root} .sm-tpln input { min-width: 0; height: 28px; padding: 0 8px; border: 1px solid var(--sm-field); background: var(--sm-b100); color: var(--sm-tx); font: 12px "Noto Sans", system-ui, sans-serif; }
@@ -10965,7 +10969,8 @@ function lssRedesignStart(installerVersion, updates, platform) {
         const storable = missionLayoutSetting;
         const readTemplates = () => {
             const saved = storable ? getSetting(simTemplatesKey, null) : null;
-            return validSimTemplates(saved) ? saved : texts.defaultTemplates;
+            // Nothing saved, or an empty list as the installer stores it by default, starts with the examples.
+            return validSimTemplates(saved) && saved.length ? saved : texts.defaultTemplates;
         };
         let editing = false;
         const head = h('div', 'sm-tplh', h('b', '', texts.templates), h('span', '', texts.templatesHint));

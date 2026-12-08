@@ -427,9 +427,11 @@
      */
     function fillSimTemplate(text, model) {
         const own = model.assigned.filter(vehicle => vehicle.own && vehicle.driving);
+        // The game's "[Verband]" or "[Alliance]" prefix says nothing in a reply to the alliance.
+        const title = model.title.replace(/^\s*\[[^\]]+\]\s*/u, '');
         const values = {
-            einsatz: model.title,
-            mission: model.title,
+            einsatz: title,
+            mission: title,
             ort: model.address,
             address: model.address,
             fortschritt: model.percent === undefined ? '' : `${model.percent} %`,

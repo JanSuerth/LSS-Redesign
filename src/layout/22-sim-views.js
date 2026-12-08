@@ -1292,7 +1292,8 @@
         const storable = missionLayoutSetting;
         const readTemplates = () => {
             const saved = storable ? getSetting(simTemplatesKey, null) : null;
-            return validSimTemplates(saved) ? saved : texts.defaultTemplates;
+            // Nothing saved, or an empty list as the installer stores it by default, starts with the examples.
+            return validSimTemplates(saved) && saved.length ? saved : texts.defaultTemplates;
         };
         let editing = false;
         const head = h('div', 'sm-tplh', h('b', '', texts.templates), h('span', '', texts.templatesHint));
