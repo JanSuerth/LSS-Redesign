@@ -319,6 +319,30 @@
             }
         }, 1000);
     }
+    // Patients, the care notice, a request to speak and the special-rights switch, in the shape of live captures
+    // (issue #131). Names are synthetic.
+    if (left && query.has('patients')) {
+        const need = { de: 'Wir benötigen', nl: 'Wij hebben nodig', en: 'We need' }[language] ?? 'We need';
+        const card = (id, name, width, missing) => `<div class="col-sm-4 col-xs-6 mission_patient"><small>${name}</small>`
+            + `<div class="progress patient_progress"><div id="mission_patients_${id}" class="progress-bar progress-bar-danger" style="width: ${width}%"></div></div>`
+            + (missing ? `<div class="alert alert-danger">${need}: ${missing}</div>` : '') + '</div>';
+        left.insertAdjacentHTML('afterbegin', '<div id="patient_button_form"><span id="patient_button_text"><strong>3</strong></span>'
+            + ' <input type="button" id="toggle_button" class="btn btn-default btn-xs" value="Toggle"></div>'
+            + '<div id="patient_missing_requirements" class="alert alert-danger" style="display: none;"></div>'
+            + `<div id="patient_full_view">${card(1, 'Sample A.', 60, 'NEF')}${card(2, 'Sample B.', 100)}${card(3, 'Sample C.', 30, 'RTW')}</div>`
+            + '<div class="clearfix"></div>');
+        const care = { de: 'Betroffene müssen versorgt werden', nl: 'Getroffenen moeten verzorgd worden', en: 'Affected people need care' }[language];
+        document.querySelector('.mission_header_info').insertAdjacentHTML('afterend', '<div class="flex-row flex-nowrap justify-between align-items-center">'
+            + `<div class="alert alert-danger"><span id="tooltip-affected_people">12</span> ${care}</div></div>`);
+    }
+    if (left && query.has('speak')) {
+        document.querySelector('#mission_vehicle_at_mission tbody .building_list_fms')?.classList.replace('building_list_fms_4', 'building_list_fms_5');
+    }
+    if (left && query.has('specialRights')) {
+        const label = { nl: 'Prio 1', en: 'Priority' }[language] ?? 'Priority';
+        document.getElementById('mission-form')?.insertAdjacentHTML('afterbegin', `<div id="sonderrechte_switch"><button type="button" class="btn btn-success btn-xs" data-native-action><span id="sonderreche_icon"></span> <span id="sonderrechte_text">${label}</span></button>`
+            + '<input type="hidden" id="sonderrechte" name="sonderrechte" value="1"></div>');
+    }
     if (left && query.has('vehicleTable')) {
         const step = document.getElementById('vehicle_list_step');
         const categories = ['All', 'Fire engines', 'Other fire', 'Ambulance', 'Police', 'Water rescue', 'Technical aid',
