@@ -595,6 +595,30 @@ test('First Responder sits in the action bar of the vehicles tab', async ({ cont
     expect(harness.errors).toEqual([]);
 });
 
+for (const width of [640, 760, 1100, 1280]) {
+    test(`the vehicles tab keeps its buttons in one row at the right edge at ${width} px`, async ({ context, page }) => {
+        const harness = await prepare(context);
+        harness.saved[`${origin}:einsatzfensterModus`] = 'sim';
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(`${origin}/missions/1?kind=own&lang=de&${flags}&firstResponder=own`);
+        const bar = page.locator('#lssw-sim-panel-vehicles .sm-actbar');
+        await expect(bar.locator('.sm-fr')).toHaveCount(2);
+        const place = () => bar.evaluate(node => {
+            const box = node.getBoundingClientRect();
+            const buttons = [...node.querySelectorAll('button')].filter(button => button.offsetParent).map(button => button.getBoundingClientRect());
+            const right = Math.max(...buttons.map(rect => rect.right));
+            return { tops: new Set(buttons.map(rect => Math.round(rect.top))).size, right: Math.round(right), gap: Math.round(box.right - right), overflow: node.scrollWidth - node.clientWidth };
+        });
+        const before = await place();
+        expect(before.tops).toBe(1);
+        expect(before.overflow).toBeLessThanOrEqual(0);
+        // Below 720 px they take a row of their own. A long missing list shortens instead of moving them.
+        await bar.locator('.sm-vg > span:last-child').evaluate(node => { node.textContent = Array.from({ length: 30 }, (_, i) => `${i + 1} LF`).join(' · '); });
+        expect(await place()).toEqual(before);
+        expect(harness.errors).toEqual([]);
+    });
+}
+
 test('the crew stands against the vehicle type\'s standard maximum', async ({ context, page }) => {
     const host = 'https://www.leitstellenspiel.de';
     const harness = await prepare(context, { gameOrigin: host });
