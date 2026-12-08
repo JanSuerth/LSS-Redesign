@@ -219,7 +219,8 @@
             const button = /** @type {HTMLElement} */ (node);
             const id = button.getAttribute('aao_id') ?? button.id.replace(/^aao_/u, '');
             // The game marks availability in a label with the AAO's id, inside or next to the button.
-            const available = (id ? byId(`available_aao_${id}`) : null) ?? button.querySelector('.label-success, .label-danger, .label-warning, .label-default');
+            const available = (id ? byId(`available_aao_${id}`) : null) ?? button.querySelector('.label-success, .label-danger, .label-warning') ??
+                button.querySelector('.label-default');
             const pane = button.closest('.tab-pane, [id^="aao_category_"]');
             return {
                 key: button.id || id || `aao-${index}`,

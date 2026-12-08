@@ -230,11 +230,9 @@
             /* One row of rules until the player shows more, so the list below never moves when the rules arrive. */
             ${root} .sm-abx { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-height: 40px; padding: 7px 10px; }
             /* Rules past the row stay rendered so their hotkeys keep working, but out of sight and out of the tab order. */
-            ${root} .sm-abx > .sm-off { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+            ${root} .sm-abx > .sm-off { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); pointer-events: none; }
             ${root} .sm-aem { color: var(--sm-mut); font-size: 12px; }
-            ${root} .sm-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
             ${root} .sm-spin { display: inline-block; width: 11px; height: 11px; flex: none; border: 2px solid color-mix(in oklab, var(--sm-tx) 15%, transparent); border-top-color: var(--sm-primary); border-radius: 50%; animation: sm-spin .8s linear infinite; }
-            ${root} .sm-spin[hidden] { display: none; }
             @keyframes sm-spin { to { transform: rotate(1turn); } }
             ${root} .sm-sk { display: block; height: 10px; border-radius: 5px; --sm-sk: color-mix(in oklab, var(--sm-tx) 9%, transparent); background: linear-gradient(90deg, var(--sm-sk) 0 30%, color-mix(in oklab, var(--sm-tx) 18%, transparent) 50%, var(--sm-sk) 70% 100%) 0 0 / 300% 100%; animation: sm-sk 1.4s linear infinite; }
             @keyframes sm-sk { from { background-position: 100% 0; } to { background-position: 0 0; } }

@@ -176,6 +176,8 @@ test('the AAO holds one row while the game works out availability, so nothing be
     await expect(panel.getByRole('button', { name: /^Passend/u })).toBeVisible();
     await expect(panel.locator('.sm-ah .sm-spin:visible')).toHaveCount(2);
     await expect(panel.locator('.sm-abx .sm-skr')).toBeVisible();
+    // The rules already wait out of sight, so a hotkey works from the start.
+    await expect(panel.locator('.sm-abx .sm-ab1.sm-off[accesskey="k"]')).toHaveCount(1);
     await expect(panel.getByRole('status').filter({ hasText: 'AAO: wird geladen …' })).toHaveCount(1);
     await expect(panel.getByPlaceholder('AAO filtern …')).toBeDisabled();
     const before = await below.boundingBox();
@@ -186,10 +188,15 @@ test('the AAO holds one row while the game works out availability, so nothing be
             button.querySelector('.label').className = `label ${button.dataset.fixtureAvailable === 'true' ? 'label-success' : 'label-danger'}`;
         }
     });
-    await expect(rules).not.toHaveAttribute('aria-busy');
+    // Well before the five-second fallback.
+    await expect(rules).not.toHaveAttribute('aria-busy', { timeout: 2000 });
     await expect(panel.locator('.sm-ah .sm-spin:visible')).toHaveCount(0);
     await expect(panel.locator('.sm-abx .sm-ab1:not(.sm-more):not(.sm-off)').first()).toBeVisible();
     expect(await below.boundingBox()).toEqual(before);
+    // A later pass greys the buttons out again; the loading state does not come back.
+    await page.evaluate(() => { for (const button of document.querySelectorAll('#mission-aao-group .aao_btn')) button.classList.add('aao_btn-disabled'); });
+    await page.waitForTimeout(200);
+    await expect(rules).not.toHaveAttribute('aria-busy');
     expect(await nativeActions(page)).toBe(0);
     expect(harness.errors).toEqual([]);
 });
@@ -213,6 +220,13 @@ test('the AAO shows one row and "N more" until the player opens it', async ({ co
     // Folded rules stay rendered for their hotkeys, but out of sight, the tab order and the accessibility tree.
     await expect(folded.first()).toHaveAttribute('tabindex', '-1');
     await expect(folded.first()).toHaveAttribute('aria-hidden', 'true');
+    // A folded rule keeps its hotkey and comes into view when it takes the focus.
+    const keyed = panel.locator('.sm-abx .sm-ab1[accesskey="k"]');
+    await expect(keyed).toHaveClass(/sm-off/u);
+    await keyed.focus();
+    await expect(keyed).not.toHaveClass(/sm-off/u);
+    await expect(keyed).not.toHaveAttribute('aria-hidden');
+    await keyed.blur();
     await more.click();
     await expect(folded).toHaveCount(0);
     await expect(more).toHaveText('Weniger zeigen');

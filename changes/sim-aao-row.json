@@ -1,7 +1,7 @@
 {
   "component": "layout",
   "bump": "patch",
-  "changelog": ["SimModus mission window: the AAO bar shows one row with \"N more\" and keeps its place while the game works out which rules fit, so the vehicle list below no longer moves when the window opens. The tab counts turn until then; rules past the row keep their hotkeys."],
+  "changelog": ["SimModus mission window: the AAO bar shows one row with \"N more\" and keeps its place while the game works out which rules fit, so the vehicle list below no longer moves when the window opens. The tab counts turn until then; rules past the row keep their hotkeys (#140)."],
   "readme": ["SimModus mission window: a one-row AAO bar that keeps its place while the game loads availability."],
   "notes": {
     "de": ["SimModus: Die AAO-Leiste zeigt eine Zeile mit „N weitere“ und hält ihren Platz, bis das Spiel die passenden AAO berechnet hat. Die Fahrzeugliste darunter springt beim Öffnen nicht mehr."],
