@@ -47,6 +47,7 @@
     const areaKey = area => `area.${area}`;
     const mapLayoutKey = 'option.mapLayout';
     const firstResponderKey = 'option.firstResponder';
+    const cardSectionsKey = 'option.missionCardSections';
     const legacyMode = () => {
         const saved = getSetting(modeKey, 'layout');
         return viewModes.includes(saved) ? saved : 'layout';
@@ -67,6 +68,9 @@
         { id: 'gameButtons', area: 'redesign', key: gameButtonsKey, stored: featureSettings },
         { id: 'missionStyle', area: 'redesign', key: missionStyleKey, stored: true },
         { id: 'mapLayout', area: 'layout', key: mapLayoutKey, stored: optionSettings, fallback: () => legacyMode() === 'layout' },
+        // Collapsible needs and patients in the mission list. Until chosen it follows the restyled cards it came with.
+        { id: 'missionCardSections', area: 'layout', key: cardSectionsKey, stored: optionSettings,
+            fallback: () => optionChecked('missionCards') },
         { id: 'missionFacts', area: 'layout', key: missionFactsKey, stored: featureSettings, requires: 'missionStyle' },
         { id: 'missionNeeds', area: 'layout', key: missionNeedsKey, stored: featureSettings, requires: 'missionStyle' },
         // Older installers have no First Responder switch; there it keeps to the restyled mission window as before.

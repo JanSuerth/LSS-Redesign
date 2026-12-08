@@ -35,7 +35,7 @@ test.describe('settings files', () => {
         expect(file).toMatchObject({ format: 'lss-redesign-settings', schema: 2, edition: 'game.test' });
         expect(file.settings).toEqual({
             ansichtsmodus: 'layout', 'area.redesign': true, 'area.layout': true, 'area.features': true,
-            'option.mapLayout': true, 'option.firstResponder': true,
+            'option.mapLayout': true, 'option.missionCardSections': true, 'option.firstResponder': true,
             seitenleistenbreite: 'narrow', einsatzfensterOptik: true,
             einsatzkartenOptik: true, spielbuttonsOptik: true, einsatzEckdaten: true, einsatzFahrzeugbedarf: true,
             oberflaechenSprache: 'auto', firstResponderVehicleTypes: [3, 1], firstResponderMode: 'alarmNext',

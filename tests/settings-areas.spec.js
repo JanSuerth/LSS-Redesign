@@ -24,11 +24,48 @@ test.describe('settings areas', () => {
         await expect(groups.nth(0).locator('.lssw-area-options > .lssw-feature-toggle'))
             .toHaveText(['Restyle mission cards', 'Restyle game buttons', 'Restyle mission windows']);
         await expect(groups.nth(1).locator('.lssw-area-options > .lssw-feature-toggle'))
-            .toHaveText(['Map layout with sidebar', 'Show key details in the header', 'Collapsible vehicle requirements']);
+            .toHaveText(['Map layout with sidebar', 'Collapsible needs and patients in the mission list',
+                'Show key details in the header', 'Collapsible vehicle requirements']);
         await expect(groups.nth(2).locator('.lssw-area-options > .lssw-feature-toggle')).toHaveText(['First Responder']);
         await expect(page.getByRole('group', { name: 'First Responder' })).toBeVisible();
         // The old view modes are presets in the Tampermonkey menu only.
         await expect(page.getByRole('button', { name: 'Original view', exact: true })).toHaveCount(0);
+        expect(harness.errors).toEqual([]);
+        expect(harness.unexpected).toEqual([]);
+    });
+
+    test('collapsible card sections belong to the layout, the card restyle to the redesign', async ({ context, page }) => {
+        const harness = await prepare(context, { bridge: true });
+        harness.saved[`${origin}:changelogVersion`] = version;
+        await page.goto(`${origin}/`);
+        const card = page.locator('.missionSideBarEntry').first();
+        await card.locator('.panel-body').evaluate(body => body.insertAdjacentHTML('beforeend', `
+            <div id="mission_missing_fixture" class="alert alert-danger">
+                <div data-requirement-type="vehicles"><b>Missing vehicles:</b> 2 Firetrucks</div>
+            </div>`));
+        const body = page.locator('body');
+        const sections = card.locator('.lssw-card-needs');
+        await expect(sections).toBeVisible();
+        await openView(page, 'settings');
+
+        // Layout without redesign: the cards keep the game's look but group their needs.
+        await areaSwitch(page, 'redesign').uncheck();
+        await expect(body).not.toHaveClass(/lssw-mission-cards/u);
+        await expect(body).toHaveClass(/lssw-card-sections/u);
+        await page.getByRole('tab', { name: 'Missions' }).click();
+        await expect(sections).toBeVisible();
+        await expect(card.locator('[data-requirement-type="vehicles"]')).toBeHidden();
+        await openView(page, 'settings');
+
+        // Redesign without the card sections: restyled cards, native needs.
+        await areaSwitch(page, 'redesign').check();
+        await page.getByLabel('Collapsible needs and patients in the mission list', { exact: true }).uncheck();
+        await expect(body).toHaveClass(/lssw-mission-cards/u);
+        await expect(body).not.toHaveClass(/lssw-card-sections/u);
+        await page.getByRole('tab', { name: 'Missions' }).click();
+        await expect(sections).toHaveCount(0);
+        await expect(card.locator('[data-requirement-type="vehicles"]')).toBeVisible();
+        expect(harness.saved[`${origin}:option.missionCardSections`]).toBe(false);
         expect(harness.errors).toEqual([]);
         expect(harness.unexpected).toEqual([]);
     });

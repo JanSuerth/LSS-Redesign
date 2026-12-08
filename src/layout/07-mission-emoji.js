@@ -583,8 +583,8 @@
             background-color: var(--lssw-soft);
             color: var(--lssw-text);
         }
-        .lssw-mission-cards #missions_outer .lssw-card-native-need[data-requirement-type],
-        .lssw-mission-cards #missions_outer .lssw-card-patients[aria-expanded="false"] ~ :is([id^="patient_"]:has(.patient_progress), [id^="mission_patient_summary_"]) {
+        .lssw-card-sections #missions_outer .lssw-card-native-need[data-requirement-type],
+        .lssw-card-sections #missions_outer .lssw-card-patients[aria-expanded="false"] ~ :is([id^="patient_"]:has(.patient_progress), [id^="mission_patient_summary_"]) {
             display: none !important;
         }
         .lssw-card-needs > summary, .lssw-card-patients {
@@ -601,14 +601,14 @@
         }
         /* The game's patient row and its columns carry Bootstrap gutters; without them the button, the summary and
            the patients keep to the column of the progress bar and the needs. */
-        .lssw-mission-cards #missions_outer [id^="mission_patients_"]:has(> .lssw-card-patients, > [id^="mission_patient_summary_"]) {
+        .lssw-card-sections #missions_outer [id^="mission_patients_"]:has(> .lssw-card-patients, > [id^="mission_patient_summary_"]) {
             margin-inline: 0;
         }
-        .lssw-mission-cards #missions_outer [id^="mission_patients_"]:has(> .lssw-card-patients, > [id^="mission_patient_summary_"]) > [class*="col-"] {
+        .lssw-card-sections #missions_outer [id^="mission_patients_"]:has(> .lssw-card-patients, > [id^="mission_patient_summary_"]) > [class*="col-"] {
             padding-inline: 0;
         }
         .lssw-card-patients { width: 100%; }
-        .lssw-mission-cards #missions_outer [id^="mission_patient_summary_"] {
+        .lssw-card-sections #missions_outer [id^="mission_patient_summary_"] {
             float: none;
             display: flex;
             flex-wrap: wrap;
@@ -624,18 +624,18 @@
             font-size: 12px;
             line-height: 1.3;
         }
-        .lssw-mission-cards #missions_outer [id^="mission_patient_summary_"] > strong {
+        .lssw-card-sections #missions_outer [id^="mission_patient_summary_"] > strong {
             color: var(--lssw-text);
             font-size: 13px;
         }
-        .lssw-mission-cards #missions_outer [id^="mission_patient_summary_"] > img {
+        .lssw-card-sections #missions_outer [id^="mission_patient_summary_"] > img {
             flex: none;
             width: 18px;
             height: 18px;
         }
         /* Each patient need ("1x Wir benötigen: NEF") is a compact pill in the summary's wrapping row instead of a
            full-width block, so several needs share a line (issue #21). */
-        .lssw-mission-cards #missions_outer [id^="mission_patient_summary_"] > .alert {
+        .lssw-card-sections #missions_outer [id^="mission_patient_summary_"] > .alert {
             flex: none;
             max-width: 100%;
             margin: 2px 0 0;
@@ -645,21 +645,21 @@
         }
         /* The collapsed "open needs" disclosure sits beside the progress bar rather than below it (issue #21). It
            takes the full width again when opened, and stays below when the game shows needs we do not group. */
-        .lssw-mission-cards #missions_outer .missionSideBarEntry .row > [class*="col-"]:has(> .mission_progress + [id^="mission_missing_"]:not([id^="mission_missing_short_"]) > .lssw-card-needs) {
+        .lssw-card-sections #missions_outer .missionSideBarEntry .row > [class*="col-"]:has(> .mission_progress + [id^="mission_missing_"]:not([id^="mission_missing_short_"]) > .lssw-card-needs) {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             column-gap: 8px;
         }
-        .lssw-mission-cards #missions_outer .missionSideBarEntry .row > [class*="col-"]:has(> .mission_progress + [id^="mission_missing_"]:not([id^="mission_missing_short_"]) > .lssw-card-needs) > * {
+        .lssw-card-sections #missions_outer .missionSideBarEntry .row > [class*="col-"]:has(> .mission_progress + [id^="mission_missing_"]:not([id^="mission_missing_short_"]) > .lssw-card-needs) > * {
             flex: 1 1 100%;
             min-width: 0;
         }
-        .lssw-mission-cards #missions_outer .missionSideBarEntry .row > [class*="col-"] > .mission_progress:has(+ [id^="mission_missing_"] > .lssw-card-needs:not([open])) {
+        .lssw-card-sections #missions_outer .missionSideBarEntry .row > [class*="col-"] > .mission_progress:has(+ [id^="mission_missing_"] > .lssw-card-needs:not([open])) {
             flex: 1 1 120px;
             margin-block: 0;
         }
-        .lssw-mission-cards #missions_outer .missionSideBarEntry .row > [class*="col-"] > .mission_progress + [id^="mission_missing_"]:has(> .lssw-card-needs:not([open])):not(:has(> [data-requirement-type]:not(.lssw-card-native-need))) {
+        .lssw-card-sections #missions_outer .missionSideBarEntry .row > [class*="col-"] > .mission_progress + [id^="mission_missing_"]:has(> .lssw-card-needs:not([open])):not(:has(> [data-requirement-type]:not(.lssw-card-native-need))) {
             flex: 0 1 auto;
             margin: 0;
             padding: 0;

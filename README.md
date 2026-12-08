@@ -18,8 +18,8 @@ A customizable Tampermonkey userscript for Leitstellenspiel, MissionChief, Meldk
 
 | Area | What it covers | Switches |
 |---|---|---|
-| **Redesign** | Colours, surfaces and effects of the game's elements | Mission cards, game buttons, mission windows |
-| **Layout** | Changes that move, group or collapse elements | **Map layout with sidebar** (missions, buildings, chat and radio next to the map, from 992 pixels wide), mission header details, collapsible vehicle requirements |
+| **Redesign** | Colours, surfaces and effects of the game's elements | Mission list cards, game buttons, mission windows |
+| **Layout** | Changes that move, group or collapse elements | **Map layout with sidebar** (missions, buildings, chat and radio next to the map, from 992 pixels wide), collapsible needs and patients in the mission list, mission header details, collapsible vehicle requirements |
 | **Features** | Extra functions that you start yourself | First Responder |
 
 **Restyle mission windows** organizes scheduled mission details and vehicle requirements. Dispatch rules and the vehicle list sit side by side from 900 pixels of mission width. The Tampermonkey menu keeps three shortcuts: **Map layout** turns every area on, **Restyle only** keeps the redesign without the layout, and **Original view** turns every area off. The script follows the game's Light, Dark, or Automatic setting. Settings are saved per game address.

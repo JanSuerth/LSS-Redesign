@@ -1,11 +1,21 @@
 {
   "component": "layout",
   "bump": "minor",
-  "changelog": ["Settings: the view separates three areas that players turn on separately (#132). Redesign covers colours, surfaces and effects of the game's elements, Layout covers changes that move or group elements, including the map layout with sidebar, and Features covers added functions such as First Responder. The map layout now works without the redesign, and First Responder also runs in the unstyled mission window. Options that need another option say so. The Tampermonkey menu keeps Map layout, Restyle only and Original view as shortcuts. Stored view modes keep their meaning until an area is chosen, and settings files move to schema 2 with a migration for older files."],
-  "readme": ["Settings: Redesign, Layout and Features are separate areas, each with its own switches."],
+  "changelog": [
+    "Settings: the view separates three areas that players turn on separately (#132). Redesign covers colours, surfaces and effects of the game's elements, Layout covers changes that move or group elements, including the map layout with sidebar and the collapsible needs and patients in the mission list, which used to come with the restyled mission cards, and Features covers added functions such as First Responder. The map layout now works without the redesign, and First Responder also runs in the unstyled mission window. Options that need another option say so. The Tampermonkey menu keeps Map layout, Restyle only and Original view as shortcuts. Stored view modes keep their meaning until an area is chosen, and settings files move to schema 2 with a migration for older files."
+  ],
+  "readme": [
+    "Settings: Redesign, Layout and Features are separate areas, each with its own switches."
+  ],
   "notes": {
-    "de": ["Neu: Die Einstellungen trennen drei Bereiche, die du einzeln schaltest: Redesign (Farben und Effekte), Layout (Anordnung, z. B. das Kartenlayout) und Features (z. B. First Responder). First Responder funktioniert jetzt auch ohne gestaltetes Einsatzfenster."],
-    "en": ["New: the settings separate three areas that you turn on separately: Redesign (colours and effects), Layout (arrangement, such as the map layout) and Features (such as First Responder). First Responder now also works without the restyled mission window."],
-    "nl": ["Nieuw: de instellingen scheiden drie onderdelen die je apart schakelt: Redesign (kleuren en effecten), Lay-out (indeling, zoals de kaartindeling) en Functies (zoals First Responder). First Responder werkt nu ook zonder opgemaakt inzetvenster."]
+    "de": [
+      "Neu: Die Einstellungen trennen drei Bereiche, die du einzeln schaltest: Redesign (Farben und Effekte), Layout (Anordnung, z. B. das Kartenlayout und der einklappbare Bedarf in der Einsatzliste) und Features (z. B. First Responder). First Responder funktioniert jetzt auch ohne gestaltetes Einsatzfenster."
+    ],
+    "en": [
+      "New: the settings separate three areas that you turn on separately: Redesign (colours and effects), Layout (arrangement, such as the map layout and the collapsible needs in the mission list) and Features (such as First Responder). First Responder now also works without the restyled mission window."
+    ],
+    "nl": [
+      "Nieuw: de instellingen scheiden drie onderdelen die je apart schakelt: Redesign (kleuren en effecten), Lay-out (indeling, zoals de kaartindeling en de inklapbare behoeften in de inzetlijst) en Functies (zoals First Responder). First Responder werkt nu ook zonder opgemaakt inzetvenster."
+    ]
   }
 }

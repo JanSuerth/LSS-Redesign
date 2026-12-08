@@ -42,7 +42,8 @@
             },
             options: {
                 missionCards: 'Einsatzkarten gestalten', gameButtons: 'Spielbuttons gestalten', missionStyle: 'Einsatzfenster gestalten',
-                mapLayout: 'Kartenlayout mit Seitenleiste', missionFacts: 'Eckdaten in den Einsatzkopf',
+                mapLayout: 'Kartenlayout mit Seitenleiste', missionCardSections: 'Bedarf und Patienten in der Einsatzliste einklappbar',
+                missionFacts: 'Eckdaten in den Einsatzkopf',
                 missionNeeds: 'Fahrzeugbedarf einklappbar', firstResponder: 'First Responder',
             },
             optionRequires: 'Braucht „{name}“ unter {area}.',
@@ -110,7 +111,8 @@
             },
             options: {
                 missionCards: 'Restyle mission cards', gameButtons: 'Restyle game buttons', missionStyle: 'Restyle mission windows',
-                mapLayout: 'Map layout with sidebar', missionFacts: 'Show key details in the header',
+                mapLayout: 'Map layout with sidebar', missionCardSections: 'Collapsible needs and patients in the mission list',
+                missionFacts: 'Show key details in the header',
                 missionNeeds: 'Collapsible vehicle requirements', firstResponder: 'First Responder',
             },
             optionRequires: 'Needs “{name}” under {area}.',
@@ -178,7 +180,8 @@
             },
             options: {
                 missionCards: 'Inzetkaarten opmaken', gameButtons: 'Spelknoppen opmaken', missionStyle: 'Inzetvensters opmaken',
-                mapLayout: 'Kaartindeling met zijbalk', missionFacts: 'Kerngegevens in de inzetkop',
+                mapLayout: 'Kaartindeling met zijbalk', missionCardSections: 'Inklapbare behoeften en patiënten in de inzetlijst',
+                missionFacts: 'Kerngegevens in de inzetkop',
                 missionNeeds: 'Inklapbare voertuigvereisten', firstResponder: 'First Responder',
             },
             optionRequires: 'Vereist ‘{name}’ onder {area}.',

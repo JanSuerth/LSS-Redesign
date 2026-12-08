@@ -504,7 +504,9 @@
         const tone = documentBody.classList.contains('lssw-tone');
         const cards = tone && optionOn('missionCards');
         documentBody.classList.toggle('lssw-mission-cards', cards);
-        if (cards) stopOverviewNeeds ??= mountOverviewNeeds(missionsOuter);
+        const sections = styled && optionOn('missionCardSections');
+        documentBody.classList.toggle('lssw-card-sections', sections);
+        if (sections) stopOverviewNeeds ??= mountOverviewNeeds(missionsOuter);
         else if (stopOverviewNeeds) {
             stopOverviewNeeds();
             stopOverviewNeeds = undefined;
