@@ -209,12 +209,15 @@
         : Promise.resolve();
     const viewSetting = (key, fallback) => GM_getValue(`${location.origin}:${key}`, GM_getValue(key, fallback));
     // Hide the initial unstyled frame briefly while keeping slow or failed starts visible after the deadline.
-    // The mission window is restyled when the Redesign area is on; without a stored area the view mode decides.
-    const redesignArea = viewSetting('area.redesign', null);
-    const startupStyle = missionPage && (typeof redesignArea === 'boolean' ? redesignArea
-        : viewSetting('ansichtsmodus', 'layout') !== 'off') &&
-        viewSetting('einsatzfensterOptik', true) !== false
-        ? GM_addStyle('body:has(#missionH1):not(.lssw-mission) { visibility: hidden !important; }')
+    // The layout replaces the mission window when the Redesign area restyles it or the Layout area shows the SimModus
+    // window; without a stored area the view mode decides.
+    const areaSetting = area => {
+        const saved = viewSetting(`area.${area}`, null);
+        return typeof saved === 'boolean' ? saved : viewSetting('ansichtsmodus', 'layout') !== 'off';
+    };
+    const startupStyle = missionPage && ((areaSetting('redesign') && viewSetting('einsatzfensterOptik', true) !== false) ||
+        (areaSetting('layout') && viewSetting('einsatzfensterModus', 'standard') === 'sim'))
+        ? GM_addStyle('body:has(#missionH1):not(.lssw-mission, .lssw-sim) { visibility: hidden !important; }')
         : null;
     const startupTimer = startupStyle && setTimeout(revealMission, revealDelay);
 
@@ -353,6 +356,7 @@
                 languageSetting: true,
                 firstResponderSettings: true,
                 optionSettings: true,
+                missionLayoutSetting: true,
                 getValue: (key, fallback) => GM_getValue(layoutStorageKey(key), fallback),
                 setValue: (key, value) => GM_setValue(layoutStorageKey(key), value),
             });
@@ -371,6 +375,7 @@
         script.dataset.lsswConfig = JSON.stringify({
             installerVersion, packageVersion, updateUrl, featureSettings: true, languageSetting: true, firstResponderSettings: true,
             optionSettings: true,
+            missionLayoutSetting: true,
         });
         script.src = source.url;
 
@@ -394,13 +399,20 @@
         writable.set(scoped('firstResponderMode'), value => value === 'alarm' || value === 'alarmNext');
         writable.set(scoped('firstResponderHotkey'), value => typeof value === 'string' && /^[a-z0-9]?$/u.test(value));
         writable.set(languageKey, value => value === 'auto' || languages.includes(value));
+        writable.set(scoped('einsatzfensterModus'), value => value === 'standard' || value === 'sim');
+        const templateText = (text, max) => typeof text === 'string' && text.trim() === text && text.length > 0 && text.length <= max;
+        writable.set(scoped('einsatzVorlagen'), value => Array.isArray(value) && value.length <= 20 &&
+            value.every(item => item !== null && typeof item === 'object' && !Array.isArray(item) && Object.keys(item).length === 2 &&
+                templateText(item.name, 60) && templateText(item.text, 500)) &&
+            new Set(value.map(item => item.name)).size === value.length);
         writable.set(updateNoticeKey, validVersion);
         writable.set('lssw-update-check-v1', value => value !== null && typeof value === 'object' &&
             Number.isFinite(value.checkedAt) && value.checkedAt >= 0 && value.checkedAt <= Date.now() + 60000 &&
             (value.version === undefined || validVersion(value.version)) &&
             Object.keys(value).every(key => key === 'checkedAt' || key === 'version'));
         for (const [key, validate] of writable) readable.set(key, validate);
-        const watchable = [...['ansichtsmodus', 'seitenleistenbreite', 'einsatzfensterOptik', ...featureKeys].map(scoped), languageKey];
+        const watchable = [...['ansichtsmodus', 'seitenleistenbreite', 'einsatzfensterOptik', 'einsatzfensterModus', 'einsatzVorlagen', ...featureKeys]
+            .map(scoped), languageKey];
         // Settings areas and their options (area.redesign, option.mapLayout, …) share one rule, so a new switch or
         // choice needs no installer release: a scoped name and a boolean or a short lowercase word.
         const optionKey = key => typeof key === 'string' && key.startsWith(`${location.origin}:`) &&

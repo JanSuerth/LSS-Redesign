@@ -1,7 +1,7 @@
     // Shared palette: only the game decides the effective theme, including Automatic. `lssw-ui` carries only the
     // tokens, for our own elements (the sidebar, First Responder) while the game's elements keep their look.
     const themeStyles = `
-        body.lssw-ui, body.lssw-tone, body.lssw-mission, body.lssw-window, .lssw-settings-dock, .lssw-changelog {
+        body.lssw-ui, body.lssw-tone, body.lssw-mission, body.lssw-sim, body.lssw-window, .lssw-settings-dock, .lssw-changelog {
             --lssw-surface: #fff;
             --lssw-soft: #f1f5f9;
             --lssw-raised: #eaf0f6;
@@ -32,7 +32,7 @@
             /* The game's bright status colours get a dark rim on light surfaces. */
             --lssw-status-icon: drop-shadow(0 0 0.6px #000d) drop-shadow(0 0 0.6px #000d) drop-shadow(0 0 0.3px #000);
         }
-        body.lssw-ui${nativeDark}, body.lssw-tone${nativeDark}, body.lssw-mission${nativeDark}, body.lssw-window${nativeDark},
+        body.lssw-ui${nativeDark}, body.lssw-tone${nativeDark}, body.lssw-mission${nativeDark}, body.lssw-sim${nativeDark}, body.lssw-window${nativeDark},
         body${nativeDark} :is(.lssw-settings-dock, .lssw-changelog) {
             --lssw-surface: #242c37;
             --lssw-soft: #1c222b;

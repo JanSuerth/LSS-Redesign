@@ -335,14 +335,25 @@
             group.append(list);
             for (const option of settingOptions) {
                 if (option.area !== area || option.available === false || !option.stored) continue;
-                const toggle = addToggle(list, () => strings.options[option.id], checked => {
-                    if (option.id === 'mapLayout') changeView({ mapLayout: checked });
-                    else {
-                        setSetting(option.key, checked);
-                        syncFeatures();
-                    }
-                });
-                // An option that builds on another says so while that one is off.
+                let toggle;
+                if (option.choices) {
+                    const field = createSelectField('lssw-setting-select', () => strings.options[option.id], option.choices,
+                        optionChoice(option.id), value => strings.choices[option.id][value], value => {
+                            setSetting(option.key, value);
+                            syncFeatures();
+                        });
+                    list.append(field.label);
+                    toggle = field.select;
+                } else {
+                    toggle = addToggle(list, () => strings.options[option.id], checked => {
+                        if (option.id === 'mapLayout') changeView({ mapLayout: checked });
+                        else {
+                            setSetting(option.key, checked);
+                            syncFeatures();
+                        }
+                    });
+                }
+                // An option that builds on another says so while that one is off. The note names the first unmet need.
                 let note;
                 if (option.requires) {
                     note = document.createElement('p');
@@ -350,13 +361,19 @@
                     note.id = `lssw-option-${option.id}-note`;
                     note.hidden = true;
                     list.append(note);
-                    localize(() => {
-                        const required = optionById.get(option.requires);
-                        note.textContent = strings.optionRequires.replace('{name}', strings.options[required.id])
-                            .replace('{area}', strings.areas[required.area].name);
-                    });
                 }
-                optionToggles.set(option.id, { toggle, note });
+                // Names the first need that is not met, in the current language; called on every sync.
+                const describeNeed = () => {
+                    const unmet = option.requires?.find(requirement => !requirementMet(requirement));
+                    if (!note || !unmet) return false;
+                    const required = optionById.get(typeof unmet === 'string' ? unmet : unmet.id);
+                    const name = typeof unmet === 'string' ? strings.options[unmet]
+                        : `${strings.options[unmet.id]}: ${strings.choices[unmet.id][unmet.value]}`;
+                    note.textContent = strings.optionRequires.replace('{name}', name).replace('{area}', strings.areas[required.area].name);
+                    return true;
+                };
+                if (note) localize(describeNeed);
+                optionToggles.set(option.id, { toggle, note, describeNeed });
                 if (option.id === 'mapLayout') addMapLayoutDetails(list);
                 if (option.id === 'firstResponder') list.append(createFirstResponderSettings(true));
             }
@@ -468,6 +485,27 @@
         }
     }
 
+    /** A labelled select in the view menu. Its texts follow the interface language. */
+    function createSelectField(className, title, values, selected, optionName, onChange) {
+        const label = document.createElement('label');
+        label.className = className;
+        const name = document.createTextNode('');
+        const select = document.createElement('select');
+        for (const value of values) {
+            const option = document.createElement('option');
+            option.value = value;
+            select.append(option);
+        }
+        localize(() => {
+            name.data = title();
+            for (const option of select.options) option.textContent = optionName(option.value);
+        });
+        select.value = selected;
+        select.addEventListener('change', () => onChange(select.value));
+        label.append(name, select);
+        return { label, select };
+    }
+
     /**
      * The First Responder choices. Under its switch, which already shows the name, the group's title is only read
      * out; older installers have no switch and show it.
@@ -482,23 +520,8 @@
         group.append(legend);
 
         function addSelect(key, title, values, selected, optionName) {
-            const label = document.createElement('label');
-            label.className = 'lssw-first-responder-select';
-            const name = document.createTextNode('');
-            const select = document.createElement('select');
-            for (const value of values) {
-                const option = document.createElement('option');
-                option.value = value;
-                select.append(option);
-            }
-            localize(() => {
-                name.data = strings.firstResponder[title];
-                for (const option of select.options) option.textContent = optionName(option.value);
-            });
-            select.value = selected;
-            select.addEventListener('change', () => setSetting(key, select.value));
-            label.append(name, select);
-            group.append(label);
+            group.append(createSelectField('lssw-first-responder-select', () => strings.firstResponder[title], values, selected,
+                optionName, value => setSetting(key, value)).label);
         }
 
         const mode = getSetting(firstResponderModeKey, 'alarmNext');

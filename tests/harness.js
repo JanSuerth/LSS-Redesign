@@ -47,7 +47,8 @@ export async function turnAreasOff(page) {
 export async function prepare(context, { bridge = false, holdFirstUpdate = false, badModule = false,
     initialSelection,
     packageAvailable = false, packageVersion = '1.8.7', pagesReleaseVersion = version, earlyMissionStart = false,
-    gameOrigin, moduleDelay = 0, recentAutomaticFailure = false, beforeFirstResponder = false, beforeAreas = beforeFirstResponder } = {}) {
+    gameOrigin, moduleDelay = 0, recentAutomaticFailure = false, beforeFirstResponder = false, beforeAreas = beforeFirstResponder,
+    beforeMissionLayout = false } = {}) {
     const saved = { 'lssw-pages-release-v1': manifest, 'lssw-pages-checked-v1': Date.now() };
     if (initialSelection) saved['https://game.test:lssw-layout-selection-v1'] = historical.find(release => release.version === initialSelection);
     if (recentAutomaticFailure) saved[`lssw-pages-load-failure-v1:${gameOrigin ?? 'https://game.test'}`] = { version, at: Date.now() };
@@ -168,6 +169,7 @@ export async function prepare(context, { bridge = false, holdFirstUpdate = false
                 // Older installers: without area storage, and also without First Responder settings.
                 let source = beforeAreas ? installer.replace('\n            optionSettings: true,', '') : installer;
                 if (beforeFirstResponder) source = source.replace(', firstResponderSettings: true', '');
+                if (beforeMissionLayout) source = source.replaceAll(/\n\s*missionLayoutSetting: true,/gu, '');
                 return fulfill(source.replaceAll('__PACKAGE_VERSION__', packageVersion));
             }
             if (url.pathname === '/fixture/native.js') return fulfill(read('tests/fixtures/native.js'));

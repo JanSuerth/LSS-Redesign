@@ -1005,8 +1005,11 @@
             clip-path: inset(50%);
             white-space: nowrap;
         }
-        .lssw-feature-toggle:has(input:disabled) { opacity: 0.65; cursor: default; }
-        .lssw-first-responder-select {
+        .lssw-feature-toggle:has(input:disabled), .lssw-setting-select:has(select:disabled) { opacity: 0.65; cursor: default; }
+        /* A choice among the options reads like a switch: same weight for its name, the list in regular text. */
+        .lssw-area-options > .lssw-setting-select { padding-inline: 8px 3px; font-weight: 600; }
+        .lssw-area-options > .lssw-setting-select > select { font-weight: 400; }
+        :is(.lssw-first-responder-select, .lssw-setting-select) {
             display: grid;
             grid-template-columns: minmax(0, 1fr);
             gap: 4px;
@@ -1014,7 +1017,7 @@
             font-weight: 400;
             overflow-wrap: anywhere;
         }
-        .lssw-first-responder-select > select {
+        :is(.lssw-first-responder-select, .lssw-setting-select) > select {
             min-block-size: 24px;
             inline-size: 100%;
             min-inline-size: 0;

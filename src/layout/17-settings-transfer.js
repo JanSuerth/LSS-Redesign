@@ -51,7 +51,10 @@
                 [areaKey(area), true, isBoolean, optionSettings])),
             [widthKey, 'standard', value => widths.includes(value), true],
             ...settingOptions.filter(option => option.available !== false).map(option =>
-                /** @type {[string, unknown, (value: any) => boolean, boolean]} */ ([option.key, true, isBoolean, option.stored])),
+                /** @type {[string, unknown, (value: any) => boolean, boolean]} */ (option.choices
+                    ? [option.key, option.choices[0], value => option.choices.includes(value), option.stored]
+                    : [option.key, true, isBoolean, option.stored])),
+            [simTemplatesKey, [], validSimTemplates, missionLayoutSetting],
             [languageKey, 'auto', value => value === 'auto' || uiLanguages.includes(value), languageSetting],
             [firstResponderTypesKey, [], value => Array.isArray(value) && value.length <= 1024 &&
                 value.every(id => Number.isSafeInteger(id) && id >= 0) && new Set(value).size === value.length,
@@ -72,7 +75,7 @@
             const area = settingAreas.find(name => areaKey(name) === key);
             const option = settingOptions.find(entry => entry.key === key);
             const value = key === firstResponderTypesKey ? [...firstResponderVehicleTypes()].slice(0, 1024)
-                : area ? areaOn(area) : option ? optionChecked(option.id) : getSetting(key, fallback);
+                : area ? areaOn(area) : option ? (option.choices ? optionChoice(option.id) : optionChecked(option.id)) : getSetting(key, fallback);
             settings[key] = valid(value) ? value : fallback;
         }
         return {

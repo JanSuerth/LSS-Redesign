@@ -519,15 +519,16 @@
         }
     }
 
-    // The switches show what is stored. An option is off limits while its area is off; one that builds on another
-    // option says so while that one is off.
+    // The switches and choices show what is stored. An option is off limits while its area is off; one that builds on
+    // another option or choice says so while that is not in effect.
     function syncSettingControls() {
         for (const [area, toggle] of settings.areaToggles) toggle.checked = areaOn(area);
-        for (const [id, { toggle, note }] of settings.optionToggles) {
+        for (const [id, { toggle, note, describeNeed }] of settings.optionToggles) {
             const option = optionById.get(id);
             const areaActive = areaOn(option.area);
-            const blocked = Boolean(option.requires) && !optionOn(option.requires);
-            toggle.checked = optionChecked(id);
+            const blocked = describeNeed();
+            if (toggle instanceof HTMLSelectElement) toggle.value = optionChoice(id);
+            else toggle.checked = optionChecked(id);
             toggle.disabled = !areaActive;
             if (note) {
                 note.hidden = !areaActive || !blocked;

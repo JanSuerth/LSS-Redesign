@@ -2,6 +2,10 @@
 
 ## Layout
 
+### 1.11.0
+
+- Mission window: a new SimModus window, chosen in the view menu next to the standard window (#131). It draws its own window over the game's, which stays in the page unchanged with its live counters; each press acts through exactly one of the game's own controls. The mission data sits in a column on the left: picture, location, facts, requirements, response with or without siren, patients, care and the situation on scene. The top bar shows navigation, share, finish, progress, remaining time, creation time, state and number. Tabs hold the assigned vehicles (requests to speak first, arrival times, recall), the vehicles with the dispatch rules, a suggestion and First Responder, the patients, the actions and the log with “@” replies and named reply templates with variables, saved per game address. “Suggest” ticks free vehicles for the missing ones and never dispatches. A request to speak makes the Assigned tab blink. Below 1000 px the column folds into a rail with a drawer. Only one of the two windows runs at a time.
+
 ### 1.10.1
 
 - First Responder: repeated presses of the button or hotkey before the game loads the next page no longer select and dispatch further vehicles. One press dispatches one vehicle.

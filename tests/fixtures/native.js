@@ -245,6 +245,8 @@
     if (left && query.has('vehicleNeeds')) {
         const fixture = document.getElementById('fixture-vehicle-needs').content.cloneNode(true);
         if (!kind || query.has('scheduled')) fixture.querySelector('#missing_text').remove();
+        // The full unit tables replace the template's one-line stand-ins: the game has each id once.
+        if (query.has('unitTables')) for (const table of fixture.querySelectorAll('table')) table.remove();
         if (!query.has('scheduled') && kind && language === 'en') {
             fixture.querySelector('[data-requirement-type="vehicles"]').innerHTML = '<b>Required vehicles</b> 2 Fire Engines.';
             fixture.querySelector('[data-requirement-type="personnel"]').innerHTML = '<b>Required personnel</b> 4 firefighters.';
@@ -318,6 +320,60 @@
                 cell.textContent = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(part => String(part).padStart(2, '0')).join(':');
             }
         }, 1000);
+    }
+    // Patients, the care notice, a request to speak and the special-rights switch, in the shape of live captures
+    // (issue #131). Names are synthetic.
+    if (left && query.has('patients')) {
+        const need = { de: 'Wir benötigen', nl: 'Wij hebben nodig', en: 'We need' }[language] ?? 'We need';
+        // As live: the name is the card's own text, the details are pairs of labels in a small block.
+        const card = (id, name, width, missing) => `<div class="col-sm-4 col-xs-6 mission_patient"> ${name} `
+            + `<div class="progress patient_progress"><div id="mission_patients_${id}" class="progress-bar progress-bar-danger" style="width: ${width}%"></div></div>`
+            + '<small><span class="label label-default label-left">Transport:</span> <span class="label label-warning label-right">Ja</span></small>'
+            + (missing ? `<div class="alert alert-danger">${need}: ${missing}</div>` : '') + '</div>';
+        left.insertAdjacentHTML('afterbegin', '<div id="patient_button_form"><span id="patient_button_text"><strong>3</strong></span>'
+            + ' <input type="button" id="toggle_button" class="btn btn-default btn-xs" value="Toggle"></div>'
+            + '<div id="patient_missing_requirements" class="alert alert-danger" style="display: none;"></div>'
+            + `<div id="patient_full_view">${card(1, 'Sample A.', 60, 'NEF')}${card(2, 'Sample B.', 100)}${card(3, 'Sample C.', 30, 'RTW')}`
+            // "patients=40" adds synthetic casualties for a mass-casualty incident.
+            + Array.from({ length: Math.max(0, ...query.getAll('patients').map(Number)) - 3 }, (_, index) => card(index + 4, `Sample ${index + 4}.`,
+                (index * 37) % 100, ['NEF', 'RTW', '', 'RTH'][index % 4])).join('') + '</div>'
+            + '<div class="clearfix"></div>');
+        const care = { de: 'Betroffene müssen versorgt werden', nl: 'Getroffenen moeten verzorgd worden', en: 'Affected people need care' }[language];
+        const [staff, helpers, and, cooks] = { de: ['Benötigtes Personal', 'Betreuungshelfer', 'und', 'Verpflegungshelfer'],
+            nl: ['Benodigd personeel', 'Verzorgers', 'en', 'Koks'] }[language] ?? ['Required personnel', 'Care helpers', 'and', 'Cooks'];
+        document.querySelector('.mission_header_info').insertAdjacentHTML('afterend', '<div class="flex-row flex-nowrap justify-between align-items-center">'
+            + `<div class="alert alert-danger"><div class="col-md-11"><div>12 ${care}.</div><div>${staff}: 3 ${helpers} ${and} 1 ${cooks}</div></div>`
+            + '<div class="col-md-1"><div id="tooltip-affected_people"></div></div></div></div>');
+    }
+    // The head's creation time sits in the title's tooltip; the state picture names its state in the file name.
+    if (left && query.has('missionMeta')) {
+        const title = document.getElementById('missionH1');
+        title.setAttribute('data-original-title', { de: 'Einsatz eingegangen: 06. Dezember, 20:59 Uhr', nl: 'Inzet begonnen: 07 dec 19:29' }[language] ?? 'Created at: 07 Dec 13:24');
+        document.querySelector('#mission_general_info img').src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=#mission_gelb.png';
+    }
+    // Content another script adds to the window, outside the game's columns.
+    if (left && query.has('extraContent')) {
+        document.getElementById('iframe-inside-container').insertAdjacentHTML('beforeend', '<div class="fixture-extra">Extra script panel</div>'
+            + '<div class="alert alert-danger fixture-speak">Ein Fahrzeug hat einen Sprechwunsch!</div>');
+    }
+    // The water bar as live: each part a bar of its own with the amounts in data attributes. Numbers are synthetic.
+    if (left && query.has('supplies')) {
+        const bar = (part, has, width, text, extra = '') => `<div data-water-has="${has}" data-water-modifier="0" data-need_water="12000" `
+            + `class="mission_water_bar_${part}_1 progress-bar progress-bar-mission-window-water" style="width: ${width}%;${extra}" role="progressbar">${text}</div>`;
+        left.insertAdjacentHTML('afterbegin', '<div id="mission_water_holder_1" role="button" title="Wasser benötigt">'
+            + '<div class="progress mission_water_progress_1" aria-hidden="true">'
+            + bar('at_mission', 6000, 50, 'Einsatzstelle: 6.000') + bar('driving', 3600, 30, 'Anfahrt: 3.600')
+            + bar('selected', 0, 0, 'Ausgewählt: 0', ' display: none;') + bar('missing', 2400, 20, 'Fehlen: 2.400') + '</div></div>');
+    }
+    if (left && query.has('speak')) {
+        document.querySelector('#mission_vehicle_at_mission tbody .building_list_fms')?.classList.replace('building_list_fms_4', 'building_list_fms_5');
+    }
+    if (left && query.has('specialRights')) {
+        const label = { nl: 'Prio 1', en: 'Priority' }[language] ?? 'Priority';
+        // As live: the switch is the link itself, the field beside it.
+        document.getElementById('mission-form')?.insertAdjacentHTML('afterbegin', `<a class="btn btn-success btn-xs" href="#" id="sonderrechte_switch" data-native-action><img alt="" id="sonderreche_icon"> <span id="sonderrechte_text">${label}</span></a>`
+            + '<input type="hidden" id="sonderrechte" name="sonderrechte" value="1">');
+        document.getElementById('sonderrechte_switch')?.addEventListener('click', event => event.preventDefault());
     }
     if (left && query.has('vehicleTable')) {
         const step = document.getElementById('vehicle_list_step');

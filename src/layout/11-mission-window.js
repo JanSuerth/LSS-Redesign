@@ -17,6 +17,7 @@
         addStyle(`
             ${buttonStyles}
             ${uiStyles}
+            ${simMissionStyles()}
             body.lssw-mission {
                 color-scheme: light;
                 --lssw-window-surface: var(--lssw-surface);
@@ -957,10 +958,10 @@
             }
             .lssw-mission.lssw-game-buttons #lightbox_close_inside { border-radius: 7px; }
             /* Picked vehicles: the row gets the soft "on" tint and a bar at its start, which also shows without colour. */
-            .lssw-mission table[id^="vehicle_show_table_"] > tbody > tr:has(input.vehicle_checkbox:checked) > td {
+            :is(.lssw-mission, .lssw-sim) table[id^="vehicle_show_table_"] > tbody > tr:has(input.vehicle_checkbox:checked) > td {
                 background-color: var(--lssw-on-surface);
             }
-            .lssw-mission table[id^="vehicle_show_table_"] > tbody > tr:has(input.vehicle_checkbox:checked) > td:first-child {
+            :is(.lssw-mission, .lssw-sim) table[id^="vehicle_show_table_"] > tbody > tr:has(input.vehicle_checkbox:checked) > td:first-child {
                 box-shadow: inset 4px 0 0 var(--lssw-on-text);
             }
             #container_navbar_alarm > .lssw-first-responder {
@@ -1182,10 +1183,21 @@
         let removeBriefing;
         let showFacts;
         let showNeeds;
+        let removeSim;
+        let mountedSimFeatures;
         const syncStyle = () => {
-            const enabled = optionOn('missionStyle');
-            // First Responder is a feature of its own and also runs in the game's unstyled window.
+            // One window at a time: the SimModus window (a layout choice) leaves before the standard one mounts, and
+            // arrives after it left. First Responder is a feature of its own and also runs in the game's unstyled window.
+            const sim = optionValue('missionWindow') === 'sim';
+            const enabled = optionOn('missionStyle') && !sim;
             const firstResponder = optionOn('firstResponder');
+            // The SimModus window builds its features in once, so it is built again when one of them changes.
+            const simFeatures = ['firstResponder', 'vehicleSuggestion', 'replyTemplates'].map(id => optionOn(id)).join();
+            if (!sim || simFeatures !== mountedSimFeatures) {
+                removeSim?.();
+                removeSim = undefined;
+            }
+            documentBody.classList.toggle('lssw-sim', sim);
             documentBody.classList.toggle('lssw-mission', enabled);
             documentBody.classList.toggle('lssw-ui', enabled || firstResponder);
             documentBody.classList.toggle('lssw-game-buttons', enabled && optionOn('gameButtons'));
@@ -1221,7 +1233,8 @@
                 removePicked?.();
                 removePicked = undefined;
             }
-            if (firstResponder) removeFirstResponder ??= mountFirstResponder();
+            // First Responder sits in the game's own dispatch bar. The SimModus window mounts it in its own action bar.
+            if (firstResponder && !sim) removeFirstResponder ??= mountFirstResponder();
             else {
                 removeFirstResponder?.();
                 removeFirstResponder = undefined;
@@ -1244,8 +1257,14 @@
             if (enabled) headerSize?.observe(header);
             else headerSize?.disconnect();
             refreshStickyHeader();
+            mountedSimFeatures = simFeatures;
+            if (sim) removeSim ??= mountSimMission(() => {
+                setSetting(missionLayoutKey, 'standard');
+                syncStyle();
+            });
         };
-        const watchKeys = new Set(['missionStyle', 'firstResponder', 'missionFacts', 'missionNeeds', 'gameButtons'].flatMap(optionWatchKeys));
+        const watchKeys = new Set(['missionWindow', 'missionStyle', 'firstResponder', 'missionFacts', 'missionNeeds', 'gameButtons', 'vehicleSuggestion',
+            'replyTemplates'].flatMap(optionWatchKeys));
         for (const key of watchKeys) {
             addValueChangeListener(settingKey(key), syncStyle);
         }

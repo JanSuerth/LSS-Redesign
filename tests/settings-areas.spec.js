@@ -26,7 +26,7 @@ test.describe('settings areas', () => {
         await expect(groups.nth(1).locator('.lssw-area-options > .lssw-feature-toggle'))
             .toHaveText(['Map layout with sidebar', 'Collapsible needs and patients in the mission list',
                 'Show key details in the header', 'Collapsible vehicle requirements']);
-        await expect(groups.nth(2).locator('.lssw-area-options > .lssw-feature-toggle')).toHaveText(['First Responder']);
+        await expect(groups.nth(2).locator('.lssw-area-options > .lssw-feature-toggle')).toHaveText(['First Responder', 'Vehicle suggestion', 'Reply templates']);
         await expect(page.getByRole('group', { name: 'First Responder' })).toBeVisible();
         // The old view modes are presets in the Tampermonkey menu only.
         await expect(page.getByRole('button', { name: 'Original view', exact: true })).toHaveCount(0);
