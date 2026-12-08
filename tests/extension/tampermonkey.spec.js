@@ -33,6 +33,18 @@ test.afterEach(() => {
 for (const framed of [false, true]) {
     test(`mission layout runs in Tampermonkey (${framed ? 'frame' : 'standalone'})`, async () => {
         const page = await context.newPage();
+        // Every frame painted before the layout took over: the game's own window must stay hidden in all of them.
+        await page.addInitScript(() => {
+            window.__nativeFramesShown = 0;
+            const watch = () => {
+                const body = document.body;
+                if (body?.matches('.lssw-mission, .lssw-sim')) return;
+                const heading = document.getElementById('missionH1');
+                if (heading && getComputedStyle(heading).visibility !== 'hidden') window.__nativeFramesShown += 1;
+                requestAnimationFrame(watch);
+            };
+            requestAnimationFrame(watch);
+        });
         await page.goto(`https://game.test/${framed ? 'frame' : 'missions/1'}?lang=en&theme=auto&loader=extension`);
         const view = framed ? page.frameLocator('iframe') : page;
         const facts = view.locator('.lssw-scheduled-facts');
@@ -42,6 +54,7 @@ for (const framed of [false, true]) {
         await expect.poll(async () => Number(await countdown.textContent())).toBeLessThan(before);
         const frame = framed ? page.frames().find(item => item.url().includes('/missions/')) : page.mainFrame();
         expect(await countdown.evaluate(node => node === window.__nativeCountdown)).toBe(true);
+        expect(await frame.evaluate(() => window.__nativeFramesShown)).toBe(0);
         await view.getByRole('button', { name: 'Native dispatch control', exact: true }).click();
         expect(await frame.evaluate(() => window.__nativeActions)).toBe(1);
         await page.close();
