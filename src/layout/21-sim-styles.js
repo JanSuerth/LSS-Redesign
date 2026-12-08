@@ -191,6 +191,8 @@
             ${root} .sm-bar > .sm-sp { flex: 1 0 0; }
             ${root} .sm-actbar { flex-wrap: nowrap; }
             ${root} .sm-actbar > :not(.sm-vg) { flex: none; }
+            /* The buttons keep their place at the right edge; only the missing list shrinks, and its title holds the full list. */
+            ${root} .sm-actbar .sm-vg { flex: 0 1 auto; }
             ${root} .sm-btn { height: 28px; padding: 0 12px; border: 0; border-radius: 0; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer;
                 background: color-mix(in oklab, var(--sm-tx) 10%, transparent); color: var(--sm-tx); font: 600 12px "Noto Sans", system-ui, sans-serif; text-decoration: none; }
             ${root} .sm-btn:hover:not(:disabled) { background: color-mix(in oklab, var(--sm-tx) 16%, transparent); }
@@ -453,9 +455,6 @@
                 ${root} .sm-doc { padding: 12px 16px; }
                 ${root} .sm-compose { margin: 8px 16px 12px; }
                 ${root} .sm-fld .sm-l { width: auto; }
-                ${root} .sm-actbar { flex-wrap: wrap; }
-                /* The missing list shrinks first, so the label, the list and the main buttons share the first row. */
-                ${root} .sm-actbar .sm-vg { flex: 1 1 120px; }
                 ${root} .sm-mi { grid-template-columns: 34px minmax(0, 1fr) 90px minmax(0, 200px); }
                 ${root} .sm-mx { grid-template-columns: 150px minmax(0, 1fr); }
             }
@@ -479,6 +478,12 @@
                 ${root} .sm-mx { grid-template-columns: minmax(0, 1fr); }
                 ${root} .sm-rail { display: flex; flex-wrap: wrap; padding: 4px; border-right: 0; border-bottom: 1px solid var(--sm-line); }
                 ${root} .sm-rail button { width: auto; gap: 6px; }
+            }
+            /* Under 720 px the buttons no longer fit beside the selection: they take a row of their own at the right edge. */
+            @container sim-window (max-width: 719px) {
+                ${root} .sm-actbar { flex-wrap: wrap; justify-content: flex-end; }
+                ${root} .sm-actbar .sm-vg { flex: 1 1 0; }
+                ${root} .sm-actbar > .sm-sp { flex: 1 0 100%; }
             }
             /* Under 600 px (a desktop at high zoom): the top bar and the tabs wrap instead of cutting off the state. */
             @container sim-window (max-width: 599px) {
