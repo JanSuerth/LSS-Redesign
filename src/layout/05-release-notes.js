@@ -3,6 +3,18 @@
         {
             version: releaseVersion,
             de: [
+                'SimModus: Vorschlag, Alarmieren und die übrigen Buttons im Tab Fahrzeuge stehen jetzt auch in breiten Fenstern fest am rechten Rand und wandern nicht mehr mit der Länge der Fehlt-Liste.',
+            ],
+            en: [
+                'Sim mode: Suggest, Dispatch and the other buttons in the Vehicles tab now stay at the right edge in wide windows too and no longer move with the length of the missing list.',
+            ],
+            nl: [
+                'SimModus: Voorstel, Alarmeren en de andere knoppen in het tabblad Voertuigen staan nu ook in brede vensters vast aan de rechterrand en verschuiven niet meer met de lengte van de lijst met wat ontbreekt.',
+            ],
+        },
+        {
+            version: '1.15.0',
+            de: [
                 'SimModus-Einsatzliste: Einsatzarten als Tabs mit Anzahl, darunter Suche, Sortierung und Geschwindigkeit, dann die Status-Filter. Eine Fußzeile zählt Einsätze und Patienten.',
             ],
             en: [

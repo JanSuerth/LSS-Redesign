@@ -2,6 +2,10 @@
 
 ## Layout
 
+### 1.15.1
+
+- Sim mode mission window: the Suggest, Dispatch and other buttons in the Vehicles tab now sit at the right edge in wide windows too, so they no longer move with the length of the missing list. The spacer before them had lost its flex growth to the rule that keeps the buttons from shrinking.
+
 ### 1.15.0
 
 - Mission list, SimModus layout: the head follows the mockup (#146). The mission types are tabs with their total (several can stay selected, as the game's filters allow), search, sorting and speed share a row below them, and the state and participation filters stay open in their own row. A footer counts the listed missions and their patients. All controls remain the game's own nodes and return to their places when the layout is switched off.

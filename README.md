@@ -46,6 +46,10 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+### Layout 1.15.1
+
+- Sim mode mission window: dispatch buttons stay at the right edge.
+
 ### Layout 1.15.0
 
 - Mission list: the SimModus layout has tabs for the mission types, a search row, filter chips and a footer.
