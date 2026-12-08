@@ -269,6 +269,10 @@ if (!staysOpen) {
 //                       the window (a GET link with class lightbox-open, never a dispatch). Allowed by the player.
 //   {"colorScheme": "dark"}  OS scheme emulation
 //   {"scroll": "css", "y": 600}  {"wait": 500}  {"read": "js expression without side effects"}
+//   {"select": "css", "value": "sim"}  chooses an option in one of the layout's own selects (class lssw-…), never
+//                       a game form
+//   {"reinstall": true}  rebuilds the development build, installs it again and reloads the page (a plain GET)
+//   {"game": "https://www.meldkamerspel.com/"}  opens the start page of another game edition from the installer's hosts
 async function runSteps(page, steps) {
     const unsafe = /alarm|dispatch|patient|transport|coins?|kaufen|buy|purchase|delete|destroy|logout|sign_out|abmelden|share|freigeb|teilen/iu;
     const results = [];
@@ -316,6 +320,31 @@ async function runSteps(page, steps) {
         } else if (step.scroll) {
             await scope(step).locator(step.scroll).first().evaluate((node, y) => { node.scrollTop = y; }, step.y ?? 0);
             results.push({ scroll: step.scroll });
+        } else if (step.select) {
+            const target = scope(step).locator(step.select).first();
+            const own = await target.evaluate(node => node.matches('select') && !node.closest('form')
+                && Boolean(node.closest('[class*="lssw-"]')), undefined, { timeout: 5000 });
+            if (!own) throw new Error(`Refused: not one of the layout's own selects (${step.select}).`);
+            // The setting may sit in a closed menu: set it like the player would and report the change.
+            const chosen = await target.evaluate((node, value) => {
+                if (![...node.options].some(option => option.value === value)) return false;
+                node.value = value;
+                node.dispatchEvent(new Event('change', { bubbles: true }));
+                return true;
+            }, String(step.value), { timeout: 5000 });
+            if (!chosen) throw new Error(`No option ${step.value} in ${step.select}.`);
+            await page.waitForTimeout(400);
+            results.push({ select: step.select, value: String(step.value) });
+        } else if (step.reinstall) {
+            await installUserScript(context, extensionId, developmentScript());
+            await page.reload();
+            await page.waitForTimeout(1500);
+            results.push({ reinstall: true });
+        } else if (step.game) {
+            const url = new URL(step.game);
+            if (url.pathname !== '/' || url.search || !gameOrigins().has(url.origin)) throw new Error(`Refused: not a game start page (${step.game}).`);
+            await page.goto(url.href);
+            results.push({ game: url.origin });
         } else if (step.colorScheme) {
             // Emulates the OS scheme only. Game settings stay untouched.
             await page.emulateMedia({ colorScheme: step.colorScheme === 'dark' ? 'dark' : 'light' });
@@ -328,6 +357,12 @@ async function runSteps(page, steps) {
         }
     }
     return results;
+}
+
+// The game editions the installer runs on, from its @match lines.
+function gameOrigins() {
+    return new Set([...readFileSync(new URL('../installer.user.js.in', import.meta.url), 'utf8')
+        .matchAll(/^\/\/ @match\s+(https:\/\/[^/\s]+)\//gmu)].map(match => match[1]));
 }
 
 // Observation on request: optional navigation steps, then a screenshot and scripts/inspect-ui.js of the focused tab.

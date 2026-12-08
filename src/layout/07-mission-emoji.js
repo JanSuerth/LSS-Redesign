@@ -982,8 +982,9 @@
         .lssw-feature-toggle input { margin: 0; flex: 0 0 auto; accent-color: var(--lssw-focus); }
         .lssw-feature-toggle:hover { background: var(--lssw-soft); border-radius: 6px; }
         .lssw-mission-options .lssw-feature-toggle ~ .lssw-feature-toggle { padding-inline-start: 18px; }
-        .lssw-feature-toggle:has(input:disabled) { opacity: 0.65; cursor: default; }
-        .lssw-first-responder-select {
+        .lssw-feature-toggle:has(input:disabled), .lssw-setting-select:has(select:disabled) { opacity: 0.65; cursor: default; }
+        .lssw-mission-options .lssw-setting-select { padding-inline-start: 18px; }
+        :is(.lssw-first-responder-select, .lssw-setting-select) {
             display: grid;
             grid-template-columns: minmax(0, 1fr);
             gap: 4px;
@@ -991,7 +992,7 @@
             font-weight: 400;
             overflow-wrap: anywhere;
         }
-        .lssw-first-responder-select > select {
+        :is(.lssw-first-responder-select, .lssw-setting-select) > select {
             min-block-size: 24px;
             inline-size: 100%;
             min-inline-size: 0;

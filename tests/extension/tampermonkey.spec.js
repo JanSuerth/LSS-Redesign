@@ -52,8 +52,8 @@ test('overview layout runs in Tampermonkey and survives a reload', async () => {
     const page = await context.newPage();
     await page.goto('https://game.test/?lang=en&loader=extension');
     await expect(page.locator('.lssw-workspace')).toBeVisible();
-    const view = page.getByRole('tab', { name: 'View', exact: true });
-    const pane = page.getByRole('tabpanel', { name: 'View', exact: true });
+    const view = page.getByRole('tab', { name: 'LSSR', exact: true });
+    const pane = page.getByRole('tabpanel', { name: 'LSSR', exact: true });
     await view.click();
     await expect(pane.getByRole('button', { name: 'Map layout' })).toBeVisible();
     await pane.getByRole('tab', { name: "What's new", exact: true }).click();

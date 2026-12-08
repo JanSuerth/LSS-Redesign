@@ -17,6 +17,7 @@
         addStyle(`
             ${buttonStyles}
             ${uiStyles}
+            ${simMissionStyles()}
             body.lssw-mission {
                 color-scheme: light;
                 --lssw-window-surface: var(--lssw-surface);
@@ -957,20 +958,20 @@
             }
             .lssw-mission.lssw-game-buttons #lightbox_close_inside { border-radius: 7px; }
             /* Picked vehicles: the row gets the soft "on" tint and a bar at its start, which also shows without colour. */
-            .lssw-mission table[id^="vehicle_show_table_"] > tbody > tr:has(input.vehicle_checkbox:checked) > td {
+            :is(.lssw-mission, .lssw-sim) table[id^="vehicle_show_table_"] > tbody > tr:has(input.vehicle_checkbox:checked) > td {
                 background-color: var(--lssw-on-surface);
             }
-            .lssw-mission table[id^="vehicle_show_table_"] > tbody > tr:has(input.vehicle_checkbox:checked) > td:first-child {
+            :is(.lssw-mission, .lssw-sim) table[id^="vehicle_show_table_"] > tbody > tr:has(input.vehicle_checkbox:checked) > td:first-child {
                 box-shadow: inset 4px 0 0 var(--lssw-on-text);
             }
-            .lssw-mission #container_navbar_alarm > .lssw-first-responder {
+            :is(.lssw-mission, .lssw-sim) #container_navbar_alarm > .lssw-first-responder {
                 display: flex;
                 flex-wrap: wrap;
                 align-items: center;
                 gap: 4px 8px;
                 min-inline-size: 0;
             }
-            .lssw-mission #container_navbar_alarm:has(> .container-fluid) > .lssw-first-responder {
+            :is(.lssw-mission, .lssw-sim) #container_navbar_alarm:has(> .container-fluid) > .lssw-first-responder {
                 margin: 0 10px 6px;
             }
             .lssw-first-responder > button {
@@ -1182,8 +1183,17 @@
         let removeBriefing;
         let showFacts;
         let showNeeds;
+        let removeSim;
         const syncStyle = () => {
-            const enabled = getSetting(modeKey, 'layout') !== 'off' && featureEnabled(missionStyleKey);
+            const styled = getSetting(modeKey, 'layout') !== 'off' && featureEnabled(missionStyleKey);
+            // One window at a time: the SimModus window leaves before the standard one mounts, and arrives after it left.
+            const sim = styled && missionLayout() === 'sim';
+            const enabled = styled && !sim;
+            if (!sim) {
+                removeSim?.();
+                removeSim = undefined;
+            }
+            documentBody.classList.toggle('lssw-sim', sim);
             documentBody.classList.toggle('lssw-mission', enabled);
             documentBody.classList.toggle('lssw-game-buttons', enabled && featureEnabled(gameButtonsKey));
             if (enabled) {
@@ -1200,7 +1210,6 @@
                 removeStationTitles ??= mountStationTitles();
                 removeTravelTimes ??= mountTravelTimes();
                 removePicked ??= mountPickedVehicles();
-                if (firstResponderSettings) removeFirstResponder ??= mountFirstResponder();
                 removePanes ??= mountMissionPanes(columns);
                 removeDistance ??= mountDistanceMenu();
             } else {
@@ -1218,6 +1227,10 @@
                 removeTravelTimes = undefined;
                 removePicked?.();
                 removePicked = undefined;
+            }
+            // First Responder sits in the game's own dispatch bar. The SimModus window mounts it in its own action bar.
+            if (firstResponderSettings && enabled) removeFirstResponder ??= mountFirstResponder();
+            else {
                 removeFirstResponder?.();
                 removeFirstResponder = undefined;
             }
@@ -1239,8 +1252,13 @@
             if (enabled) headerSize?.observe(header);
             else headerSize?.disconnect();
             refreshStickyHeader();
+            if (sim) removeSim ??= mountSimMission(() => {
+                setSetting(missionLayoutKey, 'standard');
+                syncStyle();
+            });
         };
         const watchKeys = [modeKey, missionStyleKey];
+        if (missionLayoutSetting) watchKeys.push(missionLayoutKey);
         if (featureSettings) watchKeys.push(missionFactsKey, missionNeedsKey, gameButtonsKey);
         for (const key of watchKeys) {
             addValueChangeListener(settingKey(key), syncStyle);
