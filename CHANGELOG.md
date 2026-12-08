@@ -219,6 +219,10 @@
 
 ## Tampermonkey installer
 
+### 1.9.0
+
+- Settings bridge: stores the per-origin settings areas and options (`area.*`, `option.*`) with a boolean or a short word, so new layout options need no installer release (#132). The mission start reads the Redesign area, and the Layout area for the SimModus window.
+
 ### 1.8.14
 
 - The installer stores the mission window choice (standard or SimModus) and the SimModus reply templates, each with a name and a text, per game address and passes them to the layout (#131).

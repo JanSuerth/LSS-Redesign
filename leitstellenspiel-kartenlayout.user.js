@@ -2,7 +2,7 @@
 // Tampermonkey uses the base name and namespace to match direct installer updates.
 // @name         Leitstellenspiel – Kartenlayout
 // @namespace    lss-kartenlayout
-// @version      1.8.17
+// @version      1.8.18
 // Display name for the languages used by Tampermonkey, Chromium and Firefox.
 // @name:ach     LSS-Redesign
 // @name:af      LSS-Redesign
@@ -161,7 +161,7 @@
 // @connect      jansuerth.github.io
 // @updateURL    https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
 // @downloadURL  https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
-// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/d634ae0dbd8ed02403e4b1cc917881625d100f4f/src/kartenlayout.js#sha256=4ce0359b116cd82bdef950625ddb1b12f6890ff9a0597fd861357984eddcda5e
+// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/8ff1002bc1ee1b102c57cabdae4a7eef5e9c9efa/src/kartenlayout.js#sha256=a121826b729389c5e2d13d4fef4bbcfeb4f452cf18c3c557c1dc04463cabfeff
 // ==/UserScript==
 
 (() => {
@@ -182,9 +182,9 @@
         return;
     }
 
-    const installerVersion = '1.8.14';
-    const packageVersion = '1.8.17';
-    const fallbackVersion = '1.11.0';
+    const installerVersion = '1.9.0';
+    const packageVersion = '1.8.18';
+    const fallbackVersion = '1.12.0';
     const pages = 'https://jansuerth.github.io/LSS-Redesign';
     const publicKey = {"kty":"EC","crv":"P-256","x":"pTcfeP4HhRDqW0vxzfZ9_zpQPD7ooFKlmIGzcQ9lQ7E","y":"9arF5vwOzEj8FaCRz4uIU_sphXgCTbykSZqqOjSH0Sw"};
     const updateUrl = 'https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js';
@@ -209,8 +209,14 @@
         : Promise.resolve();
     const viewSetting = (key, fallback) => GM_getValue(`${location.origin}:${key}`, GM_getValue(key, fallback));
     // Hide the initial unstyled frame briefly while keeping slow or failed starts visible after the deadline.
-    const startupStyle = missionPage && viewSetting('ansichtsmodus', 'layout') !== 'off' &&
-        viewSetting('einsatzfensterOptik', true) !== false
+    // The layout replaces the mission window when the Redesign area restyles it or the Layout area shows the SimModus
+    // window; without a stored area the view mode decides.
+    const areaSetting = area => {
+        const saved = viewSetting(`area.${area}`, null);
+        return typeof saved === 'boolean' ? saved : viewSetting('ansichtsmodus', 'layout') !== 'off';
+    };
+    const startupStyle = missionPage && ((areaSetting('redesign') && viewSetting('einsatzfensterOptik', true) !== false) ||
+        (areaSetting('layout') && viewSetting('einsatzfensterModus', 'standard') === 'sim'))
         ? GM_addStyle('body:has(#missionH1):not(.lssw-mission, .lssw-sim) { visibility: hidden !important; }')
         : null;
     const startupTimer = startupStyle && setTimeout(revealMission, revealDelay);
@@ -349,6 +355,7 @@
             }, {
                 languageSetting: true,
                 firstResponderSettings: true,
+                optionSettings: true,
                 missionLayoutSetting: true,
                 getValue: (key, fallback) => GM_getValue(layoutStorageKey(key), fallback),
                 setValue: (key, value) => GM_setValue(layoutStorageKey(key), value),
@@ -367,6 +374,7 @@
         script.integrity = source.integrity;
         script.dataset.lsswConfig = JSON.stringify({
             installerVersion, packageVersion, updateUrl, featureSettings: true, languageSetting: true, firstResponderSettings: true,
+            optionSettings: true,
             missionLayoutSetting: true,
         });
         script.src = source.url;
@@ -405,6 +413,23 @@
         for (const [key, validate] of writable) readable.set(key, validate);
         const watchable = [...['ansichtsmodus', 'seitenleistenbreite', 'einsatzfensterOptik', 'einsatzfensterModus', 'einsatzVorlagen', ...featureKeys]
             .map(scoped), languageKey];
+        // Settings areas and their options (area.redesign, option.mapLayout, …) share one rule, so a new switch or
+        // choice needs no installer release: a scoped name and a boolean or a short lowercase word.
+        const optionKey = key => typeof key === 'string' && key.startsWith(`${location.origin}:`) &&
+            /^(?:area|option)\.[a-z][A-Za-z0-9]{0,39}$/u.test(key.slice(location.origin.length + 1));
+        const optionValue = value => typeof value === 'boolean' || (typeof value === 'string' && /^[a-z][a-z0-9-]{0,31}$/u.test(value));
+        // The game page can send these requests too, so the names stored under the shared rule are counted per
+        // origin and capped, and so are the watched keys.
+        const optionIndexKey = `${location.origin}:lssw-option-keys-v1`;
+        const optionLimit = 64;
+        function admitOption(key) {
+            const saved = GM_getValue(optionIndexKey, []);
+            const known = Array.isArray(saved) ? saved.filter(name => typeof name === 'string') : [];
+            if (known.includes(key)) return true;
+            if (known.length >= optionLimit) return false;
+            GM_setValue(optionIndexKey, [...known, key]);
+            return true;
+        }
         const watches = new Set();
         // Mode command ids, so a language change updates the existing entries in place.
         const menu = new Map();
@@ -459,12 +484,14 @@
                 return;
             }
             if (!active) return;
-            if (action === 'get' && readable.has(key)) {
+            if (action === 'get' && (readable.has(key) || optionKey(key))) {
                 const saved = GM_getValue(layoutStorageKey(key), null);
-                reply(readable.get(key)(saved) ? saved : null);
-            } else if (action === 'set' && !windowPage && writable.get(key)?.(value)) {
+                reply((readable.get(key) ?? optionValue)(saved) ? saved : null);
+            } else if (action === 'set' && !windowPage && (writable.has(key) ? writable.get(key)(value)
+                : optionKey(key) && optionValue(value) && admitOption(key))) {
                 GM_setValue(layoutStorageKey(key), value);
-            } else if (action === 'watch' && watchable.includes(key) && !watches.has(key)) {
+            } else if (action === 'watch' && (watchable.includes(key) || (optionKey(key) && watches.size < optionLimit * 2)) &&
+                !watches.has(key)) {
                 watches.add(key);
                 GM_addValueChangeListener(key, () => signal('change', key));
             } else if (action === 'menu' && homePage && modes.includes(key) && !menu.has(key)) {
