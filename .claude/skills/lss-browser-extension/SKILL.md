@@ -30,7 +30,7 @@ npm run extension:open -- --headless --screenshot .local/extension.png \
   --url 'https://game.test/frame?lang=de&theme=dark' --width 390
 ```
 
-Then read the screenshot. Fixture URLs: `https://game.test/` (overview), `/missions/1` (mission), `/frame` (mission in a same-origin frame). Query options from `tests/fixtures/native.js` apply (`lang`, `theme`, `scheduled`, `vehicleNeeds`, ...). The launcher adds `loader=extension`.
+`--width` and `--height` set the page size in CSS pixels (default 1280 × 900), for example `--width 1920 --height 1080` for a full-HD screen. A headless page keeps that size; in a visible browser it is the window's start size and the page follows the window when the player resizes it. Then read the screenshot. Fixture URLs: `https://game.test/` (overview), `/missions/1` (mission), `/frame` (mission in a same-origin frame). Query options from `tests/fixtures/native.js` apply (`lang`, `theme`, `scheduled`, `vehicleNeeds`, ...). The launcher adds `loader=extension`.
 
 ## Real game (only when the user asks)
 
@@ -40,7 +40,7 @@ npm run extension:open -- --session <name> --purpose 'What the player tests' --u
 
 Opens a visible browser with a persistent profile of that session in the shared registry (see Parallel sessions). `--purpose` is required for real game sessions. Screenshots and headless runs are refused for real game URLs, and page errors are printed without details. The player signs in and performs every game action; an agent never clicks game controls, never reads or stores credentials, and redacts player, mission and location details from any evidence. Report the game edition, browser, Tampermonkey version and LSSM v4 state. For structural evidence without page text, the player can paste `scripts/inspect-ui.js` into the console.
 
-With the player's consent, add `--watch`: the player navigates, and the agent requests a read-only capture by creating `request` in the session's watch directory (`<registry>/<name>/live/`, printed by the launcher). The launcher saves `shot-N.png` and the `inspect-ui.js` report of the focused tab there (ignored). The agent may open a mission window from the overview with the `{"openMission": n}` step, which only follows the mission's window link (labelled "Alarm" in the overview) and never dispatches. Otherwise the agent never clicks, types or evaluates other code in a live page, keeps captures local and redacts player, mission and location details from anything shared.
+With the player's consent, add `--watch`: the player navigates, and the agent requests a read-only capture by creating `request` in the session's watch directory (`<registry>/<name>/live/`, printed by the launcher). The launcher saves `shot-N.png` and the `inspect-ui.js` report of the focused tab there (ignored). A `{"size": [1920, 1080]}` step resizes the running session's window until the page has that size, without activating it; the screen can limit it, and the step result reports the real size. The agent may open a mission window from the overview with the `{"openMission": n}` step, which only follows the mission's window link (labelled "Alarm" in the overview) and never dispatches. Otherwise the agent never clicks, types or evaluates other code in a live page, keeps captures local and redacts player, mission and location details from anything shared.
 
 ## Parallel sessions
 

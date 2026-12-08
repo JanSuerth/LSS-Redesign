@@ -3,6 +3,8 @@
 //   npm run extension:open                         synthetic mission fixture, visible browser
 //   npm run extension:open -- --url 'https://game.test/frame?lang=de'
 //   npm run extension:open -- --headless --screenshot .local/extension.png --width 390
+//   npm run extension:open -- --width 1920 --height 1080   page size in CSS pixels (default 1280 × 900); in a visible
+//                                                  browser it is the window's start size and the page follows the window
 //   npm run extension:open -- --session review --purpose 'Check the mission list' --url https://www.leitstellenspiel.de/
 //                                                  real game in a persistent test profile of that session
 //
@@ -44,6 +46,7 @@ const { values: options } = parseArgs({ options: {
     headless: { type: 'boolean', default: false },
     screenshot: { type: 'string' },
     width: { type: 'string', default: '1280' },
+    height: { type: 'string', default: '900' },
     watch: { type: 'boolean', default: false },
     'allow-sleep': { type: 'boolean', default: false },
     session: { type: 'string', default: 'default' },
@@ -60,6 +63,20 @@ const fail = message => {
 };
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const stamp = () => new Date().toISOString();
+// The page size in CSS pixels, so a check can match a player's screen, for example 1920 × 1080.
+const pageSize = (width, height) => {
+    const size = { width: Number(width), height: Number(height) };
+    if (![size.width, size.height].every(value => Number.isInteger(value) && value >= 200 && value <= 7680)) {
+        throw new Error('Width and height are whole CSS pixels from 200 to 7680, for example --width 1920 --height 1080.');
+    }
+    return size;
+};
+let viewport;
+try {
+    viewport = pageSize(options.width, options.height);
+} catch (error) {
+    fail(error.message);
+}
 const sessionName = options.session;
 if (!/^[a-z0-9][a-z0-9-]{0,31}$/u.test(sessionName)) {
     fail('A session name uses 1 to 32 lowercase letters, digits and hyphens, for example --session review.');
@@ -182,7 +199,7 @@ const alreadyOpen = record => `Session "${sessionName}" is already open: ${descr
         ? `Use it, or stop it with \`npm run extension:open -- --session ${sessionName} --stop\`.`
         : 'It belongs to another thread: start your own with --session <name>.');
 
-const { developmentScript, installUserScript, launchWithTampermonkey, openPage, requestAttention, routeFixtures, testOrigins,
+const { developmentScript, installUserScript, launchWithTampermonkey, openPage, requestAttention, resizeWindow, routeFixtures, testOrigins,
     windowFocused }
     = await import('../tests/extension/userscript-manager.js');
 const target = new URL(options.url);
@@ -316,13 +333,20 @@ const { context, extensionId } = await launchWithTampermonkey({
     headless: options.headless,
     userDataDir: synthetic ? undefined : profile,
     extensions: record.color ? [themeDir] : [],
-    viewport: { width: Number(options.width), height: 900 },
+    // A visible page follows its window, so the player can resize it; a headless page keeps the size for screenshots.
+    viewport: options.headless ? viewport : null,
 });
 if (synthetic) await routeFixtures(context);
 await installUserScript(context, extensionId, developmentScript());
 
 // The visible browser opens behind the active app and never takes the keyboard focus (see openPage).
 const page = await openPage(context);
+if (!options.headless) {
+    const actual = await resizeWindow(context, page, viewport).catch(() => undefined);
+    if (actual && (actual.width !== viewport.width || actual.height !== viewport.height)) {
+        console.log(`The screen leaves the page ${actual.width} × ${actual.height} instead of ${viewport.width} × ${viewport.height}.`);
+    }
+}
 page.on('pageerror', error => console.error(synthetic ? `Page error: ${error.message}`
     : 'Page error on the game page (details are not printed for live pages).'));
 await page.goto(target.href);
@@ -413,6 +437,7 @@ function watchFocus(closed) {
 //   {"openMission": 0}  opens the nth mission window from the overview; its link is labelled "Alarm" but only opens
 //                       the window (a GET link with class lightbox-open, never a dispatch). Allowed by the player.
 //   {"colorScheme": "dark"}  OS scheme emulation
+//   {"size": [1920, 1080]}  resizes the window so the page gets this size in CSS pixels (the screen can limit it)
 //   {"scroll": "css", "y": 600}  {"wait": 500}  {"read": "js expression without side effects"}
 //   {"select": "css", "value": "sim"}  chooses an option in one of the layout's own selects (class lssw-…), never
 //                       a game form
@@ -490,6 +515,11 @@ async function runSteps(page, steps) {
             if (url.pathname !== '/' || url.search || !gameOrigins().has(url.origin)) throw new Error(`Refused: not a game start page (${step.game}).`);
             await page.goto(url.href);
             results.push({ game: url.origin });
+        } else if (step.size) {
+            const size = pageSize(...step.size);
+            const actual = options.headless ? (await page.setViewportSize(size), size) : await resizeWindow(page.context(), page, size);
+            await page.waitForTimeout(500);
+            results.push({ size: [actual.width, actual.height] });
         } else if (step.colorScheme) {
             // Emulates the OS scheme only. Game settings stay untouched.
             await page.emulateMedia({ colorScheme: step.colorScheme === 'dark' ? 'dark' : 'light' });

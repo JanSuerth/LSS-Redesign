@@ -129,6 +129,29 @@ export async function openPage(context) {
 }
 
 /**
+ * Sizes the visible window so the page gets this size in CSS pixels, without activating the browser. The page follows
+ * the window, so the player can still resize it by hand. The screen can limit the size: returns the page's size.
+ */
+export async function resizeWindow(context, page, { width, height }) {
+    const worker = quietWorkers.get(context);
+    const inner = () => page.evaluate(() => [window.innerWidth, window.innerHeight]);
+    if (worker) {
+        // Twice, because the browser's own bars and the screen's limits are only known after a resize.
+        for (let pass = 0; pass < 2; pass++) {
+            const [innerWidth, innerHeight] = await inner();
+            if (innerWidth === width && innerHeight === height) break;
+            await worker.evaluate(async ({ dx, dy }) => {
+                const [window] = await chrome.windows.getAll({ windowTypes: ['normal'] });
+                if (window) await chrome.windows.update(window.id, { state: 'normal', width: window.width + dx, height: window.height + dy });
+            }, { dx: width - innerWidth, dy: height - innerHeight });
+            await page.waitForTimeout(300);
+        }
+    }
+    const [innerWidth, innerHeight] = await inner();
+    return { width: innerWidth, height: innerHeight };
+}
+
+/**
  * Asks the player to look at the browser. By default the Dock icon bounces and the player keeps the focus; with
  * focus, the window comes to the front, which may interrupt typing in another program.
  */
