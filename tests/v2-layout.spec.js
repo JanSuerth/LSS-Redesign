@@ -1,0 +1,70 @@
+import { expect, test } from '@playwright/test';
+import { addPanel, defaultPreset, minimumOf, movePanel, panelIds, panelsIn, prune, removePanel, sanitize }
+    from '../src/v2/modules/desktop/layout.js';
+
+// The desktop's layout operations (#169) as pure data, without a page.
+const all = new Set(panelIds);
+const stack = (panels, active = 0) => ({ type: 'stack', panels, active });
+
+test('removing panels gives their space to the neighbours and can empty the desktop', () => {
+    let tree = removePanel(defaultPreset(), 'map');
+    expect(tree).toEqual(stack(['missions', 'buildings', 'chat', 'radio']));
+    for (const id of ['missions', 'buildings', 'chat']) tree = removePanel(tree, id);
+    expect(tree).toEqual(stack(['radio']));
+    expect(removePanel(tree, 'radio')).toBeNull();
+});
+
+test('an added panel becomes the visible tab beside the chosen one, or the whole desktop', () => {
+    const tree = removePanel(defaultPreset(), 'chat');
+    expect(addPanel(tree, 'chat', 'map').children[0]).toEqual(stack(['map', 'chat'], 1));
+    expect(addPanel(tree, 'chat').children[1]).toEqual(stack(['missions', 'buildings', 'radio', 'chat'], 3));
+    expect(addPanel(null, 'map')).toEqual(stack(['map']));
+});
+
+test('a dragged tab stacks onto a panel or docks beside it', () => {
+    const tree = defaultPreset();
+    // Centre: the radio joins the map's stack.
+    expect(movePanel(tree, 'radio', 'map', 'center').children[0]).toEqual(stack(['map', 'radio'], 1));
+    // Bottom edge of the map: the map's tile splits into a column.
+    expect(movePanel(tree, 'chat', 'map', 'bottom').children[0]).toEqual({ type: 'split', direction: 'column', shares: [1, 1],
+        children: [stack(['map']), stack(['chat'])] });
+    // Right edge of the map in a row: a new tile between, sharing the map's space.
+    const docked = movePanel(tree, 'chat', 'map', 'right');
+    expect(docked.shares).toEqual([1, 1, 1]);
+    expect(docked.children.map(child => child.panels)).toEqual([['map'], ['chat'], ['missions', 'buildings', 'radio']]);
+    // Its own stack's edge splits a stack in two; a stack's only tab on its own edge changes nothing.
+    expect(movePanel(tree, 'radio', 'missions', 'bottom').children[1].children.map(child => child.panels))
+        .toEqual([['missions', 'buildings', 'chat'], ['radio']]);
+    expect(movePanel(tree, 'map', 'map', 'left')).toBe(tree);
+    expect(movePanel(tree, 'chat', 'missions', 'center')).toBe(tree);
+    // Moving the map out of its tile lets the right stack take the whole width.
+    expect(movePanel(tree, 'map', 'missions', 'center')).toEqual(stack(['missions', 'buildings', 'chat', 'radio', 'map'], 4));
+});
+
+test('nested splits of one direction merge and keep their sizes', () => {
+    const tree = { type: 'split', direction: 'row', shares: [1, 1], children: [
+        stack(['map']),
+        { type: 'split', direction: 'row', shares: [1, 3], children: [stack(['chat']), stack(['radio'])] },
+    ] };
+    expect(prune(tree, all)).toEqual({ type: 'split', direction: 'row', shares: [1, 0.25, 0.75],
+        children: [stack(['map']), stack(['chat']), stack(['radio'])] });
+});
+
+test('stored values are read piece by piece and never break the page', () => {
+    expect(sanitize(null, all)).toBeNull();
+    expect(sanitize('broken', all)).toBeNull();
+    expect(sanitize(stack(['map', 'unknown', 'map'], 7), all)).toEqual(stack(['map']));
+    expect(sanitize({ type: 'split', direction: 'diagonal', children: [] }, all)).toBeNull();
+    // A child without a valid share disappears; the split around the last one does too.
+    expect(sanitize({ type: 'split', direction: 'row', shares: [1, -1], children: [stack(['map']), stack(['chat'])] }, all))
+        .toEqual(stack(['map']));
+    // Panels this page lacks are left out.
+    expect(panelsIn(sanitize(defaultPreset(), new Set(['map', 'chat'])))).toEqual(['map', 'chat']);
+});
+
+test('minimum sizes add up along a split and take the largest across it', () => {
+    const minimum = id => ({ map: { width: 300, height: 200 }, chat: { width: 100, height: 50 } })[id] ?? { width: 10, height: 10 };
+    const tree = { type: 'split', direction: 'row', shares: [1, 1], children: [stack(['map']), stack(['chat', 'radio'])] };
+    expect(minimumOf(tree, 'width', minimum)).toBe(400);
+    expect(minimumOf(tree, 'height', minimum)).toBe(200);
+});

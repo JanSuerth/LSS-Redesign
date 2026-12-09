@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { buildV2 } from '../scripts/build-v2.mjs';
 
-// The v2 panel desktop (#168) on the synthetic overview, built from src/v2/ for every run. v1 (/layout.js) is not served.
+// The v2 panel desktop (#168, #169) on the synthetic overview, built from src/v2/ for every run. v1 (/layout.js) is not served.
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 let script;
 
@@ -10,15 +11,15 @@ test.beforeAll(async () => {
     script = await buildV2();
 });
 
-test.beforeEach(async ({ page }) => {
-    await page.route('https://game.test/**', route => {
+test.beforeEach(async ({ context }) => {
+    await context.route('https://game.test/**', route => {
         const { pathname } = new URL(route.request().url());
         const files = { '/': ['tests/fixtures/overview.html', 'text/html'], '/fixture/native.js': ['tests/fixtures/native.js', 'application/javascript'],
             '/fixture/native.css': ['tests/fixtures/native.css', 'text/css'] };
         const file = files[pathname];
         return file ? route.fulfill({ body: read(file[0]), contentType: file[1] }) : route.fulfill({ status: 404 });
     });
-    await page.addInitScript(source => {
+    await context.addInitScript(source => {
         window.unsafeWindow = window;
         new Function(source)();
     }, script);
@@ -33,7 +34,7 @@ test('the default preset tiles the native panels below the header', async ({ pag
 
     // The game's own nodes sit in the tiles: map alone on the left, the others as tabs on the right.
     await expect(page.locator('#lssr-tile-map > #map_outer')).toBeVisible();
-    await expect(page.getByRole('tab')).toHaveText(['Einsätze', 'Gebäude', 'Chat', 'Funk']);
+    await expect(page.getByRole('tab')).toHaveText(['Karte', 'Einsätze', 'Gebäude', 'Chat', 'Funk']);
     await expect(page.locator('#lssr-tile-missions > #missions_outer')).toBeVisible();
     for (const id of ['buildings', 'chat', 'radio']) await expect(page.locator(`#lssr-tile-${id}`)).toBeHidden();
 
@@ -90,5 +91,164 @@ test('a missing panel gives its space to the others', async ({ page }) => {
     }));
     await page.goto('https://game.test/?lang=en');
     await expect(page.locator('html')).toHaveAttribute('data-lssr-desktop', 'tiled');
-    await expect(page.getByRole('tab')).toHaveText(['Missions', 'Buildings', 'Chat']);
+    await expect(page.getByRole('tab')).toHaveText(['Map', 'Missions', 'Buildings', 'Chat']);
 });
+
+/** Drags from one point to another with the mouse, in small steps, as a player would. */
+async function drag(page, from, to) {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 10, from.y + 2, { steps: 3 });
+    await page.mouse.move(to.x, to.y, { steps: 8 });
+    await page.mouse.up();
+}
+const centre = box => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem('lssr2:game.test:desktop.layout')));
+
+test('a splitter resizes the tiles within their minimum sizes and the layout survives a reload', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('https://game.test/?lang=en');
+    const splitter = page.getByRole('separator', { name: 'Resize' });
+    await expect(splitter).toHaveAttribute('aria-orientation', 'vertical');
+    await expect(splitter).toHaveAttribute('aria-valuenow', '67');
+    const handle = await splitter.boundingBox();
+    await drag(page, centre(handle), { x: 640, y: handle.y + 200 });
+    const half = await page.locator('#lssr-tile-map').boundingBox();
+    expect(Math.abs(half.width - 640)).toBeLessThanOrEqual(3);
+    await expect(splitter).toHaveAttribute('aria-valuenow', '50');
+
+    // Far to the right: the panels on the right keep their minimum width.
+    await drag(page, centre(await splitter.boundingBox()), { x: 1275, y: handle.y + 200 });
+    const right = await page.locator('#lssr-tile-missions').boundingBox();
+    expect(right.width).toBeGreaterThanOrEqual(259);
+
+    // Arrow keys move it too.
+    await splitter.focus();
+    const before = (await page.locator('#lssr-tile-map').boundingBox()).width;
+    await page.keyboard.press('ArrowLeft');
+    expect((await page.locator('#lssr-tile-map').boundingBox()).width).toBeCloseTo(before - 24, 0);
+
+    const saved = await stored(page);
+    expect(saved.version).toBe(1);
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-lssr-desktop', 'tiled');
+    expect((await page.locator('#lssr-tile-map').boundingBox()).width).toBeCloseTo(before - 24, 0);
+});
+
+test('dragging a tab stacks it onto a panel or docks it at an edge', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('https://game.test/?lang=en');
+    const map = page.locator('#lssr-tile-map');
+
+    // Onto the map's centre: chat becomes a tab beside the map, and the visible one.
+    await drag(page, centre(await page.getByRole('tab', { name: 'Chat' }).boundingBox()), centre(await map.boundingBox()));
+    await expect(page.locator('.lssr-stack').first().getByRole('tab')).toHaveText(['Map', 'Chat']);
+    await expect(page.locator('#lssr-tile-chat')).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Chat' })).toBeFocused();
+
+    // Onto the lower edge of the mission list: radio gets its own tile below it.
+    const missions = await page.locator('#lssr-tile-missions').boundingBox();
+    await drag(page, centre(await page.getByRole('tab', { name: 'Radio' }).boundingBox()),
+        { x: missions.x + missions.width / 2, y: missions.y + missions.height - 20 });
+    await expect(page.locator('.lssr-stack')).toHaveCount(3);
+    await expect(page.locator('#lssr-tile-radio')).toBeVisible();
+    await expect(page.locator('#lssr-tile-missions')).toBeVisible();
+    const radio = await page.locator('#lssr-tile-radio').boundingBox();
+    expect(radio.y).toBeGreaterThan((await page.locator('#lssr-tile-missions').boundingBox()).y);
+    await expect(page.locator('.lssr-splitter')).toHaveCount(2);
+
+    // A short press stays a click, and Escape cancels a drag.
+    await page.getByRole('tab', { name: 'Map' }).click();
+    await expect(map).toBeVisible();
+    const tab = centre(await page.getByRole('tab', { name: 'Buildings' }).boundingBox());
+    await page.mouse.move(tab.x, tab.y);
+    await page.mouse.down();
+    await page.mouse.move(640, 400, { steps: 6 });
+    await expect(page.locator('#lssr-drop')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await expect(page.locator('#lssr-drop')).toHaveCount(0);
+    await expect(page.locator('.lssr-stack').nth(1).getByRole('tab')).toHaveText(['Missions', 'Buildings']);
+
+    const saved = await stored(page);
+    expect(saved.tree.children[0].panels).toEqual(['map', 'chat']);
+});
+
+test('every panel can be removed, including the map, and comes back through add panel', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('https://game.test/?lang=de');
+
+    await page.getByRole('button', { name: 'Karte entfernen' }).click();
+    // The right stack takes the whole width; the map stays in the page, hidden, for the game.
+    await expect(page.locator('.lssr-stack')).toHaveCount(1);
+    await expect(page.locator('#lssr-parked #map_outer')).toBeAttached();
+    await expect(page.locator('#map')).toBeHidden();
+    await expect(page.getByRole('tab', { name: 'Einsätze' })).toBeFocused();
+
+    // Remove the rest one by one: the focus stays on the next tab, then the empty desktop offers to add panels.
+    for (const name of ['Einsätze', 'Gebäude', 'Chat', 'Funk']) await page.getByRole('button', { name: `${name} entfernen` }).click();
+    await expect(page.getByText('Alle Panels sind entfernt.')).toBeVisible();
+    expect((await stored(page)).tree).toBeNull();
+
+    await page.getByRole('button', { name: '+ Panel hinzufügen' }).click();
+    await expect(page.getByRole('button', { name: '+ Panel hinzufügen' })).toHaveAttribute('aria-expanded', 'true');
+    const menu = page.getByRole('menu', { name: 'Panel hinzufügen' });
+    await expect(menu.getByRole('menuitem')).toHaveText(['Karte', 'Einsätze', 'Gebäude', 'Chat', 'Funk']);
+    await expect(menu.getByRole('menuitem', { name: 'Karte' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#lssr-tile-map #map')).toBeVisible();
+    const before = await page.evaluate(() => window.__mapResizes);
+
+    // The add button in the tab bar adds to that stack; Escape closes the menu and returns the focus.
+    const add = page.getByRole('button', { name: 'Panel hinzufügen' });
+    await add.click();
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await expect(add).toBeFocused();
+    await add.click();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('tab')).toHaveText(['Karte', 'Gebäude']);
+    await expect(page.locator('#lssr-tile-buildings')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.__mapResizes)).toBeGreaterThanOrEqual(before);
+    expect(errors).toEqual([]);
+});
+
+test('a layout change applies live in every open game tab', async ({ page, context }) => {
+    await page.goto('https://game.test/?lang=en');
+    const other = await context.newPage();
+    await other.goto('https://game.test/?lang=en');
+    await expect(other.locator('html')).toHaveAttribute('data-lssr-desktop', 'tiled');
+    // The other tab shows the radio; a choice of visible tab stays per tab.
+    await other.getByRole('tab', { name: 'Radio' }).click();
+
+    await page.getByRole('button', { name: 'Remove Map' }).click();
+    await expect(other.locator('#lssr-parked #map_outer')).toBeAttached();
+    await expect(other.locator('.lssr-stack')).toHaveCount(1);
+    await expect(other.locator('#lssr-tile-radio')).toBeVisible();
+    await other.close();
+});
+
+test('a damaged stored layout falls back to the default preset', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en');
+    await page.evaluate(() => localStorage.setItem('lssr2:game.test:desktop.layout', '{"version":1,"tree":{"type":"split"}}'));
+    await page.reload();
+    await expect(page.getByText('All panels are removed.')).toBeVisible();
+    await page.evaluate(() => localStorage.setItem('lssr2:game.test:desktop.layout', '"not a layout"'));
+    await page.reload();
+    await expect(page.getByRole('tab')).toHaveText(['Map', 'Missions', 'Buildings', 'Chat', 'Radio']);
+});
+
+for (const theme of ['light', 'dark']) {
+    test(`the desktop controls pass axe in the ${theme} theme`, async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.goto(`https://game.test/?lang=en&theme=${theme}`);
+        await page.getByRole('button', { name: 'Remove Map' }).click();
+        await page.getByRole('button', { name: 'Add panel' }).first().click();
+        const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+            .include('.lssr-bar').include('.lssr-splitter').include('#lssr-add-menu').analyze();
+        expect(results.violations.map(violation => `${violation.id}: ${violation.nodes.length}`)).toEqual([]);
+    });
+}

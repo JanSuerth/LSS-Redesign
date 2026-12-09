@@ -1,21 +1,34 @@
-// The panel desktop (#167): the overview's native panels tile the area below the game's header.
-// This step (#168) renders the built-in default preset; resizing, stacking and removing follow in #169.
-import { defaultPreset, prune } from './layout.js';
+// The panel desktop (#167): the overview's native panels tile the area below the game's header. The player resizes,
+// stacks, docks and removes them (#169); the layout is stored per edition and applies live in every open game tab.
+import { storeFor } from '../../core/storage.js';
+import { defaultPreset, prune, sanitize } from './layout.js';
 import { panels } from './panels.js';
 import { renderDesktop } from './render.js';
+
+/** Storage key of the layout. The value is `{ version: 1, tree }`; a `null` tree means every panel was removed. */
+const layoutKey = 'desktop.layout';
 
 /** @type {import('../../core/modules.js').Module} */
 export const desktop = {
     id: 'desktop',
     pages: ['overview'],
     start({ document }) {
-        const available = new Set(panels.filter(panel => document.getElementById(panel.node)).map(panel => panel.id));
-        const tree = prune(defaultPreset(), available);
-        if (!tree) return;
+        const available = panels.filter(panel => document.getElementById(panel.node)).map(panel => panel.id);
+        if (!available.length) return;
+        const availableSet = new Set(available);
+        const store = storeFor(location.hostname);
+        // Without a stored layout, or with one this version cannot read, the default preset applies.
+        const read = value => value && typeof value === 'object' && value.version === 1
+            ? sanitize(value.tree, availableSet)
+            : prune(defaultPreset(), availableSet);
         const page = typeof unsafeWindow === 'undefined' ? window : unsafeWindow;
-        renderDesktop(document, tree, {
+        const view = renderDesktop(document, {
+            available,
             header: document.querySelector('.navbar-fixed-top') ?? document.getElementById('col_navbar_holder'),
             redrawMap: () => page.map?.invalidateSize?.({ debounceMoveend: true }),
+            onChange: tree => store.set(layoutKey, { version: 1, tree }),
         });
+        view.show(read(store.get(layoutKey)));
+        store.watch(layoutKey, value => view.show(read(value), { keepActive: true }));
     },
 };

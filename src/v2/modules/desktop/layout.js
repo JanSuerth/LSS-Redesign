@@ -24,6 +24,11 @@
 
 /** @typedef {Stack | Split} Node */
 
+/**
+ * Where a dragged tab lands on a stack: in its tab bar or centre (`center`), or docked beside, above or below it.
+ * @typedef {'center' | 'left' | 'right' | 'top' | 'bottom'} Zone
+ */
+
 /** @type {ReadonlyArray<PanelId>} */
 export const panelIds = ['map', 'missions', 'buildings', 'chat', 'radio'];
 
@@ -44,8 +49,9 @@ export function defaultPreset() {
 }
 
 /**
- * Keeps only the panels this page has, each once. Empty stacks and splits disappear and a split with one child is
- * replaced by it, so the remaining tiles take the space without gaps.
+ * Keeps only the panels this page has, each once. Empty stacks and splits disappear, a split with one child is
+ * replaced by it and a split inside a split of the same direction is merged into it, so the remaining tiles take the
+ * space without gaps.
  * @param {Node} node
  * @param {ReadonlySet<PanelId>} available
  * @param {Set<PanelId>} [seen]
@@ -58,19 +64,204 @@ export function prune(node, available, seen = new Set()) {
         if (!panels.length) return null;
         return { type: 'stack', panels, active: Math.max(0, panels.indexOf(active)) };
     }
-    const kept = node.children
-        .map((child, index) => ({ child: prune(child, available, seen), share: node.shares[index] }))
-        .filter(entry => entry.child && entry.share > 0);
-    if (!kept.length) return null;
-    if (kept.length === 1) return kept[0].child;
-    return { type: 'split', direction: node.direction, shares: kept.map(entry => entry.share), children: kept.map(entry => entry.child) };
+    const children = [];
+    const shares = [];
+    node.children.forEach((child, index) => {
+        const share = node.shares[index];
+        const kept = share > 0 ? prune(child, available, seen) : null;
+        if (!kept) return;
+        if (kept.type === 'split' && kept.direction === node.direction) {
+            // Shares are relative: the nested split's shares divide the space it had.
+            const total = kept.shares.reduce((sum, value) => sum + value, 0);
+            kept.children.forEach((grandchild, position) => {
+                children.push(grandchild);
+                shares.push(share * kept.shares[position] / total);
+            });
+            return;
+        }
+        children.push(kept);
+        shares.push(share);
+    });
+    if (!children.length) return null;
+    if (children.length === 1) return children[0];
+    return { type: 'split', direction: node.direction, shares, children };
+}
+
+/**
+ * Reads a stored tree. Anything that is not a valid tree is dropped piece by piece, so a damaged or older value never
+ * breaks the page; `null` is a valid layout in which every panel was removed.
+ * @param {unknown} value
+ * @param {ReadonlySet<PanelId>} available
+ * @returns {Node | null}
+ */
+export function sanitize(value, available) {
+    /** @param {any} node @returns {Node | null} */
+    const read = node => {
+        if (!node || typeof node !== 'object') return null;
+        if (node.type === 'stack' && Array.isArray(node.panels)) {
+            const panels = node.panels.filter(id => panelIds.includes(id));
+            const active = Number.isInteger(node.active) ? node.active : 0;
+            return panels.length ? { type: 'stack', panels, active: Math.min(Math.max(active, 0), panels.length - 1) } : null;
+        }
+        if (node.type !== 'split' || !['row', 'column'].includes(node.direction) || !Array.isArray(node.children)) return null;
+        const shares = Array.isArray(node.shares) ? node.shares : [];
+        const children = [];
+        const kept = [];
+        node.children.forEach((child, index) => {
+            const share = Number(shares[index]);
+            const tree = read(child);
+            if (!tree || !Number.isFinite(share) || share <= 0) return;
+            children.push(tree);
+            kept.push(share);
+        });
+        return children.length ? { type: 'split', direction: node.direction, shares: kept, children } : null;
+    };
+    const tree = read(value);
+    return tree ? prune(tree, available) : null;
 }
 
 /**
  * The panels in a tree, in order.
- * @param {Node} node
+ * @param {Node | null} node
  * @returns {PanelId[]}
  */
 export function panelsIn(node) {
+    if (!node) return [];
     return node.type === 'stack' ? [...node.panels] : node.children.flatMap(panelsIn);
+}
+
+/**
+ * Removes a panel. Its space goes to its neighbours.
+ * @param {Node | null} tree
+ * @param {PanelId} id
+ * @returns {Node | null}
+ */
+export function removePanel(tree, id) {
+    if (!tree) return null;
+    return prune(tree, new Set(panelsIn(tree).filter(panel => panel !== id)));
+}
+
+/**
+ * Adds a panel as the visible tab of the stack that holds `beside`, or of the last stack. Without a tree it becomes
+ * the whole desktop.
+ * @param {Node | null} tree
+ * @param {PanelId} id
+ * @param {PanelId} [beside]
+ * @returns {Node}
+ */
+export function addPanel(tree, id, beside) {
+    const base = removePanel(tree, id);
+    if (!base) return { type: 'stack', panels: [id], active: 0 };
+    const copy = clone(base);
+    const stack = findStack(copy, beside) ?? lastStack(copy);
+    stack.panels.push(id);
+    stack.active = stack.panels.length - 1;
+    return copy;
+}
+
+/**
+ * Moves a panel onto the stack that holds `target`: as a tab (`center`) or docked beside, above or below that stack.
+ * Dropping a tab on its own stack's centre, or a stack's only tab on its own edge, changes nothing.
+ * @param {Node} tree
+ * @param {PanelId} id
+ * @param {PanelId} target
+ * @param {Zone} zone
+ * @returns {Node}
+ */
+export function movePanel(tree, id, target, zone) {
+    const source = findStack(tree, id);
+    const destination = findStack(tree, target);
+    if (!source || !destination) return tree;
+    if (source === destination && (zone === 'center' || source.panels.length === 1)) return tree;
+    // The target stack is found again after the panel leaves its own stack. When both are the same stack, any other
+    // panel of it marks the place.
+    const anchor = destination.panels.find(panel => panel !== id);
+    const copy = clone(removePanel(tree, id));
+    const stack = findStack(copy, anchor);
+    if (zone === 'center') {
+        stack.panels.push(id);
+        stack.active = stack.panels.length - 1;
+        return copy;
+    }
+    /** @type {Stack} */
+    const docked = { type: 'stack', panels: [id], active: 0 };
+    const direction = zone === 'left' || zone === 'right' ? 'row' : 'column';
+    const before = zone === 'left' || zone === 'top';
+    const place = locate(copy, stack);
+    if (place.parent?.direction === direction) {
+        // A neighbour in the same direction splits the target's share with it.
+        const half = place.parent.shares[place.index] / 2;
+        place.parent.shares[place.index] = half;
+        const index = before ? place.index : place.index + 1;
+        place.parent.children.splice(index, 0, docked);
+        place.parent.shares.splice(index, 0, half);
+        return copy;
+    }
+    /** @type {Split} */
+    const split = { type: 'split', direction, shares: [1, 1], children: before ? [docked, stack] : [stack, docked] };
+    if (!place.parent) return split;
+    place.parent.children[place.index] = split;
+    return copy;
+}
+
+/**
+ * The smallest size a node can show without cutting its panels, from each panel's minimum. Splits add up along their
+ * direction. Used on display only; never stored.
+ * @param {Node} node
+ * @param {'width' | 'height'} axis
+ * @param {(id: PanelId) => { width: number, height: number }} minimum
+ * @returns {number}
+ */
+export function minimumOf(node, axis, minimum) {
+    if (node.type === 'stack') return Math.max(...node.panels.map(id => minimum(id)[axis]));
+    const sizes = node.children.map(child => minimumOf(child, axis, minimum));
+    const along = (node.direction === 'row') === (axis === 'width');
+    return along ? sizes.reduce((sum, size) => sum + size, 0) : Math.max(...sizes);
+}
+
+/**
+ * The stack that holds a panel.
+ * @param {Node | null} node
+ * @param {PanelId | undefined} id
+ * @returns {Stack | null}
+ */
+export function findStack(node, id) {
+    if (!node || !id) return null;
+    if (node.type === 'stack') return node.panels.includes(id) ? node : null;
+    for (const child of node.children) {
+        const found = findStack(child, id);
+        if (found) return found;
+    }
+    return null;
+}
+
+/** @param {Node} node @returns {Stack} */
+function lastStack(node) {
+    return node.type === 'stack' ? node : lastStack(node.children.at(-1));
+}
+
+/**
+ * @param {Node} node
+ * @param {Node} wanted
+ * @param {Split | null} [parent]
+ * @param {number} [index]
+ * @returns {{ parent: Split | null, index: number } | null}
+ */
+function locate(node, wanted, parent = null, index = 0) {
+    if (node === wanted) return { parent, index };
+    if (node.type === 'stack') return null;
+    for (const [position, child] of node.children.entries()) {
+        const found = locate(child, wanted, node, position);
+        if (found) return found;
+    }
+    return null;
+}
+
+/**
+ * @template {Node} T
+ * @param {T} node
+ * @returns {T}
+ */
+function clone(node) {
+    return structuredClone(node);
 }
