@@ -21,6 +21,7 @@
 //                                                  "focus": true brings the window to the front.
 //   npm run extension:open -- --session two --detach --purpose '...' --url https://www.leitstellenspiel.de/ --watch
 //                                                  a second, independent session in the background
+//   npm run extension:open -- --v2 ...              installs the v2 development build (src/v2/) instead of v1
 //   npm run extension:open -- --list               lists the open sessions of all checkouts
 //   npm run extension:open -- --sign-in-unlock <file>  creates (first use) or unlocks the test browser keychain with the
 //                                                  password in <file>; real game sessions then share one sign-in per host
@@ -60,6 +61,7 @@ const { values: options } = parseArgs({ options: {
     list: { type: 'boolean', default: false },
     'sign-in-unlock': { type: 'string' },
     'forget-sign-in': { type: 'boolean', default: false },
+    v2: { type: 'boolean', default: false },
 } });
 
 // Expected problems end with a plain message instead of a stack trace.
@@ -357,7 +359,7 @@ const { context, extensionId } = await launchWithTampermonkey({
     viewport: options.headless ? viewport : null,
 });
 if (synthetic) await routeFixtures(context);
-await installUserScript(context, extensionId, developmentScript());
+await installUserScript(context, extensionId, developmentScript(options.v2 ? 'v2' : 'v1'));
 
 // The visible browser opens behind the active app and never takes the keyboard focus (see openPage).
 const page = await openPage(context);
@@ -399,7 +401,8 @@ for (const other of context.pages()) if (other !== page && !other.url().startsWi
 const undrawn = 'The system does not draw the browser window, for example while the screen is locked. Use --headless for fixtures.';
 // Whether the layout is active in the page or its mission frame.
 const styled = async () => (await Promise.all(page.frames().map(frame => frame
-    .evaluate(() => [...document.body?.classList ?? []].some(name => name.startsWith('lssw-'))).catch(() => false))))
+    .evaluate(() => ['overview', 'mission', 'window'].includes(document.documentElement.dataset.lssrV2)
+        || [...document.body?.classList ?? []].some(name => name.startsWith('lssw-'))).catch(() => false))))
     .some(Boolean);
 const waitForLayout = async timeout => {
     const deadline = Date.now() + timeout;
@@ -576,7 +579,7 @@ async function runSteps(page, steps) {
             await page.waitForTimeout(400);
             results.push({ select: step.select, value: String(step.value) });
         } else if (step.reinstall) {
-            await installUserScript(context, extensionId, developmentScript());
+            await installUserScript(context, extensionId, developmentScript(options.v2 ? 'v2' : 'v1'));
             await page.reload();
             await page.waitForTimeout(1500);
             results.push({ reinstall: true });

@@ -1,10 +1,12 @@
 {
-    "//": "Type checking only; nothing is emitted. scripts/typecheck.mjs joins src/layout/ first.",
+    "//": "Type checking only; nothing is emitted. scripts/typecheck.mjs joins src/layout/ first; src/v2/ is checked as ES modules.",
     "compilerOptions": {
         "allowJs": true,
         "checkJs": true,
         "noEmit": true,
         "target": "es2023",
+        "module": "es2022",
+        "moduleResolution": "bundler",
         "lib": ["es2023", "dom", "dom.iterable"],
         "types": ["tampermonkey"],
         "skipLibCheck": true,
@@ -14,5 +16,6 @@
         ".local/typecheck/kartenlayout.js",
         "src/pages-runtime.js",
         "types/game.d.ts"
-    ]
+    ],
+    "include": ["src/v2/**/*.js"]
 }
