@@ -21,7 +21,6 @@
  * @property {'row' | 'column'} direction
  * @property {number[]} shares
  * @property {Node[]} children
- * @property {number[]} [from] Only in a drop preview: the shares before the gap opened, so it can grow from there.
  */
 
 /** @typedef {Stack | Split} Node */
@@ -53,7 +52,7 @@ export function defaultPreset() {
 /**
  * Keeps only the panels this page has, each once. Empty stacks and splits disappear, a split with one child is
  * replaced by it and a split inside a split of the same direction is merged into it, so the remaining tiles take the
- * space without gaps.
+ * space without gaps. A split's shares are scaled to add up to its number of tiles.
  * @param {Node} node
  * @param {ReadonlySet<PanelId>} available
  * @param {Set<PanelId>} [seen]
@@ -86,7 +85,10 @@ export function prune(node, available, seen = new Set()) {
     });
     if (!children.length) return null;
     if (children.length === 1) return children[0];
-    return { type: 'split', direction: node.direction, shares, children };
+    // Shares add up to the number of tiles. Flex leaves space empty when the grow factors add up to less than one,
+    // which removed and merged tiles would otherwise reach.
+    const total = shares.reduce((sum, value) => sum + value, 0);
+    return { type: 'split', direction: node.direction, shares: shares.map(share => share * children.length / total), children };
 }
 
 /**
@@ -218,29 +220,38 @@ function dock(tree, stack, docked, zone) {
     const place = locate(tree, stack);
     if (place.parent?.direction === direction) {
         const { parent } = place;
-        const from = [...parent.shares];
         const index = before ? place.index : place.index + 1;
-        // Between two tiles, each gives a third of its share, so the right edge of one and the left edge of the next
-        // give the same result. At the outer edge, the one neighbour gives half.
-        const neighbours = [index - 1, index].filter(position => position >= 0 && position < parent.shares.length);
-        const part = neighbours.length === 2 ? 1 / 3 : 1 / 2;
-        let share = 0;
-        for (const position of neighbours) {
-            share += parent.shares[position] * part;
-            parent.shares[position] *= 1 - part;
-        }
         parent.children.splice(index, 0, docked);
-        parent.shares.splice(index, 0, share);
-        from.splice(index, 0, 0);
-        if (docked.gap) parent.from = from;
+        parent.shares = insertShare(parent.shares, index);
         return tree;
     }
     /** @type {Split} */
     const split = { type: 'split', direction, shares: [1, 1], children: before ? [docked, stack] : [stack, docked] };
-    if (docked.gap) split.from = before ? [0, 1] : [1, 0];
     if (!place.parent) return split;
     place.parent.children[place.index] = split;
     return tree;
+}
+
+/**
+ * The shares of a split after a tile is inserted at `index`. Between two tiles, each gives a third of its share, so the
+ * right edge of one and the left edge of the next give the same result. At the outer edge, the one neighbour gives half.
+ * @param {ReadonlyArray<number>} shares
+ * @param {number} index
+ * @returns {number[]}
+ */
+export function insertShare(shares, index) {
+    const next = [...shares];
+    const neighbours = [index - 1, index].filter(position => position >= 0 && position < next.length);
+    const part = neighbours.length === 2 ? 1 / 3 : 1 / 2;
+    let share = 0;
+    for (const position of neighbours) {
+        share += next[position] * part;
+        next[position] *= 1 - part;
+    }
+    next.splice(index, 0, share);
+    // Like prune: the shares add up to the number of tiles.
+    const total = next.reduce((sum, value) => sum + value, 0);
+    return next.map(value => value * next.length / total);
 }
 
 /**

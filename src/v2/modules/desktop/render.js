@@ -2,7 +2,7 @@
 // Splitters resize tiles, tabs can be dragged to stack or dock a panel, and panels can be removed and added again
 // (#169). Every change goes through `onChange`, which stores it. While a tab is dragged to a panel's edge, a gap of
 // the panel's final size opens there; a grip shows near a splitter and on the tabs, so both read as movable.
-import { addPanel, findStack, gapPreview, minimumOf, movePanel, panelsIn, removePanel } from './layout.js';
+import { addPanel, findStack, gapPreview, insertShare, minimumOf, movePanel, panelsIn, removePanel } from './layout.js';
 import { labelOf, panelOf, textOf } from './panels.js';
 
 /** Height of a stack's tab bar, added to each panel's minimum height. */
@@ -76,10 +76,13 @@ html[data-lssr-desktop="tiled"], html[data-lssr-desktop="tiled"] body { overflow
 /* The place a dragged panel would take, at its final size. */
 #lssr-desktop .lssr-gap { display: flex; align-items: center; justify-content: center; margin: 4px; box-sizing: border-box;
     border: 2px dashed #428bca; border-radius: 6px; background: rgba(66, 139, 202, .12); color: #428bca; font-weight: bold; overflow: hidden; }
-html[data-lssr-dragging] #lssr-desktop .lssr-split > * { transition: flex-grow .18s ease-out; }
-@media (prefers-reduced-motion: reduce) { html[data-lssr-dragging] #lssr-desktop .lssr-split > * { transition: none; } }
+html[data-lssr-dragging] #lssr-desktop .lssr-split > *, html[data-lssr-dragging] #lssr-desktop .lssr-stack {
+    transition: flex-grow .18s ease-out, grid-template-columns .18s ease-out, grid-template-rows .18s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+    html[data-lssr-dragging] #lssr-desktop .lssr-split > *, html[data-lssr-dragging] #lssr-desktop .lssr-stack { transition: none; } }
 html[data-lssr-dragging] #lssr-desktop .lssr-tab[data-dragged] { opacity: .35; }
 #lssr-drop, #lssr-ghost { position: fixed; z-index: 10000; pointer-events: none; }
+#lssr-ghost { left: 0; top: 0; will-change: transform; }
 #lssr-drop { box-sizing: border-box; border: 2px solid #428bca; background: rgba(66, 139, 202, .2); }
 #lssr-ghost { padding: 3px 10px; border-radius: 3px; background: #428bca; color: #fff; opacity: .9; }
 html[data-lssr-dragging], html[data-lssr-dragging] * { cursor: grabbing !important; user-select: none; }
@@ -96,6 +99,7 @@ html[data-lssr-dragging], html[data-lssr-dragging] * { cursor: grabbing !importa
  * @property {PanelId} target
  * @property {import('./layout.js').Zone} zone
  * @property {string} place Same for drops that give the same layout.
+ * @property {HTMLElement} stack The target stack's element.
  * @property {Node | null} preview
  * @property {Record<string, string> | null} box
  */
@@ -154,6 +158,8 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
     };
     /** @type {Node | null} */
     let tree = null;
+    /** The layout node of each split element, for the drop preview. */
+    const splitNodes = new WeakMap();
     let suppressClick = false;
     /** While a splitter or tab is dragged, a layout from another game tab waits until the drag ends. */
     let busy = false;
@@ -219,7 +225,7 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
 
     /** @param {Node} node @returns {HTMLElement} */
     const renderNode = node => {
-        const element = node.type === 'split' ? renderSplit(node) : node.gap ? renderGap(node) : renderStack(node);
+        const element = node.type === 'split' ? renderSplit(node) : renderStack(node);
         element.style.minWidth = `${minimumOf(node, 'width', minimum)}px`;
         element.style.minHeight = `${minimumOf(node, 'height', minimum)}px`;
         return element;
@@ -239,22 +245,8 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
             if (index) split.append(splitter(node, index - 1, children));
             split.append(element);
         });
-        // A gap opens from the shares before it: the tiles start there and grow to their place.
-        if (node.from) {
-            children.forEach((element, index) => { element.style.flexGrow = String(node.from[index]); });
-            requestAnimationFrame(() => requestAnimationFrame(() => {
-                children.forEach((element, index) => { element.style.flexGrow = String(node.shares[index]); });
-            }));
-        }
+        splitNodes.set(split, node);
         return split;
-    };
-
-    /** @param {import('./layout.js').Stack} node */
-    const renderGap = node => {
-        const element = doc.createElement('div');
-        element.className = 'lssr-gap';
-        element.textContent = labelOf(panelOf(node.panels[0]), doc);
-        return element;
     };
 
     /**
@@ -313,18 +305,46 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
             element.dataset.active = '';
             const origin = axis === 'width' ? event.clientX : event.clientY;
             const { start, resize } = measure();
-            const move = moveEvent => resize(start + (axis === 'width' ? moveEvent.clientX : moveEvent.clientY) - origin);
+            // Resized once per frame, however often the pointer reports.
+            let position = origin;
+            let moveFrame = 0;
+            const apply = () => {
+                moveFrame = 0;
+                resize(start + position - origin);
+            };
+            const move = moveEvent => {
+                // A release the splitter never got (outside the window, another app) ends the resize here.
+                if (!moveEvent.buttons) return end();
+                position = axis === 'width' ? moveEvent.clientX : moveEvent.clientY;
+                moveFrame ||= requestAnimationFrame(apply);
+            };
+            // Every way a press can end, so a splitter never stays pressed and blocks the desktop: a release or cancel
+            // anywhere (the document listens in the capture phase, also after the splitter lost its pointer capture),
+            // a move without a pressed button, and the window losing the focus.
+            const view = doc.defaultView;
+            const pointer = event.pointerId;
+            const mine = handler => pointerEvent => {
+                if (pointerEvent.pointerId === pointer) handler(pointerEvent);
+            };
+            const onMove = mine(move);
+            const onEnd = mine(() => end());
             const end = () => {
-                element.removeEventListener('pointermove', move);
-                element.removeEventListener('pointerup', end);
-                element.removeEventListener('pointercancel', end);
+                if (moveFrame) {
+                    cancelAnimationFrame(moveFrame);
+                    apply();
+                }
+                doc.removeEventListener('pointermove', onMove, true);
+                doc.removeEventListener('pointerup', onEnd, true);
+                doc.removeEventListener('pointercancel', onEnd, true);
+                view.removeEventListener('blur', end);
                 delete element.dataset.active;
                 onChange(tree);
                 settle();
             };
-            element.addEventListener('pointermove', move);
-            element.addEventListener('pointerup', end);
-            element.addEventListener('pointercancel', end);
+            doc.addEventListener('pointermove', onMove, true);
+            doc.addEventListener('pointerup', onEnd, true);
+            doc.addEventListener('pointercancel', onEnd, true);
+            view.addEventListener('blur', end);
         });
         element.addEventListener('keydown', event => {
             const keys = axis === 'width' ? { ArrowLeft: -1, ArrowRight: 1 } : { ArrowUp: -1, ArrowDown: 1 };
@@ -492,6 +512,107 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
     };
     doc.addEventListener('pointerdown', outside, true);
 
+    /** Undoes the open gap: removes it and restores the sizes it changed. */
+    let clearGap = () => {};
+
+    /**
+     * Opens the gap of a dock drop in the page as it is, without moving the native panels: in a split of the same
+     * direction it becomes one more tile; otherwise the target stack lays itself out as a grid with the gap beside it.
+     * The tiles grow from their current sizes to their final ones.
+     * @param {DropTarget} drop
+     * @param {PanelId} id
+     */
+    const openGap = (drop, id) => {
+        const gap = doc.createElement('div');
+        gap.className = 'lssr-gap';
+        gap.textContent = labelOf(panelOf(id), doc);
+        const { stack, zone } = drop;
+        const direction = zone === 'left' || zone === 'right' ? 'row' : 'column';
+        const before = zone === 'left' || zone === 'top';
+        const parent = stack.parentElement;
+        const split = splitNodes.get(parent);
+        /** @type {Array<() => void>} */
+        const restore = [() => gap.remove()];
+        /** @type {Array<() => void>} */
+        const later = [];
+        if (split?.direction === direction) {
+            const tiles = /** @type {HTMLElement[]} */ ([...parent.children].filter(element => !element.classList.contains('lssr-splitter')));
+            const index = tiles.indexOf(stack) + (before ? 0 : 1);
+            const shares = insertShare(split.shares, index);
+            parent.insertBefore(gap, tiles[index] ?? null);
+            tiles.splice(index, 0, gap);
+            gap.style.flexGrow = '0';
+            tiles.forEach((element, position) => {
+                const grow = element.style.flexGrow;
+                if (element !== gap) restore.push(() => { element.style.flexGrow = grow; });
+                later.push(() => { element.style.flexGrow = String(shares[position]); });
+            });
+        } else {
+            const style = stack.getAttribute('style');
+            restore.push(() => stack.setAttribute('style', style ?? ''));
+            const parts = /** @type {HTMLElement[]} */ ([...stack.querySelectorAll(':scope > .lssr-bar, :scope > .lssr-tile')]);
+            restore.push(() => parts.forEach(part => { part.style.gridArea = ''; }));
+            const tracks = (open, rest) => (before ? `${open} ${rest}` : `${rest} ${open}`);
+            stack.style.display = 'grid';
+            if (direction === 'row') {
+                stack.style.gridTemplateRows = 'auto 1fr';
+                stack.style.gridTemplateColumns = tracks('0fr', '1fr');
+                later.push(() => { stack.style.gridTemplateColumns = tracks('1fr', '1fr'); });
+                const column = before ? 2 : 1;
+                parts.forEach(part => { part.style.gridArea = `${part.classList.contains('lssr-bar') ? 1 : 2} / ${column}`; });
+                gap.style.gridArea = `1 / ${before ? 1 : 2} / 3`;
+            } else {
+                // Rows: the gap above the bar and tile, or below them.
+                stack.style.gridTemplateColumns = '1fr';
+                stack.style.gridTemplateRows = before ? '0fr auto 1fr' : 'auto 1fr 0fr';
+                later.push(() => { stack.style.gridTemplateRows = before ? '1fr auto 1fr' : 'auto 1fr 1fr'; });
+                const offset = before ? 1 : 0;
+                parts.forEach(part => { part.style.gridArea = `${(part.classList.contains('lssr-bar') ? 1 : 2) + offset} / 1`; });
+                gap.style.gridArea = `${before ? 1 : 3} / 1`;
+            }
+            stack.append(gap);
+        }
+        // Two frames: the start sizes are laid out before the final ones, so the change animates.
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (gap.isConnected) later.forEach(apply => apply());
+        }));
+        clearGap = () => {
+            restore.forEach(apply => apply());
+            clearGap = () => {};
+        };
+    };
+
+    /**
+     * Keeps every visible panel at its size while a tab is dragged. The tiles still move and a gap still opens, but the
+     * panels inside are only clipped, not laid out again, and the map does not redraw; both happen once on the drop.
+     */
+    const frozenProperties = ['width', 'height', 'flex', 'contain'];
+    /** The native panels' own inline values of the frozen properties, restored on the drop. */
+    let frozen = [];
+    const freeze = () => {
+        const nodes = [...entries.values()].filter(({ tile }) => !tile.hidden && root.contains(tile))
+            .map(({ tile }) => /** @type {HTMLElement} */ (tile.firstElementChild)).filter(Boolean);
+        // All sizes are read before the first one is set, so the page is laid out once.
+        const sizes = nodes.map(node => node.getBoundingClientRect());
+        frozen = nodes.map(node => ({ node, values: frozenProperties.map(property =>
+            [property, node.style.getPropertyValue(property), node.style.getPropertyPriority(property)]) }));
+        nodes.forEach((node, index) => {
+            node.style.setProperty('width', `${sizes[index].width}px`, 'important');
+            node.style.setProperty('height', `${sizes[index].height}px`, 'important');
+            node.style.setProperty('flex', 'none', 'important');
+            node.style.setProperty('contain', 'strict');
+        });
+    };
+    const thaw = () => {
+        for (const { node, values } of frozen) {
+            for (const [property, value, priority] of values) {
+                if (value) node.style.setProperty(property, value, priority);
+                else node.style.removeProperty(property);
+            }
+        }
+        frozen = [];
+    };
+
     /**
      * Drags a tab with mouse, touch or pen. Below the threshold the press stays a click. Over a stack, its tab bar and
      * centre stack the panel there; its outer quarters dock the panel on that side. Escape cancels.
@@ -512,38 +633,58 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
         let shownKey = '';
         let ghost = null;
         let indicator = null;
+        /** The latest pointer position; handled once per frame, however often the pointer reports. */
+        let point = null;
+        let moveFrame = 0;
 
         // The tiles move while a gap opens, which would end a pointer capture on the tab: the document listens instead.
         const move = moveEvent => {
             if (moveEvent.pointerId !== pointer) return;
+            // A release the page never reported (outside the window) ends the drag where the pointer was.
+            if (!moveEvent.buttons) {
+                finish(true);
+                return;
+            }
             if (!dragging) {
                 if (Math.hypot(moveEvent.clientX - origin.x, moveEvent.clientY - origin.y) < dragThreshold) return;
                 dragging = true;
                 closeMenu();
                 hideGrips();
+                freeze();
                 doc.documentElement.dataset.lssrDragging = '';
                 tab.dataset.dragged = '';
                 ghost = Object.assign(doc.createElement('div'), { id: 'lssr-ghost', textContent: labelOf(panelOf(id), doc) });
                 indicator = Object.assign(doc.createElement('div'), { id: 'lssr-drop', hidden: true });
                 doc.body.append(ghost, indicator);
             }
-            ghost.style.left = `${moveEvent.clientX + 12}px`;
-            ghost.style.top = `${moveEvent.clientY + 12}px`;
-            drop = dropAt(moveEvent.clientX, moveEvent.clientY, id, drop);
+            point = { x: moveEvent.clientX, y: moveEvent.clientY };
+            moveFrame ||= requestAnimationFrame(update);
+        };
+        const update = () => {
+            moveFrame = 0;
+            if (!point) return;
+            ghost.style.transform = `translate(${point.x + 12}px, ${point.y + 12}px)`;
+            drop = dropAt(point.x, point.y, id, drop);
             const key = drop ? drop.place : '';
             if (key !== shownKey) {
                 shownKey = key;
-                paint(drop?.preview ?? tree);
+                clearGap();
+                if (drop?.preview) openGap(drop, id);
             }
             // Stacking has no gap: the target stack is outlined instead.
             indicator.hidden = !drop || Boolean(drop.preview);
             if (drop && !drop.preview) Object.assign(indicator.style, drop.box);
         };
         const finish = commitDrop => {
-            doc.removeEventListener('pointermove', move);
-            doc.removeEventListener('pointerup', up);
-            doc.removeEventListener('pointercancel', cancel);
+            cancelAnimationFrame(moveFrame);
+            // A release between two frames lands where the pointer is now.
+            if (dragging && point && moveFrame) update();
+            moveFrame = 0;
+            doc.removeEventListener('pointermove', move, true);
+            doc.removeEventListener('pointerup', up, true);
+            doc.removeEventListener('pointercancel', cancel, true);
             doc.removeEventListener('keydown', escape, true);
+            doc.defaultView.removeEventListener('blur', cancel);
             ghost?.remove();
             indicator?.remove();
             delete tab.dataset.dragged;
@@ -553,30 +694,33 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
             // press clears it in case no click follows.
             if (dragging) suppressClick = true;
             const next = dragging && commitDrop && drop ? movePanel(tree, id, drop.target, drop.zone) : tree;
+            clearGap();
             if (next !== tree) {
                 pending = null;
                 commit(next, id);
+                thaw();
                 return;
             }
-            if (shownKey) paint(tree);
-            if (shownKey && doc.activeElement === doc.body) tab.focus({ preventScroll: true });
+            thaw();
             settle();
         };
         const up = upEvent => {
             if (upEvent.pointerId === pointer) finish(true);
         };
         const cancel = cancelEvent => {
-            if (cancelEvent.pointerId === pointer) finish(false);
+            if (!(cancelEvent instanceof PointerEvent) || cancelEvent.pointerId === pointer) finish(false);
         };
         const escape = keyEvent => {
             if (keyEvent.key !== 'Escape') return;
             keyEvent.preventDefault();
             finish(false);
         };
-        doc.addEventListener('pointermove', move);
-        doc.addEventListener('pointerup', up);
-        doc.addEventListener('pointercancel', cancel);
+        // Capture phase: the map and other game parts stop pointer events from bubbling, which would hide the release.
+        doc.addEventListener('pointermove', move, true);
+        doc.addEventListener('pointerup', up, true);
+        doc.addEventListener('pointercancel', cancel, true);
         doc.addEventListener('keydown', escape, true);
+        doc.defaultView.addEventListener('blur', cancel);
     }
 
     /**
@@ -606,7 +750,7 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
         }
         if (zone === 'center') {
             if (movePanel(tree, id, target, zone) === tree) return null;
-            return { target, zone, place: `stack:${target}`, preview: null, box: { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` } };
+            return { target, zone, stack, place: `stack:${target}`, preview: null, box: { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` } };
         }
         const preview = gapPreview(tree, id, target, zone);
         if (!preview) return null;
@@ -616,7 +760,7 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
         // pointer reaching the neighbour while the tiles move aside does not switch it.
         const place = `gap:${shape(preview)}`;
         if (current?.place === place) return current;
-        return { target, zone, place, preview, box: null };
+        return { target, zone, stack, place, preview, box: null };
     }
 
     /** Shows the grip of the splitter near the pointer, at the pointer's height (or position along a row splitter). */

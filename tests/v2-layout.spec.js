@@ -48,8 +48,15 @@ test('nested splits of one direction merge and keep their sizes', () => {
         stack(['map']),
         { type: 'split', direction: 'row', shares: [1, 3], children: [stack(['chat']), stack(['radio'])] },
     ] };
-    expect(prune(tree, all)).toEqual({ type: 'split', direction: 'row', shares: [1, 0.25, 0.75],
+    expect(prune(tree, all)).toEqual({ type: 'split', direction: 'row', shares: [1.5, 0.375, 1.125],
         children: [stack(['map']), stack(['chat']), stack(['radio'])] });
+});
+
+test('shares always add up to the number of tiles, so the tiles fill their split', () => {
+    // A split that keeps only small shares after its neighbours were removed.
+    const tree = { type: 'split', direction: 'row', shares: [0.1, 0.2, 5], children: [stack(['map']), stack(['chat']), stack(['radio'])] };
+    expect(removePanel(tree, 'radio').shares.map(share => Math.round(share * 1000) / 1000)).toEqual([0.667, 1.333]);
+    expect(sanitize(tree, all).shares.reduce((sum, share) => sum + share, 0)).toBeCloseTo(3);
 });
 
 test('stored values are read piece by piece and never break the page', () => {

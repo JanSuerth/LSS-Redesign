@@ -134,11 +134,26 @@ test('a splitter resizes the tiles within their minimum sizes and the layout sur
     await page.keyboard.press('ArrowLeft');
     expect((await page.locator('#lssr-tile-map').boundingBox()).width).toBeCloseTo(before - 24, 0);
 
+    // A press whose splitter loses the pointer capture still ends with the release elsewhere, so the splitter never
+    // stays pressed and blocks the desktop.
+    const line = centre(await splitter.boundingBox());
+    await page.evaluate(() => addEventListener('pointerdown', event => { window.__pointer = event.pointerId; }, true));
+    await page.mouse.move(line.x, line.y);
+    await page.mouse.down();
+    await expect(splitter).toHaveAttribute('data-active', '');
+    await splitter.evaluate(element => element.releasePointerCapture(window.__pointer));
+    await page.mouse.move(300, 300, { steps: 3 });
+    await page.mouse.up();
+    await expect(splitter).not.toHaveAttribute('data-active', '');
+    await drag(page, centre(await splitter.boundingBox()), { x: line.x - 24, y: line.y });
+    await expect(splitter).not.toHaveAttribute('data-active', '');
+
     const saved = await stored(page);
     expect(saved.version).toBe(1);
+    const width = (await page.locator('#lssr-tile-map').boundingBox()).width;
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-lssr-desktop', 'tiled');
-    expect((await page.locator('#lssr-tile-map').boundingBox()).width).toBeCloseTo(before - 24, 0);
+    expect((await page.locator('#lssr-tile-map').boundingBox()).width).toBeCloseTo(width, 0);
 });
 
 test('dragging a tab stacks it onto a panel or docks it at an edge', async ({ page }) => {
@@ -146,6 +161,10 @@ test('dragging a tab stacks it onto a panel or docks it at an edge', async ({ pa
     await page.goto('https://game.test/?lang=en');
     const map = page.locator('#lssr-tile-map');
 
+    // The game's map stops pointer events from bubbling, as Leaflet does; a release over it still drops.
+    await page.evaluate(() => {
+        for (const type of ['pointermove', 'pointerup']) document.getElementById('map').addEventListener(type, event => event.stopPropagation());
+    });
     // Onto the map's centre: chat becomes a tab beside the map, and the visible one.
     await drag(page, await tabCentre(page, 'Chat'), centre(await map.boundingBox()));
     await expect(page.locator('.lssr-stack').first().getByRole('tab')).toHaveText(['Map', 'Chat']);
@@ -208,7 +227,8 @@ test('a gap of the final size opens where a dragged panel would dock', async ({ 
     // The native nodes never left the page.
     await expect(page.locator('#map_outer')).toHaveCount(1);
 
-    // Escape closes an open gap and restores the layout.
+    // Escape closes an open gap and restores the layout and the native panels' own inline styles.
+    await page.evaluate(() => { document.getElementById('missions_outer').style.minHeight = '12px'; });
     const chat = await tabCentre(page, 'Chat');
     await page.mouse.move(chat.x, chat.y);
     await page.mouse.down();
@@ -219,6 +239,8 @@ test('a gap of the final size opens where a dragged panel would dock', async ({ 
     await page.mouse.up();
     await expect(gap).toHaveCount(0);
     await expect(page.locator('.lssr-stack')).toHaveCount(3);
+    await expect(page.locator('#missions_outer')).toHaveAttribute('style', 'min-height: 12px;');
+    await expect(page.locator('#lssr-tile-missions')).not.toHaveAttribute('style', /grid/u);
 });
 
 test('grips show near a splitter and on the tabs of a tab bar', async ({ page }) => {
