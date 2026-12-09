@@ -89,3 +89,21 @@ test('minimum sizes add up along a split and take the largest across it', () => 
     expect(minimumOf(tree, 'width', minimum)).toBe(401);
     expect(minimumOf(tree, 'height', minimum)).toBe(200);
 });
+
+test('own presets keep only what this version can read', async () => {
+    const { readPresets, builtInPresets } = await import('../src/v2/modules/desktop/presets.js');
+    const tree = stack(['map']);
+    const read = readPresets({ version: 1, presets: [
+        { id: 'own-a', name: '  Evening   shift ', tree },
+        { id: 'own-a', name: 'Twice', tree },
+        { id: 'bad id!', name: 'X', tree },
+        { id: 'own-b', name: '', tree },
+        { id: 'own-c', name: 'Broken', tree: { type: 'nonsense' } },
+        { id: 'own-d', name: 'x'.repeat(60), tree },
+    ] }, all);
+    expect(read.map(preset => [preset.id, preset.name])).toEqual([['own-a', 'Evening shift'], ['own-d', 'x'.repeat(40)]]);
+    expect(readPresets({ version: 2, presets: [] }, all)).toEqual([]);
+    expect(readPresets('nonsense', all)).toEqual([]);
+    // Every built-in preset holds each panel once.
+    for (const preset of builtInPresets) expect(panelsIn(preset.tree()).sort()).toEqual([...panelIds].sort());
+});

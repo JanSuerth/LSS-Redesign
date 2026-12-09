@@ -53,7 +53,7 @@ test('the header item opens the LSSR window with its four tabs, and Escape close
     await expect(item).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('the Layout tab shows and hides panels and restores the default layout', async ({ page }) => {
+test('the Layout tab shows and hides panels, and the game default brings them all back', async ({ page }) => {
     await page.goto('https://game.test/?lang=en');
     const window = await open(page);
     const boxes = window.getByRole('checkbox');
@@ -74,9 +74,9 @@ test('the Layout tab shows and hides panels and restores the default layout', as
 
     await window.getByRole('checkbox', { name: 'Chat' }).check();
     await expect(page.locator('#lssr-desktop #lssr-tile-chat')).toBeAttached();
-    await window.getByRole('button', { name: 'Restore the default layout' }).click();
+    await window.getByRole('button', { name: 'Apply: Game default' }).click();
     for (const box of await boxes.all()) await expect(box).toBeChecked();
-    await expect(window.getByRole('status')).toHaveText('Default layout restored.');
+    await expect(window.getByRole('status')).toHaveText('“Game default” applied.');
     await expect(page.locator('#lssr-tile-map > #map_outer')).toBeVisible();
 });
 
@@ -116,3 +116,95 @@ for (const theme of ['light', 'dark']) {
         expect(results.violations).toEqual([]);
     });
 }
+
+test('a ready-made layout applies, and own layouts are saved, applied, overwritten, renamed and deleted', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en');
+    const window = await open(page);
+    await window.getByRole('button', { name: 'Apply: Large map + tabs' }).click();
+    await expect(page.locator('#lssr-desktop').getByRole('tab')).toHaveText(['Missions', 'Buildings', 'Chat', 'Radio']);
+    await expect(window.getByRole('status').first()).toHaveText('“Large map + tabs” applied.');
+
+    // Save it under a name.
+    await window.getByRole('button', { name: '+ Save current layout' }).click();
+    await window.getByRole('textbox', { name: 'Name' }).fill('Evening');
+    await window.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(window.getByRole('list').nth(1).getByRole('listitem')).toHaveText([/Evening/]);
+    await expect(window.getByRole('button', { name: 'Apply: Evening' })).toBeFocused();
+
+    // Another layout, then back to the own one.
+    await window.getByRole('button', { name: 'Apply: Three columns' }).click();
+    await expect(page.locator('#lssr-desktop').getByRole('tab')).toHaveText(['Missions', 'Buildings']);
+    await window.getByRole('button', { name: 'Apply: Evening' }).click();
+    await expect(page.locator('#lssr-desktop').getByRole('tab')).toHaveText(['Missions', 'Buildings', 'Chat', 'Radio']);
+
+    // Overwrite with the game default, rename, and it survives a reload.
+    await window.getByRole('button', { name: 'Apply: Game default' }).click();
+    await window.getByRole('button', { name: 'More actions for “Evening”' }).click();
+    await window.getByRole('button', { name: 'Overwrite with current' }).click();
+    await window.getByRole('button', { name: 'More actions for “Evening”' }).click();
+    await window.getByRole('button', { name: 'Rename' }).click();
+    await window.getByRole('textbox', { name: 'Name' }).fill('Night');
+    await page.keyboard.press('Enter');
+    await page.reload();
+    const again = await open(page);
+    await again.getByRole('button', { name: 'Apply: Large map + tabs' }).click();
+    await again.getByRole('button', { name: 'Apply: Night' }).click();
+    await expect(page.locator('#lssr-desktop').getByRole('tab')).toHaveCount(0);
+
+    // Delete asks first.
+    await again.getByRole('button', { name: 'More actions for “Night”' }).click();
+    await again.getByRole('button', { name: 'Delete' }).click();
+    await expect(again.getByText('Delete “Night”?')).toBeVisible();
+    await again.getByRole('button', { name: 'Delete' }).click();
+    await expect(again.getByText('No own layouts yet.')).toBeVisible();
+    await expect(again.getByRole('button', { name: '+ Save current layout' })).toBeFocused();
+});
+
+test('a backup holds layout, own layouts and window places, and restores them with or without the places', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en');
+    let window = await open(page);
+    await window.getByRole('button', { name: 'Apply: Three columns' }).click();
+    await window.getByRole('button', { name: '+ Save current layout' }).click();
+    await window.getByRole('textbox', { name: 'Name' }).fill('Mine');
+    await page.keyboard.press('Enter');
+    await page.evaluate(() => localStorage.setItem('lssr2:game.test:windows.places', JSON.stringify({
+        version: 1, places: { missions: { x: 0.1, y: 0.1, width: 0.5, height: 0.5 } } })));
+    await window.getByRole('tab', { name: 'Backup' }).click();
+    const [download] = await Promise.all([page.waitForEvent('download'), window.getByRole('button', { name: 'Download backup' }).click()]);
+    expect(download.suggestedFilename()).toMatch(/^lss-redesign-v2-game\.test-\d{4}-\d{2}-\d{2}\.json$/u);
+    const text = readFileSync(await download.path(), 'utf8');
+    const file = JSON.parse(text);
+    expect(file).toMatchObject({ format: 'lss-redesign-v2', version: 1, edition: 'game.test', settings: {} });
+    expect(file.presets.presets.map(preset => preset.name)).toEqual(['Mine']);
+    expect(Object.keys(file.windows.places)).toEqual(['missions']);
+
+    // Everything changes, then the backup comes back without the window places.
+    await page.evaluate(() => {
+        localStorage.removeItem('lssr2:game.test:desktop.presets');
+        localStorage.setItem('lssr2:game.test:windows.places', JSON.stringify({ version: 1, places: {} }));
+    });
+    await page.reload();
+    window = await open(page);
+    await window.getByRole('button', { name: 'Apply: Game default' }).click();
+    await window.getByRole('tab', { name: 'Backup' }).click();
+    await window.getByLabel('Backup file').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+    await expect(window.getByText('Contains: layout, 1 own layouts, window positions for 1 window types.')).toBeVisible();
+    await window.getByRole('checkbox', { name: 'Restore window positions' }).uncheck();
+    await window.getByRole('button', { name: 'Restore', exact: true }).click();
+    await expect(window.getByRole('status').last()).toHaveText('Backup restored.');
+    await expect(page.locator('#lssr-desktop').getByRole('tab')).toHaveText(['Missions', 'Buildings']);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lssr2:game.test:windows.places')).places)).toEqual({});
+    await window.getByRole('tab', { name: 'Layout' }).click();
+    await expect(window.getByRole('button', { name: 'Apply: Mine' })).toBeVisible();
+
+    // Files of another edition, from v1, or anything else are refused.
+    const refuse = async (content, message) => {
+        await window.getByRole('tab', { name: 'Backup' }).click();
+        await window.getByLabel('Backup file').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(content) });
+        await expect(window.getByRole('status').last()).toHaveText(message);
+        await expect(window.getByRole('button', { name: 'Restore', exact: true })).toBeHidden();
+    };
+    await refuse(JSON.stringify({ ...file, edition: 'www.missionchief.com' }), 'This backup belongs to www.missionchief.com, not to this game edition.');
+    await refuse(JSON.stringify({ format: 'lss-redesign-settings', schema: 3 }), 'Files from version 1 cannot be imported.');
+    await refuse('not json', 'This file is not an LSS-Redesign v2 backup.');
+});

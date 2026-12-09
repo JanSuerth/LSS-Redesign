@@ -1,0 +1,114 @@
+// Backup and restore in the LSSR window (#172): one file per edition with the layout, the own layouts and the window
+// positions; the settings follow once modules offer options. v2 reads only its own files, never v1's (#165).
+import { use } from '../../core/services.js';
+import { editionOf } from '../../core/storage.js';
+import { readPlaces } from '../windows/geometry.js';
+import { placesKey } from '../windows/handles.js';
+
+export const backupFormat = 'lss-redesign-v2';
+export const backupVersion = 1;
+
+/**
+ * Reads a backup file's text. Only a v2 file of this edition and a version this release knows is accepted.
+ * @param {string} text
+ * @param {string} edition
+ * @returns {{ error: 'broken' | 'v1' } | { error: 'edition', edition: string } | { data: { layout: unknown, presets: unknown, windows: unknown } }}
+ */
+export function readBackup(text, edition) {
+    let file;
+    try {
+        file = JSON.parse(text);
+    } catch {
+        return { error: 'broken' };
+    }
+    if (!file || typeof file !== 'object') return { error: 'broken' };
+    if (file.format === 'lss-redesign-settings') return { error: 'v1' };
+    if (file.format !== backupFormat || file.version !== backupVersion) return { error: 'broken' };
+    if (file.edition !== edition) return { error: 'edition', edition: String(file.edition ?? '?').slice(0, 64) };
+    return { data: { layout: file.layout, presets: file.presets, windows: file.windows } };
+}
+
+/**
+ * @param {Document} doc
+ * @param {HTMLElement} container
+ * @param {(key: string, values?: Record<string, string | number>) => string} t
+ * @param {import('../../core/storage.js').Store} store
+ */
+export function fillBackup(doc, container, t, store) {
+    const make = (tag, properties = {}) => Object.assign(doc.createElement(tag), properties);
+    const edition = editionOf(location.hostname);
+    /** @type {import('../desktop/index.js').DesktopService | null} */
+    let desktop = null;
+    use('desktop', service => { desktop = /** @type {import('../desktop/index.js').DesktopService} */ (service); });
+
+    const status = make('p', { className: 'lssr-status' });
+    status.setAttribute('role', 'status');
+
+    const download = make('button', { type: 'button', className: 'btn btn-default btn-sm', textContent: t('export') });
+    download.addEventListener('click', () => {
+        const file = {
+            format: backupFormat,
+            version: backupVersion,
+            edition,
+            exported: new Date().toISOString(),
+            settings: {},
+            ...(desktop?.exportData() ?? {}),
+            windows: { version: 1, places: readPlaces(store.get(placesKey)) },
+        };
+        const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }));
+        const link = make('a', { href: url, download: `lss-redesign-v2-${edition}-${file.exported.slice(0, 10)}.json` });
+        doc.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 0);
+    });
+
+    const input = make('input', { type: 'file', id: 'lssr-backup-file', accept: '.json,application/json' });
+    const label = make('label', { htmlFor: 'lssr-backup-file', textContent: t('importFile') });
+    const details = make('div', { className: 'lssr-backup-details', hidden: true });
+    const summary = make('p');
+    const windows = make('input', { type: 'checkbox', checked: true, id: 'lssr-backup-windows' });
+    const windowsLabel = make('label', { htmlFor: 'lssr-backup-windows', textContent: t('importWindows') });
+    const restore = make('button', { type: 'button', className: 'btn btn-primary btn-sm', textContent: t('importButton') });
+    const check = make('div', { className: 'lssr-check' });
+    check.append(windows, windowsLabel);
+    details.append(summary, make('p', { className: 'lssr-hint', textContent: t('importHint') }), check, restore);
+
+    /** @type {{ layout: unknown, presets: unknown, windows: unknown } | null} */
+    let pending = null;
+    input.addEventListener('change', async () => {
+        pending = null;
+        details.hidden = true;
+        status.textContent = '';
+        const file = input.files?.[0];
+        if (!file) return;
+        const result = readBackup(await file.text(), edition);
+        if ('error' in result) {
+            status.textContent = result.error === 'v1' ? t('importV1')
+                : result.error === 'edition' ? t('importEdition', { edition: result.edition }) : t('importBroken');
+            return;
+        }
+        pending = result.data;
+        const presets = /** @type {{ presets?: unknown }} */ (pending.presets ?? {}).presets;
+        summary.textContent = t('importSummary', {
+            count: Array.isArray(presets) ? presets.length : 0,
+            windows: Object.keys(readPlaces(pending.windows)).length,
+        });
+        details.hidden = false;
+    });
+    restore.addEventListener('click', () => {
+        if (!pending) return;
+        desktop?.importData({ layout: pending.layout, presets: pending.presets });
+        if (windows.checked) store.set(placesKey, { version: 1, places: readPlaces(pending.windows) });
+        pending = null;
+        details.hidden = true;
+        input.value = '';
+        status.textContent = t('importDone');
+        input.focus();
+    });
+
+    container.append(
+        make('h3', { textContent: t('exportTitle') }), make('p', { className: 'lssr-hint', textContent: t('exportHint') }), download,
+        make('h3', { textContent: t('importTitle'), className: 'lssr-section' }), label, input, details, status,
+    );
+}

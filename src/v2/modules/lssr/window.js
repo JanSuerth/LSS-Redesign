@@ -4,6 +4,8 @@
 import { use } from '../../core/services.js';
 import { fit, fromShares, minimumSizes, toShares } from '../windows/geometry.js';
 import { handlesCss, placeOf, resizeEdges, savePlace, track, visibleArea } from '../windows/handles.js';
+import { fillBackup } from './backup.js';
+import { fillLayouts } from './layouts.js';
 
 const tabs = /** @type {const} */ (['layout', 'redesign', 'features', 'backup']);
 
@@ -38,6 +40,18 @@ const css = `
 #lssr-window .lssr-panel-list input { margin: 0; }
 #lssr-window .lssr-hint { margin: 0 0 12px; opacity: .75; font-size: 13px; }
 #lssr-window .lssr-status { min-height: 20px; margin: 8px 0 0; font-size: 13px; }
+#lssr-window .lssr-layout-list { margin: 0 0 10px; padding: 0; list-style: none; }
+#lssr-window .lssr-layout-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 3px 0;
+    border-bottom: 1px solid rgba(127, 127, 127, .2); }
+#lssr-window .lssr-layout-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#lssr-window .lssr-layout-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-basis: 100%; padding: 2px 0 4px; }
+#lssr-window .lssr-layout-actions[hidden] { display: none; }
+#lssr-window .lssr-name-form { display: flex; flex: 1; align-items: center; gap: 6px; }
+#lssr-window .lssr-name-form input { flex: 1; min-width: 0; height: 26px; }
+#lssr-window h3.lssr-section, #lssr-window h3 + .lssr-layout-list + h3 { margin-top: 16px; }
+#lssr-window .lssr-check { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; }
+#lssr-window .lssr-check label, #lssr-window label[for="lssr-backup-file"] { margin: 0; font-weight: normal; }
+#lssr-window input[type="file"] { margin: 4px 0 10px; }
 #lssr-window button:focus-visible { outline: 2px solid #428bca; outline-offset: -2px; }
 `;
 
@@ -59,7 +73,7 @@ const icon = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"
 /**
  * @param {Document} doc
  * @param {import('../../core/storage.js').Store} store
- * @param {(key: string) => string} t
+ * @param {(key: string, values?: Record<string, string | number>) => string} t
  */
 export function createLssrWindow(doc, store, t) {
     const style = doc.createElement('style');
@@ -120,10 +134,11 @@ export function createLssrWindow(doc, store, t) {
         });
     };
     select(active);
-    for (const [key, text] of [['redesign', 'redesignSoon'], ['features', 'featuresSoon'], ['backup', 'backupSoon']]) {
+    for (const [key, text] of [['redesign', 'redesignSoon'], ['features', 'featuresSoon']]) {
         tabPanels[tabs.indexOf(/** @type {typeof tabs[number]} */ (key))].append(Object.assign(doc.createElement('p'), { textContent: t(text) }));
     }
     fillLayout(doc, tabPanels[0], t);
+    fillBackup(doc, tabPanels[tabs.indexOf('backup')], t, store);
 
     // Place, size and the controls shared with the game's windows.
     const area = () => visibleArea(doc);
@@ -195,10 +210,10 @@ export function createLssrWindow(doc, store, t) {
 }
 
 /**
- * The Layout tab: every panel this page has, to show or hide, and the default layout.
+ * The Layout tab: the layouts to apply or save (layouts.js), and every panel this page has, to show or hide.
  * @param {Document} doc
  * @param {HTMLElement} panel
- * @param {(key: string) => string} t
+ * @param {(key: string, values?: Record<string, string | number>) => string} t
  */
 function fillLayout(doc, panel, t) {
     const message = Object.assign(doc.createElement('p'), { textContent: t('noDesktop') });
@@ -206,10 +221,13 @@ function fillLayout(doc, panel, t) {
     use('desktop', service => {
         const desktop = /** @type {import('../desktop/index.js').DesktopService} */ (service);
         message.remove();
+        const status = Object.assign(doc.createElement('p'), { className: 'lssr-status' });
+        status.setAttribute('role', 'status');
+        fillLayouts(doc, panel, t, desktop, status);
         const list = doc.createElement('fieldset');
         list.className = 'lssr-panel-list';
         const legend = Object.assign(doc.createElement('legend'), { textContent: t('panels') });
-        legend.style.cssText = 'margin: 0 0 6px; padding: 0; border: 0; font-size: 15px; font-weight: 600; grid-column: 1 / -1;';
+        legend.style.cssText = 'margin: 14px 0 6px; padding: 0; border: 0; font-size: 15px; font-weight: 600; grid-column: 1 / -1;';
         list.append(legend);
         const boxes = new Map(desktop.panels().map(({ id, label }) => {
             const row = doc.createElement('label');
@@ -220,26 +238,19 @@ function fillLayout(doc, panel, t) {
             return [id, box];
         }));
         const hint = Object.assign(doc.createElement('p'), { className: 'lssr-hint', textContent: t('panelsHint') });
-        const reset = Object.assign(doc.createElement('button'), { type: 'button', className: 'btn btn-default btn-sm', textContent: t('reset') });
-        const status = Object.assign(doc.createElement('p'), { className: 'lssr-status' });
-        status.setAttribute('role', 'status');
-        reset.addEventListener('click', () => {
-            desktop.reset();
-            status.textContent = t('resetDone');
-        });
         const sync = () => {
             for (const { id, shown } of desktop.panels()) boxes.get(id).checked = shown;
         };
         sync();
         desktop.subscribe(sync);
-        panel.append(list, hint, reset, status);
+        panel.append(list, hint, status);
     });
 }
 
 /**
  * The LSSR item in the game's header, right before its help menu.
  * @param {Document} doc
- * @param {(key: string) => string} t
+ * @param {(key: string, values?: Record<string, string | number>) => string} t
  * @returns {HTMLAnchorElement}
  */
 export function createHeaderItem(doc, t) {
