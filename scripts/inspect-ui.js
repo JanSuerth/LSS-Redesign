@@ -143,6 +143,11 @@
                     start: Math.round(entry.startTime), duration: Math.round(entry.duration) }))
                 .sort((a, b) => b.duration - a.duration).slice(0, 8),
             longTasks: longTasks.length,
+            frameAge: inner && Math.round(inner.defaultView.performance.now()),
+            frameReady: inner?.readyState,
+            frameUrl: inner?.location.pathname.replace(/\d+/g, ':id'),
+            content: (container => container && [container.getBoundingClientRect().height, container.scrollHeight,
+                getComputedStyle(container).visibility, getComputedStyle(container).display])(inner?.getElementById('iframe-inside-container')),
             frameTop: top,
             frameSrc: frame?.getAttribute('src')?.replace(/\d+/g, ':id'),
             chain,
