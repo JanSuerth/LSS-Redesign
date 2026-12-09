@@ -4,6 +4,7 @@ import { provide } from '../../core/services.js';
 import { storeFor } from '../../core/storage.js';
 import { addPanel, defaultPreset, panelIds, panelsIn, prune, removePanel, sanitize } from './layout.js';
 import { labelOf, panelOf, panels } from './panels.js';
+import { watchHints } from './hints.js';
 import { builtInPresets, cleanName, newId, readPresets } from './presets.js';
 import { renderDesktop } from './render.js';
 
@@ -67,6 +68,7 @@ export const desktop = {
             },
         });
         view.show(current);
+        watchHints(document, store);
         store.watch(layoutKey, value => {
             const tree = read(value);
             view.show(tree, { keepActive: true });

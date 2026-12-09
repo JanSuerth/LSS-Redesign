@@ -3,6 +3,8 @@
 /** @type {Record<string, Record<string, string>>} */
 const words = {
     de: {
+        chatHint: 'Hinweis auf dem Chat-Tab', chatHint_mentions: 'Nur @Erwähnungen und /w zählen', chatHint_all: 'Alle neuen Nachrichten zählen',
+        chatHintHint: 'Gilt, wenn der Chat hinter einem anderen Tab liegt. Der Funk-Tab zeigt einen roten Punkt nur bei einem offenen Sprechwunsch.',
         skin: 'Skin', skinHint: 'Gilt überall, wo LSS-Redesign läuft, und folgt dem hellen oder dunklen Design des Spiels.',
         skin_game: 'Spiel', skinHint_game: 'Farben und Schrift des Spiels, nichts wird umgefärbt.',
         skin_sim: 'SimModus', skinHint_sim: 'Ruhige SimDispatcher-Farben für die ganze Übersicht.',
@@ -30,6 +32,8 @@ const words = {
         importBroken: 'Die Datei ist keine Sicherung von LSS-Redesign v2.',
     },
     en: {
+        chatHint: 'Hint on the chat tab', chatHint_mentions: 'Count only @mentions and /w', chatHint_all: 'Count every new message',
+        chatHintHint: 'Applies while the chat is behind another tab. The radio tab shows a red dot only for an open request to speak.',
         skin: 'Skin', skinHint: 'Applies wherever LSS-Redesign runs and follows the game\'s light or dark design.',
         skin_game: 'Game', skinHint_game: 'The game\'s colours and font; nothing is recoloured.',
         skin_sim: 'SimModus', skinHint_sim: 'Calm SimDispatcher colours for the whole overview.',
@@ -57,6 +61,8 @@ const words = {
         importBroken: 'This file is not an LSS-Redesign v2 backup.',
     },
     nl: {
+        chatHint: 'Melding op het chattabblad', chatHint_mentions: 'Alleen @vermeldingen en /w tellen', chatHint_all: 'Alle nieuwe berichten tellen',
+        chatHintHint: 'Geldt als de chat achter een ander tabblad ligt. Het radiotabblad toont alleen een rode stip bij een open spraakaanvraag.',
         skin: 'Skin', skinHint: 'Geldt overal waar LSS-Redesign draait en volgt het lichte of donkere ontwerp van het spel.',
         skin_game: 'Spel', skinHint_game: 'Kleuren en lettertype van het spel; er wordt niets herkleurd.',
         skin_sim: 'SimModus', skinHint_sim: 'Rustige SimDispatcher-kleuren voor het hele overzicht.',

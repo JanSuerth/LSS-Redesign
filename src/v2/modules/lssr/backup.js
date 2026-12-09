@@ -3,6 +3,7 @@
 import { use } from '../../core/services.js';
 import { editionOf } from '../../core/storage.js';
 import { readPlaces } from '../windows/geometry.js';
+import { chatHintKey, chatHintOf } from '../desktop/hints.js';
 import { skinKey } from '../skins/index.js';
 import { skinOf } from '../skins/tokens.js';
 import { placesKey } from '../windows/handles.js';
@@ -56,7 +57,7 @@ export function fillBackup(doc, container, t, store) {
             version: backupVersion,
             edition,
             exported: new Date().toISOString(),
-            settings: { skin: skinOf(store.get(skinKey)) },
+            settings: { skin: skinOf(store.get(skinKey)), chatHint: chatHintOf(store.get(chatHintKey)) },
             ...(desktop?.exportData() ?? {}),
             windows: { version: 1, places: readPlaces(store.get(placesKey)) },
         };
@@ -104,7 +105,8 @@ export function fillBackup(doc, container, t, store) {
     restore.addEventListener('click', () => {
         if (!pending) return;
         desktop?.importData({ layout: pending.layout, presets: pending.presets });
-        const skin = /** @type {{ skin?: unknown }} */ (pending.settings ?? {}).skin;
+        const { skin, chatHint } = /** @type {{ skin?: unknown, chatHint?: unknown }} */ (pending.settings ?? {});
+        if (chatHint !== undefined) store.set(chatHintKey, chatHintOf(chatHint));
         if (skin !== undefined) skins?.choose(skinOf(skin));
         if (windows.checked) store.set(placesKey, { version: 1, places: readPlaces(pending.windows) });
         pending = null;

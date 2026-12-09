@@ -1,0 +1,113 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
+import { buildV2 } from '../scripts/build-v2.mjs';
+
+// The reworked panels (#158) on the synthetic overview: stations, radio columns and the hints on stacked tabs.
+const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+let script;
+
+test.beforeAll(async () => {
+    script = await buildV2();
+});
+
+/** The map beside the other panels as tabs, missions in front. */
+const stacked = { type: 'split', direction: 'row', shares: [2, 1], children: [
+    { type: 'stack', panels: ['map'], active: 0 }, { type: 'stack', panels: ['missions', 'buildings', 'chat', 'radio'], active: 0 }] };
+
+test.beforeEach(async ({ context, page }) => {
+    await context.route('https://game.test/**', route => {
+        const { pathname } = new URL(route.request().url());
+        const files = { '/': ['tests/fixtures/overview.html', 'text/html'],
+            '/fixture/native.js': ['tests/fixtures/native.js', 'application/javascript'],
+            '/fixture/native.css': ['tests/fixtures/native.css', 'text/css'] };
+        const file = files[pathname];
+        return file ? route.fulfill({ body: read(file[0]), contentType: file[1] }) : route.fulfill({ status: 404 });
+    });
+    await context.addInitScript(tree => {
+        if (localStorage.getItem('fixture-seeded')) return;
+        localStorage.setItem('fixture-seeded', '1');
+        localStorage.setItem('lssr2:game.test:desktop.layout', JSON.stringify({ version: 1, tree }));
+    }, stacked);
+    await context.addInitScript(source => {
+        window.unsafeWindow = window;
+        new Function(source)();
+    }, script);
+    await page.setViewportSize({ width: 1440, height: 860 });
+});
+
+const tab = (page, name) => page.locator('#lssr-desktop').getByRole('tab', { name });
+
+test('stations are one row with status digits, open to equal-width vehicles, and stay open after a reload', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en&stations');
+    await tab(page, 'Buildings').click();
+    const station = page.locator('#building_list_11');
+    const toggle = station.getByRole('button', { name: 'Vehicles' });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    // Closed: the status digits only, on the station's row.
+    await expect(station.locator('.building_list_fms')).toHaveCount(3);
+    await expect(station.getByRole('link', { name: 'Engine 1' })).toBeHidden();
+    const row = await station.locator('.map_position_mover').boundingBox();
+    const digit = await station.locator('.building_list_fms').first().boundingBox();
+    expect(Math.abs(row.y + row.height / 2 - (digit.y + digit.height / 2))).toBeLessThan(6);
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const vehicles = station.locator('.building_list_vehicle_element');
+    await expect(station.getByRole('link', { name: 'Engine 1' })).toBeVisible();
+    const widths = await vehicles.evaluateAll(nodes => nodes.map(node => Math.round(node.getBoundingClientRect().width)));
+    expect(new Set(widths).size).toBe(1);
+    // The other station stays closed.
+    await expect(page.locator('#building_list_12').getByRole('button', { name: 'Vehicles' })).toHaveAttribute('aria-expanded', 'false');
+
+    await page.reload();
+    await tab(page, 'Buildings').click();
+    await expect(page.locator('#building_list_11').getByRole('button', { name: 'Vehicles' })).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('the radio lists requests to speak first, under section names, in shared columns', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en&radioMessages');
+    await tab(page, 'Radio').click();
+    const important = page.locator('#radio_messages_important');
+    expect(await important.evaluate(node => getComputedStyle(node, '::before').content)).toContain('Requests to speak');
+    expect(await page.locator('#radio_messages').evaluate(node => getComputedStyle(node, '::before').content)).toContain('Messages');
+    // The answered alliance request stays hidden.
+    await expect(important.locator('li.radio_message_alliance')).toBeHidden();
+    // Vehicle names and mission buttons line up across both lists.
+    const lefts = await page.locator('#radio_outer li.radio_message:visible > a:first-of-type')
+        .evaluateAll(nodes => nodes.map(node => Math.round(node.getBoundingClientRect().left)));
+    expect(lefts.length).toBeGreaterThan(2);
+    expect(new Set(lefts).size).toBe(1);
+    const top = await important.boundingBox();
+    const rest = await page.locator('#radio_messages').boundingBox();
+    expect(top.y).toBeLessThan(rest.y);
+});
+
+test('stacked tabs hint at a request to speak and at new chat messages, as chosen in the LSSR window', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en&radioMessages&chatMessages');
+    const radioHint = tab(page, 'Radio').locator('.lssr-tab-hint');
+    const chatHint = tab(page, 'Chat').locator('.lssr-tab-hint');
+    // Radio: a dot while a request to speak is open and the radio is behind another tab.
+    await expect(radioHint).toBeVisible();
+    await expect(tab(page, 'Radio')).toHaveAttribute('aria-description', 'Open request to speak');
+    await tab(page, 'Radio').click();
+    await expect(radioHint).toBeHidden();
+    await tab(page, 'Missions').click();
+
+    // Chat, by default: only messages the game marks for the player count.
+    await page.evaluate(() => window.addChat(''));
+    await expect(chatHint).toBeHidden();
+    await page.evaluate(() => window.addChat('chatToSelf'));
+    await page.evaluate(() => window.addChat('chatWhisper'));
+    await expect(chatHint).toHaveText('2');
+    await expect(tab(page, 'Chat')).toHaveAttribute('aria-description', '2 new messages');
+    await tab(page, 'Chat').click();
+    await expect(chatHint).toBeHidden();
+    await tab(page, 'Missions').click();
+
+    // Every message counts once the player chooses so.
+    await page.getByRole('button', { name: 'LSSR' }).click();
+    const window = page.getByRole('dialog', { name: 'LSS-Redesign' });
+    await window.getByRole('radio', { name: 'Count every new message' }).check();
+    await page.evaluate(() => window.addChat(''));
+    await expect(chatHint).toHaveText('1');
+});

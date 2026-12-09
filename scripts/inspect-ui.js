@@ -212,6 +212,11 @@
                     .flatMap(rule => rule.cssRules ? [...rule.cssRules] : [rule])
                     .filter(rule => { try { return rule.selectorText && node.matches(rule.selectorText) && /height|flex|display/.test(rule.style?.cssText ?? ''); } catch { return false; } })
                     .map(rule => `${rule.selectorText.slice(0, 120)} { ${rule.style.cssText.slice(0, 160)} }`).slice(0, 15) })(find('#building_panel_heading')),
+            chatKinds: (() => { const kinds = {}; for (const li of document.querySelectorAll('#mission_chat_messages > li')) {
+                const key = `${[...li.classList].join('.') || '-'} bg=${getComputedStyle(li).backgroundColor} style=${Boolean(li.getAttribute('style'))} spans=${[...li.children].map(child => child.className.replace(/\d+/g, ':n')).join('|')}`;
+                kinds[key] = (kinds[key] ?? 0) + 1; } return kinds; })(),
+            chatCode: Object.keys(window).filter(key => /chat/i.test(key) && typeof window[key] === 'function').slice(0, 20)
+                .map(key => `${key}: ${String(window[key]).replace(/\s+/g, ' ').slice(0, 1500)}`),
             missionEntry: shape(first('#missions-panel-body .missionSideBarEntry'), 6),
         };
         report.overviewLook = {

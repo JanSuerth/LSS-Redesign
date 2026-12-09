@@ -2,28 +2,39 @@
 // list and the other panels take the SimDispatcher look. The styles are scoped to the skin on the body, so only the
 // list's own parts are mounted and torn down when the player switches skins.
 import { use } from '../../core/services.js';
+import { storeFor } from '../../core/storage.js';
+import { mountBuildings } from './buildings.js';
 import { listCss } from './list.js';
 import { mountList } from './mount.js';
 import { panelsCss } from './panels.js';
+import { simWordsFor } from './words.js';
 
 /** @type {import('../../core/modules.js').Module} */
 export const sim = {
     id: 'sim',
     pages: ['overview'],
     start({ document }) {
+        const words = simWordsFor(document);
+        const store = storeFor(location.hostname);
         const missionsOuter = document.getElementById('missions_outer');
         const style = document.createElement('style');
         style.id = 'lssr-sim-style';
-        style.textContent = panelsCss + (missionsOuter ? listCss : '');
+        style.textContent = panelsCss(words) + (missionsOuter ? listCss : '');
         document.head.append(style);
-        if (!missionsOuter) return;
-        /** @type {(() => void) | null} */
-        let teardown = null;
+        // The radio lists carry their section names for assistive technology; the visible names come from CSS.
+        for (const [id, name] of [['radio_messages_important', words.radio[0]], ['radio_messages', words.radio[1]]]) {
+            const list = document.getElementById(id);
+            if (list && !list.hasAttribute('aria-label')) list.setAttribute('aria-label', name);
+        }
+        /** @type {Array<() => void> | null} */
+        let teardowns = null;
         const follow = id => {
-            if (id === 'sim' && !teardown) teardown = mountList(document, missionsOuter);
-            else if (id !== 'sim' && teardown) {
-                teardown();
-                teardown = null;
+            if (id === 'sim' && !teardowns) {
+                teardowns = [mountBuildings(document, store, words)];
+                if (missionsOuter) teardowns.push(mountList(document, missionsOuter));
+            } else if (id !== 'sim' && teardowns) {
+                for (const teardown of teardowns) teardown();
+                teardowns = null;
             }
         };
         use('skins', service => {

@@ -5,6 +5,7 @@ import { use } from '../../core/services.js';
 import { fit, fromShares, minimumSizes, toShares } from '../windows/geometry.js';
 import { handlesCss, placeOf, resizeEdges, savePlace, track, visibleArea } from '../windows/handles.js';
 import { fillBackup } from './backup.js';
+import { chatHintKey, chatHintOf } from '../desktop/hints.js';
 import { fillLayouts } from './layouts.js';
 import { fillRedesign, redesignCss } from './redesign.js';
 
@@ -54,6 +55,10 @@ const css = `
 #lssr-window .lssr-check { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; }
 #lssr-window .lssr-check label, #lssr-window label[for="lssr-backup-file"] { margin: 0; font-weight: normal; }
 #lssr-window input[type="file"] { margin: 4px 0 10px; }
+#lssr-window .lssr-choice { margin: 6px 0 0; padding: 0; border: 0; }
+#lssr-window .lssr-choice legend { margin: 8px 0 6px; padding: 0; border: 0; color: inherit; font-size: 15px; font-weight: 600; }
+#lssr-window .lssr-choice label { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-weight: normal; }
+#lssr-window .lssr-choice input { margin: 0; }
 #lssr-window button:focus-visible { outline: 2px solid var(--lssr-primary, #428bca); outline-offset: -2px; }
 `;
 
@@ -142,7 +147,7 @@ export function createLssrWindow(doc, store, t) {
     tabPanels[tabs.indexOf('features')].append(Object.assign(doc.createElement('p'), { textContent: t('featuresSoon') }));
     use('skins', service => fillRedesign(doc, tabPanels[tabs.indexOf('redesign')], t,
         /** @type {import('../skins/index.js').SkinService} */ (service)));
-    fillLayout(doc, tabPanels[0], t);
+    fillLayout(doc, tabPanels[0], t, store);
     fillBackup(doc, tabPanels[tabs.indexOf('backup')], t, store);
 
     // Place, size and the controls shared with the game's windows.
@@ -220,7 +225,7 @@ export function createLssrWindow(doc, store, t) {
  * @param {HTMLElement} panel
  * @param {(key: string, values?: Record<string, string | number>) => string} t
  */
-function fillLayout(doc, panel, t) {
+function fillLayout(doc, panel, t, store) {
     const message = Object.assign(doc.createElement('p'), { textContent: t('noDesktop') });
     panel.append(message);
     use('desktop', service => {
@@ -248,8 +253,37 @@ function fillLayout(doc, panel, t) {
         };
         sync();
         desktop.subscribe(sync);
-        panel.append(list, hint, status);
+        panel.append(list, hint, chatHintChoice(doc, t, store), status);
     });
+}
+
+/**
+ * What the chat tab's hint counts while the chat is behind another tab (#158).
+ * @param {Document} doc
+ * @param {(key: string, values?: Record<string, string | number>) => string} t
+ * @param {import('../../core/storage.js').Store} store
+ */
+function chatHintChoice(doc, t, store) {
+    const group = Object.assign(doc.createElement('fieldset'), { className: 'lssr-choice' });
+    group.append(Object.assign(doc.createElement('legend'), { textContent: t('chatHint') }));
+    const inputs = /** @type {const} */ (['mentions', 'all']).map(value => {
+        const label = doc.createElement('label');
+        const input = Object.assign(doc.createElement('input'), { type: 'radio', name: 'lssr-chat-hint', value });
+        input.addEventListener('change', () => {
+            if (input.checked) store.set(chatHintKey, value);
+        });
+        label.append(input, doc.createTextNode(t(`chatHint_${value}`)));
+        group.append(label);
+        return input;
+    });
+    const sync = value => {
+        const chosen = chatHintOf(value);
+        for (const input of inputs) input.checked = input.value === chosen;
+    };
+    sync(store.get(chatHintKey));
+    store.watch(chatHintKey, sync);
+    group.append(Object.assign(doc.createElement('p'), { className: 'lssr-hint', textContent: t('chatHintHint') }));
+    return group;
 }
 
 /**
