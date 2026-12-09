@@ -17,6 +17,8 @@ test.beforeAll(async () => {
     context.on('page', page => page.on('pageerror', error => {
         if (testOrigins.some(origin => page.url().startsWith(origin))) errors.push(error.message);
     }));
+    // v1 first: installing v2 over it must replace it, as in a test profile that ran v1 before.
+    await installUserScript(context, extensionId, developmentScript('v1'));
     await installUserScript(context, extensionId, developmentScript('v2'));
 });
 
@@ -35,7 +37,7 @@ test('v2 starts its modules on the overview', async () => {
     const root = page.locator('html');
     await expect(root).toHaveAttribute('data-lssr-v2', 'overview');
     await expect(root).toHaveAttribute('data-lssr-desktop', 'skeleton');
-    // v1 is not installed, so none of its classes appear.
+    // v2 replaced v1, so none of v1's classes appear.
     expect(await page.evaluate(() => [...document.body.classList].some(name => name.startsWith('lssw-')))).toBe(false);
     await page.close();
 });

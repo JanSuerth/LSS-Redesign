@@ -15,8 +15,12 @@ export function v2Metadata() {
     if (!matches?.length) throw new Error('No game hosts found in the installer template.');
     return [
         '// ==UserScript==',
-        '// @name         LSS-Redesign v2 (local development)',
-        '// @namespace    lss-redesign-v2-dev',
+        // Same name and namespace as the v1 development build (scripts/build-dev.mjs): Tampermonkey identifies a
+        // script by them, so installing one build replaces the other and a test profile never runs both. The two
+        // builds then share one GM storage: v2 keys need their own prefix and never read v1 keys (#165).
+        '// @name         LSS-Redesign (local development)',
+        '// @namespace    lss-kartenlayout-dev',
+        '// @description  v2 development build (src/v2/)',
         '// @version      0.0.0',
         ...matches,
         '// @run-at       document-start',

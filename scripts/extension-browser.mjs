@@ -358,7 +358,7 @@ for (const other of context.pages()) if (other !== page && !other.url().startsWi
 const undrawn = 'The system does not draw the browser window, for example while the screen is locked. Use --headless for fixtures.';
 // Whether the layout is active in the page or its mission frame.
 const styled = async () => (await Promise.all(page.frames().map(frame => frame
-    .evaluate(() => Boolean(document.documentElement.dataset.lssrV2)
+    .evaluate(() => ['overview', 'mission', 'window'].includes(document.documentElement.dataset.lssrV2)
         || [...document.body?.classList ?? []].some(name => name.startsWith('lssw-'))).catch(() => false))))
     .some(Boolean);
 const waitForLayout = async timeout => {

@@ -6,7 +6,7 @@ import { modules } from './modules/index.js';
 
 function start() {
     if (!sameOriginTop()) return;
-    const page = pageOf(location, window.top !== window.self);
+    const page = pageOf(location, window.top !== window.self, document);
     // Marks every page v2 runs on, for the test browser and for checks against v1.
     document.documentElement.dataset.lssrV2 = page;
     startModules(modules, { page, document });
