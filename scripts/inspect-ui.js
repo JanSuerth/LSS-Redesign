@@ -169,5 +169,50 @@
             bodySiblings: [...document.body.children].filter(node => /lightbox/i.test(node.id + node.className)).map(shape),
         };
     }
+    // The overview's look: computed colours of the game's shared building blocks and the panels' outer structure,
+    // with ids replaced and no texts, to build the skins (#157) on.
+    if (find('#missions') && find('#buildings')) {
+        const look = selector => {
+            const node = [...document.querySelectorAll(selector)].find(visible);
+            if (!node) return null;
+            const style = getComputedStyle(node);
+            return { count: document.querySelectorAll(selector).length, bg: style.backgroundColor, color: style.color,
+                border: `${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor}`, radius: style.borderRadius,
+                font: `${style.fontSize} ${style.fontWeight} ${style.fontFamily.slice(0, 40)}`, shadow: style.boxShadow.slice(0, 60) };
+        };
+        const outline = (node, depth) => node && depth >= 0 ? { tag: node.tagName.toLowerCase(),
+            id: node.id.replace(/\d{3,}/g, ':id') || undefined, classes: [...node.classList].map(name => name.replace(/\d{3,}/g, ':id')).slice(0, 6),
+            bg: getComputedStyle(node).backgroundColor,
+            children: depth ? [...node.children].filter(child => !child.matches('script, style')).slice(0, 8).map(child => outline(child, depth - 1)) : undefined } : null;
+        // Markup shape of one entry per list (tags, classes, ids masked), never texts or attributes with data.
+        const shape = (node, depth) => node && depth >= 0 ? { t: node.tagName.toLowerCase(),
+            id: node.id.replace(/\d+/g, ':n') || undefined, c: [...node.classList].map(name => name.replace(/\d{3,}/g, ':n')).join('.') || undefined,
+            d: getComputedStyle(node).display, k: depth ? [...node.children].slice(0, 10).map(child => shape(child, depth - 1)) : undefined } : null;
+        const first = selector => [...document.querySelectorAll(selector)].find(visible) ?? document.querySelector(selector);
+        report.overviewShapes = {
+            buildingHead: shape(find('#building_panel_heading'), 3),
+            buildingBodyTop: shape(find('#building_panel_body'), 2),
+            building: shape(first('#building_list > li'), 5),
+            chatHead: shape(find('#chat_panel_heading'), 3),
+            chatBody: shape(find('#chat_panel_body'), 2),
+            chatMessage: shape(first('#mission_chat_messages > li'), 3),
+            radioHead: shape(find('#radio_panel_heading'), 3),
+            radioBody: shape(find('#radio_panel_body'), 2),
+            radioMessage: shape(first('#radio_messages > li, #radio_messages_important > li'), 4),
+            missionTypes: [...document.querySelectorAll('#missions-panel-main > .mission_selection')].slice(0, 3).map(node => ({
+                ariaLabel: Boolean(node.getAttribute('aria-label')), title: Boolean(node.title), shape: shape(node, 1) })),
+            missionEntry: shape(first('#missions-panel-body .missionSideBarEntry'), 6),
+        };
+        report.overviewLook = {
+            body: { classes: [...document.body.classList], bg: getComputedStyle(document.body).backgroundColor, color: getComputedStyle(document.body).color },
+            blocks: Object.fromEntries(['.panel', '.panel-default', '.panel-heading', '.panel-body', '.btn-default', '.btn-success',
+                '.btn-danger', '.btn-primary', '.btn-warning', '.btn-info', '.btn-xs', '.label', '.label-success', '.label-danger',
+                '.list-group-item', '.nav-tabs > li > a', '.nav-tabs > li.active > a', '.table', '.table td', '.form-control',
+                'input[type="text"]', '.progress', '.progress-bar', '.badge', '.alert', '.dropdown-menu', '.missionSideBarEntry',
+                '.panel-heading .btn-group', '#mission_select_emergency', '.building_list_li', '#mission_chat_messages li',
+                '#radio_messages li', '.building_list_fms', 'a'].map(selector => [selector, look(selector)])),
+            panels: ['#missions_outer', '#buildings_outer', '#chat_outer', '#radio_outer', '#map_outer'].map(selector => outline(find(selector), 3)),
+        };
+    }
     return report;
 })()

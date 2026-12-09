@@ -6,16 +6,18 @@ import { fit, fromShares, minimumSizes, toShares } from '../windows/geometry.js'
 import { handlesCss, placeOf, resizeEdges, savePlace, track, visibleArea } from '../windows/handles.js';
 import { fillBackup } from './backup.js';
 import { fillLayouts } from './layouts.js';
+import { fillRedesign, redesignCss } from './redesign.js';
 
 const tabs = /** @type {const} */ (['layout', 'redesign', 'features', 'backup']);
 
 const css = `
 #lssr-window { position: fixed; z-index: 10004; display: flex; flex-direction: column; box-sizing: border-box;
-    border: 1px solid rgb(66, 66, 66); border-radius: 4px; background: var(--lssr-page, #fff); color: var(--lssr-text, #333);
+    border: 1px solid var(--lssr-field, rgb(66, 66, 66)); border-radius: 4px; background: var(--lssr-surface, #fff); color: var(--lssr-text, #333);
+    font-family: var(--lssr-font, inherit);
     box-shadow: 0 6px 24px rgba(0, 0, 0, .3); font-size: 14px; line-height: 1.43; }
 #lssr-window[hidden] { display: none; }
 #lssr-window .lssr-window-bar { display: flex; align-items: center; gap: 4px; padding: 2px 3px;
-    border-bottom: 1px solid rgba(127, 127, 127, .35); }
+    border-bottom: 1px solid var(--lssr-line, rgba(127, 127, 127, .35)); }
 #lssr-window .lssr-window-bar h2 { flex: 1; margin: 0; font-size: 16px; font-weight: 600; line-height: 28px; cursor: grab;
     user-select: none; touch-action: none; }
 #lssr-window .lssr-window-grip { position: relative; flex: none; width: 24px; height: 28px; padding: 0; border: 0;
@@ -23,15 +25,15 @@ const css = `
 #lssr-window .lssr-window-grip::before { content: ""; position: absolute; left: 4px; top: 2px; width: 16px; height: 24px;
     opacity: .55; background: radial-gradient(circle, currentColor 2px, transparent 2.4px) 0 0 / 8px 8px; }
 #lssr-window .lssr-window-grip:hover { background: rgba(127, 127, 127, .18); }
-#lssr-window .lssr-window-grip:hover::before { opacity: 1; color: #428bca; }
+#lssr-window .lssr-window-grip:hover::before { opacity: 1; color: var(--lssr-primary, #428bca); }
 #lssr-window .lssr-window-close { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px;
     background: none; color: inherit; font-size: 22px; line-height: 1; opacity: .7; cursor: pointer; }
 #lssr-window .lssr-window-close:hover { background: rgba(127, 127, 127, .2); opacity: 1; }
-#lssr-window [role="tablist"] { display: flex; flex-wrap: wrap; padding: 0 8px; border-bottom: 1px solid rgba(127, 127, 127, .35); }
+#lssr-window [role="tablist"] { display: flex; flex-wrap: wrap; padding: 0 8px; border-bottom: 1px solid var(--lssr-line, rgba(127, 127, 127, .35)); }
 #lssr-window [role="tab"] { padding: 6px 10px; border: 0; border-bottom: 2px solid transparent; background: none;
     color: inherit; font: inherit; opacity: .75; cursor: pointer; }
 #lssr-window [role="tab"]:hover { opacity: 1; }
-#lssr-window [role="tab"][aria-selected="true"] { border-bottom-color: #428bca; opacity: 1; font-weight: 600; }
+#lssr-window [role="tab"][aria-selected="true"] { border-bottom-color: var(--lssr-primary, #428bca); opacity: 1; font-weight: 600; }
 #lssr-window [role="tabpanel"] { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px; }
 #lssr-window [role="tabpanel"] h3 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
 #lssr-window .lssr-panel-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px 12px;
@@ -42,7 +44,7 @@ const css = `
 #lssr-window .lssr-status { min-height: 20px; margin: 8px 0 0; font-size: 13px; }
 #lssr-window .lssr-layout-list { margin: 0 0 10px; padding: 0; list-style: none; }
 #lssr-window .lssr-layout-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 3px 0;
-    border-bottom: 1px solid rgba(127, 127, 127, .2); }
+    border-bottom: 1px solid var(--lssr-line, rgba(127, 127, 127, .2)); }
 #lssr-window .lssr-layout-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #lssr-window .lssr-layout-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-basis: 100%; padding: 2px 0 4px; }
 #lssr-window .lssr-layout-actions[hidden] { display: none; }
@@ -52,13 +54,16 @@ const css = `
 #lssr-window .lssr-check { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; }
 #lssr-window .lssr-check label, #lssr-window label[for="lssr-backup-file"] { margin: 0; font-weight: normal; }
 #lssr-window input[type="file"] { margin: 4px 0 10px; }
-#lssr-window button:focus-visible { outline: 2px solid #428bca; outline-offset: -2px; }
+#lssr-window button:focus-visible { outline: 2px solid var(--lssr-primary, #428bca); outline-offset: -2px; }
 `;
 
 /** The header item's look, there from the start. */
 const headerCss = `
 #lssr-menu-link { display: flex; align-items: center; gap: 6px; }
 #lssr-menu-link svg { width: 18px; height: 18px; flex: none; }
+/* Without the game's menu bar the item takes the page's text colour. */
+.lssr-menu-own #lssr-menu-link { color: inherit; }
+.lssr-menu-own #lssr-menu-link:is(:hover, :focus) { background: var(--lssr-surface-2, #eee); }
 /* In a narrow window the header keeps the icon only; the name stays for screen readers. */
 @media (max-width: 1399px) {
     #lssr-menu-link .lssr-menu-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
@@ -78,7 +83,7 @@ const icon = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"
 export function createLssrWindow(doc, store, t) {
     const style = doc.createElement('style');
     style.id = 'lssr-window-style';
-    style.textContent = css + (doc.getElementById('lssr-windows-style') ? '' : handlesCss);
+    style.textContent = css + redesignCss + (doc.getElementById('lssr-windows-style') ? '' : handlesCss);
     doc.head.append(style);
 
     const element = doc.createElement('section');
@@ -134,9 +139,9 @@ export function createLssrWindow(doc, store, t) {
         });
     };
     select(active);
-    for (const [key, text] of [['redesign', 'redesignSoon'], ['features', 'featuresSoon']]) {
-        tabPanels[tabs.indexOf(/** @type {typeof tabs[number]} */ (key))].append(Object.assign(doc.createElement('p'), { textContent: t(text) }));
-    }
+    tabPanels[tabs.indexOf('features')].append(Object.assign(doc.createElement('p'), { textContent: t('featuresSoon') }));
+    use('skins', service => fillRedesign(doc, tabPanels[tabs.indexOf('redesign')], t,
+        /** @type {import('../skins/index.js').SkinService} */ (service)));
     fillLayout(doc, tabPanels[0], t);
     fillBackup(doc, tabPanels[tabs.indexOf('backup')], t, store);
 
@@ -283,7 +288,7 @@ export function createHeaderItem(doc, t) {
     else {
         // A page without the game's menu bar (the fixtures): its own list in the header.
         const own = doc.createElement('ul');
-        own.className = 'nav navbar-nav';
+        own.className = 'nav navbar-nav lssr-menu-own';
         own.style.cssText = 'display: inline-flex; margin: 0 0 0 12px; padding: 0; list-style: none; vertical-align: middle;';
         own.append(item);
         (doc.getElementById('col_navbar_holder') ?? doc.body).append(own);

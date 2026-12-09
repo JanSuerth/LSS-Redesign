@@ -23,19 +23,19 @@ html[data-lssr-desktop="tiled"], html[data-lssr-desktop="tiled"] body { overflow
 /* The top tile fills the desktop, also when it is a single stack. */
 #lssr-desktop > * { flex: 1 1 0; }
 #lssr-desktop .lssr-split[data-direction="column"] { flex-direction: column; }
-#lssr-desktop .lssr-splitter { position: relative; z-index: 1; flex: 0 0 1px; background: rgba(127, 127, 127, .35); touch-action: none; }
+#lssr-desktop .lssr-splitter { position: relative; z-index: 1; flex: 0 0 1px; background: var(--lssr-line, rgba(127, 127, 127, .35)); touch-action: none; }
 #lssr-desktop .lssr-splitter::after { content: ""; position: absolute; inset: 0 -5px; cursor: col-resize; }
 #lssr-desktop .lssr-split[data-direction="column"] > .lssr-splitter::after { inset: -5px 0; cursor: row-resize; }
 #lssr-desktop .lssr-splitter:hover, #lssr-desktop .lssr-splitter:focus-visible, #lssr-desktop .lssr-splitter[data-active] {
-    background: #428bca; outline: 0; box-shadow: 0 0 0 2px #428bca; }
+    background: var(--lssr-primary, #428bca); outline: 0; box-shadow: 0 0 0 2px var(--lssr-primary, #428bca); }
 #lssr-desktop .lssr-stack { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 /* The tab bar only for a stack of two or more panels; a single panel shows the game's own heading. */
 #lssr-desktop .lssr-bar { display: flex; flex: 0 0 auto; align-items: flex-end; min-height: ${barHeight}px; padding: 0 4px 0 30px;
-    box-sizing: border-box; border-bottom: 1px solid rgba(127, 127, 127, .35); }
+    box-sizing: border-box; border-bottom: 1px solid var(--lssr-line, rgba(127, 127, 127, .35)); }
 #lssr-desktop .lssr-tabs { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 2px; min-width: 0; }
 #lssr-desktop .lssr-tab { min-height: 24px; padding: 2px 10px; border: 0; border-bottom: 2px solid transparent; background: none;
     color: inherit; font: inherit; font-size: 12px; opacity: .7; cursor: pointer; touch-action: none; user-select: none; }
-#lssr-desktop .lssr-tab[aria-selected="true"] { border-bottom-color: #428bca; opacity: 1; }
+#lssr-desktop .lssr-tab[aria-selected="true"] { border-bottom-color: var(--lssr-primary, #428bca); opacity: 1; }
 /* The panel's grip in its top left corner: drag to move the visible panel, press for its menu. The same six dots on
    every panel, without a background of its own; on a single panel it sits on the first line of the game's heading
    (see placeHandles). */
@@ -44,7 +44,7 @@ html[data-lssr-desktop="tiled"], html[data-lssr-desktop="tiled"] body { overflow
 #lssr-desktop .lssr-handle::before { content: ""; position: absolute; left: 4px; top: 2px; width: 16px; height: 24px; opacity: .55;
     background: radial-gradient(circle, currentColor 2px, transparent 2.4px) 0 0 / 8px 8px; }
 #lssr-desktop .lssr-handle:hover, #lssr-desktop .lssr-handle[aria-expanded="true"] { background: rgba(127, 127, 127, .18); }
-#lssr-desktop .lssr-handle:hover::before, #lssr-desktop .lssr-handle[aria-expanded="true"]::before { opacity: 1; color: #428bca; }
+#lssr-desktop .lssr-handle:hover::before, #lssr-desktop .lssr-handle[aria-expanded="true"]::before { opacity: 1; color: var(--lssr-primary, #428bca); }
 #lssr-desktop .lssr-stack[data-stacked] > .lssr-handle { top: -1px; }
 /* On the map the same dots, level with the zoom buttons; a light edge keeps them visible on any map tile. */
 #lssr-desktop .lssr-stack[data-active="map"]:not([data-stacked]) > .lssr-handle { top: 10px; color: #333; }
@@ -60,7 +60,7 @@ html[data-lssr-desktop="tiled"], html[data-lssr-desktop="tiled"] body { overflow
 #lssr-desktop .lssr-action { opacity: .7; font-size: 16px; }
 #lssr-desktop .lssr-action:hover, #lssr-add-menu [role="menuitem"]:hover, #lssr-add-menu [role="menuitem"]:focus {
     background: rgba(127, 127, 127, .2); opacity: 1; }
-#lssr-desktop button:focus-visible, #lssr-add-menu button:focus-visible { outline: 2px solid #428bca; outline-offset: -2px; opacity: 1; }
+#lssr-desktop button:focus-visible, #lssr-add-menu button:focus-visible { outline: 2px solid var(--lssr-primary, #428bca); outline-offset: -2px; opacity: 1; }
 /* Each tile is its own layer, so the map's panes and controls never cover the grip. */
 #lssr-desktop .lssr-tile { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
     container-type: size; isolation: isolate; }
@@ -72,21 +72,21 @@ html[data-lssr-desktop="tiled"], html[data-lssr-desktop="tiled"] body { overflow
 #lssr-desktop .lssr-scroll { flex: 1 1 auto; min-height: 0; height: auto !important; max-height: none !important; overflow: auto !important; }
 #lssr-desktop .lssr-tile #map { width: 100% !important; height: 100% !important; }
 #lssr-desktop .lssr-empty { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
-#lssr-desktop .lssr-empty .lssr-action { padding: 2px 10px; border: 1px solid rgba(127, 127, 127, .5); font-size: inherit; }
-#lssr-add-menu hr { margin: 4px 0; border: 0; border-top: 1px solid rgba(127, 127, 127, .35); }
+#lssr-desktop .lssr-empty .lssr-action { padding: 2px 10px; border: 1px solid var(--lssr-field, rgba(127, 127, 127, .5)); font-size: inherit; }
+#lssr-add-menu hr { margin: 4px 0; border: 0; border-top: 1px solid var(--lssr-line, rgba(127, 127, 127, .35)); }
 #lssr-add-menu { position: fixed; z-index: 10000; display: flex; flex-direction: column; min-width: 140px; padding: 4px;
-    border: 1px solid rgba(127, 127, 127, .5); border-radius: 4px; background: var(--lssr-page, #fff); color: var(--lssr-text, #333);
+    border: 1px solid var(--lssr-field, rgba(127, 127, 127, .5)); border-radius: 4px; background: var(--lssr-surface, #fff); color: var(--lssr-text, #333);
     box-shadow: 0 4px 12px rgba(0, 0, 0, .25); }
 #lssr-add-menu [role="menuitem"] { text-align: left; }
 /* Grip on a splitter near the pointer: a 24 px target, drawn as a slim pill. */
 #lssr-desktop .lssr-pill { position: absolute; z-index: 2; display: none; left: -12px; width: 24px; height: 44px; cursor: col-resize; }
 #lssr-desktop .lssr-split[data-direction="column"] > .lssr-splitter .lssr-pill { left: auto; top: -12px; width: 44px; height: 24px; cursor: row-resize; }
 #lssr-desktop .lssr-splitter[data-near] .lssr-pill, #lssr-desktop .lssr-splitter[data-active] .lssr-pill { display: block; }
-#lssr-desktop .lssr-pill::before { content: ""; position: absolute; inset: 2px 7px; border: 1px solid #428bca; border-radius: 999px;
-    background: radial-gradient(circle, #428bca 1.2px, transparent 1.6px) center / 4px 5px, var(--lssr-page, #fff);
+#lssr-desktop .lssr-pill::before { content: ""; position: absolute; inset: 2px 7px; border: 1px solid var(--lssr-primary, #428bca); border-radius: 999px;
+    background: radial-gradient(circle, var(--lssr-primary, #428bca) 1.2px, transparent 1.6px) center / 4px 5px, var(--lssr-surface, #fff);
     box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
 #lssr-desktop .lssr-split[data-direction="column"] > .lssr-splitter .lssr-pill::before { inset: 7px 2px; background-size: 5px 4px, auto; }
-#lssr-desktop .lssr-splitter[data-near] { background: #428bca; }
+#lssr-desktop .lssr-splitter[data-near] { background: var(--lssr-primary, #428bca); }
 /* Grip dots on the tabs while the pointer is over a tab bar. */
 #lssr-desktop .lssr-grip { display: none; width: 8px; height: 14px; margin-right: 4px; vertical-align: -2px; opacity: .55;
     background: radial-gradient(circle, currentColor 1.2px, transparent 1.6px) 0 0 / 4px 4px; }
@@ -96,7 +96,7 @@ html[data-lssr-desktop="tiled"], html[data-lssr-desktop="tiled"] body { overflow
 }
 /* The place a dragged panel would take, at its final size. */
 #lssr-desktop .lssr-gap { display: flex; align-items: center; justify-content: center; margin: 4px; box-sizing: border-box;
-    border: 2px dashed #428bca; border-radius: 6px; background: rgba(66, 139, 202, .12); color: #428bca; font-weight: bold; overflow: hidden; }
+    border: 2px dashed var(--lssr-primary, #428bca); border-radius: 6px; background: color-mix(in oklab, var(--lssr-primary, #428bca) 12%, transparent); color: var(--lssr-primary, #428bca); font-weight: bold; overflow: hidden; }
 html[data-lssr-dragging] #lssr-desktop .lssr-split > *, html[data-lssr-dragging] #lssr-desktop .lssr-stack {
     transition: flex-grow .18s ease-out, grid-template-columns .18s ease-out, grid-template-rows .18s ease-out; }
 @media (prefers-reduced-motion: reduce) {
@@ -104,8 +104,8 @@ html[data-lssr-dragging] #lssr-desktop .lssr-split > *, html[data-lssr-dragging]
 html[data-lssr-dragging] #lssr-desktop .lssr-tab[data-dragged] { opacity: .35; }
 #lssr-drop, #lssr-ghost { position: fixed; z-index: 10000; pointer-events: none; }
 #lssr-ghost { left: 0; top: 0; will-change: transform; }
-#lssr-drop { box-sizing: border-box; border: 2px solid #428bca; background: rgba(66, 139, 202, .2); }
-#lssr-ghost { padding: 3px 10px; border-radius: 3px; background: #428bca; color: #fff; opacity: .9; }
+#lssr-drop { box-sizing: border-box; border: 2px solid var(--lssr-primary, #428bca); background: color-mix(in oklab, var(--lssr-primary, #428bca) 20%, transparent); }
+#lssr-ghost { padding: 3px 10px; border-radius: 3px; background: var(--lssr-primary, #428bca); color: var(--lssr-on-primary, #fff); opacity: .9; }
 html[data-lssr-dragging], html[data-lssr-dragging] * { cursor: grabbing !important; user-select: none; }
 `;
 
@@ -159,9 +159,6 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
 
     const root = doc.createElement('div');
     root.id = 'lssr-desktop';
-    const colors = pageColors(doc);
-    doc.documentElement.style.setProperty('--lssr-page', colors.background);
-    doc.documentElement.style.setProperty('--lssr-text', colors.text);
     parent.insertBefore(root, anchor);
     // Removed panels stay in the page, hidden, so the game keeps updating them and its features that use them work.
     const parked = doc.createElement('div');
@@ -972,21 +969,5 @@ function fill(node, body) {
     if (!body || !node.contains(body) || body === node) return;
     body.classList.add('lssr-scroll');
     for (let element = body.parentElement; element !== node; element = element.parentElement) element.classList.add('lssr-fill');
-}
-
-/**
- * The page's own background and text colours, so the desktop and its menu follow the game theme.
- * @param {Document} doc
- */
-function pageColors(doc) {
-    let background = '#fff';
-    for (const element of [doc.body, doc.documentElement]) {
-        const color = getComputedStyle(element).backgroundColor;
-        if (color && color !== 'transparent' && !/^rgba\(.*,\s*0\)$/u.test(color)) {
-            background = color;
-            break;
-        }
-    }
-    return { background, text: getComputedStyle(doc.body).color || '#333' };
 }
 

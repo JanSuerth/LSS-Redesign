@@ -1,8 +1,10 @@
 // Backup and restore in the LSSR window (#172): one file per edition with the layout, the own layouts and the window
-// positions; the settings follow once modules offer options. v2 reads only its own files, never v1's (#165).
+// positions, and the settings (the skin, #157). v2 reads only its own files, never v1's (#165).
 import { use } from '../../core/services.js';
 import { editionOf } from '../../core/storage.js';
 import { readPlaces } from '../windows/geometry.js';
+import { skinKey } from '../skins/index.js';
+import { skinOf } from '../skins/tokens.js';
 import { placesKey } from '../windows/handles.js';
 
 export const backupFormat = 'lss-redesign-v2';
@@ -12,7 +14,7 @@ export const backupVersion = 1;
  * Reads a backup file's text. Only a v2 file of this edition and a version this release knows is accepted.
  * @param {string} text
  * @param {string} edition
- * @returns {{ error: 'broken' | 'v1' } | { error: 'edition', edition: string } | { data: { layout: unknown, presets: unknown, windows: unknown } }}
+ * @returns {{ error: 'broken' | 'v1' } | { error: 'edition', edition: string } | { data: { layout: unknown, presets: unknown, windows: unknown, settings: unknown } }}
  */
 export function readBackup(text, edition) {
     let file;
@@ -25,7 +27,7 @@ export function readBackup(text, edition) {
     if (file.format === 'lss-redesign-settings') return { error: 'v1' };
     if (file.format !== backupFormat || file.version !== backupVersion) return { error: 'broken' };
     if (file.edition !== edition) return { error: 'edition', edition: String(file.edition ?? '?').slice(0, 64) };
-    return { data: { layout: file.layout, presets: file.presets, windows: file.windows } };
+    return { data: { layout: file.layout, presets: file.presets, windows: file.windows, settings: file.settings } };
 }
 
 /**
@@ -40,6 +42,9 @@ export function fillBackup(doc, container, t, store) {
     /** @type {import('../desktop/index.js').DesktopService | null} */
     let desktop = null;
     use('desktop', service => { desktop = /** @type {import('../desktop/index.js').DesktopService} */ (service); });
+    /** @type {import('../skins/index.js').SkinService | null} */
+    let skins = null;
+    use('skins', service => { skins = /** @type {import('../skins/index.js').SkinService} */ (service); });
 
     const status = make('p', { className: 'lssr-status' });
     status.setAttribute('role', 'status');
@@ -51,7 +56,7 @@ export function fillBackup(doc, container, t, store) {
             version: backupVersion,
             edition,
             exported: new Date().toISOString(),
-            settings: {},
+            settings: { skin: skinOf(store.get(skinKey)) },
             ...(desktop?.exportData() ?? {}),
             windows: { version: 1, places: readPlaces(store.get(placesKey)) },
         };
@@ -74,7 +79,7 @@ export function fillBackup(doc, container, t, store) {
     check.append(windows, windowsLabel);
     details.append(summary, make('p', { className: 'lssr-hint', textContent: t('importHint') }), check, restore);
 
-    /** @type {{ layout: unknown, presets: unknown, windows: unknown } | null} */
+    /** @type {{ layout: unknown, presets: unknown, windows: unknown, settings: unknown } | null} */
     let pending = null;
     input.addEventListener('change', async () => {
         pending = null;
@@ -99,6 +104,8 @@ export function fillBackup(doc, container, t, store) {
     restore.addEventListener('click', () => {
         if (!pending) return;
         desktop?.importData({ layout: pending.layout, presets: pending.presets });
+        const skin = /** @type {{ skin?: unknown }} */ (pending.settings ?? {}).skin;
+        if (skin !== undefined) skins?.choose(skinOf(skin));
         if (windows.checked) store.set(placesKey, { version: 1, places: readPlaces(pending.windows) });
         pending = null;
         details.hidden = true;

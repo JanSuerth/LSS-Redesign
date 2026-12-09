@@ -44,7 +44,7 @@ test('the header item opens the LSSR window with its four tabs, and Escape close
     // Arrow keys move between the tabs.
     await page.keyboard.press('ArrowRight');
     await expect(window.getByRole('tab', { name: 'Redesign' })).toHaveAttribute('aria-selected', 'true');
-    await expect(window.getByRole('tabpanel')).toContainText('choose the look');
+    await expect(window.getByRole('tabpanel').getByRole('radio')).toHaveCount(2);
     // No backdrop: the desktop beside it stays usable.
     expect(await page.evaluate(() => document.elementFromPoint(20, 400)?.closest('#lssr-desktop') !== null)).toBe(true);
     await page.keyboard.press('Escape');
@@ -174,7 +174,7 @@ test('a backup holds layout, own layouts and window places, and restores them wi
     expect(download.suggestedFilename()).toMatch(/^lss-redesign-v2-game\.test-\d{4}-\d{2}-\d{2}\.json$/u);
     const text = readFileSync(await download.path(), 'utf8');
     const file = JSON.parse(text);
-    expect(file).toMatchObject({ format: 'lss-redesign-v2', version: 1, edition: 'game.test', settings: {} });
+    expect(file).toMatchObject({ format: 'lss-redesign-v2', version: 1, edition: 'game.test', settings: { skin: 'sim' } });
     expect(file.presets.presets.map(preset => preset.name)).toEqual(['Mine']);
     expect(Object.keys(file.windows.places)).toEqual(['missions']);
 

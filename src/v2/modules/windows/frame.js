@@ -45,7 +45,7 @@ export function startFrame(doc, frame) {
     height: 24px; opacity: .6; background: radial-gradient(circle, currentColor 2px, transparent 2.4px) 0 0 / 8px 8px; }
 .lssr-window-header > .lssr-window-grip:hover { background: rgba(127, 127, 127, .25); }
 .lssr-window-header > .lssr-window-grip:hover::before { opacity: 1; }
-.lssr-window-header > .lssr-window-grip:focus-visible { outline: 2px solid #428bca; outline-offset: -2px; }
+.lssr-window-header > .lssr-window-grip:focus-visible { outline: 2px solid var(--lssr-primary, #428bca); outline-offset: -2px; }
 html[data-lssr-moving], html[data-lssr-moving] * { cursor: grabbing !important; user-select: none !important; }
 `;
     doc.head.append(style);
