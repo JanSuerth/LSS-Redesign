@@ -19,39 +19,60 @@ test.beforeEach(async ({ context }) => {
         const file = files[pathname];
         return file ? route.fulfill({ body: read(file[0]), contentType: file[1] }) : route.fulfill({ status: 404 });
     });
+    // Most tests start from the map beside the other panels as tabs, stored as the player's layout; the tests of the
+    // default preset start without one. Seeded once per test, so a reload or a second tab keeps what the test stored.
+    if (!nativeStart.has(test.info().title)) {
+        await context.addInitScript(tree => {
+            if (localStorage.getItem('fixture-seeded')) return;
+            localStorage.setItem('fixture-seeded', '1');
+            localStorage.setItem('lssr2:game.test:desktop.layout', JSON.stringify({ version: 1, tree }));
+        }, stacked);
+    }
     await context.addInitScript(source => {
         window.unsafeWindow = window;
         new Function(source)();
     }, script);
 });
 
-test('the default preset tiles the native panels below the header', async ({ page }) => {
+/** The map beside the other panels as tabs. */
+const stacked = { type: 'split', direction: 'row', shares: [2, 1], children: [
+    { type: 'stack', panels: ['map'], active: 0 }, { type: 'stack', panels: ['missions', 'buildings', 'chat', 'radio'], active: 0 }] };
+const nativeStart = new Set(['the default preset is the game\'s own arrangement below the header',
+    'a damaged stored layout falls back to the default preset']);
+
+test('the default preset is the game\'s own arrangement below the header', async ({ page }) => {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('https://game.test/?lang=de&theme=dark');
     await expect(page.locator('html')).toHaveAttribute('data-lssr-desktop', 'tiled');
 
-    // The game's own nodes sit in the tiles: map alone on the left, with only its grip, the others as tabs on the right.
+    // The game's own nodes sit in their tiles, each alone with only its grip: no tab bars.
     await expect(page.locator('#lssr-tile-map > #map_outer')).toBeVisible();
+    await expect(page.getByRole('tab')).toHaveCount(0);
+    for (const id of ['missions', 'buildings', 'chat', 'radio']) await expect(page.locator(`#lssr-tile-${id} > #${id}_outer`)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Karte verschieben oder Menü öffnen' })).toBeVisible();
     // Above the map's own layers, as Leaflet's panes have a high z-index.
     await page.locator('#map').evaluate(map => { map.style.position = 'relative'; map.innerHTML = '<div style="position:absolute;inset:0;z-index:400"></div>'; });
     const grip = centre(await page.getByRole('button', { name: 'Karte verschieben oder Menü öffnen' }).boundingBox());
     expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.className, grip)).toBe('lssr-handle');
-    await expect(page.getByRole('tab')).toHaveText(['Einsätze', 'Gebäude', 'Chat', 'Funk']);
-    await expect(page.locator('#lssr-tile-missions > #missions_outer')).toBeVisible();
-    for (const id of ['buildings', 'chat', 'radio']) await expect(page.locator(`#lssr-tile-${id}`)).toBeHidden();
 
-    // No gaps: the desktop fills the window below the header, the map takes about two thirds.
+    // No gaps: the desktop fills the window below the header. As in the game: map two thirds beside the mission
+    // list on top, buildings, chat and radio in three equal columns below.
     const header = await page.locator('#col_navbar_holder').boundingBox();
     const desktop = await page.locator('#lssr-desktop').boundingBox();
     expect(desktop.y).toBeCloseTo(header.y + header.height, 0);
     expect(desktop.x + desktop.width).toBe(1280);
     expect(desktop.y + desktop.height).toBe(800);
-    const map = await page.locator('#lssr-tile-map').boundingBox();
+    const box = async id => page.locator(`#lssr-tile-${id}`).boundingBox();
+    const [map, missions, buildings, chat, radio] = await Promise.all(['map', 'missions', 'buildings', 'chat', 'radio'].map(box));
     expect(map.width / desktop.width).toBeGreaterThan(0.64);
     expect(map.width / desktop.width).toBeLessThan(0.68);
+    expect(missions.x).toBeGreaterThan(map.x + map.width - 2);
+    for (const below of [buildings, chat, radio]) expect(below.y).toBeGreaterThan(map.y + map.height - 2);
+    expect(buildings.x).toBeLessThan(chat.x);
+    expect(chat.x).toBeLessThan(radio.x);
+    for (const width of [chat.width, radio.width]) expect(Math.abs(width - buildings.width)).toBeLessThanOrEqual(2);
 
     // The native mission list fills its tile and scrolls there.
     const tile = await page.locator('#lssr-tile-missions').boundingBox();
@@ -59,8 +80,15 @@ test('the default preset tiles the native panels below the header', async ({ pag
     // Within the native panel border.
     expect(Math.abs(tile.y + tile.height - list.y - list.height)).toBeLessThanOrEqual(2);
     await expect(page.locator('#missions-panel-body')).toHaveCSS('overflow-y', 'auto');
+    expect(errors).toEqual([]);
+});
 
-    // A tab shows its panel; arrow keys move between tabs.
+test('a tab shows its panel and the arrow keys move between tabs', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('https://game.test/?lang=de');
+    await expect(page.getByRole('tab')).toHaveText(['Einsätze', 'Gebäude', 'Chat', 'Funk']);
+    for (const id of ['buildings', 'chat', 'radio']) await expect(page.locator(`#lssr-tile-${id}`)).toBeHidden();
     await page.getByRole('tab', { name: 'Funk' }).click();
     await expect(page.locator('#lssr-tile-radio')).toBeVisible();
     await expect(page.locator('#lssr-tile-missions')).toBeHidden();
@@ -400,10 +428,11 @@ test('a damaged stored layout falls back to the default preset', async ({ page }
     await page.goto('https://game.test/?lang=en');
     await page.evaluate(() => localStorage.setItem('lssr2:game.test:desktop.layout', '{"version":1,"tree":{"type":"split"}}'));
     await page.reload();
-    await expect(page.getByRole('tab')).toHaveText(['Missions', 'Buildings', 'Chat', 'Radio']);
+    await expect(page.locator('#lssr-desktop .lssr-stack')).toHaveCount(5);
+    await expect(page.getByRole('tab')).toHaveCount(0);
     await page.evaluate(() => localStorage.setItem('lssr2:game.test:desktop.layout', '"not a layout"'));
     await page.reload();
-    await expect(page.getByRole('tab')).toHaveText(['Missions', 'Buildings', 'Chat', 'Radio']);
+    await expect(page.locator('#lssr-desktop .lssr-stack')).toHaveCount(5);
 });
 
 for (const theme of ['light', 'dark']) {

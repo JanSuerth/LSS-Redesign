@@ -85,6 +85,9 @@
         report.overview = {
             panels: Object.fromEntries(['map', 'missions', 'buildings', 'chat', 'radio']
                 .map(panel => [panel, size(find(`#${panel}_outer`))])),
+            // The game's own column classes on each panel, which v2 leaves in place: the native arrangement.
+            panelClasses: Object.fromEntries(['map', 'missions', 'buildings', 'chat', 'radio']
+                .map(panel => [panel, [...(find(`#${panel}_outer`)?.classList ?? [])]])),
             mapFilterLabelEvidence: labelEvidence(mapFilter),
             missionSearchLabelEvidence: labelEvidence(find('#search_input_field_missions')),
             missionSortLabelEvidence: labelEvidence(find('#missions-sortable-select')),
@@ -107,6 +110,17 @@
             ...mission(missionFrame.contentDocument),
             frameOutsideViewport: horizontal || vertical,
             frameClipping: { horizontal, vertical },
+        };
+    }
+    // The game's header: its menus' structure only (tags, ids, classes, geometry), no texts.
+    const navbar = find('.navbar-fixed-top') ?? find('#col_navbar_holder');
+    if (navbar) {
+        const brief = element => ({ tag: element.tagName.toLowerCase(), id: element.id.replace(/\d{3,}/g, ':id') || undefined,
+            classes: [...element.classList], box: (({ left, top, width, height }) => [left, top, width, height].map(Math.round))(element.getBoundingClientRect()) });
+        report.header = {
+            root: brief(navbar),
+            lists: [...navbar.querySelectorAll('ul.nav')].map(list => ({ ...brief(list), parent: brief(list.parentElement),
+                items: [...list.children].map(item => ({ ...brief(item), link: item.firstElementChild && brief(item.firstElementChild) })) })),
         };
     }
     // The game's window: tags, ids, classes and geometry only, with ids in paths replaced, so no player data.

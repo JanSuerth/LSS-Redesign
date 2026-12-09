@@ -1,0 +1,281 @@
+// The LSSR window (#171): our own settings, opened from the game's header like a game window. It moves by its title
+// bar or grip and resizes from every edge, like the game's windows (#170), and remembers its place as window type
+// `lssr`. There is no backdrop, and it closes only through its × or Escape.
+import { use } from '../../core/services.js';
+import { fit, fromShares, minimumSizes, toShares } from '../windows/geometry.js';
+import { handlesCss, placeOf, resizeEdges, savePlace, track, visibleArea } from '../windows/handles.js';
+
+const tabs = /** @type {const} */ (['layout', 'redesign', 'features', 'backup']);
+
+const css = `
+#lssr-window { position: fixed; z-index: 10004; display: flex; flex-direction: column; box-sizing: border-box;
+    border: 1px solid rgb(66, 66, 66); border-radius: 4px; background: var(--lssr-page, #fff); color: var(--lssr-text, #333);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, .3); font-size: 14px; line-height: 1.43; }
+#lssr-window[hidden] { display: none; }
+#lssr-window .lssr-window-bar { display: flex; align-items: center; gap: 4px; padding: 2px 3px;
+    border-bottom: 1px solid rgba(127, 127, 127, .35); }
+#lssr-window .lssr-window-bar h2 { flex: 1; margin: 0; font-size: 16px; font-weight: 600; line-height: 28px; cursor: grab;
+    user-select: none; touch-action: none; }
+#lssr-window .lssr-window-grip { position: relative; flex: none; width: 24px; height: 28px; padding: 0; border: 0;
+    border-radius: 4px; background: none; color: inherit; cursor: grab; touch-action: none; }
+#lssr-window .lssr-window-grip::before { content: ""; position: absolute; left: 4px; top: 2px; width: 16px; height: 24px;
+    opacity: .55; background: radial-gradient(circle, currentColor 2px, transparent 2.4px) 0 0 / 8px 8px; }
+#lssr-window .lssr-window-grip:hover { background: rgba(127, 127, 127, .18); }
+#lssr-window .lssr-window-grip:hover::before { opacity: 1; color: #428bca; }
+#lssr-window .lssr-window-close { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px;
+    background: none; color: inherit; font-size: 22px; line-height: 1; opacity: .7; cursor: pointer; }
+#lssr-window .lssr-window-close:hover { background: rgba(127, 127, 127, .2); opacity: 1; }
+#lssr-window [role="tablist"] { display: flex; flex-wrap: wrap; padding: 0 8px; border-bottom: 1px solid rgba(127, 127, 127, .35); }
+#lssr-window [role="tab"] { padding: 6px 10px; border: 0; border-bottom: 2px solid transparent; background: none;
+    color: inherit; font: inherit; opacity: .75; cursor: pointer; }
+#lssr-window [role="tab"]:hover { opacity: 1; }
+#lssr-window [role="tab"][aria-selected="true"] { border-bottom-color: #428bca; opacity: 1; font-weight: 600; }
+#lssr-window [role="tabpanel"] { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px; }
+#lssr-window [role="tabpanel"] h3 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+#lssr-window .lssr-panel-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px 12px;
+    margin: 0 0 6px; padding: 0; border: 0; }
+#lssr-window .lssr-panel-list label { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: normal; }
+#lssr-window .lssr-panel-list input { margin: 0; }
+#lssr-window .lssr-hint { margin: 0 0 12px; opacity: .75; font-size: 13px; }
+#lssr-window .lssr-status { min-height: 20px; margin: 8px 0 0; font-size: 13px; }
+#lssr-window button:focus-visible { outline: 2px solid #428bca; outline-offset: -2px; }
+`;
+
+/** The header item's look, there from the start. */
+const headerCss = `
+#lssr-menu-link { display: flex; align-items: center; gap: 6px; }
+#lssr-menu-link svg { width: 18px; height: 18px; flex: none; }
+/* In a narrow window the header keeps the icon only; the name stays for screen readers. */
+@media (max-width: 1399px) {
+    #lssr-menu-link .lssr-menu-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
+        white-space: nowrap; }
+}
+`;
+
+const icon = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" '
+    + 'stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/>'
+    + '<circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>';
+
+/**
+ * @param {Document} doc
+ * @param {import('../../core/storage.js').Store} store
+ * @param {(key: string) => string} t
+ */
+export function createLssrWindow(doc, store, t) {
+    const style = doc.createElement('style');
+    style.id = 'lssr-window-style';
+    style.textContent = css + (doc.getElementById('lssr-windows-style') ? '' : handlesCss);
+    doc.head.append(style);
+
+    const element = doc.createElement('section');
+    element.id = 'lssr-window';
+    element.hidden = true;
+    element.setAttribute('role', 'dialog');
+    element.setAttribute('aria-labelledby', 'lssr-window-title');
+
+    const bar = doc.createElement('div');
+    bar.className = 'lssr-window-bar';
+    const grip = Object.assign(doc.createElement('button'), { type: 'button', className: 'lssr-window-grip', title: t('move') });
+    grip.setAttribute('aria-label', t('move'));
+    const title = Object.assign(doc.createElement('h2'), { id: 'lssr-window-title', textContent: t('title') });
+    const close = Object.assign(doc.createElement('button'), { type: 'button', className: 'lssr-window-close', title: t('close') });
+    close.setAttribute('aria-label', t('close'));
+    close.innerHTML = '<span aria-hidden="true">×</span>';
+    bar.append(grip, title, close);
+
+    const tablist = doc.createElement('div');
+    tablist.setAttribute('role', 'tablist');
+    tablist.setAttribute('aria-label', t('tabs'));
+    let active = 'layout';
+    const tabButtons = tabs.map(key => {
+        const tab = Object.assign(doc.createElement('button'), { type: 'button', id: `lssr-wtab-${key}`, textContent: t(key) });
+        tab.setAttribute('role', 'tab');
+        tab.setAttribute('aria-controls', `lssr-wpanel-${key}`);
+        tab.addEventListener('click', () => select(key));
+        return tab;
+    });
+    tablist.append(...tabButtons);
+    tablist.addEventListener('keydown', event => {
+        const index = tabs.indexOf(/** @type {typeof tabs[number]} */ (active));
+        const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        select(tabs[(next + tabs.length) % tabs.length]);
+        tabButtons[tabs.indexOf(/** @type {typeof tabs[number]} */ (active))].focus();
+    });
+    const tabPanels = tabs.map(key => {
+        const panel = Object.assign(doc.createElement('div'), { id: `lssr-wpanel-${key}` });
+        panel.setAttribute('role', 'tabpanel');
+        panel.setAttribute('aria-labelledby', `lssr-wtab-${key}`);
+        panel.tabIndex = 0;
+        return panel;
+    });
+    const select = key => {
+        active = key;
+        tabs.forEach((name, index) => {
+            const selected = name === key;
+            tabButtons[index].setAttribute('aria-selected', String(selected));
+            tabButtons[index].tabIndex = selected ? 0 : -1;
+            tabPanels[index].hidden = !selected;
+        });
+    };
+    select(active);
+    for (const [key, text] of [['redesign', 'redesignSoon'], ['features', 'featuresSoon'], ['backup', 'backupSoon']]) {
+        tabPanels[tabs.indexOf(/** @type {typeof tabs[number]} */ (key))].append(Object.assign(doc.createElement('p'), { textContent: t(text) }));
+    }
+    fillLayout(doc, tabPanels[0], t);
+
+    // Place, size and the controls shared with the game's windows.
+    const area = () => visibleArea(doc);
+    const view = () => ({ width: doc.documentElement.clientWidth, height: doc.documentElement.clientHeight });
+    const minimum = () => minimumSizes.lssr;
+    const rect = () => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+        return { x: left, y: top, width, height };
+    };
+    const place = next => Object.assign(element.style, { left: `${next.x}px`, top: `${next.y}px`, width: `${next.width}px`, height: `${next.height}px` });
+    const save = () => savePlace(store, 'lssr', toShares(rect(), view()));
+    const placer = { rect, place, save };
+    const moveBy = (start, dx, dy) => fit({ ...start, x: start.x + dx, y: start.y + dy }, area(), minimum());
+    track(doc, grip, 'grabbing', placer, moveBy);
+    track(doc, title, 'grabbing', placer, moveBy);
+    grip.addEventListener('keydown', event => {
+        const step = event.shiftKey ? 50 : 10;
+        const offset = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
+        if (!offset) return;
+        event.preventDefault();
+        place(moveBy(rect(), offset[0], offset[1]));
+        save();
+    });
+    element.append(bar, tablist, ...tabPanels, ...resizeEdges(doc, placer, area, minimum));
+    doc.body.append(element);
+
+    /** Where it opens: its remembered place, or beside the right edge below the header. */
+    const restore = () => {
+        const visible = area();
+        const remembered = placeOf(store, 'lssr');
+        const width = 460;
+        const fallback = { x: visible.x + visible.width - width - 35, y: visible.y + 10, width, height: Math.min(560, visible.height - 20) };
+        place(fit(remembered ? fromShares(remembered, view()) : fallback, visible, minimum()));
+    };
+    addEventListener('resize', () => {
+        if (!element.hidden) restore();
+    });
+
+    /** @type {HTMLElement | null} */
+    let opener = null;
+    const listeners = new Set();
+    const setOpen = open => {
+        if (open === !element.hidden) return;
+        element.hidden = !open;
+        if (open) {
+            restore();
+            tabButtons[tabs.indexOf(/** @type {typeof tabs[number]} */ (active))].focus();
+        } else {
+            opener?.focus();
+        }
+        for (const listener of listeners) listener(open);
+    };
+    close.addEventListener('click', () => setOpen(false));
+    element.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        setOpen(false);
+    });
+
+    return {
+        /** @param {HTMLElement} from The control that opened it, which gets the focus back on close. */
+        toggle(from) {
+            opener = from;
+            setOpen(element.hidden);
+        },
+        /** @param {(open: boolean) => void} listener */
+        onToggle: listener => listeners.add(listener),
+    };
+}
+
+/**
+ * The Layout tab: every panel this page has, to show or hide, and the default layout.
+ * @param {Document} doc
+ * @param {HTMLElement} panel
+ * @param {(key: string) => string} t
+ */
+function fillLayout(doc, panel, t) {
+    const message = Object.assign(doc.createElement('p'), { textContent: t('noDesktop') });
+    panel.append(message);
+    use('desktop', service => {
+        const desktop = /** @type {import('../desktop/index.js').DesktopService} */ (service);
+        message.remove();
+        const list = doc.createElement('fieldset');
+        list.className = 'lssr-panel-list';
+        const legend = Object.assign(doc.createElement('legend'), { textContent: t('panels') });
+        legend.style.cssText = 'margin: 0 0 6px; padding: 0; border: 0; font-size: 15px; font-weight: 600; grid-column: 1 / -1;';
+        list.append(legend);
+        const boxes = new Map(desktop.panels().map(({ id, label }) => {
+            const row = doc.createElement('label');
+            const box = Object.assign(doc.createElement('input'), { type: 'checkbox' });
+            box.addEventListener('change', () => desktop.show(id, box.checked));
+            row.append(box, doc.createTextNode(label));
+            list.append(row);
+            return [id, box];
+        }));
+        const hint = Object.assign(doc.createElement('p'), { className: 'lssr-hint', textContent: t('panelsHint') });
+        const reset = Object.assign(doc.createElement('button'), { type: 'button', className: 'btn btn-default btn-sm', textContent: t('reset') });
+        const status = Object.assign(doc.createElement('p'), { className: 'lssr-status' });
+        status.setAttribute('role', 'status');
+        reset.addEventListener('click', () => {
+            desktop.reset();
+            status.textContent = t('resetDone');
+        });
+        const sync = () => {
+            for (const { id, shown } of desktop.panels()) boxes.get(id).checked = shown;
+        };
+        sync();
+        desktop.subscribe(sync);
+        panel.append(list, hint, reset, status);
+    });
+}
+
+/**
+ * The LSSR item in the game's header, right before its help menu.
+ * @param {Document} doc
+ * @param {(key: string) => string} t
+ * @returns {HTMLAnchorElement}
+ */
+export function createHeaderItem(doc, t) {
+    const style = doc.createElement('style');
+    style.id = 'lssr-menu-style';
+    style.textContent = headerCss;
+    doc.head.append(style);
+    const item = doc.createElement('li');
+    item.id = 'lssr-menu-item';
+    const link = doc.createElement('a');
+    link.id = 'lssr-menu-link';
+    link.href = '#';
+    link.setAttribute('role', 'button');
+    link.setAttribute('aria-controls', 'lssr-window');
+    link.setAttribute('aria-expanded', 'false');
+    // The visible name is the accessible name; the title explains it.
+    link.title = t('itemLabel');
+    // A link styled as the game's header items, so Space presses it as Enter does.
+    link.addEventListener('keydown', event => {
+        if (event.key !== ' ') return;
+        event.preventDefault();
+        link.click();
+    });
+    link.innerHTML = icon;
+    link.append(Object.assign(doc.createElement('span'), { className: 'lssr-menu-text', textContent: t('item') }));
+    item.append(link);
+    const list = doc.querySelector('#navbar-main-collapse ul.navbar-right');
+    const help = list?.querySelector(':scope > #help_menu');
+    if (list) list.insertBefore(item, help ?? null);
+    else {
+        // A page without the game's menu bar (the fixtures): its own list in the header.
+        const own = doc.createElement('ul');
+        own.className = 'nav navbar-nav';
+        own.style.cssText = 'display: inline-flex; margin: 0 0 0 12px; padding: 0; list-style: none; vertical-align: middle;';
+        own.append(item);
+        (doc.getElementById('col_navbar_holder') ?? doc.body).append(own);
+    }
+    return link;
+}

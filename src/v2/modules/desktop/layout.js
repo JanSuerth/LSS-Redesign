@@ -34,17 +34,26 @@
 export const panelIds = ['map', 'missions', 'buildings', 'chat', 'radio'];
 
 /**
- * Today's layout: the map takes two thirds on the left, the other panels are tabs on the right.
+ * The layout a player starts with and returns to from the LSSR window.
  * @returns {Node}
  */
 export function defaultPreset() {
+    // The game's own arrangement without any script: the map (col-sm-8) beside the mission list (col-sm-4), and
+    // below them buildings, chat and radio in three equal columns (col-sm-4 each).
     return {
         type: 'split',
-        direction: 'row',
-        shares: [2, 1],
+        direction: 'column',
+        shares: [1, 1],
         children: [
-            { type: 'stack', panels: ['map'], active: 0 },
-            { type: 'stack', panels: ['missions', 'buildings', 'chat', 'radio'], active: 0 },
+            { type: 'split', direction: 'row', shares: [2, 1], children: [
+                { type: 'stack', panels: ['map'], active: 0 },
+                { type: 'stack', panels: ['missions'], active: 0 },
+            ] },
+            { type: 'split', direction: 'row', shares: [1, 1, 1], children: [
+                { type: 'stack', panels: ['buildings'], active: 0 },
+                { type: 'stack', panels: ['chat'], active: 0 },
+                { type: 'stack', panels: ['radio'], active: 0 },
+            ] },
         ],
     };
 }

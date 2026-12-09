@@ -3,34 +3,11 @@
 // player last gave that window type, moves the box when the frame reports a drag on the window's own header
 // or the grip at its start (frame.js), and resizes it from every edge and corner. There is no backdrop: the
 // map and the panels stay usable while a window is open.
-import { defaultBox, fit, fromShares, minimumSizes, readPlaces, resizeBox, toShares, typeOf } from './geometry.js';
-
-const edges = /** @type {const} */ (['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']);
-const cursors = { n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', ne: 'nesw-resize', sw: 'nesw-resize',
-    nw: 'nwse-resize', se: 'nwse-resize' };
-
-/** Storage key: `{ version: 1, places: { [type]: shares } }`. */
-export const placesKey = 'windows.places';
+import { defaultBox, fit, fromShares, minimumSizes, toShares, typeOf } from './geometry.js';
+import { handlesCss, placeOf, resizeEdges, savePlace, visibleArea } from './handles.js';
 
 const css = `
 #lightbox_background { display: none !important; }
-/* Edges and corners to resize from, half outside the box so they are easy to hit. */
-#lightbox_box > .lssr-window-edge { position: absolute; z-index: 1; touch-action: none; }
-#lightbox_box > [data-edge="n"], #lightbox_box > [data-edge="s"] { left: 12px; right: 12px; height: 8px; cursor: ns-resize; }
-#lightbox_box > [data-edge="e"], #lightbox_box > [data-edge="w"] { top: 12px; bottom: 12px; width: 8px; cursor: ew-resize; }
-#lightbox_box > [data-edge="n"] { top: -4px; }
-#lightbox_box > [data-edge="s"] { bottom: -4px; }
-#lightbox_box > [data-edge="e"] { right: -4px; }
-#lightbox_box > [data-edge="w"] { left: -4px; }
-#lightbox_box > [data-edge$="e"][data-edge^="n"], #lightbox_box > [data-edge$="w"][data-edge^="n"],
-#lightbox_box > [data-edge$="e"][data-edge^="s"], #lightbox_box > [data-edge$="w"][data-edge^="s"] { width: 16px; height: 16px; }
-#lightbox_box > [data-edge="ne"] { top: -4px; right: -4px; cursor: nesw-resize; }
-#lightbox_box > [data-edge="nw"] { top: -4px; left: -4px; cursor: nwse-resize; }
-#lightbox_box > [data-edge="se"] { bottom: -4px; right: -4px; cursor: nwse-resize; }
-#lightbox_box > [data-edge="sw"] { bottom: -4px; left: -4px; cursor: nesw-resize; }
-html[data-lssr-window-drag], html[data-lssr-window-drag] * { cursor: var(--lssr-window-cursor) !important;
-    user-select: none !important; }
-html[data-lssr-window-drag] #lightbox_box iframe { pointer-events: none; }
 `;
 
 /**
@@ -40,20 +17,11 @@ html[data-lssr-window-drag] #lightbox_box iframe { pointer-events: none; }
 export function startBox(doc, store) {
     const style = doc.createElement('style');
     style.id = 'lssr-windows-style';
-    style.textContent = css;
+    style.textContent = css + handlesCss;
     doc.head.append(style);
 
-    let places = readPlaces(store.get(placesKey));
-    store.watch(placesKey, value => { places = readPlaces(value); });
-
     const view = () => ({ width: doc.documentElement.clientWidth, height: doc.documentElement.clientHeight });
-    /** The visible area below the header. */
-    const area = () => {
-        const root = doc.documentElement;
-        const header = parseFloat(getComputedStyle(root).getPropertyValue('--lssr-header'))
-            || Math.max(0, doc.querySelector('.navbar-fixed-top')?.getBoundingClientRect().bottom ?? 0);
-        return { x: 0, y: header, width: root.clientWidth, height: Math.max(0, root.clientHeight - header) };
-    };
+    const area = () => visibleArea(doc);
 
     let box = /** @type {HTMLElement | null} */ (null);
     /** @type {MutationObserver | null} */
@@ -82,68 +50,19 @@ export function startBox(doc, store) {
         observer.takeRecords();
     };
     const save = () => {
-        places = { ...places, [typeNow()]: toShares(rectOf(), view()) };
-        store.set(placesKey, { version: 1, places });
+        savePlace(store, typeNow(), toShares(rectOf(), view()));
     };
     /** The remembered place of the open window's type, or the game's own, moved fully into view. */
     const restore = () => {
         if (!isOpen()) return;
         const type = typeNow();
-        const remembered = places[type];
+        const remembered = placeOf(store, type);
         const now = rectOf();
         const rect = fit(remembered ? fromShares(remembered, view()) : defaultBox(area()), area(), minimumSizes[type]);
         if (['x', 'y', 'width', 'height'].some(key => Math.abs(rect[key] - now[key]) >= 1)) place(rect);
     };
 
-    /**
-     * Follows one pointer from a control on the box, once per frame, then saves the place.
-     * @param {HTMLElement} control
-     * @param {string} cursor
-     * @param {(start: import('./geometry.js').Box, dx: number, dy: number) => import('./geometry.js').Box} next
-     */
-    const track = (control, cursor, next) => control.addEventListener('pointerdown', event => {
-        if (event.button !== 0 || !event.isPrimary) return;
-        event.preventDefault();
-        control.setPointerCapture(event.pointerId);
-        const start = rectOf();
-        const startX = event.clientX;
-        const startY = event.clientY;
-        const root = doc.documentElement;
-        root.style.setProperty('--lssr-window-cursor', cursor);
-        root.setAttribute('data-lssr-window-drag', '');
-        let request = 0;
-        let latest = event;
-        const move = moveEvent => {
-            latest = moveEvent;
-            request ||= requestAnimationFrame(() => {
-                request = 0;
-                place(next(start, latest.clientX - startX, latest.clientY - startY));
-            });
-        };
-        const end = () => {
-            control.removeEventListener('pointermove', move);
-            control.removeEventListener('pointerup', end);
-            control.removeEventListener('pointercancel', end);
-            control.removeEventListener('lostpointercapture', end);
-            cancelAnimationFrame(request);
-            if (request) place(next(start, latest.clientX - startX, latest.clientY - startY));
-            request = 0;
-            root.removeAttribute('data-lssr-window-drag');
-            save();
-        };
-        control.addEventListener('pointermove', move);
-        control.addEventListener('pointerup', end);
-        control.addEventListener('pointercancel', end);
-        control.addEventListener('lostpointercapture', end);
-    });
-    const controls = edges.map(edge => {
-        const zone = doc.createElement('div');
-        zone.className = 'lssr-window-edge';
-        zone.dataset.edge = edge;
-        zone.setAttribute('aria-hidden', 'true');
-        track(zone, cursors[edge], (start, dx, dy) => resizeBox(start, edge, dx, dy, area(), minimumSizes[typeNow()]));
-        return zone;
-    });
+    const controls = resizeEdges(doc, { rect: rectOf, place, save }, area, () => minimumSizes[typeNow()]);
 
     /** A move from the window's header or grip, reported by the frame as `phase dx dy sequence`. */
     const moved = frame => {

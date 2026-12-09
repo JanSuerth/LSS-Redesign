@@ -1,7 +1,7 @@
-// Geometry of the game's windows (#170), without the DOM: window types, stored shares and the visible area.
+// Geometry of free windows (#170, #171), without the DOM: window types, stored shares and the visible area.
 
 /**
- * @typedef {'missions' | 'vehicles' | 'buildings' | 'other'} WindowType
+ * @typedef {'missions' | 'vehicles' | 'buildings' | 'other' | 'lssr'} WindowType
  * @typedef {{ x: number, y: number, width: number, height: number }} Box In CSS pixels of the top page.
  * @typedef {{ x: number, y: number, width: number, height: number }} Shares Of the browser window, 0 to 1.
  */
@@ -12,6 +12,7 @@ export const minimumSizes = /** @type {const} */ ({
     vehicles: { width: 480, height: 320 },
     buildings: { width: 560, height: 360 },
     other: { width: 480, height: 320 },
+    lssr: { width: 360, height: 280 },
 });
 
 /**
