@@ -15,12 +15,11 @@ html[data-lssr-desktop="tiled"], html[data-lssr-desktop="tiled"] body { overflow
 #lssr-desktop .lssr-tab[aria-selected="true"] { border-bottom-color: currentColor; opacity: 1; }
 #lssr-desktop .lssr-tile { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
 #lssr-desktop .lssr-tile[hidden] { display: none; }
-#lssr-desktop .lssr-tile > * { display: flex !important; flex: 1 1 auto; flex-direction: column; min-height: 0;
-    width: auto !important; height: auto !important; max-height: none !important; margin: 0 !important; float: none !important;
+#lssr-desktop .lssr-tile > * { width: auto !important; margin: 0 !important; float: none !important;
     position: relative !important; inset: auto !important; padding: 0 !important; }
-#lssr-desktop .lssr-tile .panel { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; margin: 0; }
-#lssr-desktop .lssr-tile :is([id$="panel_body"], #missions-panel-body) { flex: 1 1 auto; min-height: 0;
-    height: auto !important; max-height: none !important; overflow: auto !important; }
+#lssr-desktop .lssr-fill { display: flex !important; flex: 1 1 auto; flex-direction: column; min-height: 0;
+    height: auto !important; max-height: none !important; margin-bottom: 0 !important; }
+#lssr-desktop .lssr-scroll { flex: 1 1 auto; min-height: 0; height: auto !important; max-height: none !important; overflow: auto !important; }
 #lssr-desktop .lssr-tile #map { width: 100% !important; height: 100% !important; }
 `;
 
@@ -117,7 +116,11 @@ function renderStack(doc, stack) {
         tile.className = 'lssr-tile';
         tile.id = `lssr-tile-${id}`;
         tile.dataset.panel = id;
-        tile.append(doc.getElementById(panel.node));
+        const node = doc.getElementById(panel.node);
+        // Looked up before the move: the tile is not in the document yet.
+        const body = panel.body ? doc.getElementById(panel.body) : null;
+        tile.append(node);
+        fill(node, body);
         const tab = doc.createElement('button');
         tab.type = 'button';
         tab.className = 'lssr-tab';
@@ -139,8 +142,8 @@ function renderStack(doc, stack) {
             tab.tabIndex = selected ? 0 : -1;
         });
         // The game loads some lists on scroll, which a hidden panel never gets.
-        const body = entries[index].panel.body;
-        if (body) doc.getElementById(body)?.dispatchEvent(new Event('scroll'));
+        const { body, loadsOnScroll } = entries[index].panel;
+        if (loadsOnScroll) doc.getElementById(body)?.dispatchEvent(new Event('scroll'));
     };
     entries.forEach(({ tab }, index) => tab.addEventListener('click', () => show(index)));
     tabs.addEventListener('keydown', event => {
@@ -158,4 +161,18 @@ function renderStack(doc, stack) {
     element.append(...entries.map(entry => entry.tile));
     show(stack.active);
     return element;
+}
+
+/**
+ * Lets a native panel fill its tile: every element from the tile down to the scrolling body becomes a flex column, and
+ * the body scrolls. Only this chain is touched, so the panel's own entries keep their native layout. A panel without
+ * a scrolling body (the map) fills the tile itself.
+ * @param {HTMLElement} node The native panel.
+ * @param {HTMLElement | null} body
+ */
+function fill(node, body) {
+    node.classList.add('lssr-fill');
+    if (!body || !node.contains(body) || body === node) return;
+    body.classList.add('lssr-scroll');
+    for (let element = body.parentElement; element !== node; element = element.parentElement) element.classList.add('lssr-fill');
 }

@@ -5,17 +5,18 @@
  * @typedef {object} Panel
  * @property {import('./layout.js').PanelId} id
  * @property {string} node Id of the native panel.
- * @property {string} [body] Id of the native scrolling body, if the game loads content on scroll.
+ * @property {string} [body] Id of the native scrolling body. It fills the tile and scrolls there.
+ * @property {boolean} [loadsOnScroll] Whether the game loads the body's content on scroll.
  * @property {Record<string, string>} label Tab name per game language.
  */
 
 /** @type {ReadonlyArray<Panel>} */
 export const panels = [
     { id: 'map', node: 'map_outer', label: { de: 'Karte', en: 'Map', nl: 'Kaart' } },
-    { id: 'missions', node: 'missions_outer', label: { de: 'Einsätze', en: 'Missions', nl: 'Meldingen' } },
-    { id: 'buildings', node: 'buildings_outer', body: 'building_panel_body', label: { de: 'Gebäude', en: 'Buildings', nl: 'Gebouwen' } },
-    { id: 'chat', node: 'chat_outer', label: { de: 'Chat', en: 'Chat', nl: 'Chat' } },
-    { id: 'radio', node: 'radio_outer', label: { de: 'Funk', en: 'Radio', nl: 'Radio' } },
+    { id: 'missions', node: 'missions_outer', body: 'missions-panel-body', label: { de: 'Einsätze', en: 'Missions', nl: 'Meldingen' } },
+    { id: 'buildings', node: 'buildings_outer', body: 'building_panel_body', loadsOnScroll: true, label: { de: 'Gebäude', en: 'Buildings', nl: 'Gebouwen' } },
+    { id: 'chat', node: 'chat_outer', body: 'chat_panel_body', label: { de: 'Chat', en: 'Chat', nl: 'Chat' } },
+    { id: 'radio', node: 'radio_outer', body: 'radio_panel_body', label: { de: 'Funk', en: 'Radio', nl: 'Radio' } },
 ];
 
 /**

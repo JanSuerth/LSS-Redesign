@@ -47,6 +47,13 @@ test('the default preset tiles the native panels below the header', async ({ pag
     expect(map.width / desktop.width).toBeGreaterThan(0.64);
     expect(map.width / desktop.width).toBeLessThan(0.68);
 
+    // The native mission list fills its tile and scrolls there.
+    const tile = await page.locator('#lssr-tile-missions').boundingBox();
+    const list = await page.locator('#missions-panel-body').boundingBox();
+    // Within the native panel border.
+    expect(Math.abs(tile.y + tile.height - list.y - list.height)).toBeLessThanOrEqual(2);
+    await expect(page.locator('#missions-panel-body')).toHaveCSS('overflow-y', 'auto');
+
     // A tab shows its panel; arrow keys move between tabs.
     await page.getByRole('tab', { name: 'Funk' }).click();
     await expect(page.locator('#lssr-tile-radio')).toBeVisible();
