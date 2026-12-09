@@ -44,6 +44,8 @@ jobs:
         run: node scripts/release.mjs guard "origin/$BASE_REF"
       - run: node scripts/check.mjs
       - run: npm ci
+      # v2 (src/v2/) needs esbuild from npm ci; check.mjs stays free of dependencies for the publish workflow.
+      - run: node scripts/build-v2.mjs --check
       - run: npm run typecheck
       - run: npx playwright install --with-deps chromium
       - run: npm test

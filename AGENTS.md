@@ -8,7 +8,8 @@ Start with the linked issue, [CONTRIBUTING.md](CONTRIBUTING.md), and [docs/archi
 
 | Area | Source |
 |---|---|
-| Layout, preferences, UI strings, and in-game changelog | `src/layout/` (parts of one function, joined in file-name order) |
+| Layout, preferences, UI strings, and in-game changelog (v1, bug fixes only) | `src/layout/` (parts of one function, joined in file-name order) |
+| v2 (built next to v1, #164) | `src/v2/` (ES modules, bundled by `scripts/build-v2.mjs`; one folder per module in `src/v2/modules/`) |
 | Tampermonkey hosts, permissions, fallback, and permitted settings bridge | `installer.user.js.in` |
 | GitHub Pages module bridge | `src/pages-runtime.js` |
 | Public keys and build checks | `pages-public-key.json`, `scripts/` |
