@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { buildV2 } from '../scripts/build-v2.mjs';
 
@@ -95,7 +96,7 @@ test('a game window has no backdrop and moves by its own header', async ({ page 
     await expect(inner).toHaveCSS('height', `${800 - header - 52 - 32}px`);
 
     // Smaller first, so it can move down.
-    const corner = await page.locator('#lightbox_box > .lssr-window-resize').boundingBox();
+    const corner = await page.locator('#lightbox_box > [data-edge="se"]').boundingBox();
     await drag(page, { x: corner.x + 9, y: corner.y + 9 }, { x: corner.x - 400, y: corner.y - 200 });
     const title = await page.frameLocator('#lightbox_box iframe').locator('#missionH1').boundingBox();
     const from = { x: title.x + 40, y: title.y + title.height / 2 };
@@ -129,7 +130,7 @@ test('a press on a link in the header does not move the window', async ({ page }
 
 test('the corner grip resizes the window within its minimum, and the frame follows', async ({ page }) => {
     await openWindow(page, '/missions/1');
-    const grip = page.locator('#lightbox_box > .lssr-window-resize');
+    const grip = page.locator('#lightbox_box > [data-edge="se"]');
     const before = await boxOf(page);
     const corner = await grip.boundingBox();
     const from = { x: corner.x + corner.width / 2, y: corner.y + corner.height / 2 };
@@ -158,3 +159,48 @@ test('a remembered window that would open outside the browser window moves back 
         return [Math.round(box.x + box.width), box.y >= header, box.width];
     }).toEqual([1280, true, 768]);
 });
+
+test('every edge and corner resizes the window, the opposite side stays put', async ({ page }) => {
+    await openWindow(page, '/missions/1');
+    const before = await boxOf(page);
+    const edge = async name => centreOf(await page.locator(`#lightbox_box > [data-edge="${name}"]`).boundingBox());
+    // Left edge: the right side stays.
+    const left = await edge('w');
+    await drag(page, left, { x: left.x + 200, y: left.y });
+    await expect.poll(async () => { const box = await boxOf(page); return [box.x, box.x + box.width, box.y]; })
+        .toEqual([before.x + 200, before.x + before.width, before.y]);
+    // Top edge: the bottom stays.
+    const top = await edge('n');
+    await drag(page, top, { x: top.x, y: top.y + 150 });
+    await expect.poll(async () => { const box = await boxOf(page); return [box.y, box.y + box.height]; })
+        .toEqual([before.y + 150, before.y + before.height]);
+    // Top left corner, as far as the minimum allows.
+    const corner = await edge('nw');
+    await drag(page, corner, { x: 1270, y: 790 });
+    await expect.poll(async () => { const box = await boxOf(page); return [box.width, box.height, box.x + box.width]; })
+        .toEqual([560, 360, before.x + before.width]);
+});
+
+test('the grip at the start of the window header moves the window, also with the arrow keys', async ({ page }) => {
+    await openWindow(page, '/missions/1');
+    // Smaller first, so it has room to move.
+    const corner = centreOf(await page.locator('#lightbox_box > [data-edge="se"]').boundingBox());
+    await drag(page, corner, { x: corner.x - 500, y: corner.y - 300 });
+    const before = await boxOf(page);
+    const frame = page.frameLocator('#lightbox_box iframe');
+    const grip = frame.getByRole('button', { name: 'Move window' });
+    // Beside the title's first line, in the room the header makes for it.
+    const [gripBox, title] = [await grip.boundingBox(), await frame.locator('#missionH1').boundingBox()];
+    expect(gripBox.x + gripBox.width).toBeLessThanOrEqual(title.x);
+    const from = centreOf(gripBox);
+    await drag(page, from, { x: from.x + 120, y: from.y + 60 });
+    await expect.poll(async () => { const box = await boxOf(page); return [box.x - before.x, box.y - before.y]; }).toEqual([120, 60]);
+    await grip.focus();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Shift+ArrowDown');
+    await expect.poll(async () => { const box = await boxOf(page); return [box.x - before.x, box.y - before.y]; }).toEqual([110, 110]);
+    const results = await new AxeBuilder({ page }).include(['#lightbox_box iframe', '.lssr-window-grip']).analyze();
+    expect(results.violations).toEqual([]);
+});
+
+const centreOf = box => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });

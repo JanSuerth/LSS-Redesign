@@ -50,6 +50,37 @@ export function fit(box, area, minimum) {
     return { x, y, width, height };
 }
 
+/** @typedef {'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'} Edge */
+
+/**
+ * The box after dragging one edge or corner: the opposite edges stay put, the size stays between the type's
+ * minimum and the visible area.
+ * @param {Box} start
+ * @param {Edge} edge
+ * @param {number} dx
+ * @param {number} dy
+ * @param {Box} area
+ * @param {{ width: number, height: number }} minimum
+ * @returns {Box}
+ */
+export function resizeBox(start, edge, dx, dy, area, minimum) {
+    const clamp = (value, low, high) => Math.min(Math.max(value, low), Math.max(low, high));
+    let { x, y, width, height } = start;
+    const right = x + width;
+    const bottom = y + height;
+    if (edge.includes('e')) width = clamp(width + dx, minimum.width, area.x + area.width - x);
+    if (edge.includes('s')) height = clamp(height + dy, minimum.height, area.y + area.height - y);
+    if (edge.includes('w')) {
+        x = clamp(x + dx, area.x, right - minimum.width);
+        width = right - x;
+    }
+    if (edge.includes('n')) {
+        y = clamp(y + dy, area.y, bottom - minimum.height);
+        height = bottom - y;
+    }
+    return { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) };
+}
+
 /**
  * @param {Box} box
  * @param {{ width: number, height: number }} view The browser window.
