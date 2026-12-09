@@ -109,5 +109,35 @@
             frameClipping: { horizontal, vertical },
         };
     }
+    // The game's window: tags, ids, classes and geometry only, with ids in paths replaced, so no player data.
+    const lightbox = find('#lightbox_box');
+    if (lightbox) {
+        const shape = element => ({
+            tag: element.tagName.toLowerCase(),
+            id: element.id.replace(/\d{3,}/g, ':id') || undefined,
+            classes: [...element.classList].map(name => name.replace(/\d{3,}/g, ':id')),
+            inline: element.getAttribute('style') || undefined,
+            position: getComputedStyle(element).position,
+            zIndex: getComputedStyle(element).zIndex,
+            box: (({ left, top, width, height }) => [left, top, width, height].map(Math.round))(element.getBoundingClientRect()),
+        });
+        const frame = lightbox.querySelector('iframe');
+        const chain = [];
+        for (let node = frame; node && node !== document.body; node = node.parentElement) chain.push(shape(node));
+        // The elements in the top 120px of the window's page, where its own header is.
+        const inner = frame?.contentDocument;
+        const top = inner ? [...inner.querySelectorAll('body *')].filter(node => {
+            const { top: y, height } = node.getBoundingClientRect();
+            return height > 0 && y < 120 && node.closest('a, button, input, select, svg, script, style') === null
+                && !node.matches('span, i, b, strong, small, img, br');
+        }).slice(0, 40).map(shape) : [];
+        report.lightbox = {
+            frameTop: top,
+            frameSrc: frame?.getAttribute('src')?.replace(/\d+/g, ':id'),
+            chain,
+            children: [...lightbox.children].map(shape),
+            bodySiblings: [...document.body.children].filter(node => /lightbox/i.test(node.id + node.className)).map(shape),
+        };
+    }
     return report;
 })()
