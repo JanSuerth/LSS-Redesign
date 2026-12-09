@@ -15,6 +15,12 @@ LSS-Redesign arranges the game's existing interface. The player still uses the g
 
 The overview runs on the game home page when the native map exists. Mission styling runs on the mission detail path and in same-origin mission frames. Building, vehicle and task windows (`/buildings/:id`, `/vehicles/:id`, `/tasks/index`, standalone or in same-origin frames) stay native. With game button styling on, their buttons, status labels and the game's badges use the shared palette, small buttons reach 24 px and controls show the shared focus ring. Task progress shows its count beside a slim bar. These windows have no menu commands or update checks, and their settings bridge is read-only. Preferences use the game origin as their storage prefix. The installer only exposes explicitly allowed settings and operations to the Pages module; settings areas and options share one rule (see [Settings areas](#settings-areas)).
 
+## v2 next to v1
+
+v2 is built next to v1, not by converting the parts in `src/layout/` (#164, #165). v1 only gets bug fixes. [src/v2/main.js](../src/v2/main.js) is the entry point. It classifies the page ([core/page.js](../src/v2/core/page.js)), marks it with `data-lssr-v2` on the root element, and starts every module that runs on that page ([core/modules.js](../src/v2/core/modules.js)). A module is a folder in [src/v2/modules/](../src/v2/modules/) that exports `{ id, pages, options, start }` and is listed once in [modules/index.js](../src/v2/modules/index.js). Its `options` are the manifest from which the settings view and the export will be built. A failing module does not stop the others.
+
+`node scripts/build-v2.mjs` bundles v2 with esbuild into `.local/lss-redesign-v2.dev.user.js`; `--check` only bundles. There is no v2 release build in Git yet (#155). `npm run typecheck` checks `src/v2/` as ES modules. `npm run extension:open -- --v2 …` and [tests/extension/v2.spec.js](../tests/extension/v2.spec.js) install the v2 build alone, so only one version runs at a time.
+
 ## Settings areas
 
 Players turn three areas on separately in the settings section of the view. Each preference belongs to exactly one area:

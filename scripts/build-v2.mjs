@@ -1,0 +1,56 @@
+// Bundles LSS-Redesign v2 (src/v2/) into a local development userscript with esbuild.
+//   node scripts/build-v2.mjs           writes .local/lss-redesign-v2.dev.user.js
+//   node scripts/build-v2.mjs --check   bundles in memory only and fails on any error
+// v2 has no release build yet; release channels and the loader follow in #155.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+
+const root = new URL('../', import.meta.url);
+
+/** The userscript header. It reuses the game hosts of the installer template, so v1 and v2 match the same pages. */
+export function v2Metadata() {
+    const template = readFileSync(new URL('installer.user.js.in', root), 'utf8');
+    const matches = template.match(/^\/\/ @match\s+https:\/\/[^\s]+$/gm);
+    if (!matches?.length) throw new Error('No game hosts found in the installer template.');
+    return [
+        '// ==UserScript==',
+        '// @name         LSS-Redesign v2 (local development)',
+        '// @namespace    lss-redesign-v2-dev',
+        '// @version      0.0.0',
+        ...matches,
+        '// @run-at       document-start',
+        '// @grant        GM_addStyle',
+        '// @grant        GM_getValue',
+        '// @grant        GM_setValue',
+        '// @grant        GM_addValueChangeListener',
+        '// @grant        unsafeWindow',
+        '// ==/UserScript==',
+    ].join('\n');
+}
+
+/** Bundles src/v2/main.js and returns the userscript source. */
+export async function buildV2() {
+    const result = await build({
+        entryPoints: [fileURLToPath(new URL('src/v2/main.js', root))],
+        bundle: true,
+        format: 'iife',
+        target: 'es2023',
+        charset: 'utf8',
+        legalComments: 'none',
+        logLevel: 'silent',
+        write: false,
+    });
+    return `${v2Metadata()}\n\n${result.outputFiles[0].text}`;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+    const source = await buildV2();
+    if (process.argv.includes('--check')) {
+        console.log('v2 bundle builds.');
+    } else {
+        mkdirSync(new URL('.local/', root), { recursive: true });
+        writeFileSync(new URL('.local/lss-redesign-v2.dev.user.js', root), source, 'utf8');
+        console.log('Built .local/lss-redesign-v2.dev.user.js from src/v2/.');
+    }
+}

@@ -17,11 +17,18 @@ export const missingExtension = !existsSync(join(extensionPath, 'manifest.json')
 export const setupHint = 'Run `npm run extension:setup` to download Tampermonkey into .local/extensions/.';
 const installUrls = new Set();
 
-/** The local development build, extended to match the synthetic fixture hosts. */
-export function developmentScript() {
+/**
+ * The local development build, extended to match the synthetic fixture hosts.
+ * @param {'v1' | 'v2'} [version] v2 bundles src/v2/; only one version is installed at a time.
+ */
+export function developmentScript(version = 'v1') {
+    const testMatches = testOrigins.map(origin => `// @match        ${origin}/*`).join('\n');
+    if (version === 'v2') {
+        execFileSync(process.execPath, [fileURLToPath(new URL('scripts/build-v2.mjs', root))], { stdio: 'ignore' });
+        return read('.local/lss-redesign-v2.dev.user.js').toString('utf8').replace('// @run-at', `${testMatches}\n// @run-at`);
+    }
     execFileSync(process.execPath, [fileURLToPath(new URL('scripts/build-dev.mjs', root))], { stdio: 'ignore' });
     const source = read('.local/lss-redesign.dev.user.js').toString('utf8');
-    const testMatches = testOrigins.map(origin => `// @match        ${origin}/*`).join('\n');
     // The game renders mission markup on the server; the fixture builds it in a deferred script.
     // Starting after the fixture's ready marker keeps the game's order instead of racing the fixture.
     const start = 'lssRedesignWhenReady();';
