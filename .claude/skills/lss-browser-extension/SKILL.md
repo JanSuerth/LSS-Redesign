@@ -54,7 +54,7 @@ npm run extension:open -- --session review --stop     # only the thread that sta
 
 - **A session belongs to the thread that started it** (`T3CODE_THREAD_ID`, `CODEX_THREAD_ID` or `CLAUDE_CODE_SESSION_ID`; `player` from a plain terminal). `--stop` refuses every other session. Never end, restart or reuse another thread's session, not even with `kill`: leave it open and start your own. The player ends any session by closing its window. Stop your own sessions before you hand back, unless the player still uses them.
 - **Run `--list` before you start a session or ask the player to act.** It shows every open session with its frame color, owner (`this thread` for yours), checkout and branch, purpose, and `PLAYER ACTIVE` when the window had the system focus in the last two minutes. Launchers of an earlier version appear as `older launcher`: their color counts as taken and nobody stops them from a thread.
-- Session names are unique across all checkouts. Without `--session`, a run belongs to `default`; give every agent session its own name. Each session keeps its profile, watch directory and theme in `<registry>/<name>/`, so it outlives any checkout or scratchpad. A new profile has no sign-in: the player signs in once per session name.
+- Session names are unique across all checkouts. Without `--session`, a run belongs to `default`; give every agent session its own name. Each session keeps its profile, watch directory and theme in `<registry>/<name>/`, so it outlives any checkout or scratchpad. A new profile takes the shared sign-in (see Shared sign-in); without it, the player signs in once per session name.
 - Every visible session gets a colored window frame and tab strip (red, blue, green, purple, orange, teal), unique across all checkouts. With all six in use, a new visible session is refused. The launcher output, `--list` and `attention` notifications name the color. The page itself and its color scheme stay unchanged.
 - **Always name the browser by its color** whenever you ask the player to do or look at something in a test browser, in chat and in `attention` messages, in the player's language (for example "Bitte im **blauen** Test-Browser anmelden."). Read the color from the launcher output or `--list`; never guess it.
 - `--detach` starts the session in the background, waits until the page is open, prints the PID and continues `<registry>/<name>.log`. Use it instead of a harness background task or `nohup … &`: those can end with the agent's turn (exit code 144).
@@ -62,6 +62,14 @@ npm run extension:open -- --session review --stop     # only the thread that sta
 - Never stop a browser with `pkill`, `killall` or a shared command-line pattern: other threads run the same launcher. The launcher's process title is `lss-extension-browser <name>`.
 - `npm test` and `npm run test:extension` start their own browsers with temporary profiles and leave open sessions alone (checked 2026-12-08).
 - Fixture sessions can stay open without a window: `--headless --watch` with a `game.test` URL. `attention` requests are only logged there.
+
+## Shared sign-in
+
+Real game sessions share one sign-in per game host (macOS). The game's cookies are stored AES-256-GCM encrypted in `<registry>/sign-in/<host>.bin`; the key lives in a separate keychain file made only for the test browsers (`<registry>/sign-in/sign-in.keychain-db`), never in the player's login keychain. A session stores the cookies while the game shows a signed-in overview, and a new profile gets them before its first page loads, so the player signs in once per host.
+
+- The keychain has its own password and no lock timer; a restart or logout locks it. The launcher then prints that the stored sign-in is locked, and the player signs in by hand as before.
+- To create (first use) or unlock it, ask for the password with T3's `request_secret` (`delivery: "file"`), run `npm run extension:open -- --sign-in-unlock <file>`, then delete the file. Never read, print or pass the password or the stored cookies yourself; the launcher hands them to `security` on stdin.
+- `npm run extension:open -- --forget-sign-in` deletes every stored sign-in. Signing out in the game also ends it.
 
 ## Focus and the player's other work
 

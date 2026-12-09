@@ -22,6 +22,9 @@
 //   npm run extension:open -- --session two --detach --purpose '...' --url https://www.leitstellenspiel.de/ --watch
 //                                                  a second, independent session in the background
 //   npm run extension:open -- --list               lists the open sessions of all checkouts
+//   npm run extension:open -- --sign-in-unlock <file>  creates (first use) or unlocks the test browser keychain with the
+//                                                  password in <file>; real game sessions then share one sign-in per host
+//   npm run extension:open -- --forget-sign-in     deletes the stored sign-ins (the keychain stays)
 //   npm run extension:open -- --session two --stop stops that session, only from the thread that started it
 //
 // Sessions: every run that stays open belongs to a session, `default` unless --session names another. All checkouts
@@ -40,6 +43,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { forgetSignIn, loadSignIn, saveSignIn, signInPaths, signInState, unlockSignIn } from './sign-in-store.mjs';
 
 const { values: options } = parseArgs({ options: {
     url: { type: 'string', default: 'https://game.test/missions/1?lang=en&theme=auto' },
@@ -54,6 +58,8 @@ const { values: options } = parseArgs({ options: {
     detach: { type: 'boolean', default: false },
     stop: { type: 'boolean', default: false },
     list: { type: 'boolean', default: false },
+    'sign-in-unlock': { type: 'string' },
+    'forget-sign-in': { type: 'boolean', default: false },
 } });
 
 // Expected problems end with a plain message instead of a stack trace.
@@ -153,6 +159,20 @@ const openSessions = () => {
     const records = names.map(name => runningSession(name)).filter(Boolean);
     return [...records, ...olderSessions(records)];
 };
+
+const signIn = signInPaths(sessionsDir);
+if (options['sign-in-unlock'] !== undefined) {
+    try {
+        console.log(unlockSignIn(signIn, options['sign-in-unlock']));
+    } catch (error) {
+        fail(error.message);
+    }
+    process.exit(0);
+}
+if (options['forget-sign-in']) {
+    console.log(`Deleted ${forgetSignIn(signIn)} stored sign-in(s).`);
+    process.exit(0);
+}
 
 if (options.list) {
     const open = openSessions();
@@ -349,6 +369,21 @@ if (!options.headless) {
 }
 page.on('pageerror', error => console.error(synthetic ? `Page error: ${error.message}`
     : 'Page error on the game page (details are not printed for live pages).'));
+// Real game sessions share one sign-in per host: a new profile gets the stored cookies before the first page loads.
+if (!synthetic) {
+    const state = signInState(signIn);
+    if (state === 'unlocked') {
+        const stored = loadSignIn(signIn, target.hostname);
+        const present = new Set((await context.cookies(target.origin)).map(cookie => cookie.name));
+        const missing = stored?.filter(cookie => !present.has(cookie.name)) ?? [];
+        if (missing.length) {
+            await context.addCookies(missing);
+            console.log(`Signed in with the stored sign-in for ${target.hostname}.`);
+        }
+    } else if (state === 'locked') {
+        console.log('The stored sign-in is locked (restart or logout). Sign in by hand, or unlock it with --sign-in-unlock.');
+    }
+}
 await page.goto(target.href);
 for (const other of context.pages()) if (other !== page && !other.url().startsWith('chrome://')) await other.close();
 
@@ -412,8 +447,34 @@ if (!staysOpen) {
     // Whether the player works in this browser: --list shows a window that had the focus in the last two minutes.
     if (!options.headless) watchFocus(closed);
     if (options.watch) watchRequests(closed);
+    if (!synthetic) keepSignIn(closed);
     await closed;
     end('the browser quit or crashed (Quit in its menu, a crash, or its process was ended)');
+}
+
+// While the game shows a signed-in overview, the session stores its cookies for the next new profile. Nothing is stored
+// while the keychain is locked, and the cookies never reach the log.
+function keepSignIn(closed) {
+    if (signInState(signIn) !== 'unlocked') return;
+    let open = true;
+    let last = '';
+    let told = false;
+    closed.then(() => { open = false; });
+    const check = async () => {
+        if (!open) return;
+        try {
+            const signedIn = await page.evaluate(() => Boolean(document.getElementById('missions_outer')));
+            const cookies = signedIn ? await context.cookies(target.origin) : [];
+            const current = JSON.stringify(cookies);
+            if (cookies.length && current !== last && saveSignIn(signIn, target.hostname, cookies)) {
+                last = current;
+                if (!told) console.log(`Stored the sign-in for ${target.hostname} (encrypted).`);
+                told = true;
+            }
+        } catch {}
+        if (open) setTimeout(check, 60000);
+    };
+    setTimeout(check, 5000);
 }
 
 function watchFocus(closed) {
