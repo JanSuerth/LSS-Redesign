@@ -16,6 +16,6 @@ WCAG 2.2 supplies the accessibility success criteria. The WAI-ARIA Authoring Pra
 
 ## Applying the references
 
-- **MUST** use the project rules for implementation and verification, and the WCAG specification for precise success criteria and exceptions. APG examples provide patterns for widgets whose behavior the project owns or changes.
+- **SHOULD** use the project rules for implementation and verification, and the WCAG specification for precise success criteria and exceptions. APG examples provide patterns for widgets whose behavior the project owns or changes.
 - **SHOULD** adapt external examples to dense operational views and to the game and extension integration. Use the [architecture](architecture.md) and [testing guide](testing.md) for project-specific evidence.
 - **MAY** consult the source examples for an unfamiliar pattern when developing a scoped solution using the existing project architecture.

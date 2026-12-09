@@ -8,13 +8,13 @@ Use Node.js 24 LTS:
 
 ```sh
 npm ci
-npx playwright install chromium firefox
+npx playwright install chromium
 npm test
 ```
 
-On Linux, use `npx playwright install --with-deps chromium firefox` if browser system libraries are missing. Dependency and browser installation require internet access; the tests themselves fulfill all fixture and update requests locally and abort unexpected requests. No game login, server, credentials, or production signing key is needed.
+On Linux, use `npx playwright install --with-deps chromium` if browser system libraries are missing. Dependency and browser installation require internet access; the tests themselves fulfill all fixture and update requests locally and abort unexpected requests. No game login, server, credentials, or production signing key is needed.
 
-Use `npm run test:headed` to watch the fixtures, `npm test -- --project=chromium` for one browser, or `npm test -- --debug --project=chromium -g 'mission: en, standalone, 390px'` to inspect a narrow mission step by step. `npm run test:report` opens the local HTML report. Failed tests retain synthetic screenshots and traces under `test-results/`. GitHub Actions runs both browsers and uploads failure evidence for seven days.
+Use `npm run test:headed` to watch the fixtures, `PW_FIREFOX=1 npm test` to add Firefox, or `npm test -- --debug --project=chromium -g 'mission: en, standalone, 390px'` to inspect a narrow mission step by step. `npm run test:report` opens the local HTML report. Failed tests retain synthetic screenshots and traces under `test-results/`. GitHub Actions runs Chromium and uploads failure evidence for seven days.
 
 | Area | Automated evidence |
 |---|---|

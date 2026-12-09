@@ -1,30 +1,31 @@
 ---
 name: lss-ui-review
-description: Plan, implement and review an LSS-Redesign UI change against the project's UI/UX guidelines, design system, accessibility and component rules, then produce the required UI review record. Use for any change to layout, styles, UI text, semantics, focus or interaction, for implementing and reviewing agents alike.
+description: Plan, implement and review an LSS-Redesign UI change against the v2 rules in docs/RULES.md (hard rules plus recommendations) and record what was tested. Use for any change to layout, skins, styles, UI text, semantics, focus or interaction, for implementing and reviewing agents alike.
 ---
 
-# UI change and review
+# UI change and review (v2)
 
 ## Before implementing
 
-Read these in full. AGENTS.md makes it mandatory for every implementing or reviewing agent:
+Read `docs/RULES.md`. The hard rules decide whether a change can merge:
 
-- `docs/UI-UX-GUIDELINES.md`, `docs/DESIGN-SYSTEM.md`, `docs/ACCESSIBILITY.md`, `docs/COMPONENTS.md`
-- `docs/UI-REVIEW-CHECKLIST.md`, and the relevant entries in `docs/REFERENCES.md`
+1. One press triggers at most one native dispatch (#85).
+2. Native values, counters and controls stay the game's own nodes.
+3. Performance: scoped observers and styles, batched updates, no stutter with many missions.
+4. Follow the game theme (light, dark, automatic) through skin tokens.
+5. No player data anywhere.
 
-Keep native controls, live counters and game actions with the player. Prefer scoped layout changes. Preserve per-origin preferences and the installer/package/layout version separation.
+Consult `docs/UI-UX-GUIDELINES.md`, `docs/COMPONENTS.md`, `docs/DESIGN-SYSTEM.md` and `docs/ACCESSIBILITY.md` only where they help. They are recommendations.
 
 ## Evidence to collect
 
-1. **Checks:** run the `lss-verify` skill (check, dev build, both browsers, axe scans, extension suite).
-2. **Screenshots:** take matched before/after screenshots with the same fixture, width, theme and state. Use 390 and 1280 px, plus each affected breakpoint (overview 991/992, AAO/vehicle split 1199/1200 inner width). Cover standalone and `/frame` missions. Use `npm run extension:open -- --headless --screenshot <file> --url <fixture-url> --width <px>`, or a Playwright test, and capture the "before" state from `git stash` or the base branch.
-3. **Themes:** Light, Dark and Automatic (`theme=light|dark|auto`, plus `page.emulateMedia({ colorScheme })` for Automatic).
-4. **Keyboard:** Tab and Shift+Tab through the changed flow. Check names, states, focus order, unobscured focus and focus return.
-5. **Axe:** extend `tests/accessibility.spec.js` when the change adds a new view or interactive state. A new allowance needs an open issue and one rule on one target.
-6. **Native integration:** check restoration when the feature or mode is switched off, the live countdown and the native handlers (`window.__nativeActions` in fixtures).
+1. **Checks:** run the `lss-verify` skill.
+2. **Hard rules:** confirm each one for the changed flow. In fixtures, `window.__nativeActions` shows native dispatches. Count them per press.
+3. **Theme:** light and dark (`theme=light|dark|auto`).
+4. **Screenshots:** before and after the change, same fixture, width and theme, at 1280 px and one narrow width.
+5. **Performance:** for rendering-heavy changes, compare script size and time to ready on a dense fixture against `main`.
+6. **Keyboard and axe:** recommended. Note results, but they do not block.
 
-Visual regression baselines do not exist yet. Record `NOT RUN` with that reason.
+## Pull request record
 
-## Review record
-
-Fill in the table from `docs/UI-REVIEW-CHECKLIST.md` with `PASS`, `FAIL`, `NOT RUN` or `N/A` for each check, with evidence or reasons. State that fixture results cover only fixtures. Record real-game, LSSM v4, screen reader and Firefox gaps explicitly. Put the record in the PR under Verification.
+Write a short list: each hard rule with `PASS`, `FAIL` or `NOT RUN` and its evidence, then what was tested (fixture or game edition, browser, theme, width) and what was not. Keep fixture and real-game results apart.
