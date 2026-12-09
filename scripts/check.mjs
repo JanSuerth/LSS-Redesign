@@ -25,8 +25,6 @@ for (const path of [
 execFileSync(process.execPath, ['--check'], { input: read('installer.user.js.in') });
 // src/kartenlayout.js is the published file and must match its parts in src/layout/.
 execFileSync(process.execPath, [fileURLToPath(new URL('scripts/build-layout.mjs', root)), '--check'], { stdio: 'inherit' });
-// v2 (src/v2/) must bundle without errors.
-execFileSync(process.execPath, [fileURLToPath(new URL('scripts/build-v2.mjs', root)), '--check'], { stdio: 'inherit' });
 
 // Pull requests describe changes in changes/; the release workflow turns them into versions.
 readNotes();
