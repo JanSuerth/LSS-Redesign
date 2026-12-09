@@ -6,7 +6,7 @@ import { addPanel, findStack, gapPreview, insertShare, minimumOf, movePanel, pan
 import { labelOf, panelOf, textOf } from './panels.js';
 
 /** Height of a stack's tab bar, added to each panel's minimum height. */
-const barHeight = 30;
+const barHeight = 26;
 /** Pointer travel before a pressed tab starts to move. */
 const dragThreshold = 6;
 /** Splitter step for one arrow key press, in pixels. */
@@ -28,22 +28,42 @@ html[data-lssr-desktop="tiled"], html[data-lssr-desktop="tiled"] body { overflow
 #lssr-desktop .lssr-split[data-direction="column"] > .lssr-splitter::after { inset: -5px 0; cursor: row-resize; }
 #lssr-desktop .lssr-splitter:hover, #lssr-desktop .lssr-splitter:focus-visible, #lssr-desktop .lssr-splitter[data-active] {
     background: #428bca; outline: 0; box-shadow: 0 0 0 2px #428bca; }
-#lssr-desktop .lssr-stack { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-#lssr-desktop .lssr-bar { display: flex; flex: 0 0 auto; align-items: flex-end; gap: 4px; min-height: ${barHeight}px; padding: 0 4px;
+#lssr-desktop .lssr-stack { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+/* The tab bar only for a stack of two or more panels; a single panel shows the game's own heading. */
+#lssr-desktop .lssr-bar { display: flex; flex: 0 0 auto; align-items: flex-end; min-height: ${barHeight}px; padding: 0 4px 0 30px;
     box-sizing: border-box; border-bottom: 1px solid rgba(127, 127, 127, .35); }
 #lssr-desktop .lssr-tabs { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 2px; min-width: 0; }
-#lssr-desktop .lssr-tab { min-height: 28px; padding: 3px 10px; border: 0; border-bottom: 2px solid transparent; background: none;
-    color: inherit; font: inherit; opacity: .7; cursor: pointer; touch-action: none; user-select: none; }
-#lssr-desktop .lssr-tab[aria-selected="true"] { border-bottom-color: currentColor; opacity: 1; }
-#lssr-desktop .lssr-actions { display: flex; flex: 0 0 auto; align-self: center; gap: 2px; }
+#lssr-desktop .lssr-tab { min-height: 24px; padding: 2px 10px; border: 0; border-bottom: 2px solid transparent; background: none;
+    color: inherit; font: inherit; font-size: 12px; opacity: .7; cursor: pointer; touch-action: none; user-select: none; }
+#lssr-desktop .lssr-tab[aria-selected="true"] { border-bottom-color: #428bca; opacity: 1; }
+/* The panel's grip in its top left corner: drag to move the visible panel, press for its menu. The same six dots on
+   every panel, without a background of its own; on a single panel it sits on the first line of the game's heading
+   (see placeHandles). */
+#lssr-desktop .lssr-handle { position: absolute; z-index: 5; top: 0; left: 3px; width: 24px; height: 28px; padding: 0; border: 0;
+    border-radius: 4px; background: none; color: inherit; cursor: grab; touch-action: none; }
+#lssr-desktop .lssr-handle::before { content: ""; position: absolute; left: 4px; top: 2px; width: 16px; height: 24px; opacity: .55;
+    background: radial-gradient(circle, currentColor 2px, transparent 2.4px) 0 0 / 8px 8px; }
+#lssr-desktop .lssr-handle:hover, #lssr-desktop .lssr-handle[aria-expanded="true"] { background: rgba(127, 127, 127, .18); }
+#lssr-desktop .lssr-handle:hover::before, #lssr-desktop .lssr-handle[aria-expanded="true"]::before { opacity: 1; color: #428bca; }
+#lssr-desktop .lssr-stack[data-stacked] > .lssr-handle { top: -1px; }
+/* On the map the same dots, level with the zoom buttons; a light edge keeps them visible on any map tile. */
+#lssr-desktop .lssr-stack[data-active="map"]:not([data-stacked]) > .lssr-handle { top: 10px; color: #333; }
+#lssr-desktop .lssr-stack[data-active="map"]:not([data-stacked]) > .lssr-handle::before { opacity: .8;
+    filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
+/* Room for the grip in the game's own heading, beside the map's controls, and beside a panel whose heading is not
+   shown, for example while the game still loads the buildings. */
+#lssr-desktop .lssr-stack:not([data-stacked]) .lssr-headed { padding-left: 30px !important; }
+#lssr-desktop .lssr-stack:not([data-stacked]) #lssr-tile-map .leaflet-top.leaflet-left { left: 30px; }
+#lssr-desktop .lssr-stack[data-loose]:not([data-stacked]) > .lssr-tile { padding-left: 30px; }
 #lssr-desktop .lssr-action, #lssr-add-menu [role="menuitem"] { min-width: 24px; min-height: 24px; padding: 0 6px; border: 0;
     border-radius: 3px; background: none; color: inherit; font: inherit; line-height: 24px; cursor: pointer; }
 #lssr-desktop .lssr-action { opacity: .7; font-size: 16px; }
 #lssr-desktop .lssr-action:hover, #lssr-add-menu [role="menuitem"]:hover, #lssr-add-menu [role="menuitem"]:focus {
     background: rgba(127, 127, 127, .2); opacity: 1; }
 #lssr-desktop button:focus-visible, #lssr-add-menu button:focus-visible { outline: 2px solid #428bca; outline-offset: -2px; opacity: 1; }
+/* Each tile is its own layer, so the map's panes and controls never cover the grip. */
 #lssr-desktop .lssr-tile { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
-    container-type: size; }
+    container-type: size; isolation: isolate; }
 #lssr-desktop .lssr-tile[hidden], #lssr-parked { display: none !important; }
 #lssr-desktop .lssr-tile > * { width: auto !important; margin: 0 !important; float: none !important;
     position: relative !important; inset: auto !important; padding: 0 !important; }
@@ -53,6 +73,7 @@ html[data-lssr-desktop="tiled"], html[data-lssr-desktop="tiled"] body { overflow
 #lssr-desktop .lssr-tile #map { width: 100% !important; height: 100% !important; }
 #lssr-desktop .lssr-empty { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
 #lssr-desktop .lssr-empty .lssr-action { padding: 2px 10px; border: 1px solid rgba(127, 127, 127, .5); font-size: inherit; }
+#lssr-add-menu hr { margin: 4px 0; border: 0; border-top: 1px solid rgba(127, 127, 127, .35); }
 #lssr-add-menu { position: fixed; z-index: 10000; display: flex; flex-direction: column; min-width: 140px; padding: 4px;
     border: 1px solid rgba(127, 127, 127, .5); border-radius: 4px; background: var(--lssr-page, #fff); color: var(--lssr-text, #333);
     box-shadow: 0 4px 12px rgba(0, 0, 0, .25); }
@@ -180,7 +201,7 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
     const commit = (next, focus) => {
         show(next);
         onChange(tree);
-        if (focus) entries.get(focus)?.tab.focus();
+        if (focus) handleOf(focus)?.focus();
         else if (!tree) root.querySelector('button')?.focus();
     };
 
@@ -214,6 +235,7 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
         const shown = new Set(panelsIn(layout));
         for (const [id, entry] of entries) if (!shown.has(id)) parked.append(entry.tile);
         root.replaceChildren(layout ? renderNode(layout) : renderEmpty());
+        placeHandles();
         for (const { element, top, left } of scrolled) {
             element.scrollTop = top;
             element.scrollLeft = left;
@@ -222,6 +244,30 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
     };
 
     const hiddenPanels = () => available.filter(id => !panelsIn(tree).includes(id));
+
+    /**
+     * Puts the grip of each single panel on the first line of the game's heading, so it lines up with the title, or
+     * makes room beside it while that heading is not shown. All positions are read before any is set.
+     */
+    const placeHandles = () => {
+        const places = [...root.querySelectorAll('.lssr-stack:not([data-stacked])')].map(stack => {
+            const handle = /** @type {HTMLElement} */ (stack.querySelector(':scope > .lssr-handle'));
+            const { heading } = panelOf(/** @type {PanelId} */ (/** @type {HTMLElement} */ (stack).dataset.active));
+            const element = heading ? stack.querySelector(`#${heading}`) : null;
+            const box = element?.getBoundingClientRect();
+            if (!box?.height) return { stack, handle, top: '', loose: Boolean(heading) };
+            const style = getComputedStyle(element);
+            const line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4;
+            const centre = box.top - stack.getBoundingClientRect().top + parseFloat(style.paddingTop) + line / 2;
+            return { stack, handle, top: `${Math.max(0, Math.round(centre - 14))}px`, loose: false };
+        });
+        for (const { stack, handle, top, loose } of places) {
+            handle.style.top = top;
+            /** @type {HTMLElement} */ (stack).toggleAttribute('data-loose', loose);
+        }
+    };
+    /** The grip of the stack that shows a panel. */
+    const handleOf = id => /** @type {HTMLElement | null} */ (root.querySelector(`.lssr-stack[data-active="${id}"] > .lssr-handle`));
 
     /** @param {Node} node @returns {HTMLElement} */
     const renderNode = node => {
@@ -362,15 +408,23 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
     const renderStack = stack => {
         const element = doc.createElement('div');
         element.className = 'lssr-stack';
-        const bar = doc.createElement('div');
-        bar.className = 'lssr-bar';
+        const stacked = stack.panels.length > 1;
+        if (stacked) element.dataset.stacked = '';
+        const handle = doc.createElement('button');
+        handle.type = 'button';
+        handle.className = 'lssr-handle';
+        handle.setAttribute('aria-haspopup', 'menu');
+        handle.setAttribute('aria-expanded', 'false');
+        element.append(handle);
         const tabs = doc.createElement('div');
         tabs.className = 'lssr-tabs';
         tabs.setAttribute('role', 'tablist');
-        const actions = doc.createElement('div');
-        actions.className = 'lssr-actions';
-        bar.append(tabs, actions);
-        element.append(bar);
+        if (stacked) {
+            const bar = doc.createElement('div');
+            bar.className = 'lssr-bar';
+            bar.append(tabs);
+            element.append(bar);
+        }
 
         const select = index => {
             stack.active = index;
@@ -382,27 +436,35 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
                 tab.tabIndex = selected ? 0 : -1;
             });
             element.dataset.active = stack.panels[index];
-            remove.setAttribute('aria-label', textOf(doc, 'remove', { panel: labelOf(panelOf(stack.panels[index]), doc) }));
-            remove.title = remove.getAttribute('aria-label');
+            if (element.isConnected) placeHandles();
+            const label = textOf(doc, 'handle', { panel: labelOf(panelOf(stack.panels[index]), doc) });
+            handle.setAttribute('aria-label', label);
+            handle.title = label;
             // The game loads some lists on scroll, which a hidden panel never gets.
             const { body, loadsOnScroll } = panelOf(stack.panels[index]);
             if (loadsOnScroll) doc.getElementById(body)?.dispatchEvent(new Event('scroll'));
         };
 
-        if (hiddenPanels().length) actions.append(addButton(() => stack.panels[stack.active]));
-        const remove = doc.createElement('button');
-        remove.type = 'button';
-        remove.className = 'lssr-action';
-        remove.dataset.action = 'remove';
-        remove.textContent = '×';
-        remove.addEventListener('click', () => {
+        // A press on the grip opens the panel's menu; dragging it moves the visible panel like its tab.
+        handle.addEventListener('pointerdown', event => dragTab(event, stack.panels[stack.active], handle));
+        handle.addEventListener('click', () => {
+            if (suppressClick) {
+                suppressClick = false;
+                return;
+            }
             const id = stack.panels[stack.active];
-            const next = removePanel(tree, id);
-            // The focus stays in the same place: on the stack's next tab, or on the first tab of the desktop.
-            const neighbour = stack.panels[stack.active + 1] ?? stack.panels[stack.active - 1] ?? panelsIn(next)[0];
-            commit(next, neighbour);
+            const name = labelOf(panelOf(id), doc);
+            openMenu(handle, textOf(doc, 'handle', { panel: name }), [
+                { label: textOf(doc, 'remove', { panel: name }), run: () => {
+                    const next = removePanel(tree, id);
+                    // The focus stays in the same place: on the stack's next panel, or on the first panel of the desktop.
+                    const neighbour = stack.panels[stack.active + 1] ?? stack.panels[stack.active - 1] ?? panelsIn(next)[0];
+                    commit(next, neighbour);
+                } },
+                ...hiddenPanels().map(hidden => ({ label: textOf(doc, 'addNamed', { panel: labelOf(panelOf(hidden), doc) }), separated: true,
+                    run: () => commit(addPanel(tree, hidden, id), hidden) })),
+            ]);
         });
-        actions.append(remove);
 
         stack.panels.forEach((id, index) => {
             const { tab, tile } = entries.get(id);
@@ -414,8 +476,8 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
                 select(index);
                 onChange(tree);
             };
-            tab.onpointerdown = event => dragTab(event, id);
-            tabs.append(tab);
+            tab.onpointerdown = event => dragTab(event, id, tab);
+            if (stacked) tabs.append(tab);
             element.append(tile);
         });
         tabs.addEventListener('keydown', event => {
@@ -435,10 +497,14 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
         element.className = 'lssr-empty';
         const text = doc.createElement('p');
         text.textContent = textOf(doc, 'empty');
-        const add = addButton(() => undefined);
+        const add = doc.createElement('button');
+        add.type = 'button';
+        add.className = 'lssr-action';
         add.textContent = `+ ${textOf(doc, 'add')}`;
-        add.removeAttribute('aria-label');
-        add.removeAttribute('title');
+        add.setAttribute('aria-haspopup', 'menu');
+        add.setAttribute('aria-expanded', 'false');
+        add.addEventListener('click', () => openMenu(add, textOf(doc, 'add'), hiddenPanels().map(id => ({
+            label: labelOf(panelOf(id), doc), run: () => commit(addPanel(tree, id), id) }))));
         element.append(text, add);
         return element;
     };
@@ -457,54 +523,53 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
     }
 
     /**
-     * Opens a menu of the removed panels. A chosen panel comes back as a tab of this button's stack.
-     * @param {() => PanelId | undefined} beside
+     * Opens a menu below a button. A second press on the button closes it; arrow keys move, Escape and Tab close it.
+     * @param {HTMLButtonElement} button
+     * @param {string} label
+     * @param {Array<{ label: string, run: () => void, separated?: boolean }>} entries
      */
-    function addButton(beside) {
-        const button = doc.createElement('button');
-        button.type = 'button';
-        button.className = 'lssr-action';
-        button.dataset.action = 'add';
-        button.textContent = '+';
-        button.title = textOf(doc, 'add');
-        button.setAttribute('aria-label', textOf(doc, 'add'));
-        button.setAttribute('aria-haspopup', 'menu');
-        button.setAttribute('aria-expanded', 'false');
-        button.addEventListener('click', () => {
-            if (menu && opener === button) return closeMenu(true);
-            closeMenu();
-            opener = button;
-            menu = doc.createElement('div');
-            menu.id = 'lssr-add-menu';
-            menu.setAttribute('role', 'menu');
-            menu.setAttribute('aria-label', textOf(doc, 'add'));
-            const items = hiddenPanels().map(id => {
-                const item = doc.createElement('button');
-                item.type = 'button';
-                item.setAttribute('role', 'menuitem');
-                item.tabIndex = -1;
-                item.textContent = labelOf(panelOf(id), doc);
-                item.addEventListener('click', () => commit(addPanel(tree, id, beside()), id));
-                return item;
+    function openMenu(button, label, entries) {
+        if (menu && opener === button) return closeMenu(true);
+        closeMenu();
+        opener = button;
+        menu = doc.createElement('div');
+        menu.id = 'lssr-add-menu';
+        menu.setAttribute('role', 'menu');
+        menu.setAttribute('aria-label', label);
+        let separated = false;
+        const items = entries.map(entry => {
+            const item = doc.createElement('button');
+            item.type = 'button';
+            item.setAttribute('role', 'menuitem');
+            item.tabIndex = -1;
+            item.textContent = entry.label;
+            item.addEventListener('click', () => {
+                closeMenu();
+                entry.run();
             });
-            menu.append(...items);
-            menu.addEventListener('keydown', event => {
-                const position = items.indexOf(/** @type {HTMLButtonElement} */ (doc.activeElement));
-                const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-                if (step) items[(position + step + items.length) % items.length].focus();
-                else if (event.key === 'Escape' || event.key === 'Tab') closeMenu(true);
-                else return;
-                event.preventDefault();
-            });
-            doc.body.append(menu);
-            const place = button.getBoundingClientRect();
-            const width = menu.offsetWidth;
-            menu.style.left = `${Math.max(4, Math.min(place.right - width, doc.documentElement.clientWidth - width - 4))}px`;
-            menu.style.top = `${place.bottom + 2}px`;
-            button.setAttribute('aria-expanded', 'true');
-            items[0]?.focus();
+            // One line between the panel's own entry and the panels to add.
+            if (entry.separated && !separated) {
+                separated = true;
+                menu.append(Object.assign(doc.createElement('hr'), { role: 'separator' }));
+            }
+            menu.append(item);
+            return item;
         });
-        return button;
+        menu.addEventListener('keydown', event => {
+            const position = items.indexOf(/** @type {HTMLButtonElement} */ (doc.activeElement));
+            const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+            if (step) items[(position + step + items.length) % items.length].focus();
+            else if (event.key === 'Escape' || event.key === 'Tab') closeMenu(true);
+            else return;
+            event.preventDefault();
+        });
+        doc.body.append(menu);
+        const place = button.getBoundingClientRect();
+        const width = menu.offsetWidth;
+        menu.style.left = `${Math.max(4, Math.min(place.left, doc.documentElement.clientWidth - width - 4))}px`;
+        menu.style.top = `${place.bottom + 2}px`;
+        button.setAttribute('aria-expanded', 'true');
+        items[0]?.focus();
     }
     const outside = event => {
         const target = event.target instanceof Element ? event.target : null;
@@ -619,7 +684,7 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
      * @param {PointerEvent} event
      * @param {PanelId} id
      */
-    function dragTab(event, id) {
+    function dragTab(event, id, source) {
         suppressClick = false;
         if (event.button !== 0 || busy) return;
         busy = true;
@@ -653,6 +718,7 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
                 freeze();
                 doc.documentElement.dataset.lssrDragging = '';
                 tab.dataset.dragged = '';
+                source.dataset.dragged = '';
                 ghost = Object.assign(doc.createElement('div'), { id: 'lssr-ghost', textContent: labelOf(panelOf(id), doc) });
                 indicator = Object.assign(doc.createElement('div'), { id: 'lssr-drop', hidden: true });
                 doc.body.append(ghost, indicator);
@@ -688,6 +754,7 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
             ghost?.remove();
             indicator?.remove();
             delete tab.dataset.dragged;
+            delete source.dataset.dragged;
             delete doc.documentElement.dataset.lssrDragging;
             busy = false;
             // The click that follows the release is part of the drag, also a cancelled one, not a tab choice. The next
@@ -806,6 +873,20 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
     };
     placeBelowHeader();
     const headerObserver = new ResizeObserver(placeBelowHeader);
+    // A heading can wrap when its tile changes width, and the game shows some only once their panel has loaded.
+    let handleFrame = 0;
+    const handleObserver = new ResizeObserver(() => {
+        handleFrame ||= requestAnimationFrame(() => {
+            handleFrame = 0;
+            if (!busy) placeHandles();
+        });
+    });
+    handleObserver.observe(root);
+    available.forEach((id, index) => {
+        const { heading } = panelOf(id);
+        const element = heading && nodes[index].querySelector(`#${heading}`);
+        if (element) handleObserver.observe(element);
+    });
     if (header) headerObserver.observe(header);
 
     // The map redraws once per frame after its tile changes size, also when it comes back after being removed, so its
@@ -826,6 +907,8 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
         stop() {
             closeMenu();
             headerObserver.disconnect();
+            handleObserver.disconnect();
+            cancelAnimationFrame(handleFrame);
             mapObserver.disconnect();
             doc.removeEventListener('pointerdown', outside, true);
             cancelAnimationFrame(frame);
@@ -858,6 +941,7 @@ function createEntry(doc, id) {
     const node = doc.getElementById(panel.node);
     // Looked up before the move: the tile is not in the document yet.
     const body = panel.body ? doc.getElementById(panel.body) : null;
+    if (panel.heading) doc.getElementById(panel.heading)?.classList.add('lssr-headed');
     tile.append(node);
     fill(node, body);
     const tab = doc.createElement('button');

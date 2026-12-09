@@ -32,9 +32,14 @@ test('the default preset tiles the native panels below the header', async ({ pag
     await page.goto('https://game.test/?lang=de&theme=dark');
     await expect(page.locator('html')).toHaveAttribute('data-lssr-desktop', 'tiled');
 
-    // The game's own nodes sit in the tiles: map alone on the left, the others as tabs on the right.
+    // The game's own nodes sit in the tiles: map alone on the left, with only its grip, the others as tabs on the right.
     await expect(page.locator('#lssr-tile-map > #map_outer')).toBeVisible();
-    await expect(page.getByRole('tab')).toHaveText(['Karte', 'Einsätze', 'Gebäude', 'Chat', 'Funk']);
+    await expect(page.getByRole('button', { name: 'Karte verschieben oder Menü öffnen' })).toBeVisible();
+    // Above the map's own layers, as Leaflet's panes have a high z-index.
+    await page.locator('#map').evaluate(map => { map.style.position = 'relative'; map.innerHTML = '<div style="position:absolute;inset:0;z-index:400"></div>'; });
+    const grip = centre(await page.getByRole('button', { name: 'Karte verschieben oder Menü öffnen' }).boundingBox());
+    expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.className, grip)).toBe('lssr-handle');
+    await expect(page.getByRole('tab')).toHaveText(['Einsätze', 'Gebäude', 'Chat', 'Funk']);
     await expect(page.locator('#lssr-tile-missions > #missions_outer')).toBeVisible();
     for (const id of ['buildings', 'chat', 'radio']) await expect(page.locator(`#lssr-tile-${id}`)).toBeHidden();
 
@@ -91,7 +96,51 @@ test('a missing panel gives its space to the others', async ({ page }) => {
     }));
     await page.goto('https://game.test/?lang=en');
     await expect(page.locator('html')).toHaveAttribute('data-lssr-desktop', 'tiled');
-    await expect(page.getByRole('tab')).toHaveText(['Map', 'Missions', 'Buildings', 'Chat']);
+    await expect(page.getByRole('tab')).toHaveText(['Missions', 'Buildings', 'Chat']);
+});
+
+test('a single panel has no tab bar, only its grip beside the game\'s own heading', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('https://game.test/?lang=en');
+    await panelMenu(page, 'Map', 'Remove Map');
+    await panelMenu(page, 'Missions', 'Remove Missions');
+    // Buildings now stacked with chat and radio; chat moved alone beside it shows no bar.
+    await drag(page, await tabCentre(page, 'Chat'), { x: 1270, y: 400 });
+    const chat = page.locator('.lssr-stack[data-active="chat"]');
+    await expect(chat.locator('.lssr-bar')).toHaveCount(0);
+    const grip = await chat.getByRole('button', { name: 'Move Chat or open its menu' }).boundingBox();
+    expect([grip.width, grip.height]).toEqual([24, 28]);
+    // It sits on the heading's first line rather than on a line of its own.
+    const line = await page.locator('#chat_panel_heading').evaluate(node => {
+        const box = node.getBoundingClientRect(), style = getComputedStyle(node);
+        return box.top + parseFloat(style.paddingTop) + parseFloat(style.lineHeight) / 2;
+    });
+    expect(Math.abs(grip.y + grip.height / 2 - line)).toBeLessThanOrEqual(1);
+    // The game's heading makes room for the grip, so the grip never covers its title or buttons.
+    await expect(page.locator('#chat_panel_heading')).toHaveCSS('padding-left', '30px');
+    const heading = await page.locator('#chat_panel_heading').boundingBox();
+    expect(grip.x + grip.width).toBeLessThanOrEqual(heading.x + 30);
+});
+
+test('every grip has the same dots, on the map and beside a panel whose heading is not shown', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('https://game.test/?lang=en');
+    await page.evaluate(() => localStorage.setItem('lssr2:game.test:desktop.layout', JSON.stringify({ version: 1, tree: {
+        type: 'split', direction: 'row', shares: [1, 1], children: [{ type: 'stack', panels: ['buildings'], active: 0 },
+            { type: 'stack', panels: ['map'], active: 0 }] } })));
+    await page.reload();
+    const map = page.getByRole('button', { name: 'Move Map or open its menu' });
+    const buildings = page.getByRole('button', { name: 'Move Buildings or open its menu' });
+    for (const grip of [map, buildings]) await expect(grip).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    expect((await map.boundingBox()).width).toBe((await buildings.boundingBox()).width);
+    // While the game has not shown the buildings heading yet, the panel's content moves aside instead.
+    const heading = page.locator('#building_panel_heading');
+    await heading.evaluate(node => { node.style.display = 'none'; });
+    await expect(page.locator('#lssr-tile-buildings')).toHaveCSS('padding-left', '30px');
+    // Once the game shows it, the grip moves onto its first line again.
+    await heading.evaluate(node => { node.style.display = ''; });
+    await expect(page.locator('#lssr-tile-buildings')).toHaveCSS('padding-left', '0px');
+    await expect(heading).toHaveCSS('padding-left', '30px');
 });
 
 /** Drags from one point to another with the mouse, in small steps, as a player would. */
@@ -108,6 +157,15 @@ async function tabCentre(page, name) {
     const tab = page.getByRole('tab', { name, exact: true });
     await tab.hover();
     return centre(await tab.boundingBox());
+}
+/** The centre of a panel's grip. */
+async function handleCentre(page, name) {
+    return centre(await page.getByRole('button', { name: `Move ${name} or open its menu` }).boundingBox());
+}
+/** Chooses an entry of a panel's grip menu. */
+async function panelMenu(page, name, entry, { handle = `Move ${name} or open its menu` } = {}) {
+    await page.getByRole('button', { name: handle }).click();
+    await page.getByRole('menuitem', { name: entry, exact: true }).click();
 }
 const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem('lssr2:game.test:desktop.layout')));
 
@@ -169,7 +227,14 @@ test('dragging a tab stacks it onto a panel or docks it at an edge', async ({ pa
     await drag(page, await tabCentre(page, 'Chat'), centre(await map.boundingBox()));
     await expect(page.locator('.lssr-stack').first().getByRole('tab')).toHaveText(['Map', 'Chat']);
     await expect(page.locator('#lssr-tile-chat')).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Chat' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Move Chat or open its menu' })).toBeFocused();
+
+    // The grip moves the visible panel like its tab: the map's stack shows chat, so chat moves back.
+    const list = await page.locator('#lssr-tile-missions').boundingBox();
+    await drag(page, await handleCentre(page, 'Chat'), centre(list));
+    await expect(page.locator('.lssr-stack').nth(1).getByRole('tab')).toHaveText(['Missions', 'Buildings', 'Radio', 'Chat']);
+    await expect(page.locator('.lssr-stack').first().locator('.lssr-bar')).toHaveCount(0);
+    await drag(page, await tabCentre(page, 'Chat'), centre(await map.boundingBox()));
 
     // Onto the lower edge of the mission list: radio gets its own tile below it.
     const missions = await page.locator('#lssr-tile-missions').boundingBox();
@@ -272,7 +337,8 @@ test('every panel can be removed, including the map, and comes back through add 
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('https://game.test/?lang=de');
 
-    await page.getByRole('button', { name: 'Karte entfernen' }).click();
+    const de = name => ({ handle: `${name} verschieben oder Menü öffnen` });
+    await panelMenu(page, 'Karte', 'Karte entfernen', de('Karte'));
     // The right stack takes the whole width; the map stays in the page, hidden, for the game.
     await expect(page.locator('.lssr-stack')).toHaveCount(1);
     const whole = await page.locator('#lssr-desktop').boundingBox();
@@ -280,10 +346,10 @@ test('every panel can be removed, including the map, and comes back through add 
     expect([single.width, single.height]).toEqual([whole.width, whole.height]);
     await expect(page.locator('#lssr-parked #map_outer')).toBeAttached();
     await expect(page.locator('#map')).toBeHidden();
-    await expect(page.getByRole('tab', { name: 'Einsätze' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Einsätze verschieben oder Menü öffnen' })).toBeFocused();
 
-    // Remove the rest one by one: the focus stays on the next tab, then the empty desktop offers to add panels.
-    for (const name of ['Einsätze', 'Gebäude', 'Chat', 'Funk']) await page.getByRole('button', { name: `${name} entfernen` }).click();
+    // Remove the rest one by one: the focus stays on the grip, then the empty desktop offers to add panels.
+    for (const name of ['Einsätze', 'Gebäude', 'Chat', 'Funk']) await panelMenu(page, name, `${name} entfernen`, de(name));
     await expect(page.getByText('Alle Panels sind entfernt.')).toBeVisible();
     expect((await stored(page)).tree).toBeNull();
 
@@ -296,13 +362,17 @@ test('every panel can be removed, including the map, and comes back through add 
     await expect(page.locator('#lssr-tile-map #map')).toBeVisible();
     const before = await page.evaluate(() => window.__mapResizes);
 
-    // The add button in the tab bar adds to that stack; Escape closes the menu and returns the focus.
-    const add = page.getByRole('button', { name: 'Panel hinzufügen' });
-    await add.click();
+    // The grip's menu removes the panel or adds a removed one to its stack; Escape closes it and returns the focus.
+    const grip = page.getByRole('button', { name: 'Karte verschieben oder Menü öffnen' });
+    await grip.click();
+    const own = page.getByRole('menu', { name: 'Karte verschieben oder Menü öffnen' });
+    await expect(own.getByRole('menuitem')).toHaveText(['Karte entfernen', '+ Einsätze hinzufügen', '+ Gebäude hinzufügen',
+        '+ Chat hinzufügen', '+ Funk hinzufügen']);
     await page.keyboard.press('Escape');
-    await expect(menu).toHaveCount(0);
-    await expect(add).toBeFocused();
-    await add.click();
+    await expect(own).toHaveCount(0);
+    await expect(grip).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     await expect(page.getByRole('tab')).toHaveText(['Karte', 'Gebäude']);
@@ -319,7 +389,7 @@ test('a layout change applies live in every open game tab', async ({ page, conte
     // The other tab shows the radio; a choice of visible tab stays per tab.
     await other.getByRole('tab', { name: 'Radio' }).click();
 
-    await page.getByRole('button', { name: 'Remove Map' }).click();
+    await panelMenu(page, 'Map', 'Remove Map');
     await expect(other.locator('#lssr-parked #map_outer')).toBeAttached();
     await expect(other.locator('.lssr-stack')).toHaveCount(1);
     await expect(other.locator('#lssr-tile-radio')).toBeVisible();
@@ -330,20 +400,20 @@ test('a damaged stored layout falls back to the default preset', async ({ page }
     await page.goto('https://game.test/?lang=en');
     await page.evaluate(() => localStorage.setItem('lssr2:game.test:desktop.layout', '{"version":1,"tree":{"type":"split"}}'));
     await page.reload();
-    await expect(page.getByRole('tab')).toHaveText(['Map', 'Missions', 'Buildings', 'Chat', 'Radio']);
+    await expect(page.getByRole('tab')).toHaveText(['Missions', 'Buildings', 'Chat', 'Radio']);
     await page.evaluate(() => localStorage.setItem('lssr2:game.test:desktop.layout', '"not a layout"'));
     await page.reload();
-    await expect(page.getByRole('tab')).toHaveText(['Map', 'Missions', 'Buildings', 'Chat', 'Radio']);
+    await expect(page.getByRole('tab')).toHaveText(['Missions', 'Buildings', 'Chat', 'Radio']);
 });
 
 for (const theme of ['light', 'dark']) {
     test(`the desktop controls pass axe in the ${theme} theme`, async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 800 });
         await page.goto(`https://game.test/?lang=en&theme=${theme}`);
-        await page.getByRole('button', { name: 'Remove Map' }).click();
-        await page.getByRole('button', { name: 'Add panel' }).first().click();
+        await panelMenu(page, 'Map', 'Remove Map');
+        await page.getByRole('button', { name: 'Move Missions or open its menu' }).click();
         const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-            .include('.lssr-bar').include('.lssr-splitter').include('#lssr-add-menu').analyze();
+            .include('.lssr-bar').include('.lssr-handle').include('#lssr-add-menu').analyze();
         expect(results.violations.map(violation => `${violation.id}: ${violation.nodes.length}`)).toEqual([]);
     });
 }
