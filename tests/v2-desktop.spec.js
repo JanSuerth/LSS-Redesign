@@ -183,6 +183,9 @@ test('every panel can be removed, including the map, and comes back through add 
     await page.getByRole('button', { name: 'Karte entfernen' }).click();
     // The right stack takes the whole width; the map stays in the page, hidden, for the game.
     await expect(page.locator('.lssr-stack')).toHaveCount(1);
+    const whole = await page.locator('#lssr-desktop').boundingBox();
+    const single = await page.locator('.lssr-stack').boundingBox();
+    expect([single.width, single.height]).toEqual([whole.width, whole.height]);
     await expect(page.locator('#lssr-parked #map_outer')).toBeAttached();
     await expect(page.locator('#map')).toBeHidden();
     await expect(page.getByRole('tab', { name: 'Einsätze' })).toBeFocused();

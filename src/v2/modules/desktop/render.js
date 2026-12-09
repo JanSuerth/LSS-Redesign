@@ -17,6 +17,8 @@ html[data-lssr-desktop="tiled"], html[data-lssr-desktop="tiled"] body { overflow
 #lssr-desktop { position: fixed; inset: var(--lssr-header, 50px) 0 0 0; z-index: 2; display: flex; overflow: hidden;
     background: var(--lssr-page, #fff); }
 #lssr-desktop .lssr-split { display: flex; flex: 1 1 0; min-width: 0; min-height: 0; }
+/* The top tile fills the desktop, also when it is a single stack. */
+#lssr-desktop > * { flex: 1 1 0; }
 #lssr-desktop .lssr-split[data-direction="column"] { flex-direction: column; }
 #lssr-desktop .lssr-splitter { position: relative; z-index: 1; flex: 0 0 1px; background: rgba(127, 127, 127, .35); touch-action: none; }
 #lssr-desktop .lssr-splitter::after { content: ""; position: absolute; inset: 0 -5px; cursor: col-resize; }
