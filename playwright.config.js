@@ -17,6 +17,7 @@ export default defineConfig({
     },
     projects: [
         { name: 'chromium', use: { browserName: 'chromium' } },
-        { name: 'firefox', use: { browserName: 'firefox' } },
+        // v2 focuses on Chromium (docs/RULES.md). Set PW_FIREFOX=1 to add Firefox.
+        ...(process.env.PW_FIREFOX ? [{ name: 'firefox', use: { browserName: 'firefox' } }] : []),
     ],
 });
