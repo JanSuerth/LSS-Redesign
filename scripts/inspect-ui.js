@@ -201,6 +201,17 @@
             radioMessage: shape(first('#radio_messages > li, #radio_messages_important > li'), 4),
             missionTypes: [...document.querySelectorAll('#missions-panel-main > .mission_selection')].slice(0, 3).map(node => ({
                 ariaLabel: Boolean(node.getAttribute('aria-label')), title: Boolean(node.title), shape: shape(node, 1) })),
+            buildingStyle: find('#building_panel_body > style')?.textContent.replace(/\d{3,}/g, ':n').slice(0, 2500),
+            buildingComputed: (node => node && { list: getComputedStyle(node).display, item: getComputedStyle(node.firstElementChild ?? node).display,
+                itemWidth: getComputedStyle(node.firstElementChild ?? node).width, skin: document.body.dataset.lssrSkin,
+                rules: [...document.styleSheets].flatMap(sheet => { try { return [...sheet.cssRules]; } catch { return []; } })
+                    .filter(rule => /building_list_vehicle/.test(rule.cssText)).map(rule => rule.cssText.slice(0, 200)).slice(0, 12) })(first('.building_list_vehicles')),
+            buildingHeadStyle: (node => node && { inline: node.getAttribute('style'), height: getComputedStyle(node).height,
+                maxHeight: getComputedStyle(node).maxHeight, overflow: getComputedStyle(node).overflow, box: [node.offsetHeight, node.scrollHeight],
+                rules: [...document.styleSheets].flatMap(sheet => { try { return [...sheet.cssRules]; } catch { return []; } })
+                    .flatMap(rule => rule.cssRules ? [...rule.cssRules] : [rule])
+                    .filter(rule => { try { return rule.selectorText && node.matches(rule.selectorText) && /height|flex|display/.test(rule.style?.cssText ?? ''); } catch { return false; } })
+                    .map(rule => `${rule.selectorText.slice(0, 120)} { ${rule.style.cssText.slice(0, 160)} }`).slice(0, 15) })(find('#building_panel_heading')),
             missionEntry: shape(first('#missions-panel-body .missionSideBarEntry'), 6),
         };
         report.overviewLook = {

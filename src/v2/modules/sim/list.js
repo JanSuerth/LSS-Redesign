@@ -95,7 +95,10 @@ ${list} {
 }
 /* The head in three rows, as in SimDispatcher: the mission types as tabs, then search, sorting and speed,
    then the state and participation filters. They stay the game's own controls (mountSimMissionList). */
+/* The tabs are the head's 39px first line, where the desktop's grip sits; the rows below set their own line height. */
 ${head} {
+    flex-shrink: 0;
+    line-height: 39px;
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -108,8 +111,11 @@ ${head} {
     background: var(--lssr-surface-2);
     color: var(--lssr-text);
 }
+${head} > :not(#missions-panel-main) { line-height: 1.43; }
 ${head} > #missions-panel-main {
     container: lssr-list-tabs / inline-size;
+    height: 39px;
+    box-sizing: border-box;
     display: flex;
     flex-wrap: nowrap;
     align-items: stretch;
@@ -117,6 +123,7 @@ ${head} > #missions-panel-main {
     margin: 0;
     padding: 4px 6px 0;
     border-block-end: 1px solid var(--lssr-line);
+    line-height: 1.2;
 }
 /* The filters stay open: their row replaces the game's switch that folds them away. */
 ${head} .filters-display-control { display: none; }

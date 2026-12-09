@@ -77,8 +77,10 @@ test('the default preset is the game\'s own arrangement below the header', async
     // The native mission list fills its tile and scrolls there.
     const tile = await page.locator('#lssr-tile-missions').boundingBox();
     const list = await page.locator('#missions-panel-body').boundingBox();
-    // Within the native panel border.
-    expect(Math.abs(tile.y + tile.height - list.y - list.height)).toBeLessThanOrEqual(2);
+    // Within the native panel border; the SimModus list (the default skin) adds its footer below the list.
+    const foot = await page.locator('#missions_outer .lssr-list-foot').boundingBox();
+    expect(foot.y).toBeCloseTo(list.y + list.height, 0);
+    expect(Math.abs(tile.y + tile.height - foot.y - foot.height)).toBeLessThanOrEqual(2);
     await expect(page.locator('#missions-panel-body')).toHaveCSS('overflow-y', 'auto');
     expect(errors).toEqual([]);
 });

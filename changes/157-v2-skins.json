@@ -1,0 +1,6 @@
+{
+  "component": "layout",
+  "bump": "minor",
+  "changelog": ["v2: skins replace the separate layout and design choices (#157). The LSSR window's Redesign tab offers Spiel (the game's look) and SimModus (default), each in light and dark following the game's theme; SimModus gives the overview the SimDispatcher look, with the SimModus mission list from v1 and square panels for buildings, chat and radio. The skin is part of the v2 backup."],
+  "readme": ["v2: skins (Spiel, SimModus) for the whole overview, following the game's light or dark theme."]
+}
