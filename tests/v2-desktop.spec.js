@@ -168,6 +168,8 @@ test('dragging a tab stacks it onto a panel or docks it at an edge', async ({ pa
     await page.keyboard.press('Escape');
     await page.mouse.up();
     await expect(page.locator('#lssr-drop')).toHaveCount(0);
+    // The release after a cancelled drag does not choose the tab either.
+    await expect(page.getByRole('tab', { name: 'Buildings' })).toHaveAttribute('aria-selected', 'false');
     await expect(page.locator('.lssr-stack').nth(1).getByRole('tab')).toHaveText(['Missions', 'Buildings']);
 
     const saved = await stored(page);
@@ -238,7 +240,7 @@ test('a damaged stored layout falls back to the default preset', async ({ page }
     await page.goto('https://game.test/?lang=en');
     await page.evaluate(() => localStorage.setItem('lssr2:game.test:desktop.layout', '{"version":1,"tree":{"type":"split"}}'));
     await page.reload();
-    await expect(page.getByText('All panels are removed.')).toBeVisible();
+    await expect(page.getByRole('tab')).toHaveText(['Map', 'Missions', 'Buildings', 'Chat', 'Radio']);
     await page.evaluate(() => localStorage.setItem('lssr2:game.test:desktop.layout', '"not a layout"'));
     await page.reload();
     await expect(page.getByRole('tab')).toHaveText(['Map', 'Missions', 'Buildings', 'Chat', 'Radio']);

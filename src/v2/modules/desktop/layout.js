@@ -216,7 +216,8 @@ export function minimumOf(node, axis, minimum) {
     if (node.type === 'stack') return Math.max(...node.panels.map(id => minimum(id)[axis]));
     const sizes = node.children.map(child => minimumOf(child, axis, minimum));
     const along = (node.direction === 'row') === (axis === 'width');
-    return along ? sizes.reduce((sum, size) => sum + size, 0) : Math.max(...sizes);
+    // Along the split, its 1 px splitters take space too.
+    return along ? sizes.reduce((sum, size) => sum + size, 0) + sizes.length - 1 : Math.max(...sizes);
 }
 
 /**

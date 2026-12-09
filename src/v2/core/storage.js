@@ -43,7 +43,13 @@ export function storeFor(hostname) {
     };
     return {
         get: key => parse(localStorage.getItem(prefix + key)),
-        set: (key, value) => localStorage.setItem(prefix + key, JSON.stringify(value)),
+        set(key, value) {
+            try {
+                localStorage.setItem(prefix + key, JSON.stringify(value));
+            } catch {
+                // Blocked or full storage: the layout still applies until the page reloads.
+            }
+        },
         watch(key, listener) {
             addEventListener('storage', event => {
                 if (event.key === prefix + key) listener(parse(event.newValue));

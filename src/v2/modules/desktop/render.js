@@ -120,6 +120,17 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
     /** @type {Node | null} */
     let tree = null;
     let suppressClick = false;
+    /** While a splitter or tab is dragged, a layout from another game tab waits until the drag ends. */
+    let busy = false;
+    /** @type {{ tree: Node | null } | null} */
+    let pending = null;
+    const settle = () => {
+        busy = false;
+        if (!pending) return;
+        const next = pending.tree;
+        pending = null;
+        show(next, { keepActive: true });
+    };
 
     const visibleIds = () => [...entries].filter(([, entry]) => entry.tile.isConnected && !entry.tile.hidden && root.contains(entry.tile))
         .map(([id]) => id);
@@ -134,6 +145,10 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
 
     /** @type {Desktop['show']} */
     const show = (next, { keepActive = false } = {}) => {
+        if (busy && keepActive) {
+            pending = { tree: next };
+            return;
+        }
         closeMenu();
         if (keepActive && next) {
             next = structuredClone(next);
@@ -230,8 +245,9 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
         };
 
         element.addEventListener('pointerdown', event => {
-            if (event.button !== 0) return;
+            if (event.button !== 0 || busy) return;
             event.preventDefault();
+            busy = true;
             element.setPointerCapture(event.pointerId);
             element.dataset.active = '';
             const origin = axis === 'width' ? event.clientX : event.clientY;
@@ -243,6 +259,7 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
                 element.removeEventListener('pointercancel', end);
                 delete element.dataset.active;
                 onChange(tree);
+                settle();
             };
             element.addEventListener('pointermove', move);
             element.addEventListener('pointerup', end);
@@ -309,7 +326,10 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
         stack.panels.forEach((id, index) => {
             const { tab, tile } = entries.get(id);
             tab.onclick = () => {
-                if (suppressClick) return;
+                if (suppressClick) {
+                    suppressClick = false;
+                    return;
+                }
                 select(index);
                 onChange(tree);
             };
@@ -418,7 +438,9 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
      * @param {PanelId} id
      */
     function dragTab(event, id) {
-        if (event.button !== 0) return;
+        suppressClick = false;
+        if (event.button !== 0 || busy) return;
+        busy = true;
         const tab = entries.get(id).tab;
         const origin = { x: event.clientX, y: event.clientY };
         let dragging = false;
@@ -452,14 +474,15 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
             ghost?.remove();
             indicator?.remove();
             delete doc.documentElement.dataset.lssrDragging;
-            if (!dragging) return;
-            // The click that follows the release is part of the drag, not a tab choice.
-            suppressClick = true;
-            setTimeout(() => { suppressClick = false; });
-            if (commitDrop && drop) {
-                const next = movePanel(tree, id, drop.target, drop.zone);
-                if (next !== tree) commit(next, id);
-            }
+            busy = false;
+            // The click that follows the release is part of the drag, also a cancelled one, not a tab choice. The next
+            // press clears it in case no click follows.
+            if (dragging) suppressClick = true;
+            const next = dragging && commitDrop && drop ? movePanel(tree, id, drop.target, drop.zone) : tree;
+            if (next !== tree) {
+                pending = null;
+                commit(next, id);
+            } else settle();
         };
         const up = () => finish(true);
         const cancel = () => finish(false);

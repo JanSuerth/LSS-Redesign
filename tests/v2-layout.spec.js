@@ -65,6 +65,6 @@ test('stored values are read piece by piece and never break the page', () => {
 test('minimum sizes add up along a split and take the largest across it', () => {
     const minimum = id => ({ map: { width: 300, height: 200 }, chat: { width: 100, height: 50 } })[id] ?? { width: 10, height: 10 };
     const tree = { type: 'split', direction: 'row', shares: [1, 1], children: [stack(['map']), stack(['chat', 'radio'])] };
-    expect(minimumOf(tree, 'width', minimum)).toBe(400);
+    expect(minimumOf(tree, 'width', minimum)).toBe(401);
     expect(minimumOf(tree, 'height', minimum)).toBe(200);
 });

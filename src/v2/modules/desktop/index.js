@@ -17,10 +17,16 @@ export const desktop = {
         if (!available.length) return;
         const availableSet = new Set(available);
         const store = storeFor(location.hostname);
-        // Without a stored layout, or with one this version cannot read, the default preset applies.
-        const read = value => value && typeof value === 'object' && value.version === 1
-            ? sanitize(value.tree, availableSet)
-            : prune(defaultPreset(), availableSet);
+        // Without a stored layout, or with one this version cannot read, the default preset applies. Only a stored
+        // `null` tree is the empty desktop.
+        const read = value => {
+            if (value && typeof value === 'object' && value.version === 1) {
+                if (value.tree === null) return null;
+                const tree = sanitize(value.tree, availableSet);
+                if (tree) return tree;
+            }
+            return prune(defaultPreset(), availableSet);
+        };
         const page = typeof unsafeWindow === 'undefined' ? window : unsafeWindow;
         const view = renderDesktop(document, {
             available,
