@@ -49,7 +49,7 @@ Several browsers can run at once, one per session. All checkouts share one sessi
 
 ## Check a real game view
 
-Run `npm run extension:open -- --url <game address>` to open a visible Chromium window with Tampermonkey and the local development build. Sign in and open the view yourself; every game action stays with the player. To record the structure of a view without copying page text, paste `scripts/inspect-ui.js` into the browser console. It returns only fixed keys and measurements such as viewport, overflow, and tab counts.
+Run `npm run extension:open -- --url <game address>` to open a visible Chromium window with Tampermonkey and the local development build. Sign in and open the view yourself; every game action stays with the player. On macOS, real game sessions share one sign-in per game host: it is stored encrypted, with its key in a separate test browser keychain that `--sign-in-unlock <password file>` creates or unlocks after a restart, and `--forget-sign-in` deletes it (see the [extension skill](../.claude/skills/lss-browser-extension/SKILL.md#shared-sign-in)). To record the structure of a view without copying page text, paste `scripts/inspect-ui.js` into the browser console. It returns only fixed keys and measurements such as viewport, overflow, and tab counts.
 
 ## Manual acceptance record
 
