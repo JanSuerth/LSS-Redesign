@@ -84,8 +84,8 @@ try {
     fail(error.message);
 }
 const sessionName = options.session;
-if (!/^[a-z0-9][a-z0-9-]{0,31}$/u.test(sessionName)) {
-    fail('A session name uses 1 to 32 lowercase letters, digits and hyphens, for example --session review.');
+if (!/^[a-z0-9][a-z0-9-]{0,31}$/u.test(sessionName) || sessionName === 'sign-in') {
+    fail('A session name uses 1 to 32 lowercase letters, digits and hyphens, for example --session review (`sign-in` is reserved).');
 }
 const checkout = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/u, '');
 const sessionsDir = `${process.env.LSS_TEST_BROWSER_STATE
@@ -370,15 +370,23 @@ if (!options.headless) {
 page.on('pageerror', error => console.error(synthetic ? `Page error: ${error.message}`
     : 'Page error on the game page (details are not printed for live pages).'));
 // Real game sessions share one sign-in per host: a new profile gets the stored cookies before the first page loads.
-if (!synthetic) {
+// Only the game hosts of the installer share a sign-in, never another site opened with --url.
+const sharesSignIn = !synthetic && gameOrigins().has(target.origin);
+if (sharesSignIn) {
     const state = signInState(signIn);
     if (state === 'unlocked') {
-        const stored = loadSignIn(signIn, target.hostname);
-        const present = new Set((await context.cookies(target.origin)).map(cookie => cookie.name));
-        const missing = stored?.filter(cookie => !present.has(cookie.name)) ?? [];
-        if (missing.length) {
-            await context.addCookies(missing);
-            console.log(`Signed in with the stored sign-in for ${target.hostname}.`);
+        try {
+            const stored = loadSignIn(signIn, target.hostname) ?? [];
+            const present = new Set((await context.cookies(target.origin)).map(cookie => `${cookie.domain} ${cookie.name}`));
+            const now = Date.now() / 1000;
+            const missing = stored.filter(cookie => !present.has(`${cookie.domain} ${cookie.name}`)
+                && (cookie.expires === -1 || cookie.expires > now));
+            if (missing.length) {
+                await context.addCookies(missing);
+                console.log(`Signed in with the stored sign-in for ${target.hostname}.`);
+            }
+        } catch {
+            console.log('The stored sign-in could not be used. Sign in by hand; the next signed-in session stores it again.');
         }
     } else if (state === 'locked') {
         console.log('The stored sign-in is locked (restart or logout). Sign in by hand, or unlock it with --sign-in-unlock.');
@@ -447,7 +455,7 @@ if (!staysOpen) {
     // Whether the player works in this browser: --list shows a window that had the focus in the last two minutes.
     if (!options.headless) watchFocus(closed);
     if (options.watch) watchRequests(closed);
-    if (!synthetic) keepSignIn(closed);
+    if (sharesSignIn) keepSignIn(closed);
     await closed;
     end('the browser quit or crashed (Quit in its menu, a crash, or its process was ended)');
 }
@@ -455,7 +463,6 @@ if (!staysOpen) {
 // While the game shows a signed-in overview, the session stores its cookies for the next new profile. Nothing is stored
 // while the keychain is locked, and the cookies never reach the log.
 function keepSignIn(closed) {
-    if (signInState(signIn) !== 'unlocked') return;
     let open = true;
     let last = '';
     let told = false;
@@ -463,6 +470,8 @@ function keepSignIn(closed) {
     const check = async () => {
         if (!open) return;
         try {
+            // Checked each time, so a keychain unlocked while the session runs is used from then on.
+            if (signInState(signIn) !== 'unlocked') throw new Error('locked');
             const signedIn = await page.evaluate(() => Boolean(document.getElementById('missions_outer')));
             const cookies = signedIn ? await context.cookies(target.origin) : [];
             const current = JSON.stringify(cookies);

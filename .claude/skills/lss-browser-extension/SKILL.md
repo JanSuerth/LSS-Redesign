@@ -68,8 +68,10 @@ npm run extension:open -- --session review --stop     # only the thread that sta
 Real game sessions share one sign-in per game host (macOS). The game's cookies are stored AES-256-GCM encrypted in `<registry>/sign-in/<host>.bin`; the key lives in a separate keychain file made only for the test browsers (`<registry>/sign-in/sign-in.keychain-db`), never in the player's login keychain. A session stores the cookies while the game shows a signed-in overview, and a new profile gets them before its first page loads, so the player signs in once per host.
 
 - The keychain has its own password and no lock timer; a restart or logout locks it. The launcher then prints that the stored sign-in is locked, and the player signs in by hand as before.
-- To create (first use) or unlock it, ask for the password with T3's `request_secret` (`delivery: "file"`), run `npm run extension:open -- --sign-in-unlock <file>`, then delete the file. Never read, print or pass the password or the stored cookies yourself; the launcher hands them to `security` on stdin.
+- To create (first use) or unlock it, ask for the password with T3's `request_secret` (`delivery: "file"`), run `npm run extension:open -- --sign-in-unlock <file>`; the launcher deletes the file after reading it. Never read, print or pass the password or the stored cookies yourself; the launcher hands them to `security` on stdin.
+- Only the game hosts of the installer share a sign-in; another site opened with `--url` never does.
 - `npm run extension:open -- --forget-sign-in` deletes every stored sign-in. Signing out in the game also ends it.
+- Known limit: while the keychain is unlocked, any process of the player's macOS user could read the key with `security`, as with any unlocked keychain. Agents never run `security` against it or read the files in `<registry>/sign-in/`.
 
 ## Focus and the player's other work
 

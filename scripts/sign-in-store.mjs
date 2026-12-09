@@ -8,9 +8,12 @@
 //
 // A locked keychain makes `security` open a password dialog that nobody can answer remotely. So the store only asks
 // the keychain while a marker says it was unlocked in this boot and login session, and stops waiting after 5 seconds.
+//
+// Known limit: while the keychain is unlocked, any process of the same macOS user can read the key with `security`,
+// as with any unlocked keychain. Agents must never do that (see the extension skill).
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync, readdirSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 
 const service = 'lss-redesign-test-browser';
 const keyAccount = 'cookie-key';
@@ -22,7 +25,11 @@ export function signInPaths(registry) {
     return { dir, keychain: `${dir}sign-in.keychain-db`, marker: `${dir}unlocked.json` };
 }
 
-const run = (args, input) => spawnSync(security, args, { input, encoding: 'utf8', timeout: 5000 });
+// `security` asks for a password through getpass(), which reads the controlling terminal when there is one and
+// ignores stdin. Starting it in a new session without a terminal makes it read stdin also when the launcher runs in
+// a terminal.
+const detached = ['-e', 'use POSIX qw(setsid); setsid(); exec @ARGV or die', security];
+const run = (args, input) => spawnSync('/usr/bin/perl', [...detached, ...args], { input, encoding: 'utf8', timeout: 5000 });
 
 // Changes with every restart and every login, so a marker from before means the keychain is locked again.
 function loginSession() {
@@ -44,30 +51,44 @@ export function signInState(paths) {
 }
 
 /**
- * Creates the keychain on first use, then unlocks it. The password file is read here and passed on stdin only.
+ * Creates the keychain on first use, then unlocks it. The password file is read here, passed on stdin only, and
+ * deleted afterwards, also when unlocking fails.
  * @returns {string} What happened, for the launcher's output.
  */
 export function unlockSignIn(paths, passwordFile) {
     if (process.platform !== 'darwin') throw new Error('The stored sign-in needs macOS.');
-    const password = readFileSync(passwordFile, 'utf8').replace(/\r?\n$/u, '');
+    let password;
+    try {
+        password = readFileSync(passwordFile, 'utf8').replace(/\r?\n$/u, '');
+    } finally {
+        rmSync(passwordFile, { force: true });
+    }
     if (!password) throw new Error('The password file is empty.');
+    // The keychain path is quoted in a `security -i` command below.
+    if (/["\\\n]/u.test(paths.keychain)) throw new Error('The registry path must not contain quotes, backslashes or line breaks.');
     mkdirSync(paths.dir, { recursive: true, mode: 0o700 });
     chmodSync(paths.dir, 0o700);
     const created = !existsSync(paths.keychain);
     if (created) {
         const made = run(['create-keychain', paths.keychain], `${password}\n${password}\n`);
-        if (made.status !== 0) throw new Error('Could not create the test browser keychain.');
         // No lock timer and no lock on sleep: only a restart or a logout locks it.
-        run(['set-keychain-settings', paths.keychain]);
+        const settled = made.status === 0 && run(['set-keychain-settings', paths.keychain]).status === 0;
+        if (!settled) {
+            rmSync(paths.keychain, { force: true });
+            throw new Error(made.status === null ? 'Creating the test browser keychain timed out.' : 'Could not create the test browser keychain.');
+        }
         chmodSync(paths.keychain, 0o600);
     }
     const unlocked = run(['unlock-keychain', paths.keychain], `${password}\n`);
+    if (unlocked.status === null) throw new Error('Unlocking the test browser keychain timed out.');
     if (unlocked.status !== 0) throw new Error('Wrong password for the test browser keychain.');
     if (run(['find-generic-password', '-s', service, '-a', keyAccount, paths.keychain]).status !== 0) {
         // `security -i` reads the command from stdin, so the new key never appears in a process list.
         const key = randomBytes(32).toString('hex');
-        const added = run(['-i'], `add-generic-password -s ${service} -a ${keyAccount} -T ${security} -w ${key} "${paths.keychain}"\n`);
-        if (added.status !== 0) throw new Error('Could not store the key in the test browser keychain.');
+        run(['-i'], `add-generic-password -s ${service} -a ${keyAccount} -T ${security} -w ${key} "${paths.keychain}"\n`);
+        // `security -i` may exit with 0 after a failed command, so read the key back.
+        const stored = run(['find-generic-password', '-s', service, '-a', keyAccount, '-w', paths.keychain]);
+        if (stored.stdout?.trim() !== key) throw new Error('Could not store the key in the test browser keychain.');
     }
     writeFileSync(paths.marker, JSON.stringify(loginSession()), { mode: 0o600 });
     return created ? 'Created and unlocked the test browser keychain.' : 'Unlocked the test browser keychain.';
@@ -89,6 +110,7 @@ const cookieFile = (paths, host) => `${paths.dir}${host.replace(/[^a-z0-9.-]/giu
 
 /** The stored cookies of a host, or null when there are none or the keychain is locked. */
 export function loadSignIn(paths, host) {
+    // Only an array of cookies counts; anything else falls back to signing in by hand.
     const file = cookieFile(paths, host);
     if (!existsSync(file)) return null;
     const key = readKey(paths);
@@ -98,7 +120,8 @@ export function loadSignIn(paths, host) {
         const decipher = createDecipheriv('aes-256-gcm', key, data.subarray(0, 12));
         decipher.setAAD(Buffer.from(host));
         decipher.setAuthTag(data.subarray(12, 28));
-        return JSON.parse(Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]).toString('utf8'));
+        const cookies = JSON.parse(Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]).toString('utf8'));
+        return Array.isArray(cookies) ? cookies : null;
     } catch {
         return null;
     }
@@ -112,7 +135,11 @@ export function saveSignIn(paths, host, cookies) {
     const cipher = createCipheriv('aes-256-gcm', key, iv);
     cipher.setAAD(Buffer.from(host));
     const body = Buffer.concat([cipher.update(JSON.stringify(cookies), 'utf8'), cipher.final()]);
-    writeFileSync(cookieFile(paths, host), Buffer.concat([iv, cipher.getAuthTag(), body]), { mode: 0o600 });
+    // Parallel sessions may save at once: write a temporary file and rename it, so a reader never sees half a file.
+    const file = cookieFile(paths, host);
+    const temporary = `${file}.${process.pid}.tmp`;
+    writeFileSync(temporary, Buffer.concat([iv, cipher.getAuthTag(), body]), { mode: 0o600 });
+    renameSync(temporary, file);
     return true;
 }
 
