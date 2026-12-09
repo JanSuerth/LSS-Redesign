@@ -109,5 +109,51 @@
             frameClipping: { horizontal, vertical },
         };
     }
+    // The game's window: tags, ids, classes and geometry only, with ids in paths replaced, so no player data.
+    const lightbox = find('#lightbox_box');
+    if (lightbox) {
+        const shape = element => ({
+            tag: element.tagName.toLowerCase(),
+            id: element.id.replace(/\d{3,}/g, ':id') || undefined,
+            classes: [...element.classList].map(name => name.replace(/\d{3,}/g, ':id')),
+            inline: element.getAttribute('style') || undefined,
+            position: getComputedStyle(element).position,
+            zIndex: getComputedStyle(element).zIndex,
+            box: (({ left, top, width, height }) => [left, top, width, height].map(Math.round))(element.getBoundingClientRect()),
+        });
+        const frame = lightbox.querySelector('iframe');
+        const chain = [];
+        for (let node = frame; node && node !== document.body; node = node.parentElement) chain.push(shape(node));
+        // The elements in the top 120px of the window's page, where its own header is.
+        const inner = frame?.contentDocument;
+        const top = inner ? [...inner.querySelectorAll('body *')].filter(node => {
+            const { top: y, height } = node.getBoundingClientRect();
+            return height > 0 && y < 120 && node.closest('a, button, input, select, svg, script, style') === null
+                && !node.matches('span, i, b, strong, small, img, br');
+        }).slice(0, 40).map(shape) : [];
+        // How long the window's page took, in ms from its navigation start, to find where a slow open spends time.
+        const timing = inner?.defaultView?.performance.getEntriesByType('navigation')[0];
+        const longTasks = inner?.defaultView?.performance.getEntriesByType('longtask') ?? [];
+        report.lightbox = {
+            timing: timing && Object.fromEntries(['requestStart', 'responseStart', 'responseEnd', 'domInteractive',
+                'domContentLoadedEventStart', 'domContentLoadedEventEnd', 'loadEventStart', 'loadEventEnd', 'transferSize']
+                .map(key => [key, Math.round(timing[key])])),
+            resources: inner?.defaultView?.performance.getEntriesByType('resource')
+                .map(entry => ({ type: entry.initiatorType, path: new URL(entry.name).pathname.replace(/\d+/g, ':id'),
+                    start: Math.round(entry.startTime), duration: Math.round(entry.duration) }))
+                .sort((a, b) => b.duration - a.duration).slice(0, 8),
+            longTasks: longTasks.length,
+            frameAge: inner && Math.round(inner.defaultView.performance.now()),
+            frameReady: inner?.readyState,
+            frameUrl: inner?.location.pathname.replace(/\d+/g, ':id'),
+            content: (container => container && [container.getBoundingClientRect().height, container.scrollHeight,
+                getComputedStyle(container).visibility, getComputedStyle(container).display])(inner?.getElementById('iframe-inside-container')),
+            frameTop: top,
+            frameSrc: frame?.getAttribute('src')?.replace(/\d+/g, ':id'),
+            chain,
+            children: [...lightbox.children].map(shape),
+            bodySiblings: [...document.body.children].filter(node => /lightbox/i.test(node.id + node.className)).map(shape),
+        };
+    }
     return report;
 })()
