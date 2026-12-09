@@ -1,9 +1,11 @@
 // Renders the layout tree below the game's header. The native panels move into the tiles; nothing is copied.
+import { panelsIn } from './layout.js';
 import { labelOf, panels } from './panels.js';
 
 const css = `
 html[data-lssr-desktop="tiled"], html[data-lssr-desktop="tiled"] body { overflow: hidden; }
-#lssr-desktop { position: fixed; inset: var(--lssr-header, 50px) 0 0 0; z-index: 2; display: flex; }
+/* Opaque: the rest of the page (the site footer with its links) stays in the flow behind the desktop. */
+#lssr-desktop { position: fixed; inset: var(--lssr-header, 50px) 0 0 0; z-index: 2; display: flex; background: var(--lssr-page, #fff); }
 #lssr-desktop .lssr-split { display: flex; flex: 1 1 0; min-width: 0; min-height: 0; }
 #lssr-desktop .lssr-split[data-direction="column"] { flex-direction: column; }
 #lssr-desktop .lssr-split > * + * { border-left: 1px solid rgba(127, 127, 127, .35); }
@@ -42,10 +44,19 @@ export function renderDesktop(doc, tree, { redrawMap, header }) {
     style.textContent = css;
     doc.head.append(style);
 
+    // The desktop goes into the panels' common parent, as the panels sat there before: the game's delegated handlers
+    // on that parent keep working. Found before the panels move.
+    const nodes = panelsIn(tree).map(id => doc.getElementById(panels.find(panel => panel.id === id).node));
+    let parent = nodes[0].parentElement;
+    while (!nodes.every(node => parent.contains(node))) parent = parent.parentElement;
+    let anchor = nodes[0];
+    while (anchor.parentElement !== parent) anchor = anchor.parentElement;
+
     const root = doc.createElement('div');
     root.id = 'lssr-desktop';
+    root.style.setProperty('--lssr-page', pageBackground(doc));
+    parent.insertBefore(root, anchor);
     root.append(renderNode(doc, tree));
-    doc.body.append(root);
     doc.documentElement.dataset.lssrDesktop = 'tiled';
 
     // The header keeps its own height; the desktop starts below it.
@@ -175,4 +186,16 @@ function fill(node, body) {
     if (!body || !node.contains(body) || body === node) return;
     body.classList.add('lssr-scroll');
     for (let element = body.parentElement; element !== node; element = element.parentElement) element.classList.add('lssr-fill');
+}
+
+/**
+ * The page's own background colour, so the desktop follows the game theme.
+ * @param {Document} doc
+ */
+function pageBackground(doc) {
+    for (const element of [doc.body, doc.documentElement]) {
+        const color = getComputedStyle(element).backgroundColor;
+        if (color && color !== 'transparent' && !/^rgba\(.*,\s*0\)$/u.test(color)) return color;
+    }
+    return '#fff';
 }

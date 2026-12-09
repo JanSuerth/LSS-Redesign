@@ -64,6 +64,17 @@ test('the default preset tiles the native panels below the header', async ({ pag
     expect(errors).toEqual([]);
 });
 
+test('the desktop covers the rest of the page and stays where the panels were', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('https://game.test/?lang=en&theme=dark');
+    await expect(page.locator('html')).toHaveAttribute('data-lssr-desktop', 'tiled');
+    // The panels' common parent keeps them, so the game's delegated handlers there still apply.
+    await expect(page.locator('#native-overview > #lssr-desktop')).toHaveCount(1);
+    // The site footer moves up in the emptied page; the desktop is opaque in the page colour so it never shows through.
+    const background = await page.locator('#lssr-desktop').evaluate(node => getComputedStyle(node).backgroundColor);
+    expect(background).toBe(await page.evaluate(() => getComputedStyle(document.body).backgroundColor));
+});
+
 test('the map redraws after its tile changes size', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('https://game.test/?lang=en');
