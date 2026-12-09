@@ -36,7 +36,7 @@ test('v2 starts its modules on the overview', async () => {
     await page.goto('https://game.test/?lang=de&theme=dark&loader=extension');
     const root = page.locator('html');
     await expect(root).toHaveAttribute('data-lssr-v2', 'overview');
-    await expect(root).toHaveAttribute('data-lssr-desktop', 'skeleton');
+    await expect(root).toHaveAttribute('data-lssr-desktop', 'tiled');
     // v2 replaced v1, so none of v1's classes appear.
     expect(await page.evaluate(() => [...document.body.classList].some(name => name.startsWith('lssw-')))).toBe(false);
     await page.close();
