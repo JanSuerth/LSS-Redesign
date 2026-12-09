@@ -5,9 +5,21 @@ import { addPanel, defaultPreset, minimumOf, movePanel, panelIds, panelsIn, prun
 // The desktop's layout operations (#169) as pure data, without a page.
 const all = new Set(panelIds);
 const stack = (panels, active = 0) => ({ type: 'stack', panels, active });
+/** The map beside the other panels as tabs: a layout the operations below start from. */
+const stacked = () => ({ type: 'split', direction: 'row', shares: [2, 1],
+    children: [stack(['map']), stack(['missions', 'buildings', 'chat', 'radio'])] });
+
+test('the default preset is the game\'s own arrangement', () => {
+    expect(defaultPreset()).toEqual({ type: 'split', direction: 'column', shares: [1, 1], children: [
+        { type: 'split', direction: 'row', shares: [2, 1], children: [stack(['map']), stack(['missions'])] },
+        { type: 'split', direction: 'row', shares: [1, 1, 1], children: [stack(['buildings']), stack(['chat']), stack(['radio'])] },
+    ] });
+    // Without the map, the mission list takes the top row.
+    expect(removePanel(defaultPreset(), 'map').children[0]).toEqual(stack(['missions']));
+});
 
 test('removing panels gives their space to the neighbours and can empty the desktop', () => {
-    let tree = removePanel(defaultPreset(), 'map');
+    let tree = removePanel(stacked(), 'map');
     expect(tree).toEqual(stack(['missions', 'buildings', 'chat', 'radio']));
     for (const id of ['missions', 'buildings', 'chat']) tree = removePanel(tree, id);
     expect(tree).toEqual(stack(['radio']));
@@ -15,14 +27,14 @@ test('removing panels gives their space to the neighbours and can empty the desk
 });
 
 test('an added panel becomes the visible tab beside the chosen one, or the whole desktop', () => {
-    const tree = removePanel(defaultPreset(), 'chat');
+    const tree = removePanel(stacked(), 'chat');
     expect(addPanel(tree, 'chat', 'map').children[0]).toEqual(stack(['map', 'chat'], 1));
     expect(addPanel(tree, 'chat').children[1]).toEqual(stack(['missions', 'buildings', 'radio', 'chat'], 3));
     expect(addPanel(null, 'map')).toEqual(stack(['map']));
 });
 
 test('a dragged tab stacks onto a panel or docks beside it', () => {
-    const tree = defaultPreset();
+    const tree = stacked();
     // Centre: the radio joins the map's stack.
     expect(movePanel(tree, 'radio', 'map', 'center').children[0]).toEqual(stack(['map', 'radio'], 1));
     // Bottom edge of the map: the map's tile splits into a column.
