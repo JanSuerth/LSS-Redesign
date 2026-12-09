@@ -103,6 +103,12 @@ async function drag(page, from, to) {
     await page.mouse.up();
 }
 const centre = box => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+/** The centre of a tab while the pointer is over its bar, where the grips show and the tabs are wider. */
+async function tabCentre(page, name) {
+    const tab = page.getByRole('tab', { name, exact: true });
+    await tab.hover();
+    return centre(await tab.boundingBox());
+}
 const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem('lssr2:game.test:desktop.layout')));
 
 test('a splitter resizes the tiles within their minimum sizes and the layout survives a reload', async ({ page }) => {
@@ -141,14 +147,14 @@ test('dragging a tab stacks it onto a panel or docks it at an edge', async ({ pa
     const map = page.locator('#lssr-tile-map');
 
     // Onto the map's centre: chat becomes a tab beside the map, and the visible one.
-    await drag(page, centre(await page.getByRole('tab', { name: 'Chat' }).boundingBox()), centre(await map.boundingBox()));
+    await drag(page, await tabCentre(page, 'Chat'), centre(await map.boundingBox()));
     await expect(page.locator('.lssr-stack').first().getByRole('tab')).toHaveText(['Map', 'Chat']);
     await expect(page.locator('#lssr-tile-chat')).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Chat' })).toBeFocused();
 
     // Onto the lower edge of the mission list: radio gets its own tile below it.
     const missions = await page.locator('#lssr-tile-missions').boundingBox();
-    await drag(page, centre(await page.getByRole('tab', { name: 'Radio' }).boundingBox()),
+    await drag(page, await tabCentre(page, 'Radio'),
         { x: missions.x + missions.width / 2, y: missions.y + missions.height - 20 });
     await expect(page.locator('.lssr-stack')).toHaveCount(3);
     await expect(page.locator('#lssr-tile-radio')).toBeVisible();
@@ -160,10 +166,10 @@ test('dragging a tab stacks it onto a panel or docks it at an edge', async ({ pa
     // A short press stays a click, and Escape cancels a drag.
     await page.getByRole('tab', { name: 'Map' }).click();
     await expect(map).toBeVisible();
-    const tab = centre(await page.getByRole('tab', { name: 'Buildings' }).boundingBox());
+    const tab = await tabCentre(page, 'Buildings');
     await page.mouse.move(tab.x, tab.y);
     await page.mouse.down();
-    await page.mouse.move(640, 400, { steps: 6 });
+    await page.mouse.move(300, 400, { steps: 6 });
     await expect(page.locator('#lssr-drop')).toBeVisible();
     await page.keyboard.press('Escape');
     await page.mouse.up();
@@ -174,6 +180,68 @@ test('dragging a tab stacks it onto a panel or docks it at an edge', async ({ pa
 
     const saved = await stored(page);
     expect(saved.tree.children[0].panels).toEqual(['map', 'chat']);
+});
+
+test('a gap of the final size opens where a dragged panel would dock', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('https://game.test/?lang=en');
+    const map = await page.locator('#lssr-tile-map').boundingBox();
+    const tab = await tabCentre(page, 'Radio');
+    await page.mouse.move(tab.x, tab.y);
+    await page.mouse.down();
+    await page.mouse.move(tab.x - 20, tab.y + 10, { steps: 3 });
+    // Near the map's right edge: the gap opens between the map and the list, at its final width (a third of each).
+    await page.mouse.move(map.x + map.width - 30, map.y + map.height / 2, { steps: 8 });
+    const gap = page.locator('.lssr-gap');
+    await expect(gap).toHaveText('Radio');
+    await expect(page.locator('#lssr-drop')).toBeHidden();
+    // A third of the map's share and of the list's share: a third of the width, less the gap's margin.
+    await expect.poll(async () => Math.round((await gap.boundingBox()).width)).toBeGreaterThan(1280 / 3 - 20);
+    // The tiles moved aside; inside the gap it stays open.
+    const open = await gap.boundingBox();
+    await page.mouse.move(open.x + open.width / 2, open.y + open.height / 2, { steps: 4 });
+    await expect(gap).toHaveCount(1);
+    await page.mouse.up();
+    await expect(gap).toHaveCount(0);
+    await expect(page.locator('#lssr-desktop > .lssr-split > .lssr-stack')).toHaveCount(3);
+    await expect(page.locator('#lssr-tile-radio')).toBeVisible();
+    // The native nodes never left the page.
+    await expect(page.locator('#map_outer')).toHaveCount(1);
+
+    // Escape closes an open gap and restores the layout.
+    const chat = await tabCentre(page, 'Chat');
+    await page.mouse.move(chat.x, chat.y);
+    await page.mouse.down();
+    const list = await page.locator('#lssr-tile-missions').boundingBox();
+    await page.mouse.move(list.x + list.width / 2, list.y + list.height - 15, { steps: 8 });
+    await expect(gap).toHaveText('Chat');
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await expect(gap).toHaveCount(0);
+    await expect(page.locator('.lssr-stack')).toHaveCount(3);
+});
+
+test('grips show near a splitter and on the tabs of a tab bar', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('https://game.test/?lang=en');
+    const splitter = page.locator('.lssr-splitter');
+    const line = await splitter.boundingBox();
+    await page.mouse.move(line.x - 40, 400);
+    await expect(splitter).not.toHaveAttribute('data-near', '');
+    await page.mouse.move(line.x - 12, 400);
+    await expect(splitter).toHaveAttribute('data-near', '');
+    // The grip sits at the pointer's height, is a 24 px target and resizes like the line.
+    const pill = await splitter.locator('.lssr-pill').boundingBox();
+    expect(pill.width).toBe(24);
+    expect(Math.abs(pill.y + pill.height / 2 - 400)).toBeLessThanOrEqual(1);
+    await drag(page, centre(pill), { x: 700, y: 400 });
+    expect(Math.abs((await page.locator('#lssr-tile-map').boundingBox()).width - 700)).toBeLessThanOrEqual(3);
+
+    const grip = page.getByRole('tab', { name: 'Chat' }).locator('.lssr-grip');
+    await page.mouse.move(100, 400);
+    await expect(grip).toBeHidden();
+    await page.getByRole('tab', { name: 'Missions' }).hover();
+    await expect(grip).toBeVisible();
 });
 
 test('every panel can be removed, including the map, and comes back through add panel', async ({ page }) => {

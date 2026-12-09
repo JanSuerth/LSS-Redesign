@@ -11,6 +11,7 @@
  * @property {'stack'} type
  * @property {PanelId[]} panels
  * @property {number} active
+ * @property {boolean} [gap] Only in a drop preview: the place a dragged panel would take. Never stored.
  */
 
 /**
@@ -20,6 +21,7 @@
  * @property {'row' | 'column'} direction
  * @property {number[]} shares
  * @property {Node[]} children
+ * @property {number[]} [from] Only in a drop preview: the shares before the gap opened, so it can grow from there.
  */
 
 /** @typedef {Stack | Split} Node */
@@ -183,25 +185,62 @@ export function movePanel(tree, id, target, zone) {
         stack.active = stack.panels.length - 1;
         return copy;
     }
-    /** @type {Stack} */
-    const docked = { type: 'stack', panels: [id], active: 0 };
+    return dock(copy, stack, { type: 'stack', panels: [id], active: 0 }, zone);
+}
+
+/**
+ * The layout while a tab is dragged to a panel's edge: the panel stays where it is, and a gap of the size it would get
+ * opens at the drop place. `null` when the drop would stack the panel or change nothing.
+ * @param {Node} tree
+ * @param {PanelId} id
+ * @param {PanelId} target
+ * @param {Zone} zone
+ * @returns {Node | null}
+ */
+export function gapPreview(tree, id, target, zone) {
+    if (zone === 'center' || movePanel(tree, id, target, zone) === tree) return null;
+    const copy = clone(tree);
+    return dock(copy, findStack(copy, target), { type: 'stack', panels: [id], active: 0, gap: true }, zone);
+}
+
+/**
+ * Docks a new stack beside a stack of the tree, which it changes in place. In a split of the same direction it takes
+ * space from the tiles on both sides; otherwise the stack and the new one share a new split.
+ * @param {Node} tree
+ * @param {Stack} stack
+ * @param {Stack} docked
+ * @param {Exclude<Zone, 'center'>} zone
+ * @returns {Node} The new root.
+ */
+function dock(tree, stack, docked, zone) {
     const direction = zone === 'left' || zone === 'right' ? 'row' : 'column';
     const before = zone === 'left' || zone === 'top';
-    const place = locate(copy, stack);
+    const place = locate(tree, stack);
     if (place.parent?.direction === direction) {
-        // A neighbour in the same direction splits the target's share with it.
-        const half = place.parent.shares[place.index] / 2;
-        place.parent.shares[place.index] = half;
+        const { parent } = place;
+        const from = [...parent.shares];
         const index = before ? place.index : place.index + 1;
-        place.parent.children.splice(index, 0, docked);
-        place.parent.shares.splice(index, 0, half);
-        return copy;
+        // Between two tiles, each gives a third of its share, so the right edge of one and the left edge of the next
+        // give the same result. At the outer edge, the one neighbour gives half.
+        const neighbours = [index - 1, index].filter(position => position >= 0 && position < parent.shares.length);
+        const part = neighbours.length === 2 ? 1 / 3 : 1 / 2;
+        let share = 0;
+        for (const position of neighbours) {
+            share += parent.shares[position] * part;
+            parent.shares[position] *= 1 - part;
+        }
+        parent.children.splice(index, 0, docked);
+        parent.shares.splice(index, 0, share);
+        from.splice(index, 0, 0);
+        if (docked.gap) parent.from = from;
+        return tree;
     }
     /** @type {Split} */
     const split = { type: 'split', direction, shares: [1, 1], children: before ? [docked, stack] : [stack, docked] };
+    if (docked.gap) split.from = before ? [0, 1] : [1, 0];
     if (!place.parent) return split;
     place.parent.children[place.index] = split;
-    return copy;
+    return tree;
 }
 
 /**

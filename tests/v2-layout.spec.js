@@ -28,9 +28,11 @@ test('a dragged tab stacks onto a panel or docks beside it', () => {
     // Bottom edge of the map: the map's tile splits into a column.
     expect(movePanel(tree, 'chat', 'map', 'bottom').children[0]).toEqual({ type: 'split', direction: 'column', shares: [1, 1],
         children: [stack(['map']), stack(['chat'])] });
-    // Right edge of the map in a row: a new tile between, sharing the map's space.
+    // Right edge of the map in a row: a new tile between, taking a third from each neighbour. The left edge of the
+    // list is the same place and gives the same layout.
     const docked = movePanel(tree, 'chat', 'map', 'right');
-    expect(docked.shares).toEqual([1, 1, 1]);
+    expect(docked.shares.map(share => Math.round(share * 1000) / 1000)).toEqual([1.333, 1, 0.667]);
+    expect(movePanel(tree, 'chat', 'missions', 'left')).toEqual(docked);
     expect(docked.children.map(child => child.panels)).toEqual([['map'], ['chat'], ['missions', 'buildings', 'radio']]);
     // Its own stack's edge splits a stack in two; a stack's only tab on its own edge changes nothing.
     expect(movePanel(tree, 'radio', 'missions', 'bottom').children[1].children.map(child => child.panels))
