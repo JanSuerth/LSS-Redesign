@@ -1,27 +1,30 @@
-// Inside a game window (#170): the window's own header moves the window, and so does the six-dot grip at its start,
-// the same grip the panels have. The page around the frame does the moving (see box.js); this side only reports how
-// far the pointer travelled, as an attribute on the frame element, which both sides can read whatever context the
-// userscript manager runs them in.
+// Inside a game window (#170, #182): the window's title bar moves the window, and so does the six-dot grip at its
+// start, the same bar and grip as the LSSR window. The page around the frame does the moving (see box.js); this side
+// only reports how far the pointer travelled, as an attribute on the frame element, which both sides can read
+// whatever context the userscript manager runs them in.
 
-/** @type {Record<string, Record<'move', string>>} */
+import { barCss } from '../skins/blocks.js';
+
+/** @type {Record<string, Record<'move' | 'close', string>>} */
 const words = {
-    de: { move: 'Fenster verschieben' },
-    en: { move: 'Move window' },
-    nl: { move: 'Venster verplaatsen' },
+    de: { move: 'Fenster verschieben', close: 'Fenster schließen' },
+    en: { move: 'Move window', close: 'Close window' },
+    nl: { move: 'Venster verplaatsen', close: 'Venster sluiten' },
 };
 
 /** Where a drag never starts, so links, buttons and fields keep their single native action. */
 const interactive = 'a, button, input, select, textarea, label, summary, [role="button"], [contenteditable], [tabindex]';
-/** Pointer travel before a press on the header becomes a move, so a plain click still selects text or does nothing. */
+
+/** Pointer travel before a press on the bar becomes a move, so a plain click does nothing. */
 const threshold = 4;
 
 /**
- * The window's own header: the mission header, or the page's first heading.
+ * The page's own title: the mission's, or the page's first heading.
  * @param {Document} doc
  * @returns {HTMLElement | null}
  */
-export function headerOf(doc) {
-    return doc.querySelector('.mission_header_info')
+export function headingOf(doc) {
+    return doc.getElementById('missionH1')
         ?? doc.querySelector('#iframe-inside-container h1, #iframe-inside-container h2, h1');
 }
 
@@ -32,54 +35,60 @@ export function headerOf(doc) {
 export function startFrame(doc, frame) {
     const style = doc.createElement('style');
     // The game sizes the page to the window once, from the box it computes on open, which is far too small below
-    // the panel desktop. The page follows its frame instead, leaving the same 32px the game leaves (measured live).
-    style.textContent = `
-#iframe-inside-container { width: auto !important; height: calc(100vh - 32px) !important; }
-.lssr-window-header { position: relative; padding-left: 30px !important; cursor: grab; touch-action: none; }
-.lssr-window-header :is(${interactive}) { cursor: auto; }
-.lssr-window-header :is(a, button, summary, [role="button"]) { cursor: pointer; }
-/* The panels' grip: six dots in the header's own text colour, so it shows on a light and on a dark header. */
-.lssr-window-header > .lssr-window-grip { position: absolute; z-index: 2; top: 0; left: 3px; width: 24px; height: 28px;
-    margin: 0; padding: 0; border: 0; border-radius: 4px; background: none; color: inherit; cursor: grab; }
-.lssr-window-header > .lssr-window-grip::before { content: ""; position: absolute; left: 4px; top: 2px; width: 16px;
-    height: 24px; opacity: .6; background: radial-gradient(circle, currentColor 2px, transparent 2.4px) 0 0 / 8px 8px; }
-.lssr-window-header > .lssr-window-grip:hover { background: rgba(127, 127, 127, .25); }
-.lssr-window-header > .lssr-window-grip:hover::before { opacity: 1; }
-.lssr-window-header > .lssr-window-grip:focus-visible { outline: 2px solid var(--lssr-primary, #428bca); outline-offset: -2px; }
-/* A page without a mission header (a building, a vehicle): its heading sits below the breadcrumb, so the grip keeps to
-   the window's top left corner instead, while the heading still moves the window. */
-.lssr-window-header.lssr-window-page { padding-left: 0 !important; }
-.lssr-window-header.lssr-window-page > .lssr-window-grip { position: fixed; top: 2px !important; left: 2px; }
+    // the panel desktop. The page follows its frame instead, leaving the same 32px the game leaves (measured live),
+    // below the title bar.
+    style.textContent = `${barCss}
+#iframe-inside-container { width: auto !important; height: calc(100vh - 32px - var(--lssr-size-head, 39px)) !important; }
+/* Fixed to the window's top edge, across its full width, whatever spacing the page gives its body. */
+.lssr-frame-bar { position: fixed; inset: 0 0 auto; z-index: 1040; }
+body:has(> .lssr-frame-bar) { margin-top: 0 !important; padding-top: var(--lssr-size-head, 39px) !important; }
+/* The bar carries the window's close button and title; the game's own stay in the page for its scripts and for
+   assistive technology. */
+#lightbox_close_inside.close { display: none !important; }
+/* The breadcrumb only repeats what the window already shows: its last item is the bar's title, and the page links
+   its other items again (a vehicle's station, for example). */
+.breadcrumb { display: none !important; }
+body:has(> .lssr-frame-bar):has(.breadcrumb) { padding-top: calc(var(--lssr-size-head, 39px) + 10px) !important; }
+.lssr-bar-source { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important;
+    clip-path: inset(50%) !important; white-space: nowrap !important; }
 html[data-lssr-moving], html[data-lssr-moving] * { cursor: grabbing !important; user-select: none !important; }
 `;
     doc.head.append(style);
-    const header = headerOf(doc);
-    if (!header) return;
-    header.classList.add('lssr-window-header');
-    const page = !header.matches('.mission_header_info');
-    header.classList.toggle('lssr-window-page', page);
     const language = doc.documentElement.lang.toLowerCase().split(/[-_]/u)[0];
-    const label = (words[language] ?? words.en).move;
-    const grip = doc.createElement('button');
-    grip.type = 'button';
-    grip.className = 'lssr-window-grip';
-    grip.setAttribute('aria-label', label);
-    grip.title = label;
-    header.prepend(grip);
-    // On the first line of the window's title, as on the panels.
-    const placeGrip = () => {
-        if (page) return;
-        const title = header.matches('h1, h2, h3') ? header : header.querySelector('h1, h2, h3');
-        if (!title) return;
-        const style = getComputedStyle(title);
-        const line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2;
-        const centre = title.getBoundingClientRect().top - header.getBoundingClientRect().top
-            + parseFloat(style.paddingTop) + line / 2;
-        grip.style.top = `${Math.max(0, Math.round(centre - 14))}px`;
-    };
-    placeGrip();
-    addEventListener('resize', placeGrip);
-    addEventListener('load', placeGrip);
+    const t = words[language] ?? words.en;
+
+    // One title bar for every window (#182): the grip, the page's title, and the close button.
+    const header = doc.createElement('div');
+    header.className = 'lssr-bar lssr-frame-bar';
+    const grip = Object.assign(doc.createElement('button'), { type: 'button', className: 'lssr-window-grip lssr-bar-grip', title: t.move });
+    grip.setAttribute('aria-label', t.move);
+    const title = Object.assign(doc.createElement('span'), { className: 'lssr-bar-title' });
+    const close = Object.assign(doc.createElement('button'), { type: 'button', className: 'lssr-bar-close', title: t.close });
+    close.setAttribute('aria-label', t.close);
+    close.innerHTML = '<span aria-hidden="true">×</span>';
+    header.append(grip, title, close);
+    doc.body.prepend(header);
+
+    const heading = headingOf(doc);
+    if (heading) {
+        // The heading stays where it is for assistive technology; the bar shows its text once.
+        title.textContent = heading.textContent.replace(/\s+/gu, ' ').trim();
+        title.setAttribute('aria-hidden', 'true');
+        const tip = heading.getAttribute('data-original-title') || heading.getAttribute('title');
+        if (tip) title.title = tip;
+        heading.classList.add('lssr-bar-source');
+    } else {
+        title.textContent = doc.title;
+    }
+
+    // The bar's close is the game's: the one inside the page, or the one on its window box.
+    const parent = frame.ownerDocument;
+    close.addEventListener('click', () => {
+        const native = doc.getElementById('lightbox_close_inside') ?? parent.getElementById('lightbox_close');
+        native?.click();
+    });
+    frame.setAttribute('data-lssr-bar', '');
+    addEventListener('pagehide', () => frame.removeAttribute('data-lssr-bar'));
 
     let sequence = 0;
     const report = (phase, dx = 0, dy = 0) => {
