@@ -68,7 +68,7 @@ test('the desktop layout is stored in Tampermonkey and applies live in every ope
     await expect(other.locator('.lssr-stack')).toHaveCount(4);
     // Back to the default for the tests that follow.
     await other.getByRole('button', { name: 'LSSR' }).click();
-    await other.getByRole('button', { name: 'Restore the default layout' }).click();
+    await other.getByRole('button', { name: 'Apply: Game default' }).click();
     await expect(other.locator('#lssr-desktop .lssr-stack')).toHaveCount(5);
     await page.close();
     await other.close();
