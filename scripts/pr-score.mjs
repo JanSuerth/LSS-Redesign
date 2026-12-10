@@ -5,7 +5,7 @@
 // build finds the installed packages. Both measurements use this checkout's synthetic fixtures, so the same input
 // meets both builds. Nothing here decides whether a pull request may merge.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
@@ -30,7 +30,10 @@ const views = [
 
 async function measure(root, shots) {
     const { buildV2 } = await import(pathToFileURL(resolve(root, 'scripts/build-v2.mjs')).href);
-    const script = await buildV2();
+    // The bundler names each source file in a comment relative to the working directory; a nested checkout's
+    // longer paths would count as size.
+    const nested = relative(process.cwd(), root);
+    const script = nested ? (await buildV2()).replaceAll(nested.split(sep).join('/') + '/', '') : await buildV2();
     const { chromium } = await import('@playwright/test');
     const { default: AxeBuilder } = await import('@axe-core/playwright');
     const browser = await chromium.launch();
