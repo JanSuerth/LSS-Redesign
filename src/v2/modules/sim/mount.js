@@ -1,8 +1,8 @@
 // The SimModus list's own parts (ported from v1, #146): a heading per state, a tools row in the head, a footer with
 // totals, the patient count of each mission and the flash of a new mission. The game's nodes keep their ids, classes
 // and handlers; the few that move return to their places on teardown.
+import { wordsFor } from '../../core/words.js';
 import { listStates } from './list.js';
-import { simWordsFor } from './words.js';
 
 /**
  * Moves search, sorting and speed into a row of their own below the mission types. Returns the teardown.
@@ -46,7 +46,8 @@ function mountHead(doc, missionsOuter) {
 export function mountList(doc, missionsOuter) {
     const listBody = missionsOuter.querySelector('#missions-panel-body');
     if (!listBody) return () => {};
-    const words = simWordsFor(doc);
+    const t = wordsFor(doc, 'sim');
+    const words = { groups: t.list('groups'), totals: t.list('totals') };
     const stopHead = mountHead(doc, missionsOuter);
     const foot = doc.createElement('div');
     foot.className = 'lssr-list-foot';

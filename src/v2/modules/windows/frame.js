@@ -3,14 +3,8 @@
 // only reports how far the pointer travelled, as an attribute on the frame element, which both sides can read
 // whatever context the userscript manager runs them in.
 
+import { wordsFor } from '../../core/words.js';
 import { barCss } from '../skins/blocks.js';
-
-/** @type {Record<string, Record<'move' | 'close' | 'alliance', string>>} */
-const words = {
-    de: { move: 'Fenster verschieben', close: 'Fenster schließen', alliance: 'Verband' },
-    en: { move: 'Move window', close: 'Close window', alliance: 'Alliance' },
-    nl: { move: 'Venster verplaatsen', close: 'Venster sluiten', alliance: 'Team' },
-};
 
 /** Where a drag never starts, so links, buttons and fields keep their single native action. */
 const interactive = 'a, button, input, select, textarea, label, summary, [role="button"], [contenteditable], [tabindex]';
@@ -54,17 +48,16 @@ body:has(> .lssr-frame-bar):has(.breadcrumb) { padding-top: calc(var(--lssr-size
 html[data-lssr-moving], html[data-lssr-moving] * { cursor: grabbing !important; user-select: none !important; }
 `;
     doc.head.append(style);
-    const language = doc.documentElement.lang.toLowerCase().split(/[-_]/u)[0];
-    const t = words[language] ?? words.en;
+    const t = wordsFor(doc, 'windows');
 
     // One title bar for every window (#182): the grip, the page's title, and the close button.
     const header = doc.createElement('div');
     header.className = 'lssr-bar lssr-frame-bar';
-    const grip = Object.assign(doc.createElement('button'), { type: 'button', className: 'lssr-window-grip lssr-bar-grip', title: t.move });
-    grip.setAttribute('aria-label', t.move);
+    const grip = Object.assign(doc.createElement('button'), { type: 'button', className: 'lssr-window-grip lssr-bar-grip', title: t('move') });
+    grip.setAttribute('aria-label', t('move'));
     const title = Object.assign(doc.createElement('span'), { className: 'lssr-bar-title' });
-    const close = Object.assign(doc.createElement('button'), { type: 'button', className: 'lssr-bar-close', title: t.close });
-    close.setAttribute('aria-label', t.close);
+    const close = Object.assign(doc.createElement('button'), { type: 'button', className: 'lssr-bar-close', title: t('close') });
+    close.setAttribute('aria-label', t('close'));
     close.innerHTML = '<span aria-hidden="true">×</span>';
     header.append(grip, title, close);
     doc.body.prepend(header);
@@ -82,7 +75,7 @@ html[data-lssr-moving], html[data-lssr-moving] * { cursor: grabbing !important; 
     const heading = headingOf(doc);
     if (navigation.some(({ path }) => /^\/(?:verband|alliances?)(?:\/|$)/u.test(path))) {
         // The alliance's pages: the bar names the section once; the navigation below names the page.
-        title.textContent = t.alliance;
+        title.textContent = t('alliance');
     } else if (heading) {
         // The heading stays where it is for assistive technology; the bar shows its text once.
         title.textContent = clean(heading.textContent);
