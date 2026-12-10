@@ -16,7 +16,9 @@ const keyStep = 24;
 const gripReach = 18;
 
 const css = `
-html[data-lssr-desktop="tiled"], html[data-lssr-desktop="tiled"] body { overflow: hidden; }
+/* The page does not scroll behind the desktop. Only the viewport clips (html): a clipping body would cut off the
+   header's dropdown menus below the header's own height. */
+html[data-lssr-desktop="tiled"] { overflow: hidden; }
 /* Opaque: the rest of the page (the site footer with its links) stays in the flow behind the desktop. */
 #lssr-desktop { position: fixed; inset: var(--lssr-header, 50px) 0 0 0; z-index: 2; display: flex; overflow: hidden;
     background: var(--lssr-page, #fff); }
