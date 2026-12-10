@@ -28,6 +28,8 @@ test.beforeAll(async () => {
 });
 
 test.beforeEach(async ({ context }) => {
+    // The fixture counts arrivals and countdowns down every second; the expected times hold only while they stand still.
+    await context.addInitScript(() => { window.setInterval = () => 0; });
     await context.route(/^https:\/\/game\.test\//u, route => {
         const { pathname } = new URL(route.request().url());
         const files = { '/missions/1': ['tests/fixtures/mission.html', 'text/html'],
@@ -116,15 +118,19 @@ test('building the model changes no native node and triggers no native action', 
         const observer = new MutationObserver(list => records.push(...list));
         observer.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
         const before = document.documentElement.outerHTML;
+        // Property writes (checked, value, selectedIndex) change no markup and fire no event, so they are compared too.
+        const formState = () => JSON.stringify([...document.querySelectorAll('input, select, textarea')]
+            .map(field => [field.value, field.checked, field.disabled, field.selectedIndex]));
+        const fields = formState();
         const focus = document.activeElement;
         const actions = window.__nativeActions;
         window.sim.readSimModel(document);
         window.sim.readSimModel(document);
         const takeRecords = observer.takeRecords();
         return { events, mutations: records.length + takeRecords.length, same: before === document.documentElement.outerHTML,
-            focusKept: focus === document.activeElement, actions: window.__nativeActions - actions };
+            fieldsKept: fields === formState(), fieldCount: document.querySelectorAll('input, select, textarea').length > 0, focusKept: focus === document.activeElement, actions: window.__nativeActions - actions };
     });
-    expect(result).toEqual({ events: [], mutations: 0, same: true, focusKept: true, actions: 0 });
+    expect(result).toEqual({ events: [], mutations: 0, same: true, fieldsKept: true, fieldCount: true, focusKept: true, actions: 0 });
 });
 
 test('the planner picks the nearest free vehicles for the open needs and ticks nothing', async ({ page }) => {
