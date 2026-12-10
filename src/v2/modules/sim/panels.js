@@ -103,9 +103,10 @@ ${on} #chat_outer #new_alliance_chat { margin-block: 0 8px; }
 
 /* Radio: requests to speak first, then the other messages, both under a section name and in the same fixed columns
    (status, locate, vehicle, text, mission). The status text is the game's own text node; it fills the first free
-   cell, the text column, and an empty ::before holds the locate column when a row has no locate icon. */
+   cell, the text column, and an empty ::before holds the locate column when a row has no locate icon. The status
+   column is 22px plus the row's 12px inline padding, which a subgrid row adds to its first track. */
 ${on} #radio_outer :is(#radio_messages, #radio_messages_important) {
-    display: grid; grid-template-columns: 22px 16px minmax(min(7em, 100%), 1fr) minmax(0, 9em) auto; column-gap: 8px;
+    display: grid; grid-template-columns: 34px 16px minmax(min(7em, 100%), 1fr) minmax(0, 9em) auto; column-gap: 8px;
     margin: 0 -15px; padding: 0; list-style: none; }
 ${on} #radio_outer #radio_messages_important:not(:has(> li:not([style*="none"]))) { display: none; }
 ${on} #radio_outer :is(#radio_messages, #radio_messages_important):has(> li:not([style*="none"]))::before {

@@ -117,15 +117,7 @@ ${head} > #missions-panel-main { container: lssr-list-tabs / inline-size; }
 /* The filters stay open: their row replaces the game's switch that folds them away. */
 ${head} .filters-display-control { display: none; }
 /* The tabs' shape, states and icons are the shared mission type tabs (skins/blocks.js). */
-/* The game's own name of the type (its accessible name) is the tab's visible label. */
-/* Long names shorten, so the tabs stay on one line. */
-${types}::before {
-    content: attr(aria-label);
-    order: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
+/* As in the game, a tab shows its type's icon and count; the type's name stays its accessible name and tooltip. */
 ${types} > .lssr-count-unattended { display: none; }
 ${types} > .lssr-count-total {
     order: 2;
@@ -137,10 +129,6 @@ ${types} > .lssr-count-total {
     font: 600 11px/1.3 var(--lssr-font);
     font-variant-numeric: tabular-nums;
     text-align: center;
-}
-/* Below 600px the tabs show only their icon and count; the name stays the accessible name and the tooltip. */
-@container lssr-list-tabs (max-width: 600px) {
-    ${types}::before { display: none; }
 }
 @container lssr-list-tabs (max-width: 340px) {
     ${types} { padding-inline: 5px; }

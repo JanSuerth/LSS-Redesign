@@ -112,6 +112,8 @@ test('the panel heads and the mission type tabs have the same shape in every ski
         const tab = row.locator('.mission_selection').first();
         expect(await tab.evaluate(node => getComputedStyle(node).borderBottomWidth), skin).toBe('2px');
         expect(await tab.evaluate(node => getComputedStyle(node).borderRadius), skin).toBe('0px');
+        // As in the game, a tab shows its icon and count, not its name (that stays its accessible name).
+        expect(await tab.evaluate(node => getComputedStyle(node, '::before').content), skin).toBe('none');
     }
 });
 

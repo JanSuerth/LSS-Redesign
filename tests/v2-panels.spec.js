@@ -77,6 +77,11 @@ test('the radio lists requests to speak first, under section names, in shared co
         .evaluateAll(nodes => nodes.map(node => Math.round(node.getBoundingClientRect().left)));
     expect(lefts.length).toBeGreaterThan(2);
     expect(new Set(lefts).size).toBe(1);
+    // The locate icon sits beside the status digit, never over it.
+    const gaps = await page.locator('#radio_outer li.radio_message:visible:has(> img.vehicle_search)').evaluateAll(rows => rows.map(row =>
+        row.querySelector('img.vehicle_search').getBoundingClientRect().left - row.querySelector('.building_list_fms').getBoundingClientRect().right));
+    expect(gaps.length).toBeGreaterThan(0);
+    for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(4);
     const top = await important.boundingBox();
     const rest = await page.locator('#radio_messages').boundingBox();
     expect(top.y).toBeLessThan(rest.y);
