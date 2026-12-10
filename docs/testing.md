@@ -28,6 +28,17 @@ Use `npm run test:headed` to watch the fixtures, `PW_FIREFOX=1 npm test` to add 
 
 Fixtures in `tests/fixtures/` intentionally contain only sample data. `tests/harness.js` supplies a synchronous Tampermonkey storage mock with cross-document notifications, mocked network transport, and an ephemeral signing key. Game URLs are `https://game.test` and `https://other-game.test`; no request reaches those hosts. The CSS approximates the native structure and is not the game's Bootstrap stylesheet. The suite mocks Tampermonkey and does not load LSSM. See the real Tampermonkey extension section below.
 
+## PR score
+
+Each pull request gets one comment, updated on every push, that compares its v2 build with the base branch (#163). It never blocks a merge. Run it locally against another checkout placed inside this one, with its own packages:
+
+```sh
+git worktree add --detach .score/base origin/main && npm ci --prefix .score/base
+node scripts/pr-score.mjs measure .score/base --out .score/base.json
+node scripts/pr-score.mjs measure --out .score/head.json
+node scripts/pr-score.mjs report .score/base.json .score/head.json
+```
+
 ## Real Tampermonkey extension
 
 The fixture suite mocks Tampermonkey. A separate Chromium suite runs the development build inside the real Tampermonkey extension:
