@@ -16,7 +16,9 @@ const keyStep = 24;
 const gripReach = 18;
 
 const css = `
-html[data-lssr-desktop="tiled"], html[data-lssr-desktop="tiled"] body { overflow: hidden; }
+/* The page does not scroll behind the desktop. Only the viewport clips (html): a clipping body would cut off the
+   header's dropdown menus below the header's own height. */
+html[data-lssr-desktop="tiled"] { overflow: hidden; }
 /* Opaque: the rest of the page (the site footer with its links) stays in the flow behind the desktop. */
 #lssr-desktop { position: fixed; inset: var(--lssr-header, 50px) 0 0 0; z-index: 2; display: flex; overflow: hidden;
     background: var(--lssr-page, #fff); }
@@ -31,7 +33,7 @@ html[data-lssr-desktop="tiled"], html[data-lssr-desktop="tiled"] body { overflow
     background: var(--lssr-primary, #428bca); outline: 0; box-shadow: 0 0 0 2px var(--lssr-primary, #428bca); }
 #lssr-desktop .lssr-stack { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 /* The tab bar only for a stack of two or more panels; a single panel shows the game's own heading. */
-#lssr-desktop .lssr-bar { display: flex; flex: 0 0 auto; align-items: flex-end; min-height: ${barHeight}px; padding: 0 4px 0 30px;
+#lssr-desktop .lssr-bar { display: flex; flex: 0 0 auto; align-items: flex-end; min-height: ${barHeight}px; padding: 0 4px 0 34px;
     box-sizing: border-box; border-bottom: 1px solid var(--lssr-line, rgba(127, 127, 127, .35)); }
 #lssr-desktop .lssr-tabs { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 2px; min-width: 0; }
 #lssr-desktop .lssr-tab { min-height: 24px; padding: 2px 10px; border: 0; border-bottom: 2px solid transparent; background: none;
@@ -40,8 +42,8 @@ html[data-lssr-desktop="tiled"], html[data-lssr-desktop="tiled"] body { overflow
 /* The panel's grip in its top left corner: drag to move the visible panel, press for its menu. The same six dots on
    every panel, without a background of its own; on a single panel it sits on the first line of the game's heading
    (see placeHandles). */
-#lssr-desktop .lssr-handle { position: absolute; z-index: 5; top: 0; left: 3px; width: 24px; height: 28px; padding: 0; border: 0;
-    border-radius: 4px; background: none; color: inherit; cursor: grab; touch-action: none; }
+#lssr-desktop .lssr-handle { position: absolute; z-index: 5; top: 0; left: 4px; width: 24px; height: 28px; padding: 0; border: 0;
+    border-radius: var(--lssr-radius, 4px); background: none; color: inherit; cursor: grab; touch-action: none; }
 #lssr-desktop .lssr-handle::before { content: ""; position: absolute; left: 4px; top: 2px; width: 16px; height: 24px; opacity: .55;
     background: radial-gradient(circle, currentColor 2px, transparent 2.4px) 0 0 / 8px 8px; }
 #lssr-desktop .lssr-handle:hover, #lssr-desktop .lssr-handle[aria-expanded="true"] { background: rgba(127, 127, 127, .18); }
@@ -53,11 +55,11 @@ html[data-lssr-desktop="tiled"], html[data-lssr-desktop="tiled"] body { overflow
     filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
 /* Room for the grip in the game's own heading, beside the map's controls, and beside a panel whose heading is not
    shown, for example while the game still loads the buildings. */
-#lssr-desktop .lssr-stack:not([data-stacked]) .lssr-headed { padding-left: 30px !important; }
+#lssr-desktop .lssr-stack:not([data-stacked]) .lssr-headed { padding-left: 34px !important; }
 #lssr-desktop .lssr-stack:not([data-stacked]) #lssr-tile-map .leaflet-top.leaflet-left { left: 30px; }
-#lssr-desktop .lssr-stack[data-loose]:not([data-stacked]) > .lssr-tile { padding-left: 30px; }
+#lssr-desktop .lssr-stack[data-loose]:not([data-stacked]) > .lssr-tile { padding-left: 34px; }
 #lssr-desktop .lssr-action, #lssr-add-menu [role="menuitem"] { min-width: 24px; min-height: 24px; padding: 0 6px; border: 0;
-    border-radius: 3px; background: none; color: inherit; font: inherit; line-height: 24px; cursor: pointer; }
+    border-radius: var(--lssr-radius, 4px); background: none; color: inherit; font: inherit; line-height: 24px; cursor: pointer; }
 #lssr-desktop .lssr-action { opacity: .7; font-size: 16px; }
 #lssr-desktop .lssr-action:hover, #lssr-add-menu [role="menuitem"]:hover, #lssr-add-menu [role="menuitem"]:focus {
     background: rgba(127, 127, 127, .2); opacity: 1; }
@@ -76,7 +78,7 @@ html[data-lssr-desktop="tiled"], html[data-lssr-desktop="tiled"] body { overflow
 #lssr-desktop .lssr-empty .lssr-action { padding: 2px 10px; border: 1px solid var(--lssr-field, rgba(127, 127, 127, .5)); font-size: inherit; }
 #lssr-add-menu hr { margin: 4px 0; border: 0; border-top: 1px solid var(--lssr-line, rgba(127, 127, 127, .35)); }
 #lssr-add-menu { position: fixed; z-index: 10000; display: flex; flex-direction: column; min-width: 140px; padding: 4px;
-    border: 1px solid var(--lssr-field, rgba(127, 127, 127, .5)); border-radius: 4px; background: var(--lssr-surface, #fff); color: var(--lssr-text, #333);
+    border: 1px solid var(--lssr-field, rgba(127, 127, 127, .5)); border-radius: var(--lssr-radius, 4px); background: var(--lssr-surface, #fff); color: var(--lssr-text, #333);
     box-shadow: 0 4px 12px rgba(0, 0, 0, .25); }
 #lssr-add-menu [role="menuitem"] { text-align: left; }
 /* Grip on a splitter near the pointer: a 24 px target, drawn as a slim pill. */
@@ -106,7 +108,7 @@ html[data-lssr-dragging] #lssr-desktop .lssr-tab[data-dragged] { opacity: .35; }
 #lssr-drop, #lssr-ghost { position: fixed; z-index: 10000; pointer-events: none; }
 #lssr-ghost { left: 0; top: 0; will-change: transform; }
 #lssr-drop { box-sizing: border-box; border: 2px solid var(--lssr-primary, #428bca); background: color-mix(in oklab, var(--lssr-primary, #428bca) 20%, transparent); }
-#lssr-ghost { padding: 3px 10px; border-radius: 3px; background: var(--lssr-primary, #428bca); color: var(--lssr-on-primary, #fff); opacity: .9; }
+#lssr-ghost { padding: 3px 10px; border-radius: var(--lssr-radius, 4px); background: var(--lssr-primary, #428bca); color: var(--lssr-on-primary, #fff); opacity: .9; }
 html[data-lssr-dragging], html[data-lssr-dragging] * { cursor: grabbing !important; user-select: none; }
 `;
 
@@ -256,7 +258,11 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
             if (!box?.height) return { stack, handle, top: '', loose: Boolean(heading) };
             const style = getComputedStyle(element);
             const line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4;
-            const centre = box.top - stack.getBoundingClientRect().top + parseFloat(style.paddingTop) + line / 2;
+            // A head that centres its row (the skins' shared head) has its title in the middle of its box.
+            const centred = /flex|grid/u.test(style.display) && style.alignItems === 'center';
+            const top = parseFloat(style.paddingTop) + parseFloat(style.borderTopWidth);
+            const inner = box.height - top - parseFloat(style.paddingBottom) - parseFloat(style.borderBottomWidth);
+            const centre = box.top - stack.getBoundingClientRect().top + top + (centred ? inner / 2 : line / 2);
             return { stack, handle, top: `${Math.max(0, Math.round(centre - 14))}px`, loose: false };
         });
         for (const { stack, handle, top, loose } of places) {

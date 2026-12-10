@@ -8,6 +8,8 @@ import { handlesCss, placeOf, resizeEdges, savePlace, visibleArea } from './hand
 
 const css = `
 #lightbox_background { display: none !important; }
+/* A window page with v2's title bar closes from its bar (frame.js); the box's own close stays for every other page. */
+#lightbox_box:has(> iframe[data-lssr-bar]:not([style*="display: none"])) > #lightbox_close { display: none !important; }
 `;
 
 /**

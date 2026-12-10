@@ -1,0 +1,6 @@
+{
+  "component": "layout",
+  "bump": "patch",
+  "changelog": ["v2 SimModus: the mission type tabs show only the type's icon and count, as in the game, and the radio's locate icon no longer overlaps the vehicle's status digit."],
+  "readme": ["v2 SimModus: mission type tabs show only their icon."]
+}

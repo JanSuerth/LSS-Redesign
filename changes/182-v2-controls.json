@@ -1,0 +1,6 @@
+{
+  "component": "layout",
+  "bump": "minor",
+  "changelog": ["v2: one look for the game's controls (#182). In the panels, the LSSR window and every game window, buttons (30px and 24px), tabs (one underlined row), fields, tables, labels and alerts take the shared shapes in the chosen skin's colours, Spiel and SimModus alike. The game's header and the map keep their look, and buttons with their own colour, such as dispatch rules, keep it."],
+  "readme": ["v2: buttons, tabs, fields, tables, labels and alerts look the same in every panel and window."]
+}

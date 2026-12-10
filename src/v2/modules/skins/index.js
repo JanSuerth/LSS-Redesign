@@ -3,6 +3,7 @@
 // skin's look of the overview lives in the sim module, scoped to that attribute.
 import { provide } from '../../core/services.js';
 import { storeFor } from '../../core/storage.js';
+import { controlsCss, missionCss, missionTabsCss, panelHeadCss, windowDepthCss } from './blocks.js';
 import { skinOf, skins, tokenCss } from './tokens.js';
 
 /** Storage key of the chosen skin's id. */
@@ -35,7 +36,9 @@ export const skinsModule = {
         const overview = page === 'overview';
         const style = document.createElement('style');
         style.id = 'lssr-skins-style';
-        style.textContent = tokenCss();
+        // A page in a game window gets the shared blocks too (#182); a page in a tab of its own keeps the game's look.
+        if (window.frameElement) document.documentElement.setAttribute('data-lssr-frame', '');
+        style.textContent = tokenCss() + controlsCss + missionCss + (overview ? windowDepthCss + panelHeadCss + missionTabsCss : '');
         document.head.append(style);
 
         let current = skinOf(store.get(skinKey));

@@ -8,28 +8,15 @@ import { fillBackup } from './backup.js';
 import { chatHintKey, chatHintOf } from '../desktop/hints.js';
 import { fillLayouts } from './layouts.js';
 import { fillRedesign, redesignCss } from './redesign.js';
+import { barCss } from '../skins/blocks.js';
 
 const tabs = /** @type {const} */ (['layout', 'redesign', 'features', 'backup']);
 
 const css = `
 #lssr-window { position: fixed; z-index: 10004; display: flex; flex-direction: column; box-sizing: border-box;
-    border: 1px solid var(--lssr-field, rgb(66, 66, 66)); border-radius: 4px; background: var(--lssr-surface, #fff); color: var(--lssr-text, #333);
-    font-family: var(--lssr-font, inherit);
-    box-shadow: 0 6px 24px rgba(0, 0, 0, .3); font-size: 14px; line-height: 1.43; }
+    border: 1px solid var(--lssr-field, rgb(66, 66, 66)); border-radius: var(--lssr-radius, 4px); background: var(--lssr-surface, #fff); color: var(--lssr-text, #333);
+    font-family: var(--lssr-font, inherit); font-size: 14px; line-height: 1.43; }
 #lssr-window[hidden] { display: none; }
-#lssr-window .lssr-window-bar { display: flex; align-items: center; gap: 4px; padding: 2px 3px;
-    border-bottom: 1px solid var(--lssr-line, rgba(127, 127, 127, .35)); }
-#lssr-window .lssr-window-bar h2 { flex: 1; margin: 0; font-size: 16px; font-weight: 600; line-height: 28px; cursor: grab;
-    user-select: none; touch-action: none; }
-#lssr-window .lssr-window-grip { position: relative; flex: none; width: 24px; height: 28px; padding: 0; border: 0;
-    border-radius: 4px; background: none; color: inherit; cursor: grab; touch-action: none; }
-#lssr-window .lssr-window-grip::before { content: ""; position: absolute; left: 4px; top: 2px; width: 16px; height: 24px;
-    opacity: .55; background: radial-gradient(circle, currentColor 2px, transparent 2.4px) 0 0 / 8px 8px; }
-#lssr-window .lssr-window-grip:hover { background: rgba(127, 127, 127, .18); }
-#lssr-window .lssr-window-grip:hover::before { opacity: 1; color: var(--lssr-primary, #428bca); }
-#lssr-window .lssr-window-close { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px;
-    background: none; color: inherit; font-size: 22px; line-height: 1; opacity: .7; cursor: pointer; }
-#lssr-window .lssr-window-close:hover { background: rgba(127, 127, 127, .2); opacity: 1; }
 #lssr-window [role="tablist"] { display: flex; flex-wrap: wrap; padding: 0 8px; border-bottom: 1px solid var(--lssr-line, rgba(127, 127, 127, .35)); }
 #lssr-window [role="tab"] { padding: 6px 10px; border: 0; border-bottom: 2px solid transparent; background: none;
     color: inherit; font: inherit; opacity: .75; cursor: pointer; }
@@ -88,7 +75,7 @@ const icon = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"
 export function createLssrWindow(doc, store, t) {
     const style = doc.createElement('style');
     style.id = 'lssr-window-style';
-    style.textContent = css + redesignCss + (doc.getElementById('lssr-windows-style') ? '' : handlesCss);
+    style.textContent = barCss + css + redesignCss + (doc.getElementById('lssr-windows-style') ? '' : handlesCss);
     doc.head.append(style);
 
     const element = doc.createElement('section');
@@ -98,11 +85,11 @@ export function createLssrWindow(doc, store, t) {
     element.setAttribute('aria-labelledby', 'lssr-window-title');
 
     const bar = doc.createElement('div');
-    bar.className = 'lssr-window-bar';
-    const grip = Object.assign(doc.createElement('button'), { type: 'button', className: 'lssr-window-grip', title: t('move') });
+    bar.className = 'lssr-window-bar lssr-bar';
+    const grip = Object.assign(doc.createElement('button'), { type: 'button', className: 'lssr-window-grip lssr-bar-grip', title: t('move') });
     grip.setAttribute('aria-label', t('move'));
-    const title = Object.assign(doc.createElement('h2'), { id: 'lssr-window-title', textContent: t('title') });
-    const close = Object.assign(doc.createElement('button'), { type: 'button', className: 'lssr-window-close', title: t('close') });
+    const title = Object.assign(doc.createElement('h2'), { id: 'lssr-window-title', className: 'lssr-bar-title', textContent: t('title') });
+    const close = Object.assign(doc.createElement('button'), { type: 'button', className: 'lssr-window-close lssr-bar-close', title: t('close') });
     close.setAttribute('aria-label', t('close'));
     close.innerHTML = '<span aria-hidden="true">×</span>';
     bar.append(grip, title, close);

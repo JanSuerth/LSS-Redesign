@@ -21,6 +21,7 @@ export const skinTokens = /** @type {const} */ ([
     'warning', 'on-warning', 'warning-text', // warning-text: the accent as text on a surface
     'info', 'on-info', 'info-text',
     'font',
+    'radius', // corners of controls and boxes
 ]);
 
 /** @typedef {typeof skinTokens[number]} SkinToken */
@@ -50,7 +51,7 @@ export const skins = [
             error: '#d9534f', 'on-error': '#fff',
             warning: '#f0ad4e', 'on-warning': '#fff', 'warning-text': '#8a6d3b',
             info: '#5bc0de', 'on-info': '#fff', 'info-text': '#31708f',
-            font: gameFont,
+            font: gameFont, radius: '4px',
         },
         dark: {
             page: '#2b2b2b', surface: '#505050', 'surface-2': '#404040', 'surface-3': '#2b2b2b',
@@ -60,7 +61,7 @@ export const skins = [
             error: '#e74c3c', 'on-error': '#fff',
             warning: '#f0ad4e', 'on-warning': '#fff', 'warning-text': '#f0ad4e',
             info: '#3498db', 'on-info': '#fff', 'info-text': '#5bc0de',
-            font: gameFont,
+            font: gameFont, radius: '4px',
         },
     },
     {
@@ -76,7 +77,7 @@ export const skins = [
             error: '#bc001c', 'on-error': '#f9f4f3',
             warning: '#c87c00', 'on-warning': '#1e0d00', 'warning-text': '#824800',
             info: '#007aa6', 'on-info': '#f1f6f8', 'info-text': '#005680',
-            font: '"Noto Sans", system-ui, sans-serif',
+            font: '"Noto Sans", system-ui, sans-serif', radius: '2px',
         },
         dark: {
             page: '#15191e', surface: '#1d232a', 'surface-2': '#191e24',
@@ -88,7 +89,7 @@ export const skins = [
             error: '#ff6266', 'on-error': '#000000',
             warning: '#fcb700', 'on-warning': '#0c0601', 'warning-text': '#fcb700',
             info: '#00bafe', 'on-info': '#01090e', 'info-text': '#00bafe',
-            font: '"Noto Sans", system-ui, sans-serif',
+            font: '"Noto Sans", system-ui, sans-serif', radius: '2px',
         },
     },
 ];
@@ -107,11 +108,18 @@ export function skinOf(value) {
 /** The game's dark theme. The game evaluates its "Automatic" setting itself and marks the body. */
 export const darkBody = '.dark:not(.bright)';
 
+/**
+ * The shared sizes (#182): the same in every skin, so a head, a button or a field has one height everywhere.
+ * `--lssr-size-<name>`.
+ */
+export const sizes = /** @type {const} */ ({ head: '39px', control: '30px', 'control-sm': '24px', field: '30px' });
+
 /** Every skin's tokens, on the body that names it, with the dark set under the game's dark theme. */
 export function tokenCss() {
     const block = (/** @type {TokenSet} */ set) => skinTokens.map(token => `--lssr-${token}: ${set[token]};`).join(' ');
     // A skin that keeps the game's look also keeps the game's colour scheme for its controls and scroll bars.
     const scheme = (/** @type {Skin} */ skin, /** @type {string} */ value) => (skin.restyle ? ` color-scheme: ${value};` : '');
-    return skins.map(skin => `body[data-lssr-skin="${skin.id}"] { ${block(skin.light)}${scheme(skin, 'light')} }
+    const shared = `body[data-lssr-skin] { ${Object.entries(sizes).map(([name, value]) => `--lssr-size-${name}: ${value};`).join(' ')} }\n`;
+    return shared + skins.map(skin => `body[data-lssr-skin="${skin.id}"] { ${block(skin.light)}${scheme(skin, 'light')} }
 body[data-lssr-skin="${skin.id}"]${darkBody} { ${block(skin.dark)}${scheme(skin, 'dark')} }`).join('\n');
 }

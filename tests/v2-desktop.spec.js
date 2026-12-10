@@ -56,6 +56,16 @@ test('the default preset is the game\'s own arrangement below the header', async
     await page.locator('#map').evaluate(map => { map.style.position = 'relative'; map.innerHTML = '<div style="position:absolute;inset:0;z-index:400"></div>'; });
     const grip = centre(await page.getByRole('button', { name: 'Karte verschieben oder Menü öffnen' }).boundingBox());
     expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.className, grip)).toBe('lssr-handle');
+    // Each panel's grip sits level with its heading's title, also in the skin's centred head (chat, radio).
+    const offsets = await page.evaluate(() => ['chat', 'radio'].map(id => {
+        const range = document.createRange();
+        range.selectNodeContents(document.getElementById(`${id}_panel_heading`));
+        const heading = range.getClientRects()[0];
+        const handle = document.querySelector(`#lssr-tile-${id}`)
+            .closest('.lssr-stack').querySelector(':scope > .lssr-handle').getBoundingClientRect();
+        return Math.abs(heading.top + heading.height / 2 - (handle.top + handle.height / 2));
+    }));
+    for (const offset of offsets) expect(offset).toBeLessThan(2);
 
     // No gaps: the desktop fills the window below the header. As in the game: map two thirds beside the mission
     // list on top, buildings, chat and radio in three equal columns below.
@@ -140,16 +150,18 @@ test('a single panel has no tab bar, only its grip beside the game\'s own headin
     await expect(chat.locator('.lssr-bar')).toHaveCount(0);
     const grip = await chat.getByRole('button', { name: 'Move Chat or open its menu' }).boundingBox();
     expect([grip.width, grip.height]).toEqual([24, 28]);
-    // It sits on the heading's first line rather than on a line of its own.
+    // It sits level with the heading's title rather than on a line of its own.
     const line = await page.locator('#chat_panel_heading').evaluate(node => {
-        const box = node.getBoundingClientRect(), style = getComputedStyle(node);
-        return box.top + parseFloat(style.paddingTop) + parseFloat(style.lineHeight) / 2;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const box = range.getClientRects()[0];
+        return box.top + box.height / 2;
     });
-    expect(Math.abs(grip.y + grip.height / 2 - line)).toBeLessThanOrEqual(1);
+    expect(Math.abs(grip.y + grip.height / 2 - line)).toBeLessThan(2);
     // The game's heading makes room for the grip, so the grip never covers its title or buttons.
-    await expect(page.locator('#chat_panel_heading')).toHaveCSS('padding-left', '30px');
+    await expect(page.locator('#chat_panel_heading')).toHaveCSS('padding-left', '34px');
     const heading = await page.locator('#chat_panel_heading').boundingBox();
-    expect(grip.x + grip.width).toBeLessThanOrEqual(heading.x + 30);
+    expect(grip.x + grip.width).toBeLessThanOrEqual(heading.x + 34);
 });
 
 test('every grip has the same dots, on the map and beside a panel whose heading is not shown', async ({ page }) => {
@@ -166,11 +178,11 @@ test('every grip has the same dots, on the map and beside a panel whose heading 
     // While the game has not shown the buildings heading yet, the panel's content moves aside instead.
     const heading = page.locator('#building_panel_heading');
     await heading.evaluate(node => { node.style.display = 'none'; });
-    await expect(page.locator('#lssr-tile-buildings')).toHaveCSS('padding-left', '30px');
+    await expect(page.locator('#lssr-tile-buildings')).toHaveCSS('padding-left', '34px');
     // Once the game shows it, the grip moves onto its first line again.
     await heading.evaluate(node => { node.style.display = ''; });
     await expect(page.locator('#lssr-tile-buildings')).toHaveCSS('padding-left', '0px');
-    await expect(heading).toHaveCSS('padding-left', '30px');
+    await expect(heading).toHaveCSS('padding-left', '34px');
 });
 
 /** Drags from one point to another with the mouse, in small steps, as a player would. */
@@ -448,3 +460,15 @@ for (const theme of ['light', 'dark']) {
         expect(results.violations.map(violation => `${violation.id}: ${violation.nodes.length}`)).toEqual([]);
     });
 }
+
+test('a stack\'s tab bar keeps its own look after the LSSR window was opened', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('https://game.test/?lang=en');
+    const bar = page.locator('.lssr-stack[data-stacked] > .lssr-bar').first();
+    const look = () => bar.evaluate(node => [Math.round(node.getBoundingClientRect().height), getComputedStyle(node).cursor]);
+    const before = await look();
+    // The window and the game's windows share the title bar block; it must not reach the desktop's tab bars.
+    await page.getByRole('button', { name: 'LSSR' }).click();
+    await expect(page.getByRole('dialog', { name: 'LSS-Redesign' })).toBeVisible();
+    expect(await look()).toEqual(before);
+});
