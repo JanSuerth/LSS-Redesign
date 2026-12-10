@@ -42,8 +42,9 @@ export function mountFirstResponder(doc) {
     actions.append(alarm, share, status);
     bar.append(actions);
 
+    // Sharing works only through the game's combined control; the share link alone is never pressed.
     const shareState = () => (doc.getElementById('new_mission_reply') ? 'shared'
-        : doc.querySelector('#mission_alliance_share_btn, .alert_next_alliance') ? 'available' : 'unavailable');
+        : doc.querySelector('.alert_next_alliance') ? 'available' : 'unavailable');
     const state = shareState();
     share.disabled = state === 'unavailable';
     sharedMark.hidden = state !== 'shared';
@@ -87,12 +88,14 @@ export function mountFirstResponder(doc) {
 
         const selector = wantsShare && now === 'available' ? '.alert_next_alliance'
             : modeOf(store.get(modeKey)) === 'alarm' ? '#alert_btn' : '.alert_next';
+        // Without a visible control to dispatch with, nothing is selected and the press is not used up.
+        const controls = () => [...doc.querySelectorAll(selector)].filter(node => visible(node));
+        if (!controls().length) return;
         acted = true;
         vehicle.click();
         // The game's checkbox handler updates the selection and may enable its dispatch controls.
         if (!vehicle.checked) return;
-        const control = [...doc.querySelectorAll(selector)].find(node =>
-            !node.matches(':disabled, .disabled, [aria-disabled="true"]') && visible(node));
+        const control = controls().find(node => !node.matches(':disabled, .disabled, [aria-disabled="true"]'));
         if (control instanceof HTMLElement) control.click();
     }
 
