@@ -212,7 +212,8 @@ test('a backup holds layout, own layouts and window places, and restores them wi
 });
 
 test('a backup holds the language and each feature with its own settings, and restores only what is known and valid', async ({ page }) => {
-    await page.goto('https://game.test/?lang=en');
+    // The page is German, the stored choice English: the file must hold the choice, not the page's language.
+    await page.goto('https://game.test/?lang=de');
     await page.evaluate(() => {
         const set = (key, value) => localStorage.setItem(`lssr2:game.test:${key}`, JSON.stringify(value));
         set('language', 'en');
@@ -222,6 +223,7 @@ test('a backup holds the language and each feature with its own settings, and re
     });
     await page.reload();
     const window = await open(page);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'de');
     await window.getByRole('tab', { name: 'Backup' }).click();
     const [download] = await Promise.all([page.waitForEvent('download'), window.getByRole('button', { name: 'Download backup' }).click()]);
     const file = JSON.parse(readFileSync(await download.path(), 'utf8'));
@@ -230,26 +232,48 @@ test('a backup holds the language and each feature with its own settings, and re
         firstResponder: { on: true, values: { 'firstResponder.mode': 'alarm', 'firstResponder.types': [3, 7] } },
     });
 
-    // The restore sets the switch and the listed keys, checks each value and skips unknown features and keys.
-    file.settings.language = 'xx';
-    file.settings.features.firstResponder.values['firstResponder.hotkey'] = 'F';
-    file.settings.features.firstResponder.values['firstResponder.other'] = 'kept out';
-    file.settings.features.unknown = { on: true, values: { 'unknown.key': 1 } };
-    await page.evaluate(() => {
-        for (const key of ['language', 'feature.firstResponder', 'firstResponder.mode', 'firstResponder.types']) {
-            localStorage.removeItem(`lssr2:game.test:${key}`);
-        }
-    });
-    await window.getByLabel('Backup file').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
-    await window.getByRole('button', { name: 'Restore', exact: true }).click();
-    await expect(window.getByRole('status').last()).toHaveText('Backup restored.');
-    expect(await page.evaluate(() => Object.fromEntries(Object.keys(localStorage)
+    // The player changes everything in the open window, then restores the file: the open tabs show the restored
+    // values again, without a reload.
+    await window.getByRole('tab', { name: 'Features' }).click();
+    await window.getByLabel('Dispatch mode').selectOption('alarmNext');
+    await window.getByRole('switch', { name: 'First Responder' }).uncheck();
+    await window.getByRole('tab', { name: 'Redesign' }).click();
+    await window.getByRole('radio', { name: 'Automatic' }).check();
+    const restore = async content => {
+        await window.getByRole('tab', { name: 'Backup' }).click();
+        await window.getByLabel('Backup file').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(content)) });
+        await window.getByRole('button', { name: 'Restore', exact: true }).click();
+        await expect(window.getByRole('status').last()).toHaveText('Backup restored.');
+    };
+    await restore(file);
+    await window.getByRole('tab', { name: 'Redesign' }).click();
+    await expect(window.getByRole('radio', { name: 'English' })).toBeChecked();
+    await window.getByRole('tab', { name: 'Features' }).click();
+    await expect(window.getByRole('switch', { name: 'First Responder' })).toBeChecked();
+    await expect(window.getByLabel('Dispatch mode')).toHaveValue('alarm');
+
+    // Each value passes its check; unknown features, keys and languages are skipped.
+    const stored = () => page.evaluate(() => Object.fromEntries(Object.keys(localStorage)
         .filter(key => /^lssr2:game\.test:(?:language|feature\.|firstResponder\.|unknown)/u.test(key))
-        .map(key => [key.slice('lssr2:game.test:'.length), JSON.parse(localStorage.getItem(key))])))).toEqual({
+        .map(key => [key.slice('lssr2:game.test:'.length), JSON.parse(localStorage.getItem(key))])));
+    const odd = structuredClone(file);
+    odd.settings.language = 'xx';
+    odd.settings.features.firstResponder.values['firstResponder.hotkey'] = 'F';
+    odd.settings.features.firstResponder.values['firstResponder.other'] = 'kept out';
+    odd.settings.features.unknown = { on: true, values: { 'unknown.key': 1 } };
+    await restore(odd);
+    expect(await stored()).toEqual({
         language: 'auto',
         'feature.firstResponder': true,
         'firstResponder.mode': 'alarm',
         'firstResponder.types': [3, 7],
         'firstResponder.hotkey': '',
     });
+
+    // A malformed feature entry changes nothing, and never switches the feature off.
+    for (const entry of [[], { values: { 'firstResponder.mode': 'alarmNext' } }, { on: 'no' }]) {
+        await restore({ ...file, settings: { ...file.settings, features: { firstResponder: entry } } });
+        expect((await stored())['feature.firstResponder']).toBe(true);
+    }
+    expect((await stored())['firstResponder.mode']).toBe('alarmNext');
 });

@@ -13,13 +13,17 @@ export function languages() {
         .map(code => ({ code, name: String(lookup(locales[code], 'language.name') ?? code) }));
 }
 
+/** The stored choice as each page read it first: a new choice applies from the next load, to every text alike. */
+const chosenOnLoad = new WeakMap();
+
 /**
  * The language of the texts: the player's choice for this edition, else the game's (the first subtag of the page's
- * `lang`). A choice applies from the next page load, since the texts are drawn once.
+ * `lang`). The choice is read once per page, so texts drawn later (a menu, a drag) match those drawn at the start.
  * @param {Document} doc
  */
 export function languageOf(doc) {
-    const chosen = storeFor(doc.location?.hostname ?? location.hostname).get(languageKey);
+    if (!chosenOnLoad.has(doc)) chosenOnLoad.set(doc, storeFor(doc.location?.hostname ?? location.hostname).get(languageKey));
+    const chosen = chosenOnLoad.get(doc);
     if (typeof chosen === 'string' && chosen !== 'auto' && Object.hasOwn(locales, chosen)) return chosen;
     return doc.documentElement.lang.toLowerCase().split(/[-_]/u)[0];
 }

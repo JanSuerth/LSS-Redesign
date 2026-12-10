@@ -36,7 +36,6 @@ lssr:
   noFeatures: Er zijn geen functies geïnstalleerd.
   featureOn: "“{name}” aangezet. Geldt voor inzetvensters die je vanaf nu opent."
   featureOff: "“{name}” uitgezet. Geldt voor inzetvensters die je vanaf nu opent."
-  backupSoon: Binnenkort maak je hier een back-up van je instellingen en layouts.
   layouts: Layouts
   builtIn: Kant-en-klare layouts
   own: Eigen layouts

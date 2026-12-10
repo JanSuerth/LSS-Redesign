@@ -45,6 +45,14 @@ export function fillFeatures(doc, panel, t, store) {
             });
             sync();
             store.watch(featureKey(module.id), sync);
+            // A setting changed elsewhere (another game tab, a restored backup): the settings are built again from the
+            // store, so no control shows an old value.
+            for (const key of Object.keys(module.backup ?? {})) {
+                store.watch(key, () => {
+                    settings.replaceChildren();
+                    sync();
+                });
+            }
         }
         panel.append(status);
     });
