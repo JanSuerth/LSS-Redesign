@@ -1,0 +1,74 @@
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, test } from '@playwright/test';
+import { buildV2 } from '../scripts/build-v2.mjs';
+import { checkLocales } from '../scripts/check-locales.mjs';
+
+// The v2 texts come from one file per language in locales/ (#161): the page language picks the file, and any other
+// language gets English. The check reports a broken file with its line.
+const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+let script;
+
+test.beforeAll(async () => {
+    script = await buildV2();
+});
+
+test.beforeEach(async ({ context, page }) => {
+    await context.route('https://game.test/**', route => {
+        const { pathname } = new URL(route.request().url());
+        const files = { '/': ['tests/fixtures/overview.html', 'text/html'],
+            '/fixture/native.js': ['tests/fixtures/native.js', 'application/javascript'],
+            '/fixture/native.css': ['tests/fixtures/native.css', 'text/css'] };
+        const file = files[pathname];
+        return file ? route.fulfill({ body: read(file[0]), contentType: file[1] }) : route.fulfill({ status: 404 });
+    });
+    await context.addInitScript(source => {
+        window.unsafeWindow = window;
+        new Function(source)();
+    }, script);
+    await page.setViewportSize({ width: 1440, height: 860 });
+});
+
+const expected = {
+    nl: { grip: 'Kaart verplaatsen of menu openen', backup: 'Back-up', preset: 'Grote kaart + tabs' },
+    de: { grip: 'Karte verschieben oder Menü öffnen', backup: 'Sichern', preset: 'Karte groß + Tabs' },
+    en: { grip: 'Move Map or open its menu', backup: 'Backup', preset: 'Large map + tabs' },
+    // A language without a file follows English.
+    fr: { grip: 'Move Map or open its menu', backup: 'Backup', preset: 'Large map + tabs' },
+};
+
+for (const [language, words] of Object.entries(expected)) {
+    test(`a page in "${language}" shows the texts of its locale file`, async ({ page }) => {
+        const errors = [];
+        page.on('pageerror', error => errors.push(error.message));
+        await page.goto(`https://game.test/?lang=${language}`);
+        await expect(page.getByRole('button', { name: words.grip })).toBeVisible();
+        await page.getByRole('button', { name: 'LSSR' }).click();
+        const window = page.getByRole('dialog', { name: 'LSS-Redesign' });
+        await expect(window.getByRole('tab', { name: words.backup })).toBeVisible();
+        await expect(window.getByText(words.preset, { exact: true })).toBeVisible();
+        expect(errors).toEqual([]);
+    });
+}
+
+test('the locale files in the repository pass the check', () => {
+    expect(checkLocales().problems).toEqual([]);
+});
+
+test('the locale check reports YAML errors, missing and extra keys, lists and placeholders with their lines', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'lssr-locales-'));
+    writeFileSync(join(folder, 'en.yml'), 'lssr:\n  close: Close\n  saved: "“{name}” saved."\nsim:\n  radio:\n    - Requests\n    - Messages\n');
+    writeFileSync(join(folder, 'de.yml'), 'lssr:\n  saved: "„{titel}“ gespeichert."\n  extra: Mehr\nsim:\n  radio: Sprechwünsche\n');
+    writeFileSync(join(folder, 'nl.yml'), 'lssr:\n  close: "Sluiten\n');
+    const { problems } = checkLocales(folder);
+    const name = file => join(folder, file);
+    expect(problems).toEqual(expect.arrayContaining([
+        expect.stringMatching(new RegExp(`^${name('nl.yml')}:\\d+: `)),
+        `${name('de.yml')}:2: Missing key "lssr.close".`,
+        `${name('de.yml')}:2: "lssr.saved" must use the placeholders {name} like en.yml, found {titel}.`,
+        `${name('de.yml')}:3: Extra key "lssr.extra" is not in en.yml.`,
+        `${name('de.yml')}:5: "sim.radio" must be a list, as in en.yml.`,
+    ]));
+    expect(problems).toHaveLength(5);
+});

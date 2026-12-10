@@ -1,0 +1,102 @@
+# LSS-Redesign v2 texts in German. The keys match locales/en.yml.
+# Change only the text after the colon. Keep {placeholders} such as {name} as they are. See CONTRIBUTING.md, "Translating".
+lssr:
+  chatHint: Hinweis auf dem Chat-Tab
+  chatHint_mentions: Nur @Erwähnungen und /w zählen
+  chatHint_all: Alle neuen Nachrichten zählen
+  chatHintHint: Gilt, wenn der Chat hinter einem anderen Tab liegt. Der Funk-Tab zeigt einen roten Punkt nur bei einem offenen Sprechwunsch.
+  skin: Skin
+  skinHint: Gilt überall, wo LSS-Redesign läuft, und folgt dem hellen oder dunklen Design des Spiels.
+  skin_game: Spiel
+  skinHint_game: Farben und Schrift des Spiels, nichts wird umgefärbt.
+  skin_sim: SimModus
+  skinHint_sim: Ruhige SimDispatcher-Farben für die ganze Übersicht.
+  skinApplied: Skin „{name}“ angewendet.
+  item: LSSR
+  itemLabel: LSS-Redesign öffnen
+  title: LSS-Redesign
+  close: Schließen
+  move: Fenster verschieben
+  tabs: Bereiche
+  layout: Layout
+  redesign: Redesign
+  features: Features
+  backup: Sichern
+  panels: Panels
+  panelsHint: Ausgeblendete Panels kommen neben ein anderes Panel zurück.
+  noDesktop: Die Panels gibt es nur auf der Übersicht mit der Karte.
+  featuresSoon: Hier kannst du bald Zusatzfunktionen ein- und ausschalten.
+  backupSoon: Hier kannst du bald deine Einstellungen und Layouts sichern und wiederherstellen.
+  layouts: Layouts
+  builtIn: Fertige Layouts
+  own: Eigene Layouts
+  noOwn: Noch keine eigenen Layouts.
+  apply: Anwenden
+  applied: „{name}“ angewendet.
+  more: Weitere Aktionen für „{name}“
+  overwrite: Mit aktuellem überschreiben
+  rename: Umbenennen
+  remove: Löschen
+  saveCurrent: + Aktuelles Layout speichern
+  name: Name
+  save: Speichern
+  cancel: Abbrechen
+  saved: „{name}“ gespeichert.
+  overwritten: „{name}“ überschrieben.
+  renamed: Umbenannt in „{name}“.
+  confirmRemove: „{name}“ löschen?
+  removed: „{name}“ gelöscht.
+  defaultName: Mein Layout
+  exportTitle: Sichern
+  exportHint: Eine Datei mit deinem Layout, deinen eigenen Layouts, dem Skin und den Fensterpositionen für diese Spielversion.
+  export: Sicherung herunterladen
+  importTitle: Wiederherstellen
+  importFile: Sicherungsdatei
+  importWindows: Fensterpositionen übernehmen
+  importButton: Wiederherstellen
+  importHint: Ersetzt dein Layout, deine eigenen Layouts und den Skin.
+  importSummary: "Enthält: Layout, {count} eigene Layouts, Fensterpositionen für {windows} Fensterarten."
+  importDone: Sicherung wiederhergestellt.
+  importV1: Dateien aus Version 1 lassen sich nicht importieren.
+  importEdition: Diese Sicherung gehört zu {edition}, nicht zu dieser Spielversion.
+  importBroken: Die Datei ist keine Sicherung von LSS-Redesign v2.
+  preset:
+    native: Spiel-Standard
+    map-tabs: Karte groß + Tabs
+    three-columns: Drei Spalten
+    missions-wide: Einsatzliste groß
+
+desktop:
+  panel:
+    map: Karte
+    missions: Einsätze
+    buildings: Gebäude
+    chat: Chat
+    radio: Funk
+  remove: "{panel} entfernen"
+  add: Panel hinzufügen
+  addNamed: + {panel} hinzufügen
+  handle: "{panel} verschieben oder Menü öffnen"
+  resize: Größe ändern
+  empty: Alle Panels sind entfernt.
+  hints:
+    chat: "{count} neue Nachrichten"
+    radio: Offener Sprechwunsch
+
+windows:
+  move: Fenster verschieben
+  close: Fenster schließen
+  alliance: Verband
+
+sim:
+  groups:
+    - Disponierung erforderlich
+    - Unterwegs, Bedarf offen
+    - Bedarf erfüllt
+  totals:
+    - [Einsatz, Einsätze]
+    - [Patient, Patienten]
+  radio:
+    - Sprechwünsche
+    - Meldungen
+  vehicles: Fahrzeuge

@@ -1,0 +1,102 @@
+# LSS-Redesign v2 texts in English. English is the source: every other language file has the same keys.
+# Change only the text after the colon. Keep {placeholders} such as {name} as they are. See CONTRIBUTING.md, "Translating".
+lssr:
+  chatHint: Hint on the chat tab
+  chatHint_mentions: Count only @mentions and /w
+  chatHint_all: Count every new message
+  chatHintHint: Applies while the chat is behind another tab. The radio tab shows a red dot only for an open request to speak.
+  skin: Skin
+  skinHint: Applies wherever LSS-Redesign runs and follows the game's light or dark design.
+  skin_game: Game
+  skinHint_game: The game's colours and font; nothing is recoloured.
+  skin_sim: SimModus
+  skinHint_sim: Calm SimDispatcher colours for the whole overview.
+  skinApplied: Skin "{name}" applied.
+  item: LSSR
+  itemLabel: Open LSS-Redesign
+  title: LSS-Redesign
+  close: Close
+  move: Move window
+  tabs: Sections
+  layout: Layout
+  redesign: Redesign
+  features: Features
+  backup: Backup
+  panels: Panels
+  panelsHint: A hidden panel comes back beside another panel.
+  noDesktop: Panels exist only on the overview with the map.
+  featuresSoon: Soon you can turn extra features on and off here.
+  backupSoon: Soon you can back up and restore your settings and layouts here.
+  layouts: Layouts
+  builtIn: Ready-made layouts
+  own: Own layouts
+  noOwn: No own layouts yet.
+  apply: Apply
+  applied: “{name}” applied.
+  more: More actions for “{name}”
+  overwrite: Overwrite with current
+  rename: Rename
+  remove: Delete
+  saveCurrent: + Save current layout
+  name: Name
+  save: Save
+  cancel: Cancel
+  saved: “{name}” saved.
+  overwritten: “{name}” overwritten.
+  renamed: Renamed to “{name}”.
+  confirmRemove: Delete “{name}”?
+  removed: “{name}” deleted.
+  defaultName: My layout
+  exportTitle: Back up
+  exportHint: One file with your layout, your own layouts, the skin and the window positions for this game edition.
+  export: Download backup
+  importTitle: Restore
+  importFile: Backup file
+  importWindows: Restore window positions
+  importButton: Restore
+  importHint: Replaces your layout, your own layouts and the skin.
+  importSummary: "Contains: layout, {count} own layouts, window positions for {windows} window types."
+  importDone: Backup restored.
+  importV1: Files from version 1 cannot be imported.
+  importEdition: This backup belongs to {edition}, not to this game edition.
+  importBroken: This file is not an LSS-Redesign v2 backup.
+  preset:
+    native: Game default
+    map-tabs: Large map + tabs
+    three-columns: Three columns
+    missions-wide: Large mission list
+
+desktop:
+  panel:
+    map: Map
+    missions: Missions
+    buildings: Buildings
+    chat: Chat
+    radio: Radio
+  remove: Remove {panel}
+  add: Add panel
+  addNamed: + Add {panel}
+  handle: Move {panel} or open its menu
+  resize: Resize
+  empty: All panels are removed.
+  hints:
+    chat: "{count} new messages"
+    radio: Open request to speak
+
+windows:
+  move: Move window
+  close: Close window
+  alliance: Alliance
+
+sim:
+  groups:
+    - Dispatch needed
+    - En route, needs open
+    - Needs met
+  totals:
+    - [mission, missions]
+    - [patient, patients]
+  radio:
+    - Requests to speak
+    - Messages
+  vehicles: Vehicles

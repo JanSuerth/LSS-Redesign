@@ -5,6 +5,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { localesFolder, readLocales } from './check-locales.mjs';
 
 const root = new URL('../', import.meta.url);
 
@@ -33,6 +34,23 @@ export function v2Metadata() {
     ].join('\n');
 }
 
+/**
+ * Resolves `import locales from 'lssr:locales'` (src/v2/core/words.js) to the parsed locale files (#161), so the
+ * bundle carries the texts as data and a broken file fails the build.
+ * @type {import('esbuild').Plugin}
+ */
+const localesPlugin = {
+    name: 'lssr-locales',
+    setup(context) {
+        context.onResolve({ filter: /^lssr:locales$/ }, () => ({ path: 'locales', namespace: 'lssr-locales' }));
+        context.onLoad({ filter: /.*/, namespace: 'lssr-locales' }, () => ({
+            contents: JSON.stringify(readLocales()),
+            loader: 'json',
+            watchDirs: [localesFolder],
+        }));
+    },
+};
+
 /** Bundles src/v2/main.js and returns the userscript source. */
 export async function buildV2() {
     const result = await build({
@@ -44,6 +62,7 @@ export async function buildV2() {
         legalComments: 'none',
         logLevel: 'silent',
         write: false,
+        plugins: [localesPlugin],
     });
     return `${v2Metadata()}\n\n${result.outputFiles[0].text}`;
 }

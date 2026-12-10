@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash, createPublicKey, verify } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { readNotes } from './release.mjs';
 
@@ -25,6 +25,14 @@ for (const path of [
 execFileSync(process.execPath, ['--check'], { input: read('installer.user.js.in') });
 // src/kartenlayout.js is the published file and must match its parts in src/layout/.
 execFileSync(process.execPath, [fileURLToPath(new URL('scripts/build-layout.mjs', root)), '--check'], { stdio: 'inherit' });
+
+// The v2 locale files match English (#161). The check needs the yaml package from npm ci; this script stays free of
+// dependencies for the publish workflow, so it skips the check there. CI also runs it through build-v2.mjs --check.
+if (existsSync(new URL('node_modules/yaml/package.json', root))) {
+    execFileSync(process.execPath, [fileURLToPath(new URL('scripts/check-locales.mjs', root))], { stdio: 'inherit' });
+} else {
+    console.log('Locale files not checked: run npm ci first.');
+}
 
 // Pull requests describe changes in changes/; the release workflow turns them into versions.
 readNotes();
