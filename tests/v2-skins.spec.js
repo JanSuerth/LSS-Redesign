@@ -114,6 +114,14 @@ test('the panel heads and the mission type tabs have the same shape in every ski
         expect(await tab.evaluate(node => getComputedStyle(node).borderRadius), skin).toBe('0px');
         // As in the game, a tab shows its icon and count, not its name (that stays its accessible name).
         expect(await tab.evaluate(node => getComputedStyle(node, '::before').content), skin).toBe('none');
+        // The stations' type filters are tab-look toggles of one height, with "Show all" in the middle of their row.
+        const centres = await page.locator('#btn-group-building-select > *').evaluateAll(nodes => nodes.map(node => {
+            const box = node.getBoundingClientRect();
+            return box.top + box.height / 2;
+        }));
+        expect(Math.max(...centres) - Math.min(...centres), skin).toBeLessThanOrEqual(1);
+        const filter = page.locator('#btn-group-building-select > .building_selection').first();
+        expect(await filter.evaluate(node => getComputedStyle(node).borderBottomWidth), skin).toBe('2px');
     }
 });
 

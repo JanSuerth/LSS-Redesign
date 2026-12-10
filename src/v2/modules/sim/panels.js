@@ -32,19 +32,8 @@ ${panels} .dropdown-menu { border: 1px solid var(--lssr-field); border-radius: 0
 ${panels} .dropdown-menu > li > a { color: var(--lssr-text); }
 ${panels} .dropdown-menu > li > a:is(:hover, :focus) { background: var(--lssr-primary); color: var(--lssr-on-primary); }
 
-/* Buildings: the type filters as tab-look toggles, then one block per station with its vehicles inline. (The head is
-   the shared panel head in skins/blocks.js.) */
-${on} #buildings_outer #btn-group-building-select {
-    display: flex; flex-wrap: wrap; gap: 0 2px; margin: -15px -15px 0; padding: 0 8px;
-    border-block-end: 1px solid var(--lssr-line); }
-${on} #buildings_outer #btn-group-building-select > .building_selection {
-    flex: none; min-height: 30px; margin: 0 0 -1px; padding: 5px 8px 3px; border: 0; border-block-end: 2px solid transparent;
-    border-radius: 0; background: transparent; color: var(--lssr-muted); font-weight: 400; float: none; }
-${on} #buildings_outer #btn-group-building-select > .building_selection.btn-success {
-    border-block-end-color: var(--lssr-primary); color: var(--lssr-text); font-weight: 600; }
-${on} #buildings_outer #btn-group-building-select > .building_selection:is(:hover, :focus-visible) {
-    background: color-mix(in oklab, var(--lssr-text) 8%, transparent); color: var(--lssr-text); }
-${on} #buildings_outer #btn-group-building-select > :not(.building_selection) { margin: 4px 0 4px auto; }
+/* Buildings: one block per station with its vehicles inline. (The head and the type filters are shared blocks in
+   skins/blocks.js.) */
 /* A station is one row: the toggle, its name, a summary of its vehicles' status digits and the Details button. The
    toggle (buildings.js) opens the vehicle list below it, where every vehicle has the same width.
    Rows the game hides with an inline style stay hidden. No content-visibility: with thousands of stations it made the
