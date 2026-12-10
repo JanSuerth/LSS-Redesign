@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { buildV2 } from '../scripts/build-v2.mjs';
 import { checkLocales } from '../scripts/check-locales.mjs';
+import { panelsCss } from '../src/v2/modules/sim/panels.js';
 
 // The v2 texts come from one file per language in locales/ (#161): the page language picks the file, and any other
 // language gets English. The check reports a broken file with its line.
@@ -59,8 +60,10 @@ test('the locale files in the repository pass the check', () => {
 test('the locale check reports YAML errors, missing and extra keys, lists and placeholders with their lines', () => {
     const folder = mkdtempSync(join(tmpdir(), 'lssr-locales-'));
     writeFileSync(join(folder, 'en.yml'), 'lssr:\n  close: Close\n  saved: "“{name}” saved."\nsim:\n  radio:\n    - Requests\n    - Messages\n');
-    writeFileSync(join(folder, 'de.yml'), 'lssr:\n  saved: "„{titel}“ gespeichert."\n  extra: Mehr\nsim:\n  radio: Sprechwünsche\n');
+    writeFileSync(join(folder, 'de.yml'), 'lssr:\n  saved: "„{titel}“ gespeichert."\n  extra: Mehr\n  constructor: X\nsim:\n  radio: Sprechwünsche\n');
     writeFileSync(join(folder, 'nl.yml'), 'lssr:\n  close: "Sluiten\n');
+    writeFileSync(join(folder, 'fr.yml'), '# todo\n');
+    writeFileSync(join(folder, 'it.yml'), 'lssr:\n  close: " "\n  saved: "“{name}” salvato."\nsim:\n  radio:\n    - Richieste\n    - Messaggi\n');
     const { problems } = checkLocales(folder);
     const name = file => join(folder, file);
     expect(problems).toEqual(expect.arrayContaining([
@@ -68,7 +71,20 @@ test('the locale check reports YAML errors, missing and extra keys, lists and pl
         `${name('de.yml')}:2: Missing key "lssr.close".`,
         `${name('de.yml')}:2: "lssr.saved" must use the placeholders {name} like en.yml, found {titel}.`,
         `${name('de.yml')}:3: Extra key "lssr.extra" is not in en.yml.`,
-        `${name('de.yml')}:5: "sim.radio" must be a list, as in en.yml.`,
+        `${name('de.yml')}:4: Extra key "lssr.constructor" is not in en.yml.`,
+        `${name('de.yml')}:6: "sim.radio" must be a list, as in en.yml.`,
+        `${name('fr.yml')}:1: The file must hold groups of keys like en.yml.`,
+        `${name('it.yml')}:2: "lssr.close" must not be empty.`,
     ]));
-    expect(problems).toHaveLength(5);
+    expect(problems).toHaveLength(8);
+});
+
+test('a translated section name with quotes or a backslash stays one CSS string', async ({ page }) => {
+    const css = panelsCss({ radio: ['Spraak "open"', 'Back\\slash'] });
+    const contents = await page.evaluate(text => {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(text);
+        return [...sheet.cssRules].map(rule => rule.style?.content ?? '').filter(content => /Spraak|slash/u.test(content));
+    }, css);
+    expect(contents).toEqual(['"Spraak \\"open\\"" / ""', '"Back\\\\slash" / ""']);
 });
