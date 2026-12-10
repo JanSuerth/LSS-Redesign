@@ -1,5 +1,8 @@
 # LSS-Redesign v2 texts in English. English is the source: every other language file has the same keys.
 # Change only the text after the colon. Keep {placeholders} such as {name} as they are. See CONTRIBUTING.md, "Translating".
+language:
+  # The language's own name, shown in the language choice of the LSSR window.
+  name: English
 lssr:
   chatHint: Hint on the chat tab
   chatHint_mentions: Count only @mentions and /w
@@ -12,6 +15,10 @@ lssr:
   skin_sim: SimModus
   skinHint_sim: Calm SimDispatcher colours for the whole overview.
   skinApplied: Skin "{name}" applied.
+  language: Language
+  language_auto: Automatic (the game's language)
+  languageHint: The texts of LSS-Redesign in this game edition. Applies after the game page is reloaded.
+  languageChosen: Language "{name}" chosen. Reload the game page to apply it.
   item: LSSR
   itemLabel: Open LSS-Redesign
   title: LSS-Redesign
