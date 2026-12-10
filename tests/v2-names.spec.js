@@ -19,7 +19,7 @@ test.beforeEach(async ({ context, page }) => {
         const { pathname } = new URL(route.request().url());
         if (pathname === picture) return route.fulfill({ contentType: 'image/svg+xml',
             body: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20" fill="#666"/></svg>' });
-        const files = { '/': ['tests/fixtures/overview.html', 'text/html'],
+        const files = { '/': ['tests/fixtures/overview.html', 'text/html'], '/missions/1': ['tests/fixtures/mission.html', 'text/html'],
             '/fixture/native.js': ['tests/fixtures/native.js', 'application/javascript'],
             '/fixture/native.css': ['tests/fixtures/native.css', 'text/css'] };
         const file = files[pathname];
@@ -167,4 +167,34 @@ test('mission cards: the progress bar and the state picture have names that foll
     const results = await new AxeBuilder({ page }).include('#missions_outer').include('#map_outer')
         .withRules(['aria-progressbar-name', 'image-alt', 'button-name', 'label', 'select-name']).analyze();
     expect(results.violations.flatMap(violation => violation.nodes.map(node => `${violation.id}: ${node.target.join(' ')}`))).toEqual([]);
+});
+
+test('mission window: the progress, the state picture and the icons have names; the game\'s own stay', async ({ page }) => {
+    await page.goto(`${origin}/missions/1?kind=own&vehicleTable&lang=en`);
+    const bar = page.locator('#mission_progress_info .progress-bar');
+    await expect(bar).toHaveAccessibleName('Mission progress');
+    // The bar draws the work still left.
+    await expect(bar).toHaveAttribute('aria-valuenow', '25');
+    await bar.evaluate(node => { node.style.width = '40%'; });
+    await expect(bar).toHaveAttribute('aria-valuenow', '60');
+    const state = page.locator('#mission_general_info img');
+    await state.evaluate(node => node.setAttribute('src', '/images/fire_gelb.png'));
+    await expect(state).toHaveAttribute('alt', 'Attended, not all requirements met');
+    await page.locator('#mission-form').evaluate(form => form.insertAdjacentHTML('beforeend', `
+        <span class="capacity-info"><img src="/images/equipment_dark.svg"> 2/4</span>
+        <span class="capacity-info"><img src="/images/water.svg"> 2000</span>
+        <a href="#" class="show_hide_search"><span class="glyphicon glyphicon-search"></span></a>
+        <a href="#" class="show_hide_search" id="named-search">Search</a>
+        <a href="#" class="show_hide_search" id="labelled-search" aria-label="Find a vehicle"><span class="glyphicon glyphicon-search"></span></a>`));
+    await expect(page.locator('.capacity-info img').first()).toHaveAttribute('alt', 'Equipment');
+    await expect(page.locator('.capacity-info img').last()).not.toHaveAttribute('alt');
+    await expect(page.locator('a.show_hide_search').first()).toHaveAccessibleName('Search vehicles');
+    await expect(page.locator('#named-search')).not.toHaveAttribute('aria-label');
+    // A name the game set before the module saw the link stays.
+    await expect(page.locator('#labelled-search')).toHaveAttribute('aria-label', 'Find a vehicle');
+    // A range of the game's own keeps the module's value off.
+    await bar.evaluate(node => node.setAttribute('aria-valuemax', '10'));
+    await expect(bar).not.toHaveAttribute('aria-valuenow');
+    await expect(bar).toHaveAttribute('aria-valuemax', '10');
+    await expect(bar).toHaveAccessibleName('Mission progress');
 });

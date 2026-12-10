@@ -144,3 +144,5 @@ names:
   unattended: Unattended
   attended: Attended, not all requirements met
   met: In progress, all requirements met
+  equipment: Equipment
+  searchVehicles: Search vehicles
