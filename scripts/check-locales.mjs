@@ -1,7 +1,7 @@
 // Checks the locale files (locales/*.yml, #161) against English, the source:
 //   node scripts/check-locales.mjs [folder]   reports every problem with file and line, exits 1 on any
-// A problem is a YAML error, a key missing from or extra to English, a text where English has a list (or the other
-// way round), or {placeholders} that differ from English. scripts/build-v2.mjs bundles the files through readLocales().
+// A problem is a YAML error, a file without groups (empty or only comments), a key missing from or extra to English,
+// a text where English has a list (or the other way round), an empty text, or {placeholders} that differ from English. scripts/build-v2.mjs bundles the files through readLocales().
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,11 +49,13 @@ export function checkLocales(folder = localesFolder) {
     if (!english) return { locales: {}, problems: [...problems, `${relative(root, folder)}/${source}.yml: The English source file is missing.`] };
 
     for (const [language, file] of Object.entries(parsed)) {
-        if (!file.data || !english.data) continue;
-        if (typeof file.data !== 'object' || Array.isArray(file.data)) {
+        // A file with a YAML error is already reported; an empty one would ship without a single text.
+        if (file.problems.length) continue;
+        if (!file.data || typeof file.data !== 'object' || Array.isArray(file.data) || !Object.keys(file.data).length) {
             problems.push(`${file.name}:1: The file must hold groups of keys like ${source}.yml.`);
             continue;
         }
+        if (!english.data || english.problems.length) continue;
         const compare = (theirs, ours, path) => {
             const at = path.join('.');
             const line = () => file.lineOf(file.document.getIn(path, true) ?? file.document.getIn(path.slice(0, -1), true));
@@ -67,6 +69,7 @@ export function checkLocales(folder = localesFolder) {
                 return;
             }
             if (kind === 'text') {
+                if (!theirs.trim()) problems.push(`${file.name}:${line()}: "${at}" must not be empty.`);
                 const expected = placeholdersOf(ours).join(', ');
                 const found = placeholdersOf(theirs).join(', ');
                 if (language !== source && expected !== found) {
@@ -79,9 +82,9 @@ export function checkLocales(folder = localesFolder) {
                 ours.forEach((item, index) => index < theirs.length && compare(theirs[index], item, [...path, index]));
                 return;
             }
-            for (const key of Object.keys(ours)) compare(theirs[key], ours[key], [...path, key]);
+            for (const key of Object.keys(ours)) compare(Object.hasOwn(theirs, key) ? theirs[key] : undefined, ours[key], [...path, key]);
             for (const key of Object.keys(theirs)) {
-                if (!(key in ours)) problems.push(`${file.name}:${file.lineOf(file.document.getIn([...path, key], true))}: Extra key "${[...path, key].join('.')}" is not in ${source}.yml.`);
+                if (!Object.hasOwn(ours, key)) problems.push(`${file.name}:${file.lineOf(file.document.getIn([...path, key], true))}: Extra key "${[...path, key].join('.')}" is not in ${source}.yml.`);
             }
         };
         compare(file.data, english.data, []);
