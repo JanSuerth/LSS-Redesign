@@ -21,6 +21,21 @@ export function keepNames(doc, collect, watch) {
     /** @type {WeakMap<Element, Set<string>>} Attributes someone else changed after they were written. */
     const foreign = new WeakMap();
 
+    const giveUp = (node, attribute) => {
+        if (!foreign.has(node)) foreign.set(node, new Set());
+        foreign.get(node).add(attribute);
+    };
+    // Every change to a written attribute that the module did not make is someone else's, even one that ends on the
+    // value the module wrote.
+    const note = records => {
+        for (const { type, target, attributeName } of records) {
+            const attributes = type === 'attributes' ? written.get(/** @type {Element} */ (target)) : undefined;
+            if (!attributes?.has(attributeName)) continue;
+            attributes.delete(attributeName);
+            giveUp(target, attributeName);
+        }
+    };
+
     const pass = () => {
         /** @type {Map<Element, Map<string, string>>} */
         const wanted = new Map();
@@ -33,7 +48,7 @@ export function keepNames(doc, collect, watch) {
             for (const [attribute, value] of attributes) {
                 const others = node.getAttribute(attribute) !== value;
                 if (!others && wanted.get(node)?.get(attribute) === value) continue;
-                if (others) foreign.has(node) ? foreign.get(node).add(attribute) : foreign.set(node, new Set([attribute]));
+                if (others) giveUp(node, attribute);
                 else node.removeAttribute(attribute);
                 attributes.delete(attribute);
             }
@@ -50,7 +65,10 @@ export function keepNames(doc, collect, watch) {
     };
 
     let queued = 0;
-    const observer = new MutationObserver(() => schedule());
+    const observer = new MutationObserver(records => {
+        note(records);
+        schedule();
+    });
     /** @type {Observe} */
     const observe = (node, deep = true) => {
         if (!node) return;
@@ -58,6 +76,8 @@ export function keepNames(doc, collect, watch) {
             : { childList: true });
     };
     const run = () => {
+        note(observer.takeRecords());
+        observer.disconnect();
         pass();
         watch(observe);
     };
@@ -72,6 +92,7 @@ export function keepNames(doc, collect, watch) {
     const view = doc.defaultView;
     view?.addEventListener('resize', schedule);
     return () => {
+        note(observer.takeRecords());
         observer.disconnect();
         view?.removeEventListener('resize', schedule);
         if (queued) cancelAnimationFrame(queued);

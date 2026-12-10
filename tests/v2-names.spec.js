@@ -185,16 +185,78 @@ test('mission window: the progress, the state picture and the icons have names; 
         <span class="capacity-info"><img src="/images/water.svg"> 2000</span>
         <a href="#" class="show_hide_search"><span class="glyphicon glyphicon-search"></span></a>
         <a href="#" class="show_hide_search" id="named-search">Search</a>
-        <a href="#" class="show_hide_search" id="labelled-search" aria-label="Find a vehicle"><span class="glyphicon glyphicon-search"></span></a>`));
+        <a href="#" class="show_hide_search" id="labelled-search" aria-label="Find a vehicle"><span class="glyphicon glyphicon-search"></span></a>
+        <a href="#" class="show_hide_search" id="titled-search" title="Find an available vehicle"><span class="glyphicon glyphicon-search"></span></a>`));
     await expect(page.locator('.capacity-info img').first()).toHaveAttribute('alt', 'Equipment');
     await expect(page.locator('.capacity-info img').last()).not.toHaveAttribute('alt');
     await expect(page.locator('a.show_hide_search').first()).toHaveAccessibleName('Search vehicles');
     await expect(page.locator('#named-search')).not.toHaveAttribute('aria-label');
     // A name the game set before the module saw the link stays.
     await expect(page.locator('#labelled-search')).toHaveAttribute('aria-label', 'Find a vehicle');
+    await expect(page.locator('#titled-search')).not.toHaveAttribute('aria-label');
     // A range of the game's own keeps the module's value off.
     await bar.evaluate(node => node.setAttribute('aria-valuemax', '10'));
     await expect(bar).not.toHaveAttribute('aria-valuenow');
     await expect(bar).toHaveAttribute('aria-valuemax', '10');
     await expect(bar).toHaveAccessibleName('Mission progress');
+});
+
+test('a name given up stays given up, even when someone restores the same value', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${origin}/?lang=en`);
+    await addGameBar(page);
+    const daily = page.locator('#menu_daily_rewards');
+    await expect(daily).toHaveAttribute('aria-label', 'Daily rewards');
+    // Another script writes its own name and then the same text again, within one frame: the name is now theirs.
+    await daily.evaluate(node => {
+        node.setAttribute('aria-label', 'Rewards');
+        node.setAttribute('aria-label', 'Daily rewards');
+    });
+    await page.evaluate(() => document.head.insertAdjacentHTML('beforeend',
+        '<style>#menu_daily_rewards .visible-xs { display: inline !important; }</style>'));
+    await page.locator('#navigation_top .credits-value').evaluate(node => { node.textContent = '1,241'; });
+    await page.waitForTimeout(150);
+    await expect(daily).toHaveAttribute('aria-label', 'Daily rewards');
+
+    // A card picture whose name someone removed stays without one when its state changes.
+    const state = page.locator('#mission_vehicle_state_1');
+    await expect(state).toHaveAttribute('alt', 'Unattended');
+    await state.evaluate(node => node.removeAttribute('alt'));
+    await state.evaluate(node => node.setAttribute('src', '/images/fire_gelb.png'));
+    await page.waitForTimeout(150);
+    await expect(state).not.toHaveAttribute('alt');
+    // A bar named through a title keeps that name.
+    await page.locator('#missions-panel-body').evaluate(body => {
+        const card = body.querySelector('.missionSideBarEntry').cloneNode(true);
+        for (const node of card.querySelectorAll('[id]')) node.id = node.id.replace(/_1$/u, '_3');
+        for (const node of card.querySelectorAll('[alt], [aria-label], [aria-valuenow]')) {
+            node.removeAttribute('alt'); node.removeAttribute('aria-label'); node.removeAttribute('aria-valuenow');
+        }
+        card.querySelector('#mission_bar_3').setAttribute('title', 'Work left');
+        body.append(card);
+    });
+    await expect(page.locator('#mission_bar_3')).toHaveAttribute('aria-valuenow', '0');
+    await expect(page.locator('#mission_bar_3')).not.toHaveAttribute('aria-label');
+});
+
+test('card names follow native titles, list replacements and cards moved out of the list', async ({ page }) => {
+    await page.goto(`${origin}/?lang=en`);
+    const bar = page.locator('#mission_bar_1');
+    await expect(bar).toHaveAccessibleName('Mission progress');
+    await bar.evaluate(node => node.setAttribute('title', 'Work remaining'));
+    await expect(bar).toHaveAccessibleName('Work remaining');
+    await bar.evaluate(node => node.removeAttribute('title'));
+    await expect(bar).toHaveAccessibleName('Mission progress');
+
+    await page.locator('#missions_outer').evaluate(list => {
+        const replacement = list.cloneNode(true);
+        replacement.querySelector('#mission_bar_1').removeAttribute('aria-label');
+        replacement.querySelector('#mission_vehicle_state_1').removeAttribute('alt');
+        list.replaceWith(replacement);
+    });
+    await expect(bar).toHaveAccessibleName('Mission progress');
+    const icon = page.locator('#mission_vehicle_state_1');
+    await expect(icon).toHaveAttribute('alt', 'Unattended');
+    await icon.evaluate(node => document.body.append(node));
+    await expect(icon).not.toHaveAttribute('alt');
 });

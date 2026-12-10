@@ -19,18 +19,20 @@ export function progressOf(bar) {
 }
 
 /**
- * @param {Document} doc
  * @param {Element} root The mission list.
  * @param {ReturnType<typeof import('../../core/words.js').wordsFor>} t
  * @returns {() => void} Removes the names the module wrote.
  */
-export function startCardNames(doc, root, t) {
+export function startCardNames(root, t) {
     const states = { rot: t('unattended'), gelb: t('attended'), gruen: t('met') };
     /** @type {Map<Element, Map<string, string>>} */
     const owned = new Map();
+    /** @type {WeakMap<Element, Set<string>>} Attributes someone else changed after the module wrote them. */
+    const foreign = new WeakMap();
     const pending = new Set(root.querySelectorAll(both));
+    /** @type {Set<Element>} Named elements taken out of the list; stripped if they do not come back. */
+    const gone = new Set();
     let frame = 0;
-    let removed = false;
     const set = (element, attribute, value) => {
         const mine = owned.get(element);
         if (value === undefined) {
@@ -40,8 +42,8 @@ export function startCardNames(doc, root, t) {
             element.removeAttribute(attribute);
             return;
         }
-        // A value someone else set stays theirs.
-        if (!mine?.has(attribute) && element.hasAttribute(attribute)) return;
+        // A value someone else set, or an attribute someone else changed, stays theirs.
+        if (foreign.get(element)?.has(attribute) || (!mine?.has(attribute) && element.hasAttribute(attribute))) return;
         if (element.getAttribute(attribute) !== value) element.setAttribute(attribute, value);
         if (mine) mine.set(attribute, value);
         else owned.set(element, new Map([[attribute, value]]));
@@ -54,7 +56,9 @@ export function startCardNames(doc, root, t) {
     };
     const describe = element => {
         if (element.matches(barSelector)) {
-            set(element, 'aria-label', t('progress'));
+            // A name the game gives through a title or a label element is the bar's name.
+            const named = element.matches('[aria-labelledby], [title]:not([title=""])');
+            set(element, 'aria-label', named ? undefined : t('progress'));
             // The game declares a 0 to 100 range; a value of its own wins.
             const native = element.hasAttribute('aria-valuenow') && !owned.get(element)?.has('aria-valuenow');
             const scale = (element.getAttribute('aria-valuemin') ?? '0') === '0' && (element.getAttribute('aria-valuemax') ?? '100') === '100';
@@ -70,7 +74,12 @@ export function startCardNames(doc, root, t) {
     const handle = records => {
         for (const { type, target, attributeName, addedNodes, removedNodes } of records) {
             if (type === 'childList') {
-                if (removedNodes.length && owned.size) removed = true;
+                // Only elements can carry names; a counter's text node changing costs nothing.
+                for (const node of removedNodes) {
+                    if (!(node instanceof Element) || !owned.size) continue;
+                    if (owned.has(node)) gone.add(node);
+                    for (const element of node.querySelectorAll(both)) if (owned.has(element)) gone.add(element);
+                }
                 for (const node of addedNodes) {
                     if (!(node instanceof Element)) continue;
                     if (node.matches(both)) pending.add(node);
@@ -79,33 +88,40 @@ export function startCardNames(doc, root, t) {
                 continue;
             }
             const element = /** @type {Element} */ (target);
-            // Someone else wrote one of the module's attributes: from now on it is theirs.
-            if (written.includes(attributeName) && owned.get(element)?.get(attributeName) !== element.getAttribute(attributeName)) {
-                const mine = owned.get(element);
-                mine?.delete(attributeName);
-                if (mine && !mine.size) owned.delete(element);
+            // The module writes only while it is not observing, so any change to one of its attributes is someone
+            // else's, even one that ends on the same value: from now on the attribute is theirs.
+            const mine = owned.get(element);
+            if (mine?.has(attributeName)) {
+                mine.delete(attributeName);
+                if (!mine.size) owned.delete(element);
+                if (!foreign.has(element)) foreign.set(element, new Set());
+                foreign.get(element).add(attributeName);
             }
             if (element.matches(both) || owned.has(element)) pending.add(element);
         }
     };
     const options = { subtree: true, childList: true, attributes: true,
-        attributeFilter: ['id', 'class', 'style', 'src', 'role', 'aria-valuemin', 'aria-valuemax', ...written] };
+        attributeFilter: ['id', 'class', 'style', 'src', 'role', 'title', 'aria-labelledby', 'aria-valuemin', 'aria-valuemax', ...written] };
     const flush = () => {
         frame = 0;
         handle(observer.takeRecords());
         observer.disconnect();
-        for (const element of pending) if (element.isConnected) describe(element);
+        for (const element of pending) {
+            if (root.contains(element)) describe(element);
+            else strip(element);
+        }
         pending.clear();
-        if (removed) for (const element of [...owned.keys()]) if (!element.isConnected) strip(element);
-        removed = false;
+        for (const element of gone) if (!root.contains(element)) strip(element);
+        gone.clear();
         observer.observe(root, options);
     };
     const observer = new MutationObserver(records => {
         handle(records);
-        if (pending.size || removed) frame ||= requestAnimationFrame(flush);
+        if (pending.size || gone.size) frame ||= requestAnimationFrame(flush);
     });
     flush();
     return () => {
+        handle(observer.takeRecords());
         observer.disconnect();
         if (frame) cancelAnimationFrame(frame);
         for (const element of [...owned.keys()]) strip(element);

@@ -15,7 +15,7 @@ export function startMissionNames(doc) {
     return keepNames(doc, want => {
         const bar = /** @type {HTMLElement | null} */ (doc.querySelector('#mission_progress_info .progress > .progress-bar[role="progressbar"]'));
         if (bar) {
-            want(bar, 'aria-label', t('progress'));
+            if (!bar.matches('[aria-labelledby], [title]:not([title=""])')) want(bar, 'aria-label', t('progress'));
             // The bar draws the work still left; it is exposed as the progress made, unless the game gives another range.
             const scale = (bar.getAttribute('aria-valuemin') ?? '0') === '0' && (bar.getAttribute('aria-valuemax') ?? '100') === '100';
             const done = scale ? progressOf(bar) : undefined;
@@ -36,7 +36,8 @@ export function startMissionNames(doc) {
             if (/(?:^|\/)equipment(?:_dark)?\.(?:png|svg)(?:\?.*)?$/u.test(icon.getAttribute('src') ?? '')) want(icon, 'alt', t('equipment'));
         }
         for (const link of doc.querySelectorAll('a.show_hide_search')) {
-            if (!link.textContent.trim() && !link.querySelector('img')) want(link, 'aria-label', t('searchVehicles'));
+            const named = link.matches('[aria-labelledby], [title]:not([title=""])') || link.querySelector('img[alt]:not([alt=""]), svg title, [aria-label]:not([aria-label=""]), [aria-labelledby]');
+            if (!link.textContent.trim() && !named) want(link, 'aria-label', t('searchVehicles'));
         }
     }, observe => {
         observe(doc.getElementById('mission_general_info'));

@@ -19,8 +19,6 @@ export const names = {
             return;
         }
         startNames(document);
-        const list = document.getElementById('missions_outer');
-        if (list) startCardNames(document, list, wordsFor(document, 'names'));
     },
 };
 
@@ -32,17 +30,33 @@ export const names = {
  */
 export function startNames(doc) {
     const t = wordsFor(doc, 'names');
-    return keepNames(doc, want => {
+    let cards;
+    let listParent = doc.getElementById('map_outer')?.parentElement;
+    let stopCards;
+    const stopNames = keepNames(doc, want => {
+        const list = doc.getElementById('missions_outer');
+        if (list !== cards) {
+            stopCards?.();
+            stopCards = list && startCardNames(list, t);
+            cards = list;
+        }
+        if (list?.parentElement) listParent = list.parentElement;
         controlNames(doc, t, want);
         const bar = doc.getElementById('col_navbar_holder');
         if (bar) barNames(doc, bar, t, want);
     }, observe => {
         observe(doc.getElementById('col_navbar_holder'));
         observe(doc.getElementById('missions-panel-head'));
+        // A replaced list gets a fresh card observer; its contents are watched separately.
+        observe(listParent, false);
         // A map filter button the game adds later.
         observe(doc.getElementById('map_outer'), false);
         for (const button of doc.querySelectorAll('.map-filters-btn')) observe(button);
     });
+    return () => {
+        stopNames();
+        stopCards?.();
+    };
 }
 
 /**
