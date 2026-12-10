@@ -1,0 +1,6 @@
+{
+  "component": "layout",
+  "bump": "patch",
+  "changelog": ["v2: the SimModus mission window gets its read-only mission model, vehicle planner and reply template logic (#156); nothing is shown yet."],
+  "readme": ["v2: read-only logic for the SimModus mission window (#156)."]
+}
