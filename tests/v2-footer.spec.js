@@ -49,6 +49,13 @@ test.beforeEach(async ({ context }) => {
             window.__switchedTo = href;
             return false;
         };
+        // The footer's links as the parser inserts them, so the test can tell the game's own nodes from copies.
+        window.__footerLinks = [];
+        new MutationObserver(records => {
+            for (const node of records.flatMap(record => [...record.addedNodes])) {
+                if (node instanceof Element) window.__footerLinks.push(...node.matches('footer a') ? [node] : node.querySelectorAll('footer a'));
+            }
+        }).observe(document, { childList: true, subtree: true });
         new Function(source)();
     }, script);
 });
@@ -69,7 +76,10 @@ test('the footer links the help menu lacks move into it, and the covered footer 
     await menu.evaluate(node => { node.style.display = 'block'; });
     const edition = menu.getByRole('link', { name: 'Other edition' });
     await expect(edition).toHaveCount(1);
-    // The game's own link, moved with its handler: it still calls the game's edition switch.
+    // The game's own links, moved with their handlers: the same nodes, not copies, and the edition link still calls
+    // the game's edition switch.
+    expect(await menu.evaluate(node => [...node.querySelectorAll('.lssr-help-social a, .lssr-help-editions a, a[href="/partner"]')]
+        .map(link => window.__footerLinks.includes(link)))).toEqual([true, true, true]);
     await edition.click();
     expect(await page.evaluate(() => window.__switchedTo)).toBe('https://www.other-edition.test/');
     await expect(page.locator('footer.footer')).toBeHidden();
