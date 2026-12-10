@@ -23,3 +23,87 @@ export const barCss = `
 .lssr-bar .lssr-bar-grip:hover::before { opacity: 1; }
 .lssr-bar :is(.lssr-bar-grip, .lssr-bar-close):focus-visible { outline: 2px solid var(--lssr-primary, #428bca); outline-offset: -2px; }
 `;
+
+/**
+ * Where the shared blocks restyle the game's own controls: the overview's panels and the LSSR window, and every page
+ * shown in a game window (`html[data-lssr-frame]`). The game's header, the map and pages opened in a tab of their own
+ * keep the game's look. Wrapped in :where(), so the sim module's panel rules (with ids) stay more specific.
+ */
+const scope = ':where(#missions_outer, #buildings_outer, #chat_outer, #radio_outer, #lssr-window, html[data-lssr-frame] body > *)';
+
+/**
+ * Buttons, tabs, fields, tables, labels and alerts of the game (Bootstrap 3 classes), in the shapes of the approved
+ * mockup (#182) and the colours of the skin. Only looks change: no element is added, moved or hidden, and an inline
+ * colour the game or the player set (a dispatch rule's button colour, for example) still wins, since nothing here is
+ * !important.
+ */
+export const controlsCss = `
+html[data-lssr-frame] body[data-lssr-skin] { background-color: var(--lssr-surface); color: var(--lssr-text); font-family: var(--lssr-font); }
+body[data-lssr-skin] ${scope} .btn { padding: 5px 12px; border: 1px solid var(--lssr-field); background-color: var(--lssr-surface);
+    background-image: none; font: 600 12.5px/18px var(--lssr-font); text-shadow: none; box-shadow: none;
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+${scope} .btn { border-radius: var(--lssr-radius); }
+/* A button with a colour of its own (a dispatch rule's, set inline) keeps the text colour the game gives it. */
+body[data-lssr-skin] ${scope} .btn:not([style*="background"]) { color: var(--lssr-text); }
+body[data-lssr-skin] ${scope} :is(.btn-sm, .btn-xs) { padding: 3px 8px; font-size: 12px; line-height: 16px; }
+body[data-lssr-skin] ${scope} .btn:not([style*="background"]):is(:hover, :focus-visible) { background-color: var(--lssr-surface-2); color: var(--lssr-text); }
+body[data-lssr-skin] ${scope} .btn:focus-visible { outline: 2px solid var(--lssr-primary); outline-offset: 1px; }
+body[data-lssr-skin] ${scope} :is(.btn-primary, .btn-primary:hover, .btn-primary:focus-visible) { border-color: transparent;
+    background-color: var(--lssr-primary); color: var(--lssr-on-primary); }
+body[data-lssr-skin] ${scope} :is(.btn-success, .btn-success:hover, .btn-success:focus-visible) { border-color: transparent;
+    background-color: var(--lssr-success); color: var(--lssr-on-success); }
+body[data-lssr-skin] ${scope} :is(.btn-danger, .btn-danger:hover, .btn-danger:focus-visible) { border-color: transparent;
+    background-color: var(--lssr-error); color: var(--lssr-on-error); }
+body[data-lssr-skin] ${scope} :is(.btn-warning, .btn-warning:hover, .btn-warning:focus-visible) { border-color: transparent;
+    background-color: var(--lssr-warning); color: var(--lssr-on-warning); }
+body[data-lssr-skin] ${scope} :is(.btn-info, .btn-info:hover, .btn-info:focus-visible) { border-color: transparent;
+    background-color: var(--lssr-info); color: var(--lssr-on-info); }
+body[data-lssr-skin] ${scope} :is(.btn-primary, .btn-success, .btn-danger, .btn-warning, .btn-info):hover { filter: brightness(1.08); }
+body[data-lssr-skin] ${scope} .btn:is(.active, :active) { box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 35%, transparent); }
+
+/* Tabs and pills: one underlined tab row. */
+body[data-lssr-skin] ${scope} :is(.nav-tabs, .nav-pills) { border-bottom: 1px solid var(--lssr-line); background: none; }
+body[data-lssr-skin] ${scope} :is(.nav-tabs, .nav-pills) > li { margin-bottom: -1px; }
+body[data-lssr-skin] ${scope} :is(.nav-tabs, .nav-pills) > li > a { margin: 0; padding: 7px 12px; border: 0; border-bottom: 2px solid transparent;
+    border-radius: 0; background: none; color: var(--lssr-muted); font: 400 13px/18px var(--lssr-font); }
+body[data-lssr-skin] ${scope} :is(.nav-tabs, .nav-pills) > li > a:is(:hover, :focus-visible) { background: none; color: var(--lssr-text); }
+body[data-lssr-skin] ${scope} :is(.nav-tabs, .nav-pills) > li.active > a { border-bottom-color: var(--lssr-primary); background: none;
+    color: var(--lssr-text); font-weight: 600; }
+
+/* Fields. */
+body[data-lssr-skin] ${scope} :is(.form-control, input:is([type="text"], [type="search"], [type="number"], [type="email"], [type="password"]), select) {
+    height: var(--lssr-size-field); padding: 4px 9px; border: 1px solid var(--lssr-field); background-color: var(--lssr-surface);
+    color: var(--lssr-text); font: 400 13px/20px var(--lssr-font); box-shadow: none; }
+body[data-lssr-skin] ${scope} textarea.form-control { height: auto; }
+${scope} :is(.form-control, input:is([type="text"], [type="search"], [type="number"], [type="email"], [type="password"]), select) {
+    border-radius: var(--lssr-radius); }
+body[data-lssr-skin] ${scope} :is(.form-control, input, select, textarea):focus { border-color: var(--lssr-primary);
+    outline: 2px solid color-mix(in oklab, var(--lssr-primary) 35%, transparent); outline-offset: 0; box-shadow: none; }
+
+/* Tables. */
+body[data-lssr-skin] ${scope} .table { color: var(--lssr-text); background-color: var(--lssr-surface); }
+body[data-lssr-skin] ${scope} .table > thead > tr > th { padding: 6px 8px; border-bottom: 1px solid var(--lssr-line); background-color: var(--lssr-surface-2);
+    color: var(--lssr-muted); font: 600 11px/16px var(--lssr-font); letter-spacing: .04em; text-transform: uppercase; }
+body[data-lssr-skin] ${scope} .table > tbody > tr > td { border-top: 0; border-bottom: 1px solid var(--lssr-line); }
+body[data-lssr-skin] ${scope} .table-striped > tbody > tr:nth-of-type(odd) { background-color: color-mix(in oklab, var(--lssr-text) 3%, var(--lssr-surface)); }
+body[data-lssr-skin] ${scope} .table-striped > tbody > tr:nth-of-type(even) { background-color: var(--lssr-surface); }
+body[data-lssr-skin] ${scope} .table-hover > tbody > tr:hover { background-color: color-mix(in oklab, var(--lssr-primary) 8%, var(--lssr-surface)); }
+
+/* Labels: square status chips. A chat name keeps the game's colour for the sender's role. */
+body[data-lssr-skin] ${scope} .label:not(.chat-username) { padding: 2px 6px; font: 700 11px/1.2 var(--lssr-font); text-transform: none; }
+${scope} .label:not(.chat-username) { border-radius: var(--lssr-radius); }
+body[data-lssr-skin] ${scope} .label-default:not(.chat-username) { background-color: var(--lssr-surface-3); color: var(--lssr-text); }
+body[data-lssr-skin] ${scope} .label-primary:not(.chat-username) { background-color: var(--lssr-primary); color: var(--lssr-on-primary); }
+body[data-lssr-skin] ${scope} .label-success:not(.chat-username) { background-color: var(--lssr-success); color: var(--lssr-on-success); }
+body[data-lssr-skin] ${scope} .label-danger:not(.chat-username) { background-color: var(--lssr-error); color: var(--lssr-on-error); }
+body[data-lssr-skin] ${scope} .label-warning:not(.chat-username) { background-color: var(--lssr-warning); color: var(--lssr-on-warning); }
+body[data-lssr-skin] ${scope} .label-info:not(.chat-username) { background-color: var(--lssr-info); color: var(--lssr-on-info); }
+
+/* Alerts: a stripe in the accent on a tinted surface. */
+body[data-lssr-skin] ${scope} .alert { padding: 8px 10px; border: 0; border-left: 3px solid var(--lssr-info); border-radius: 0;
+    background-color: color-mix(in oklab, var(--lssr-info) 12%, var(--lssr-surface)); background-image: none; color: var(--lssr-text);
+    box-shadow: none; text-shadow: none; }
+body[data-lssr-skin] ${scope} .alert-success { border-left-color: var(--lssr-success); background-color: color-mix(in oklab, var(--lssr-success) 12%, var(--lssr-surface)); }
+body[data-lssr-skin] ${scope} .alert-danger { border-left-color: var(--lssr-error); background-color: color-mix(in oklab, var(--lssr-error) 12%, var(--lssr-surface)); }
+body[data-lssr-skin] ${scope} .alert-warning { border-left-color: var(--lssr-warning); background-color: color-mix(in oklab, var(--lssr-warning) 14%, var(--lssr-surface)); }
+`;

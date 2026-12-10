@@ -238,3 +238,37 @@ test('every game window has the same title bar: grip, the page title and a close
     await page.keyboard.press('ArrowRight');
     await expect.poll(async () => (await boxOf(page)).x - before.x).toBe(10);
 });
+
+test('a game window draws the game\'s controls as the shared blocks, in the skin\'s colours', async ({ page }) => {
+    await openWindow(page, '/vehicles/1');
+    const frame = page.frameLocator('#lightbox_box iframe');
+    // SimModus, the default: 2px corners, Noto Sans, 30px and 24px buttons.
+    const stats = frame.locator('a[href="#stats"]');
+    await expect(stats).toHaveCSS('height', '30px');
+    await expect(frame.locator('#change_fms')).toHaveCSS('height', '24px');
+    await expect(frame.locator('a[href="#move"]')).toHaveCSS('border-top-left-radius', '2px');
+    await expect(frame.locator('a[href="#delete"]')).toHaveCSS('background-color', 'rgb(188, 0, 28)');
+    expect(await frame.locator('body').evaluate(body => getComputedStyle(body).fontFamily)).toContain('Noto Sans');
+    // Pills are an underlined tab row.
+    const active = frame.locator('.nav-pills > li.active > a');
+    await expect(active).toHaveCSS('border-bottom-color', 'rgb(28, 93, 197)');
+    await expect(active).toHaveCSS('border-top-left-radius', '0px');
+    // The skin's colours keep their contrast (the synthetic page's own structure is not under test here).
+    const results = await new AxeBuilder({ page }).include(['#lightbox_box iframe']).withRules(['color-contrast']).analyze();
+    expect(results.violations).toEqual([]);
+    // An inline colour the game or the player set still wins, with the game's own text colour.
+    const move = frame.locator('a[href="#move"]');
+    const gameText = await move.evaluate(node => {
+        node.style.backgroundColor = 'rgb(167, 12, 0)';
+        return getComputedStyle(node).color;
+    });
+    await expect(move).toHaveCSS('background-color', 'rgb(167, 12, 0)');
+    expect(gameText).not.toBe('rgb(23, 34, 52)');
+    // Outside the panels and windows, the game keeps its look: the overview's own buttons are not restyled.
+    const outside = await page.evaluate(() => {
+        const button = Object.assign(document.createElement('a'), { className: 'btn btn-default', textContent: 'Header' });
+        document.body.append(button);
+        return getComputedStyle(button).fontFamily;
+    });
+    expect(outside).not.toContain('Noto Sans');
+});
