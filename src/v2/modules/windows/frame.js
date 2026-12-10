@@ -5,11 +5,11 @@
 
 import { barCss } from '../skins/blocks.js';
 
-/** @type {Record<string, Record<'move' | 'close', string>>} */
+/** @type {Record<string, Record<'move' | 'close' | 'alliance', string>>} */
 const words = {
-    de: { move: 'Fenster verschieben', close: 'Fenster schließen' },
-    en: { move: 'Move window', close: 'Close window' },
-    nl: { move: 'Venster verplaatsen', close: 'Venster sluiten' },
+    de: { move: 'Fenster verschieben', close: 'Fenster schließen', alliance: 'Verband' },
+    en: { move: 'Move window', close: 'Close window', alliance: 'Alliance' },
+    nl: { move: 'Venster verplaatsen', close: 'Venster sluiten', alliance: 'Team' },
 };
 
 /** Where a drag never starts, so links, buttons and fields keep their single native action. */
@@ -69,18 +69,29 @@ html[data-lssr-moving], html[data-lssr-moving] * { cursor: grabbing !important; 
     header.append(grip, title, close);
     doc.body.prepend(header);
 
+    const clean = text => (text ?? '').replace(/\s+/gu, ' ').trim();
+    // A page with its own navigation (the alliance pages) marks the item that links this page as the current one.
+    const here = location.pathname;
+    const navigation = [.../** @type {NodeListOf<HTMLAnchorElement>} */ (doc.querySelectorAll('.navbar:not(.navbar-fixed-bottom) .navbar-nav a[href]'))]
+        .map(link => ({ link, path: new URL(link.href, location.href).pathname }));
+    const current = navigation.filter(({ path }) => path === here || here.startsWith(`${path}/`))
+        .sort((a, b) => b.path.length - a.path.length)[0]?.link;
+    current?.setAttribute('aria-current', 'page');
     const heading = headingOf(doc);
-    if (heading) {
+    if (navigation.some(({ path }) => /^\/(?:verband|alliances?)(?:\/|$)/u.test(path))) {
+        // The alliance's pages: the bar names the section once; the navigation below names the page.
+        title.textContent = t.alliance;
+    } else if (heading) {
         // The heading stays where it is for assistive technology; the bar shows its text once.
-        title.textContent = heading.textContent.replace(/\s+/gu, ' ').trim();
+        title.textContent = clean(heading.textContent);
         title.setAttribute('aria-hidden', 'true');
         const tip = heading.getAttribute('data-original-title') || heading.getAttribute('title');
         if (tip) title.title = tip;
         heading.classList.add('lssr-bar-source');
     } else {
-        // A page without a heading (the alliance pages) names itself in its own navigation; else the document title.
-        const brand = doc.querySelector('#iframe-inside-container .navbar-brand, .container-fluid .navbar-brand');
-        title.textContent = (brand?.textContent ?? '').replace(/\s+/gu, ' ').trim() || doc.title;
+        // A page without a heading names itself by its navigation's current item or brand, else the document title.
+        const brand = doc.querySelector('.navbar:not(.navbar-fixed-bottom) .navbar-brand');
+        title.textContent = clean(current?.textContent) || clean(brand?.textContent) || doc.title;
     }
 
     // The bar's close is the game's: the one inside the page, or the one on its window box.

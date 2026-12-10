@@ -73,13 +73,14 @@ body[data-lssr-skin] ${scope} :is(.btn-info, .btn-info:hover, .btn-info:focus-vi
 body[data-lssr-skin] ${scope} :is(.btn-primary, .btn-success, .btn-danger, .btn-warning, .btn-info):hover { filter: brightness(1.08); }
 body[data-lssr-skin] ${scope} .btn:is(.active, :active) { box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 35%, transparent); }
 
-/* Tabs and pills: one underlined tab row. */
-body[data-lssr-skin] ${scope} :is(.nav-tabs, .nav-pills) { border-bottom: 1px solid var(--lssr-line); background: none; }
-body[data-lssr-skin] ${scope} :is(.nav-tabs, .nav-pills) > li { margin-bottom: -1px; }
-body[data-lssr-skin] ${scope} :is(.nav-tabs, .nav-pills) > li > a { margin: 0; padding: 7px 12px; border: 0; border-bottom: 2px solid transparent;
+/* Tabs and pills: one underlined tab row. #tabs (the mission window's vehicle types) lifts these rules to the
+   specificity of the game's own id rules for it, in its dark theme too. */
+body[data-lssr-skin] ${scope} :is(.nav-tabs, .nav-pills, #tabs) { border-bottom: 1px solid var(--lssr-line); background: none; }
+body[data-lssr-skin] ${scope} :is(.nav-tabs, .nav-pills, #tabs) > li { margin-bottom: -1px; }
+body[data-lssr-skin] ${scope} :is(.nav-tabs, .nav-pills, #tabs) > li > a { margin: 0; padding: 7px 12px; border: 0; border-bottom: 2px solid transparent;
     border-radius: 0; background: none; color: var(--lssr-muted); font: 400 13px/18px var(--lssr-font); }
-body[data-lssr-skin] ${scope} :is(.nav-tabs, .nav-pills) > li > a:is(:hover, :focus-visible) { background: none; color: var(--lssr-text); }
-body[data-lssr-skin] ${scope} :is(.nav-tabs, .nav-pills) > li.active > a { border-bottom-color: var(--lssr-primary); background: none;
+body[data-lssr-skin] ${scope} :is(.nav-tabs, .nav-pills, #tabs) > li > a:is(:hover, :focus-visible) { background: none; color: var(--lssr-text); }
+body[data-lssr-skin] ${scope} :is(.nav-tabs, .nav-pills, #tabs) > li.active > a { border-bottom-color: var(--lssr-primary); background: none;
     color: var(--lssr-text); font-weight: 600; }
 
 /* Fields. */
@@ -144,6 +145,8 @@ html[data-lssr-frame] body[data-lssr-skin] .navbar:not(.navbar-fixed-bottom) .na
 html[data-lssr-frame] body[data-lssr-skin] .navbar:not(.navbar-fixed-bottom) .navbar-nav > li > a { font: 400 13px/20px var(--lssr-font); }
 html[data-lssr-frame] body[data-lssr-skin] .navbar:not(.navbar-fixed-bottom) .navbar-nav > :is(li > a:hover, li > a:focus-visible, .active > a, .open > a) {
     background-color: var(--lssr-surface-3); color: var(--lssr-text); }
+html[data-lssr-frame] body[data-lssr-skin] .navbar:not(.navbar-fixed-bottom) .navbar-nav > li > a[aria-current="page"] {
+    box-shadow: inset 0 -2px var(--lssr-primary); font-weight: 600; }
 /* Dispatch rule buttons sit in narrow columns: their names in regular weight with less padding, so they fit. */
 html[data-lssr-frame] body[data-lssr-skin] .btn.aao_btn { padding-inline: 5px; font-weight: 400; }
 html[data-lssr-frame] body[data-lssr-skin] #iframe-bottom-content > .navbar { border: 0; border-top: 1px solid var(--lssr-line);

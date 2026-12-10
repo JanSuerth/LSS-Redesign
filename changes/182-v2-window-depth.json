@@ -1,6 +1,6 @@
 {
   "component": "layout",
   "bump": "patch",
-  "changelog": ["v2: windows stand out from the desktop with a shadow and a stronger edge, and the alliance pages' navigation takes the skin's head look (#182). A page without a heading names itself in the title bar from its navigation."],
+  "changelog": ["v2: windows stand out from the desktop with a shadow and a stronger edge, and the alliance pages' navigation takes the skin's head look (#182). Alliance windows are named \"Verband\" in the title bar, with the current page marked in their navigation, and the mission window's vehicle type tabs lose the game's grey in its dark theme."],
   "readme": ["v2: windows stand out from the desktop with a shadow."]
 }

@@ -289,3 +289,21 @@ test('a game window stands out from the desktop with a shadow and a stronger edg
     await expect(box).toHaveCSS('border-top-width', '1px');
     expect(await box.evaluate(node => getComputedStyle(node).borderTopColor)).not.toBe('rgb(66, 66, 66)');
 });
+
+test('an alliance page is named "Alliance" in the bar, and its navigation marks the current page', async ({ context, page }) => {
+    await context.route('https://game.test/verband/kasse', route => route.fulfill({ contentType: 'text/html', body: `<!doctype html>
+<html lang="en"><head><link rel="stylesheet" href="/fixture/native.css"></head><body>
+<div id="iframe-inside-container" class="container-fluid">
+    <nav class="navbar navbar-default"><a class="navbar-brand" href="/alliances/1">Training alliance</a>
+        <ul class="nav navbar-nav"><li><a href="/alliances/1">Start</a></li><li><a href="/verband/news/1">News</a></li>
+        <li><a href="/verband/kasse">Funds</a></li></ul></nav>
+    <h1>Alliance funds</h1>
+</div></body></html>` }));
+    await openWindow(page, '/verband/kasse');
+    const frame = page.frameLocator('#lightbox_box iframe');
+    await expect(frame.locator('.lssr-bar-title')).toHaveText('Alliance');
+    await expect(frame.locator('a[href="/verband/kasse"]')).toHaveAttribute('aria-current', 'page');
+    await expect(frame.locator('a[href="/verband/news/1"]')).not.toHaveAttribute('aria-current', 'page');
+    // The page's own heading stays visible: the bar names only the section.
+    await expect(frame.getByRole('heading', { name: 'Alliance funds' })).toBeVisible();
+});
