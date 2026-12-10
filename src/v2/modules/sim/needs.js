@@ -247,6 +247,7 @@ export function parseNativeNeeds(source) {
  * Reads the needs from the mission page (the game's own #missing_text, v1 refresh in 13-mission-needs.js).
  * LSS-Manager v4 replaces the native alert with its own UI, marked by data-raw-html; as in v1 nothing is read then
  * (enhanced is true) and the manager's alert stays as it is.
+ * Fragments that are not a count and a label (a trailing sentence, a link) are left out, as v1's readers did.
  * @param {ParentNode | Element} root The document, or the #missing_text element itself.
  */
 export function parseNeeds(root) {
@@ -258,7 +259,7 @@ export function parseNeeds(root) {
     // v1 reads the personnel list only when it carries a heading (a bold label); the vehicle list always.
     return {
         enhanced: false,
-        vehicles: vehicleSource ? parseNativeNeeds(vehicleSource) : [],
-        personnel: staffSource && nativeNeedsHeading(staffSource) ? parseNativeNeeds(staffSource) : [],
+        vehicles: vehicleSource ? parseNativeNeeds(vehicleSource).filter(Boolean) : [],
+        personnel: staffSource && nativeNeedsHeading(staffSource) ? parseNativeNeeds(staffSource).filter(Boolean) : [],
     };
 }
