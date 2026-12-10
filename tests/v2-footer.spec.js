@@ -26,7 +26,8 @@ const footer = `<hr id="footer_hr"><footer class="footer">
         <a target="_blank" title="Blog (News)" href="https://blog.example.test"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Blog"></a>
     </div>
     <p><a href="/impressum">Imprint</a> · <a href="/partner">Partners</a></p>
-    <span><a href="https://www.other-edition.test" onclick="return switchWorld(this.href);"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Other edition"></a></span>
+    <span><a href="https://www.other-edition.test" onclick="return switchWorld(this.href);"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Other edition"></a>
+        <a href="https://www.third-edition.test" onclick="return switchWorld(this.href);"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Third edition"></a></span>
 </footer>`;
 
 test.beforeEach(async ({ context }) => {
@@ -79,7 +80,11 @@ test('the footer links the help menu lacks move into it, and the covered footer 
     // The game's own links, moved with their handlers: the same nodes, not copies, and the edition link still calls
     // the game's edition switch.
     expect(await menu.evaluate(node => [...node.querySelectorAll('.lssr-help-social a, .lssr-help-editions a, a[href="/partner"]')]
-        .map(link => window.__footerLinks.includes(link)))).toEqual([true, true, true]);
+        .map(link => window.__footerLinks.includes(link)))).toEqual([true, true, true, true]);
+    // The flags in one row are reached one after the other with the keyboard.
+    await edition.focus();
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('href'))).toBe('https://www.third-edition.test');
     await edition.click();
     expect(await page.evaluate(() => window.__switchedTo)).toBe('https://www.other-edition.test/');
     await expect(page.locator('footer.footer')).toBeHidden();
