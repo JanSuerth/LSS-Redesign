@@ -75,15 +75,18 @@ ${list} #missions-panel-head .mission_selection:is(:hover, :focus-visible) {
 ${list} #missions-panel-head .label-speedbutton.label-warning { background: var(--lssr-warning); color: var(--lssr-on-warning); }
 ${list} #missions-panel-head .label-speedbutton.label-success { background: var(--lssr-success); color: var(--lssr-on-success); }
 ${list} #missions-panel-head .label-speedbutton.label-danger { background: var(--lssr-error); color: var(--lssr-on-error); }
+/* Search and sorting are the shared fields (skins/blocks.js): their height, radius and padding. Without the game's
+   magnifier image, the search needs no room for it. */
 ${list} :is(#search_input_field_missions, #missions-sortable-select) {
+    height: var(--lssr-size-field);
     border: 1px solid var(--lssr-field);
-    border-radius: 0;
+    border-radius: var(--lssr-radius);
     background: var(--lssr-surface);
     box-shadow: none;
     color: var(--lssr-text);
     font-family: var(--lssr-font);
-    min-height: 28px;
 }
+${list} #search_input_field_missions { padding-left: 9px; }
 ${list} #search_input_field_missions::placeholder { color: var(--lssr-muted); }
 ${list} :focus-visible { outline: 2px solid var(--lssr-primary); outline-offset: 1px; }
 
@@ -145,11 +148,10 @@ ${head} > .lssr-list-tools > #search_input_field_missions {
     float: none;
     width: auto;
     min-width: 0;
-    min-height: 28px;
     margin: 0;
 }
 ${head} > .lssr-list-tools > :is(.mission-sorting, .dropdown) { flex: none; float: none; margin: 0; }
-${head} > .lssr-list-tools #missions-sortable-select { width: auto; min-height: 28px; margin: 0; }
+${head} > .lssr-list-tools #missions-sortable-select { width: auto; margin: 0; }
 ${head} > #mission-filters-block { margin: 0; padding: 6px; }
 ${head} > #mission-filters-block :is(.mission-filters-top, .mission-filters-row, .mission-state-filters, .mission-participation-filters) {
     display: flex;
