@@ -52,7 +52,7 @@ export const redesignCss = `
 #lssr-window .lssr-skin-list { margin: 0; padding: 0; border: 0; }
 #lssr-window .lssr-skin-list legend { margin: 0 0 8px; padding: 0; border: 0; color: inherit; font-size: 15px; font-weight: 600; }
 #lssr-window .lssr-skin-list label { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding: 8px 10px;
-    border: 1px solid var(--lssr-line, rgba(127, 127, 127, .35)); border-radius: 4px; font-weight: normal; cursor: pointer; }
+    border: 1px solid var(--lssr-line, rgba(127, 127, 127, .35)); border-radius: var(--lssr-radius, 4px); font-weight: normal; cursor: pointer; }
 #lssr-window .lssr-skin-list label:has(input:checked) { border-color: var(--lssr-primary, #428bca);
     box-shadow: inset 0 0 0 1px var(--lssr-primary, #428bca); }
 #lssr-window .lssr-skin-list input { flex: none; margin: 0; }

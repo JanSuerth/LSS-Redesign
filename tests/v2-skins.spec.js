@@ -85,7 +85,7 @@ test('SimModus is the default and brings the SimModus list; the game skin restor
     await expect(list.locator('.lssr-list-group')).toHaveCount(0);
 });
 
-test('the panel heads have the same shape in every skin: one 39px row with the title in its middle', async ({ page }) => {
+test('the panel heads and the mission type tabs have the same shape in every skin', async ({ page }) => {
     await page.goto('https://game.test/?lang=en');
     const heads = () => page.evaluate(() => ['chat', 'radio'].map(id => {
         const node = document.getElementById(`${id}_panel_heading`);
@@ -106,6 +106,12 @@ test('the panel heads have the same shape in every skin: one 39px row with the t
             expect(height, skin).toBe(39);
             expect(offset, skin).toBeLessThan(2);
         }
+        // The mission types are one underlined tab row: a shown type is selected, a hidden one is not filled.
+        const row = page.locator('#missions-panel-main');
+        expect(await row.evaluate(node => Math.round(node.getBoundingClientRect().height)), skin).toBe(39);
+        const tab = row.locator('.mission_selection').first();
+        expect(await tab.evaluate(node => getComputedStyle(node).borderBottomWidth), skin).toBe('2px');
+        expect(await tab.evaluate(node => getComputedStyle(node).borderRadius), skin).toBe('0px');
     }
 });
 

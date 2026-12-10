@@ -41,7 +41,7 @@ html[data-lssr-desktop="tiled"], html[data-lssr-desktop="tiled"] body { overflow
    every panel, without a background of its own; on a single panel it sits on the first line of the game's heading
    (see placeHandles). */
 #lssr-desktop .lssr-handle { position: absolute; z-index: 5; top: 0; left: 4px; width: 24px; height: 28px; padding: 0; border: 0;
-    border-radius: 4px; background: none; color: inherit; cursor: grab; touch-action: none; }
+    border-radius: var(--lssr-radius, 4px); background: none; color: inherit; cursor: grab; touch-action: none; }
 #lssr-desktop .lssr-handle::before { content: ""; position: absolute; left: 4px; top: 2px; width: 16px; height: 24px; opacity: .55;
     background: radial-gradient(circle, currentColor 2px, transparent 2.4px) 0 0 / 8px 8px; }
 #lssr-desktop .lssr-handle:hover, #lssr-desktop .lssr-handle[aria-expanded="true"] { background: rgba(127, 127, 127, .18); }
@@ -57,7 +57,7 @@ html[data-lssr-desktop="tiled"], html[data-lssr-desktop="tiled"] body { overflow
 #lssr-desktop .lssr-stack:not([data-stacked]) #lssr-tile-map .leaflet-top.leaflet-left { left: 30px; }
 #lssr-desktop .lssr-stack[data-loose]:not([data-stacked]) > .lssr-tile { padding-left: 34px; }
 #lssr-desktop .lssr-action, #lssr-add-menu [role="menuitem"] { min-width: 24px; min-height: 24px; padding: 0 6px; border: 0;
-    border-radius: 3px; background: none; color: inherit; font: inherit; line-height: 24px; cursor: pointer; }
+    border-radius: var(--lssr-radius, 4px); background: none; color: inherit; font: inherit; line-height: 24px; cursor: pointer; }
 #lssr-desktop .lssr-action { opacity: .7; font-size: 16px; }
 #lssr-desktop .lssr-action:hover, #lssr-add-menu [role="menuitem"]:hover, #lssr-add-menu [role="menuitem"]:focus {
     background: rgba(127, 127, 127, .2); opacity: 1; }
@@ -76,7 +76,7 @@ html[data-lssr-desktop="tiled"], html[data-lssr-desktop="tiled"] body { overflow
 #lssr-desktop .lssr-empty .lssr-action { padding: 2px 10px; border: 1px solid var(--lssr-field, rgba(127, 127, 127, .5)); font-size: inherit; }
 #lssr-add-menu hr { margin: 4px 0; border: 0; border-top: 1px solid var(--lssr-line, rgba(127, 127, 127, .35)); }
 #lssr-add-menu { position: fixed; z-index: 10000; display: flex; flex-direction: column; min-width: 140px; padding: 4px;
-    border: 1px solid var(--lssr-field, rgba(127, 127, 127, .5)); border-radius: 4px; background: var(--lssr-surface, #fff); color: var(--lssr-text, #333);
+    border: 1px solid var(--lssr-field, rgba(127, 127, 127, .5)); border-radius: var(--lssr-radius, 4px); background: var(--lssr-surface, #fff); color: var(--lssr-text, #333);
     box-shadow: 0 4px 12px rgba(0, 0, 0, .25); }
 #lssr-add-menu [role="menuitem"] { text-align: left; }
 /* Grip on a splitter near the pointer: a 24 px target, drawn as a slim pill. */
@@ -106,7 +106,7 @@ html[data-lssr-dragging] #lssr-desktop .lssr-tab[data-dragged] { opacity: .35; }
 #lssr-drop, #lssr-ghost { position: fixed; z-index: 10000; pointer-events: none; }
 #lssr-ghost { left: 0; top: 0; will-change: transform; }
 #lssr-drop { box-sizing: border-box; border: 2px solid var(--lssr-primary, #428bca); background: color-mix(in oklab, var(--lssr-primary, #428bca) 20%, transparent); }
-#lssr-ghost { padding: 3px 10px; border-radius: 3px; background: var(--lssr-primary, #428bca); color: var(--lssr-on-primary, #fff); opacity: .9; }
+#lssr-ghost { padding: 3px 10px; border-radius: var(--lssr-radius, 4px); background: var(--lssr-primary, #428bca); color: var(--lssr-on-primary, #fff); opacity: .9; }
 html[data-lssr-dragging], html[data-lssr-dragging] * { cursor: grabbing !important; user-select: none; }
 `;
 

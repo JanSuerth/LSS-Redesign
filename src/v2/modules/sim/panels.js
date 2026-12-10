@@ -55,7 +55,7 @@ ${on} #buildings_outer #building_list > .building_list_li:not([style*="none"]) {
     display: grid; grid-template-columns: 24px minmax(min(6em, 100%), 1fr) minmax(0, auto) auto; grid-template-areas: "toggle name summary details" "list list list list";
     align-items: center; column-gap: 8px; }
 ${on} #buildings_outer .building_list_li > .lssr-station-toggle {
-    grid-area: toggle; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--lssr-muted);
+    grid-area: toggle; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--lssr-radius); background: none; color: var(--lssr-muted);
     font-size: 11px; line-height: 24px; cursor: pointer; }
 ${on} #buildings_outer .building_list_li > .lssr-station-toggle::before { content: "\\25B8"; }
 ${on} #buildings_outer .building_list_li > .lssr-station-toggle[aria-expanded="true"]::before { content: "\\25BE"; }
@@ -130,8 +130,8 @@ ${on} #radio_outer li.radio_message > a ~ a { grid-column: 5; justify-self: end;
 ${on} #radio_outer #radio_messages_important > li { background: color-mix(in oklab, var(--lssr-error) 16%, var(--lssr-surface));
     box-shadow: inset 4px 0 var(--lssr-error); color: var(--lssr-text); }
 
-/* The map's controls: square, in the skin's surface. The map itself stays. */
-${on} #map .leaflet-bar { border: 1px solid var(--lssr-field); border-radius: 0; box-shadow: none; }
+/* The map's controls: the skin's radius and surface. The map itself stays. */
+${on} #map .leaflet-bar { overflow: hidden; border: 1px solid var(--lssr-field); border-radius: var(--lssr-radius); box-shadow: none; }
 ${on} #map .leaflet-bar a { border-radius: 0; border-color: var(--lssr-line); background: var(--lssr-surface); color: var(--lssr-text); }
 ${on} #map .leaflet-bar a:is(:hover, :focus-visible) { background: var(--lssr-surface-2); }
 `;

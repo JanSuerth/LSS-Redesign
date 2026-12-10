@@ -19,7 +19,7 @@ const words = {
 export const hintsCss = `
 #lssr-desktop .lssr-tab-hint { display: inline-block; margin-inline-start: 6px; vertical-align: 1px; }
 #lssr-desktop .lssr-tab-hint[data-kind="radio"] { width: 8px; height: 8px; border-radius: 50%; background: var(--lssr-error, #d9534f); }
-#lssr-desktop .lssr-tab-hint[data-kind="chat"] { min-width: 18px; padding: 0 5px; border-radius: 3px; background: var(--lssr-info, #5bc0de);
+#lssr-desktop .lssr-tab-hint[data-kind="chat"] { min-width: 18px; padding: 0 5px; border-radius: var(--lssr-radius, 4px); background: var(--lssr-info, #5bc0de);
     color: var(--lssr-on-info, #fff); font: 700 11px/16px ui-monospace, Menlo, monospace; text-align: center; }
 #lssr-desktop .lssr-tab-hint[hidden] { display: none; }
 `;

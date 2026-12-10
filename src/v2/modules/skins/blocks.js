@@ -145,6 +145,30 @@ body[data-lssr-skin] #building-list-header-search .search-station-input { float:
 `;
 
 /**
+ * The mission list's type filters, in every skin (#182): one underlined tab row as the panel's 39px head line, like
+ * the tabs in a window. A shown type is a selected tab (several can be, as the game allows); a hidden one is muted.
+ * They stay the game's own buttons, with its state in their classes; its white type icons blend to the text colour.
+ */
+const typeRow = 'body[data-lssr-skin] #missions_outer #missions-panel-head > #missions-panel-main';
+const typeTab = `${typeRow} > .mission_selection`;
+export const missionTabsCss = `
+${typeRow} { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 0; box-sizing: border-box; height: var(--lssr-size-head);
+    margin: 0; padding: 4px 6px 0; border-bottom: 1px solid var(--lssr-line); background: var(--lssr-surface-2); line-height: 1.2; }
+${typeTab} { display: inline-flex; flex: 0 1 auto; align-items: center; gap: 5px; min-width: 24px; margin: 0 0 -1px; padding: 0 12px;
+    overflow: hidden; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent;
+    background-image: none; box-shadow: none; color: var(--lssr-list-mut, var(--lssr-muted)); font: 400 13px/18px var(--lssr-font);
+    text-decoration: none; text-shadow: none; white-space: nowrap; }
+${typeTab}.btn-success:not(.btn-danger) { border-bottom-color: var(--lssr-primary); background: var(--lssr-surface);
+    color: var(--lssr-text); font-weight: 600; }
+${typeTab}:is(:hover, :focus-visible) { background: color-mix(in oklab, var(--lssr-text) 8%, var(--lssr-surface-2)); color: var(--lssr-text); }
+${typeTab} > img { order: 0; flex: none; mix-blend-mode: difference; }
+${typeTab}.btn-danger:not(.btn-success) > img { opacity: .6; }
+/* The game's other controls in that row (the speed menu in its skin) sit in the middle of the tab line. */
+${typeRow} > :not(.mission_selection) { align-self: center; margin-block: -4px 0; }
+${typeRow} > .filters-display-control { margin-inline-start: auto; }
+`;
+
+/**
  * The mission window's own areas (#182): its head (address, progress, people on site) and the alarm bar at the bottom
  * take the skin's surfaces instead of the game's dark grey and red. The progress keeps its meaning: the game's danger,
  * warning and success bars in the skin's error, warning and success colours, with the game's stripes (matched with the

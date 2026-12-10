@@ -38,7 +38,7 @@ ${list} #missions-panel-head {
    as in SimDispatcher. The game's own state stays in its classes and in aria-pressed. */
 ${list} #missions-panel-head :is(.mission_selection, .label-speedbutton) {
     border: 0;
-    border-radius: 4px;
+    border-radius: var(--lssr-radius);
     background-image: none;
     box-shadow: none;
     font-family: var(--lssr-font);
@@ -112,54 +112,11 @@ ${head} {
     color: var(--lssr-text);
 }
 ${head} > :not(#missions-panel-main) { line-height: 1.43; }
-${head} > #missions-panel-main {
-    container: lssr-list-tabs / inline-size;
-    height: 39px;
-    box-sizing: border-box;
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: stretch;
-    gap: 0;
-    margin: 0;
-    padding: 4px 6px 0;
-    border-block-end: 1px solid var(--lssr-line);
-    line-height: 1.2;
-}
+/* The type tabs' row is the shared tab row (skins/blocks.js); here it is a container for the narrow forms below. */
+${head} > #missions-panel-main { container: lssr-list-tabs / inline-size; }
 /* The filters stay open: their row replaces the game's switch that folds them away. */
 ${head} .filters-display-control { display: none; }
-${types} {
-    display: inline-flex;
-    flex: 0 1 auto;
-    align-items: center;
-    gap: 5px;
-    min-width: 24px;
-    min-height: 30px;
-    margin: 0 0 -1px;
-    padding: 4px 9px;
-    border: 0;
-    border-block-end: 2px solid transparent;
-    border-radius: 0;
-    background: transparent;
-    background-image: none;
-    box-shadow: none;
-    color: var(--lssr-list-mut);
-    font: 400 12.5px/1.2 var(--lssr-font);
-    text-decoration: none;
-    text-shadow: none;
-    white-space: nowrap;
-}
-/* A shown type is the selected tab; several can be selected, as the game's filters allow. */
-${types}.btn-success:not(.btn-danger) {
-    border-block-end-color: var(--lssr-primary);
-    background: var(--lssr-surface);
-    color: var(--lssr-text);
-    font-weight: 600;
-}
-${types}:is(:hover, :focus-visible) { background: color-mix(in oklab, var(--lssr-text) 8%, var(--lssr-surface-2)); color: var(--lssr-text); }
-/* The game's type icons are white for its coloured buttons; the difference blend shows them dark on a
-   light tab and light on a dark one. */
-${types} > img { order: 0; flex: none; mix-blend-mode: difference; }
-${types}.btn-danger:not(.btn-success) > img { opacity: 0.6; }
+/* The tabs' shape, states and icons are the shared mission type tabs (skins/blocks.js). */
 /* The game's own name of the type (its accessible name) is the tab's visible label. */
 /* Long names shorten, so the tabs stay on one line. */
 ${types}::before {
@@ -327,7 +284,7 @@ ${row} .mission-alarm-button {
     padding: 0;
     overflow: hidden;
     border: 1px solid var(--lssr-field);
-    border-radius: 4px;
+    border-radius: var(--lssr-radius);
     background: transparent;
     background-image: none;
     box-shadow: none;

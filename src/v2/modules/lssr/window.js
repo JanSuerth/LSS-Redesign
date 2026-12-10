@@ -14,7 +14,7 @@ const tabs = /** @type {const} */ (['layout', 'redesign', 'features', 'backup'])
 
 const css = `
 #lssr-window { position: fixed; z-index: 10004; display: flex; flex-direction: column; box-sizing: border-box;
-    border: 1px solid var(--lssr-field, rgb(66, 66, 66)); border-radius: 4px; background: var(--lssr-surface, #fff); color: var(--lssr-text, #333);
+    border: 1px solid var(--lssr-field, rgb(66, 66, 66)); border-radius: var(--lssr-radius, 4px); background: var(--lssr-surface, #fff); color: var(--lssr-text, #333);
     font-family: var(--lssr-font, inherit); font-size: 14px; line-height: 1.43; }
 #lssr-window[hidden] { display: none; }
 #lssr-window [role="tablist"] { display: flex; flex-wrap: wrap; padding: 0 8px; border-bottom: 1px solid var(--lssr-line, rgba(127, 127, 127, .35)); }
