@@ -56,6 +56,16 @@ test('the default preset is the game\'s own arrangement below the header', async
     await page.locator('#map').evaluate(map => { map.style.position = 'relative'; map.innerHTML = '<div style="position:absolute;inset:0;z-index:400"></div>'; });
     const grip = centre(await page.getByRole('button', { name: 'Karte verschieben oder Menü öffnen' }).boundingBox());
     expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.className, grip)).toBe('lssr-handle');
+    // Each panel's grip sits level with its heading's title, also in the skin's centred head (chat, radio).
+    const offsets = await page.evaluate(() => ['chat', 'radio'].map(id => {
+        const range = document.createRange();
+        range.selectNodeContents(document.getElementById(`${id}_panel_heading`));
+        const heading = range.getClientRects()[0];
+        const handle = document.querySelector(`#lssr-tile-${id}`)
+            .closest('.lssr-stack').querySelector(':scope > .lssr-handle').getBoundingClientRect();
+        return Math.abs(heading.top + heading.height / 2 - (handle.top + handle.height / 2));
+    }));
+    for (const offset of offsets) expect(offset).toBeLessThan(2);
 
     // No gaps: the desktop fills the window below the header. As in the game: map two thirds beside the mission
     // list on top, buildings, chat and radio in three equal columns below.
@@ -140,10 +150,12 @@ test('a single panel has no tab bar, only its grip beside the game\'s own headin
     await expect(chat.locator('.lssr-bar')).toHaveCount(0);
     const grip = await chat.getByRole('button', { name: 'Move Chat or open its menu' }).boundingBox();
     expect([grip.width, grip.height]).toEqual([24, 28]);
-    // It sits on the heading's first line rather than on a line of its own.
+    // It sits level with the heading's title rather than on a line of its own.
     const line = await page.locator('#chat_panel_heading').evaluate(node => {
-        const box = node.getBoundingClientRect(), style = getComputedStyle(node);
-        return box.top + parseFloat(style.paddingTop) + parseFloat(style.lineHeight) / 2;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const box = range.getClientRects()[0];
+        return box.top + box.height / 2;
     });
     expect(Math.abs(grip.y + grip.height / 2 - line)).toBeLessThanOrEqual(1);
     // The game's heading makes room for the grip, so the grip never covers its title or buttons.

@@ -256,7 +256,11 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
             if (!box?.height) return { stack, handle, top: '', loose: Boolean(heading) };
             const style = getComputedStyle(element);
             const line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4;
-            const centre = box.top - stack.getBoundingClientRect().top + parseFloat(style.paddingTop) + line / 2;
+            // A head that centres its row (the skins' shared head) has its title in the middle of its box.
+            const centred = /flex|grid/u.test(style.display) && style.alignItems === 'center';
+            const top = parseFloat(style.paddingTop) + parseFloat(style.borderTopWidth);
+            const inner = box.height - top - parseFloat(style.paddingBottom) - parseFloat(style.borderBottomWidth);
+            const centre = box.top - stack.getBoundingClientRect().top + top + (centred ? inner / 2 : line / 2);
             return { stack, handle, top: `${Math.max(0, Math.round(centre - 14))}px`, loose: false };
         });
         for (const { stack, handle, top, loose } of places) {
