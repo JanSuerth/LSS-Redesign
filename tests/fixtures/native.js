@@ -67,6 +67,32 @@
         document.getElementById('radio_panel_heading').insertAdjacentHTML('beforeend',
             '<a href="#" class="btn_alliance_radio btn btn-danger" id="alliance_radio_off">Alliance radio: off</a>');
     }
+    // Synthetic stations in the game's shape: caption with marker and name, Details button, vehicle list.
+    const buildingList = document.getElementById('building_list');
+    if (buildingList && query.has('stations')) {
+        const vehicle = (id, status, name) => `<li id="vehicle_list_${id}" class="building_list_vehicle_element">`
+            + `<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="" class="vehicle_search">`
+            + `<span class="building_list_fms building_list_fms_${status}">${status}</span>`
+            + `<a id="vehicle_button_${id}" href="/vehicles/${id}" class="label label-default vehicle_building_list_button lightbox-open">${name}</a></li>`;
+        const station = (id, name, vehicles) => `<li id="building_list_${id}" class="building_list building_list_li buildings_searchable">`
+            + `<div id="building_list_caption_${id}" class="building_list_caption flex flex-row"><div class="flex flex-row">`
+            + `<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="" class="building_marker_image">`
+            + `<a href="#" class="map_position_mover">${name}</a></div>`
+            + `<a id="building_button_${id}" href="/buildings/${id}" class="btn btn-xs pull-right btn-default lightbox-open">Details</a></div>`
+            + `<ul id="vehicle_building_${id}" class="building_list_vehicles">${vehicles.join('')}</ul></li>`;
+        buildingList.innerHTML = station(11, 'Synthetic station one', [vehicle(101, 2, 'Engine 1'), vehicle(102, 3, 'Ladder with a rather long synthetic name'), vehicle(103, 6, 'Tanker')])
+            + station(12, 'Synthetic station two', [vehicle(201, 1, 'Ambulance 1'), vehicle(202, 2, 'Ambulance 2')]);
+    }
+    // Synthetic chat rows; `addChat(kind)` appends one later, as the game does: '' (plain), 'chatToSelf' or 'chatWhisper'.
+    const chatPanelBody = document.getElementById('chat_panel_body');
+    if (chatPanelBody && query.has('chatMessages')) {
+        chatPanelBody.insertAdjacentHTML('beforeend', '<ul id="mission_chat_messages"><li id="chat_message_1"><span class="mission_chat_message_username">[10:00] '
+            + '<a href="/profile/1" class="lightbox-open chat-username">Player A:</a></span><span class="chat-message-text">Synthetic hello</span></li></ul>');
+        let next = 2;
+        window.addChat = kind => document.getElementById('mission_chat_messages').insertAdjacentHTML('afterbegin',
+            `<li id="chat_message_${next++}" class="${kind}"><span class="mission_chat_message_username">[10:0${next % 10}] `
+            + '<a href="/profile/2" class="lightbox-open chat-username">Player B:</a></span><span class="chat-message-text">Synthetic text</span></li>');
+    }
     window.__mapResizes = 0;
     window.map = { getContainer: () => document.getElementById('map'), invalidateSize: () => window.__mapResizes++ };
     const left = document.getElementById('col_left');

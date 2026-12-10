@@ -204,3 +204,18 @@ test('the grip at the start of the window header moves the window, also with the
 });
 
 const centreOf = box => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+
+test('a page without a mission header keeps the grip in the window\'s top left corner', async ({ page }) => {
+    await openWindow(page, '/vehicles/1');
+    const frame = page.frameLocator('#lightbox_box iframe');
+    const grip = frame.getByRole('button', { name: 'Move window' });
+    const [gripBox, frameBox, title] = [await grip.boundingBox(), await page.locator('#lightbox_box iframe').boundingBox(),
+        await frame.locator('h1').boundingBox()];
+    expect(gripBox.x - frameBox.x).toBeLessThanOrEqual(4);
+    expect(gripBox.y - frameBox.y).toBeLessThanOrEqual(4);
+    expect(gripBox.y + gripBox.height).toBeLessThanOrEqual(title.y);
+    const before = await boxOf(page);
+    await grip.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(async () => (await boxOf(page)).x - before.x).toBe(10);
+});

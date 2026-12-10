@@ -46,12 +46,18 @@ export function startFrame(doc, frame) {
 .lssr-window-header > .lssr-window-grip:hover { background: rgba(127, 127, 127, .25); }
 .lssr-window-header > .lssr-window-grip:hover::before { opacity: 1; }
 .lssr-window-header > .lssr-window-grip:focus-visible { outline: 2px solid var(--lssr-primary, #428bca); outline-offset: -2px; }
+/* A page without a mission header (a building, a vehicle): its heading sits below the breadcrumb, so the grip keeps to
+   the window's top left corner instead, while the heading still moves the window. */
+.lssr-window-header.lssr-window-page { padding-left: 0 !important; }
+.lssr-window-header.lssr-window-page > .lssr-window-grip { position: fixed; top: 2px !important; left: 2px; }
 html[data-lssr-moving], html[data-lssr-moving] * { cursor: grabbing !important; user-select: none !important; }
 `;
     doc.head.append(style);
     const header = headerOf(doc);
     if (!header) return;
     header.classList.add('lssr-window-header');
+    const page = !header.matches('.mission_header_info');
+    header.classList.toggle('lssr-window-page', page);
     const language = doc.documentElement.lang.toLowerCase().split(/[-_]/u)[0];
     const label = (words[language] ?? words.en).move;
     const grip = doc.createElement('button');
@@ -62,6 +68,7 @@ html[data-lssr-moving], html[data-lssr-moving] * { cursor: grabbing !important; 
     header.prepend(grip);
     // On the first line of the window's title, as on the panels.
     const placeGrip = () => {
+        if (page) return;
         const title = header.matches('h1, h2, h3') ? header : header.querySelector('h1, h2, h3');
         if (!title) return;
         const style = getComputedStyle(title);

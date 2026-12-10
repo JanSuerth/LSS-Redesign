@@ -2,6 +2,7 @@
 // Splitters resize tiles, tabs can be dragged to stack or dock a panel, and panels can be removed and added again
 // (#169). Every change goes through `onChange`, which stores it. While a tab is dragged to a panel's edge, a gap of
 // the panel's final size opens there; a grip shows near a splitter and on the tabs, so both read as movable.
+import { hintsCss } from './hints.js';
 import { addPanel, findStack, gapPreview, insertShare, minimumOf, movePanel, panelsIn, removePanel } from './layout.js';
 import { labelOf, panelOf, textOf } from './panels.js';
 
@@ -146,7 +147,7 @@ html[data-lssr-dragging], html[data-lssr-dragging] * { cursor: grabbing !importa
 export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
     const style = doc.createElement('style');
     style.id = 'lssr-desktop-style';
-    style.textContent = css;
+    style.textContent = css + hintsCss;
     doc.head.append(style);
 
     // The desktop goes into the panels' common parent, as the panels sat there before: the game's delegated handlers
