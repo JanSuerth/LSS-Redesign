@@ -78,7 +78,9 @@ html[data-lssr-moving], html[data-lssr-moving] * { cursor: grabbing !important; 
         if (tip) title.title = tip;
         heading.classList.add('lssr-bar-source');
     } else {
-        title.textContent = doc.title;
+        // A page without a heading (the alliance pages) names itself in its own navigation; else the document title.
+        const brand = doc.querySelector('#iframe-inside-container .navbar-brand, .container-fluid .navbar-brand');
+        title.textContent = (brand?.textContent ?? '').replace(/\s+/gu, ' ').trim() || doc.title;
     }
 
     // The bar's close is the game's: the one inside the page, or the one on its window box.

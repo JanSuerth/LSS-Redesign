@@ -280,3 +280,12 @@ test('the mission window\'s head takes the skin\'s surface, its progress keeps i
     await expect(frame.locator('.mission_header_info')).toHaveCSS('background-color', 'rgb(227, 232, 241)');
     await expect(frame.locator('#mission_bar_1')).toHaveCSS('background-color', 'rgb(188, 0, 28)');
 });
+
+test('a game window stands out from the desktop with a shadow and a stronger edge', async ({ page }) => {
+    await openWindow(page, '/vehicles/1');
+    const box = page.locator('#lightbox_box');
+    expect(await box.evaluate(node => getComputedStyle(node).boxShadow)).toContain('40px');
+    // Still a 1px edge, so the frame keeps its size inside the box.
+    await expect(box).toHaveCSS('border-top-width', '1px');
+    expect(await box.evaluate(node => getComputedStyle(node).borderTopColor)).not.toBe('rgb(66, 66, 66)');
+});

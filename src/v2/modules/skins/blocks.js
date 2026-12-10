@@ -25,6 +25,18 @@ export const barCss = `
 `;
 
 /**
+ * A free window stands out from the desktop below it (#182, variant A): a clear shadow and a stronger edge, the same
+ * for the game's window box and the LSSR window. `--lssr-window-edge` and `--lssr-window-shadow`.
+ */
+export const windowDepthCss = `
+body[data-lssr-skin] { --lssr-window-edge: color-mix(in oklab, var(--lssr-text) 32%, transparent);
+    --lssr-window-shadow: 0 16px 40px rgb(0 0 0 / .28), 0 2px 8px rgb(0 0 0 / .18); }
+body[data-lssr-skin] :is(#lightbox_box, #lssr-window) { border: 1px solid var(--lssr-window-edge) !important;
+    box-shadow: var(--lssr-window-shadow); }
+body[data-lssr-skin] #lssr-window { border-radius: var(--lssr-radius); }
+`;
+
+/**
  * Where the shared blocks restyle the game's own controls: the overview's panels and the LSSR window, and every page
  * shown in a game window (`html[data-lssr-frame]`). The game's header, the map and pages opened in a tab of their own
  * keep the game's look. Wrapped in :where(), so the sim module's panel rules (with ids) stay more specific.
@@ -123,6 +135,15 @@ html[data-lssr-frame] body[data-lssr-skin] :is(#mission_progress_info, body) .pr
 html[data-lssr-frame] body[data-lssr-skin] :is(#mission_progress_info, body) .progress-bar-danger { background-color: var(--lssr-error); color: var(--lssr-on-error); }
 html[data-lssr-frame] body[data-lssr-skin] :is(#mission_progress_info, body) .progress-bar-warning { background-color: var(--lssr-warning); color: var(--lssr-on-warning); }
 html[data-lssr-frame] body[data-lssr-skin] :is(#mission_progress_info, body) .progress-bar-success { background-color: var(--lssr-success); color: var(--lssr-on-success); }
+/* A page's own navigation bar (the alliance pages): the skin's head surface, like every other head. */
+html[data-lssr-frame] body[data-lssr-skin] .navbar:not(.navbar-fixed-bottom) { border: 0; border-bottom: 1px solid var(--lssr-line);
+    border-radius: 0; background-color: var(--lssr-surface-2); background-image: none; box-shadow: none; }
+html[data-lssr-frame] body[data-lssr-skin] .navbar:not(.navbar-fixed-bottom) :is(.navbar-brand, .navbar-nav > li > a) {
+    color: var(--lssr-text); text-shadow: none; }
+html[data-lssr-frame] body[data-lssr-skin] .navbar:not(.navbar-fixed-bottom) .navbar-brand { font: 600 15px/20px var(--lssr-font); }
+html[data-lssr-frame] body[data-lssr-skin] .navbar:not(.navbar-fixed-bottom) .navbar-nav > li > a { font: 400 13px/20px var(--lssr-font); }
+html[data-lssr-frame] body[data-lssr-skin] .navbar:not(.navbar-fixed-bottom) .navbar-nav > :is(li > a:hover, li > a:focus-visible, .active > a, .open > a) {
+    background-color: var(--lssr-surface-3); color: var(--lssr-text); }
 /* Dispatch rule buttons sit in narrow columns: their names in regular weight with less padding, so they fit. */
 html[data-lssr-frame] body[data-lssr-skin] .btn.aao_btn { padding-inline: 5px; font-weight: 400; }
 html[data-lssr-frame] body[data-lssr-skin] #iframe-bottom-content > .navbar { border: 0; border-top: 1px solid var(--lssr-line);
