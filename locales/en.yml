@@ -133,3 +133,10 @@ firstResponder:
   retry: Try again
   typeNumber: "Vehicle type {id}"
   namesMissing: Vehicle type names are not available right now.
+
+names:
+  mapFilters: Map filters
+  search: Search missions
+  sort: Sort missions
+  credits: Credits
+  coins: Coins

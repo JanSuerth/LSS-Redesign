@@ -1,0 +1,6 @@
+{
+  "component": "layout",
+  "bump": "patch",
+  "changelog": ["v2: screen readers name the map filter button, the mission search and sorting, and the pictures of the top bar; nothing visible changes."],
+  "readme": ["v2: accessible names for the overview's unnamed controls and top bar pictures."]
+}

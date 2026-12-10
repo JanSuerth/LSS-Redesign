@@ -133,3 +133,10 @@ firstResponder:
   retry: Opnieuw proberen
   typeNumber: "Voertuigtype {id}"
   namesMissing: De namen van de voertuigtypen zijn nu niet beschikbaar.
+
+names:
+  mapFilters: Kaartfilters
+  search: Inzetten zoeken
+  sort: Inzetten sorteren
+  credits: Credits
+  coins: Coins

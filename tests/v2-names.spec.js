@@ -1,0 +1,136 @@
+import { readFileSync } from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { buildV2 } from '../scripts/build-v2.mjs';
+
+// Accessible names on the synthetic overview (v2 names module): unnamed controls and top bar pictures get names, a
+// name set by others stays, and nothing visible changes.
+const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const origin = 'https://game.test';
+const picture = '/images/synthetic.png';
+let script;
+
+test.beforeAll(async () => {
+    script = await buildV2();
+});
+
+test.beforeEach(async ({ context, page }) => {
+    await context.route(/^https:\/\/game\.test\//u, route => {
+        const { pathname } = new URL(route.request().url());
+        if (pathname === picture) return route.fulfill({ contentType: 'image/svg+xml',
+            body: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20" fill="#666"/></svg>' });
+        const files = { '/': ['tests/fixtures/overview.html', 'text/html'],
+            '/fixture/native.js': ['tests/fixtures/native.js', 'application/javascript'],
+            '/fixture/native.css': ['tests/fixtures/native.css', 'text/css'] };
+        const file = files[pathname];
+        return file ? route.fulfill({ body: read(file[0]), contentType: file[1] }) : route.fulfill({ status: 404 });
+    });
+    await context.addInitScript(source => {
+        window.unsafeWindow = window;
+        new Function(source)();
+    }, script);
+    await page.setViewportSize({ width: 1440, height: 860 });
+});
+
+// The game's top bar: logo, credits and coins that show only a number, icons beside labels, and the daily reward
+// button whose label is shown only at narrow widths.
+const addGameBar = page => page.evaluate(picture => {
+    document.title = 'SYNTHETIC-GAME.TEST - A synthetic dispatch game';
+    document.head.insertAdjacentHTML('beforeend', '<style>.visible-xs { display: none !important; } .dropdown-menu { display: none; }</style>');
+    document.getElementById('col_navbar_holder').innerHTML = `
+        <a class="navbar-brand" href="/"><img src="${picture}" class="logoSmall"></a>
+        <ul class="nav navbar-nav">
+            <li><a id="navigation_top" href="/credits"><img class="navbar-icon" src="${picture}"> <span class="credits-value">1,234</span></a></li>
+            <li><a id="coins_top" href="/coins"><img class="navbar-icon" src="${picture}"> <span class="coins-value">56</span></a></li>
+            <li><div class="tasks_and_events_navbar"><img class="icon" src="${picture}" width="24" height="24">Tasks</div></li>
+            <li class="dropdown"><a href="#" id="menu_daily_rewards" role="button" class="dropdown-toggle">
+                <span class="glyphicon glyphicon-gift"></span> <span class="visible-xs">Daily rewards</span> <b class="caret"></b></a></li>
+            <li class="dropdown"><a href="#" id="menu_alliance" class="dropdown-toggle"><img src="${picture}" alt="Alliance"> <span class="visible-xs">Team</span></a></li>
+            <li class="dropdown"><a href="#" id="menu_profile" class="dropdown-toggle">Profile</a>
+                <ul class="dropdown-menu"><li><a href="/note"><img class="icon" src="${picture}" width="24" height="24">Note</a></li></ul></li>
+        </ul>`;
+}, picture);
+
+test('the map filter button, the mission search and the sorting have names in the game language', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(`${origin}/?lang=en`);
+    await expect(page.locator('.map-filters-btn')).toHaveAccessibleName('Map filters');
+    await expect(page.locator('#search_input_field_missions')).toHaveAccessibleName('Search missions');
+    await expect(page.locator('#missions-sortable-select')).toHaveAccessibleName('Sort missions');
+    // The picture the game adds to the map filter button only repeats the name.
+    const button = page.locator('.map-filters-btn');
+    await button.evaluate((node, src) => node.insertAdjacentHTML('beforeend', `<img src="${src}" style="width:24px;height:24px">`), picture);
+    await expect(button.locator('img')).toHaveAttribute('alt', '');
+    // Nothing visible: no placeholder or title is added.
+    await expect(page.locator('#search_input_field_missions')).not.toHaveAttribute('placeholder');
+    await expect(button).not.toHaveAttribute('title');
+
+    await page.goto(`${origin}/?lang=de`);
+    await expect(page.locator('#search_input_field_missions')).toHaveAccessibleName('Einsätze suchen');
+    await expect(page.locator('#missions-sortable-select')).toHaveAccessibleName('Einsätze sortieren');
+    expect(errors).toEqual([]);
+});
+
+test('a control the game names itself keeps its name', async ({ page }) => {
+    await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('search_input_field_missions').setAttribute('title', 'Find');
+        document.querySelector('.map-filters-btn').setAttribute('aria-label', 'Layers');
+    }, { once: true }));
+    await page.goto(`${origin}/?lang=en`);
+    await expect(page.locator('#missions-sortable-select')).toHaveAccessibleName('Sort missions');
+    await expect(page.locator('#search_input_field_missions')).not.toHaveAttribute('aria-label');
+    await expect(page.locator('#search_input_field_missions')).toHaveAccessibleName('Find');
+    await expect(page.locator('.map-filters-btn')).toHaveAttribute('aria-label', 'Layers');
+});
+
+test('top bar: pictures are named or marked as decoration and the daily reward button has a name', async ({ page }) => {
+    await page.goto(`${origin}/?lang=en`);
+    await addGameBar(page);
+    await expect(page.locator('.logoSmall')).toHaveAttribute('alt', 'SYNTHETIC-GAME.TEST');
+    await expect(page.locator('#navigation_top')).toHaveAccessibleName('Credits 1,234');
+    await expect(page.locator('#coins_top')).toHaveAccessibleName('Coins 56');
+    await expect(page.locator('.tasks_and_events_navbar img')).toHaveAttribute('alt', '');
+    await expect(page.locator('a[href="/note"] img')).toHaveAttribute('alt', '');
+    await expect(page.locator('#menu_daily_rewards')).toHaveAccessibleName('Daily rewards');
+    // A visible label or a named picture is the name already.
+    await expect(page.locator('#menu_profile')).not.toHaveAttribute('aria-label');
+    await expect(page.locator('#menu_alliance')).not.toHaveAttribute('aria-label');
+    await expect(page.locator('#menu_alliance')).toHaveAccessibleName('Alliance');
+    const results = await new AxeBuilder({ page }).include('#col_navbar_holder')
+        .withRules(['image-alt', 'link-name', 'role-img-alt']).analyze();
+    expect(results.violations.flatMap(violation => violation.nodes.map(node => `${violation.id}: ${node.target.join(' ')}`))).toEqual([]);
+});
+
+test('top bar: a name changed by others stays, and a name follows text and width changes', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${origin}/?lang=en`);
+    await addGameBar(page);
+    const credits = page.locator('#navigation_top img');
+    const daily = page.locator('#menu_daily_rewards');
+    await expect(credits).toHaveAttribute('alt', 'Credits');
+    await credits.evaluate(node => node.setAttribute('alt', 'Money'));
+    // The game rewrites the count; the name set by others stays.
+    await page.locator('#navigation_top .credits-value').evaluate(node => { node.textContent = '1,240'; });
+    await expect(page.locator('#navigation_top')).toHaveAccessibleName('Money 1,240');
+    await expect(credits).toHaveAttribute('alt', 'Money');
+    // The game rewrites only the text node.
+    await expect(daily).toHaveAttribute('aria-label', 'Daily rewards');
+    await daily.evaluate(node => { node.querySelector('.visible-xs').firstChild.data = 'Daily reward ready'; });
+    await expect(daily).toHaveAttribute('aria-label', 'Daily reward ready');
+    // A breakpoint shows the label: the module's name is no longer needed, and comes back when it is hidden again.
+    await page.evaluate(() => document.head.insertAdjacentHTML('beforeend',
+        '<style>@media (max-width: 1100px) { #menu_daily_rewards .visible-xs { display: inline !important; } }</style>'));
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await expect(daily).not.toHaveAttribute('aria-label');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(daily).toHaveAttribute('aria-label', 'Daily reward ready');
+    // A child that names the link, and an SVG link, are left alone.
+    await page.locator('#col_navbar_holder .navbar-nav').evaluate(list => list.insertAdjacentHTML('beforeend', `
+        <li><a id="help_top" href="/help"><svg role="img" aria-label="Game help" width="20" height="20"></svg><span class="visible-xs">More</span></a></li>
+        <li><svg width="40" height="20"><a href="/svg"><text x="0" y="15">Map</text></a></svg></li>`));
+    await page.locator('#coins_top .coins-value').evaluate(node => { node.textContent = '57'; });
+    await expect(page.locator('#coins_top')).toHaveAccessibleName('Coins 57');
+    await expect(page.locator('#help_top')).not.toHaveAttribute('aria-label');
+    await expect(page.locator('#help_top')).toHaveAccessibleName('Game help');
+});
