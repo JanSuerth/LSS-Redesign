@@ -1,0 +1,6 @@
+{
+  "component": "layout",
+  "bump": "patch",
+  "changelog": ["v2: the SimModus mission window gets its shared logic (#156): vehicle needs per edition, icons and cached mission type data; nothing is shown yet."],
+  "readme": ["v2: groundwork for the SimModus mission window (needs logic, icons, mission type data)."]
+}
