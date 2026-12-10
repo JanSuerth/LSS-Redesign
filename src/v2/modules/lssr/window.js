@@ -6,6 +6,7 @@ import { fit, fromShares, minimumSizes, toShares } from '../windows/geometry.js'
 import { handlesCss, placeOf, resizeEdges, savePlace, track, visibleArea } from '../windows/handles.js';
 import { fillBackup } from './backup.js';
 import { chatHintKey, chatHintOf } from '../desktop/hints.js';
+import { fillFeatures } from './features.js';
 import { fillLayouts } from './layouts.js';
 import { fillRedesign, redesignCss } from './redesign.js';
 import { barCss } from '../skins/blocks.js';
@@ -47,6 +48,25 @@ const css = `
 #lssr-window .lssr-choice legend { margin: 8px 0 6px; padding: 0; border: 0; color: inherit; font-size: 15px; font-weight: 600; }
 #lssr-window .lssr-choice label { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-weight: normal; }
 #lssr-window .lssr-choice input { margin: 0; }
+#lssr-window .lssr-feature { margin: 0 0 12px; padding: 0 0 8px; border-bottom: 1px solid var(--lssr-line, rgba(127, 127, 127, .2)); }
+#lssr-window .lssr-feature > .lssr-check { margin: 0 0 2px; }
+#lssr-window .lssr-feature > .lssr-check label { font-weight: 600; }
+#lssr-window .lssr-feature > .lssr-hint { margin: 0 0 6px 22px; }
+#lssr-window .lssr-feature-settings { margin: 0 0 0 22px; }
+#lssr-window .lssr-feature-settings[hidden] { display: none; }
+#lssr-window .lssr-field-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 8px; }
+#lssr-window .lssr-field-row[hidden] { display: none; }
+#lssr-window .lssr-field { margin: 0; font-weight: normal; }
+#lssr-window .lssr-field-row :is(select, input) { flex: 1 1 160px; min-width: 0; max-width: 100%; }
+#lssr-window details > summary { min-height: 24px; cursor: pointer; overflow-wrap: anywhere; }
+#lssr-window details > [role="status"]:empty { min-height: 0; margin: 0; }
+#lssr-window details > button[hidden] { display: none; }
+#lssr-window .lssr-first-responder-list { display: grid; gap: 2px; margin: 4px 0; }
+#lssr-window .lssr-first-responder-list label { display: flex; align-items: center; gap: 6px; min-height: 24px; margin: 0;
+    font-weight: normal; overflow-wrap: anywhere; }
+#lssr-window .lssr-first-responder-list label[hidden] { display: none; }
+#lssr-window .lssr-first-responder-list input { flex: none; margin: 0; }
+#lssr-window :is(input, select, summary):focus-visible { outline: 2px solid var(--lssr-primary, #428bca); outline-offset: 1px; }
 #lssr-window button:focus-visible { outline: 2px solid var(--lssr-primary, #428bca); outline-offset: -2px; }
 `;
 
@@ -132,7 +152,7 @@ export function createLssrWindow(doc, store, t) {
         });
     };
     select(active);
-    tabPanels[tabs.indexOf('features')].append(Object.assign(doc.createElement('p'), { textContent: t('featuresSoon') }));
+    fillFeatures(doc, tabPanels[tabs.indexOf('features')], t, store);
     // The skins first (when their module is there), then the language of these texts.
     const skinsBox = doc.createElement('div');
     tabPanels[tabs.indexOf('redesign')].append(skinsBox, languageChoice(doc, t, store));
