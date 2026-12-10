@@ -50,3 +50,26 @@ test('v2 runs in a same-origin mission frame without the overview modules', asyn
     await expect(frame).not.toHaveAttribute('data-lssr-desktop', /.*/u);
     await page.close();
 });
+
+test('the desktop layout is stored in Tampermonkey and applies live in every open game tab', async () => {
+    const page = await context.newPage();
+    const other = await context.newPage();
+    await page.goto('https://game.test/?lang=en&loader=extension');
+    await other.goto('https://game.test/?lang=en&loader=extension');
+    await expect(other.locator('html')).toHaveAttribute('data-lssr-desktop', 'tiled');
+    await page.getByRole('button', { name: 'Move Map or open its menu' }).click();
+    await page.getByRole('menuitem', { name: 'Remove Map' }).click();
+    await expect(other.locator('#lssr-parked #map_outer')).toBeAttached();
+    // Tampermonkey's storage, not the page's: the layout survives a reload without local storage.
+    expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('lssr2:')))).toEqual([]);
+    await other.reload();
+    await expect(other.locator('html')).toHaveAttribute('data-lssr-desktop', 'tiled');
+    // The game's own arrangement without the map: the four other panels.
+    await expect(other.locator('.lssr-stack')).toHaveCount(4);
+    // Back to the default for the tests that follow.
+    await other.getByRole('button', { name: 'LSSR' }).click();
+    await other.getByRole('button', { name: 'Apply: Game default' }).click();
+    await expect(other.locator('#lssr-desktop .lssr-stack')).toHaveCount(5);
+    await page.close();
+    await other.close();
+});
