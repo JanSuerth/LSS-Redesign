@@ -98,6 +98,17 @@ windows:
   alliance: Team
 
 sim:
+  typeDetails:
+    heading: Informatie over het meldingtype
+    credits: Gemiddelde verdiensten
+    patients: Mogelijke patiënten
+    upTo: Tot {count}
+    transport: Vervoer
+    vehicles: Mogelijk benodigde voertuigen
+    expansions: Mogelijke uitbreidingen
+    followups: Vervolgmeldingen
+    loading: Informatie over het meldingtype wordt geladen…
+    empty: Er is geen informatie beschikbaar over dit meldingtype.
   groups:
     - Alarmering nodig
     - Onderweg, behoefte open
