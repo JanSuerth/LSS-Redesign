@@ -58,13 +58,13 @@ lssr:
   removed: “{name}” verwijderd.
   defaultName: Mijn layout
   exportTitle: Back-up maken
-  exportHint: Eén bestand met je layout, je eigen layouts, de skin en de vensterposities voor deze spelversie.
+  exportHint: Eén bestand met je layout, je eigen layouts, de skin, de taal, de functies met hun instellingen en de vensterposities voor deze spelversie.
   export: Back-up downloaden
   importTitle: Herstellen
   importFile: Back-upbestand
   importWindows: Vensterposities herstellen
   importButton: Herstellen
-  importHint: Vervangt je layout, je eigen layouts en de skin.
+  importHint: Vervangt je layout, je eigen layouts, de skin, de taal en de functies met hun instellingen.
   importSummary: "Bevat: layout, {count} eigen layouts, vensterposities voor {windows} soorten vensters."
   importDone: Back-up hersteld.
   importV1: Bestanden uit versie 1 kunnen niet worden geïmporteerd.

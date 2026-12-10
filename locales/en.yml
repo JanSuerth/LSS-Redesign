@@ -58,13 +58,13 @@ lssr:
   removed: “{name}” deleted.
   defaultName: My layout
   exportTitle: Back up
-  exportHint: One file with your layout, your own layouts, the skin and the window positions for this game edition.
+  exportHint: One file with your layout, your own layouts, the skin, the language, the features with their settings and the window positions for this game edition.
   export: Download backup
   importTitle: Restore
   importFile: Backup file
   importWindows: Restore window positions
   importButton: Restore
-  importHint: Replaces your layout, your own layouts and the skin.
+  importHint: Replaces your layout, your own layouts, the skin, the language and the features with their settings.
   importSummary: "Contains: layout, {count} own layouts, window positions for {windows} window types."
   importDone: Backup restored.
   importV1: Files from version 1 cannot be imported.

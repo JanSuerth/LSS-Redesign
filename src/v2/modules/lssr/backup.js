@@ -1,7 +1,10 @@
 // Backup and restore in the LSSR window (#172): one file per edition with the layout, the own layouts and the window
-// positions, and the settings (the skin, #157). v2 reads only its own files, never v1's (#165).
+// positions, and the settings: the skin (#157), the language (#161) and each feature's switch and own settings (#160).
+// v2 reads only its own files, never v1's (#165).
+import { featureKey, featureOn } from '../../core/modules.js';
 import { use } from '../../core/services.js';
 import { editionOf } from '../../core/storage.js';
+import { languageKey, languages } from '../../core/words.js';
 import { readPlaces } from '../windows/geometry.js';
 import { chatHintKey, chatHintOf } from '../desktop/hints.js';
 import { skinKey } from '../skins/index.js';
@@ -10,6 +13,45 @@ import { placesKey } from '../windows/handles.js';
 
 export const backupFormat = 'lss-redesign-v2';
 export const backupVersion = 1;
+
+/** The stored language choice: a language with a locale file, else `auto` (the game's). @param {unknown} value */
+const languageChoiceOf = value => (typeof value === 'string' && languages().some(({ code }) => code === value) ? value : 'auto');
+
+/**
+ * Each feature's switch and the values of its backup keys that are stored.
+ * @param {ReadonlyArray<import('../../core/modules.js').Module>} features
+ * @param {import('../../core/storage.js').Store} store
+ */
+function exportFeatures(features, store) {
+    return Object.fromEntries(features.map(module => {
+        const values = {};
+        for (const [key, valid] of Object.entries(module.backup ?? {})) {
+            const value = store.get(key);
+            if (value !== undefined) values[key] = valid(value);
+        }
+        return [module.id, { on: featureOn(store, module.id), values }];
+    }));
+}
+
+/**
+ * Restores the features this release has. Unknown features and keys a feature does not list are left out, and every
+ * value passes the feature's own check.
+ * @param {ReadonlyArray<import('../../core/modules.js').Module>} features
+ * @param {import('../../core/storage.js').Store} store
+ * @param {unknown} saved
+ */
+function importFeatures(features, store, saved) {
+    if (!saved || typeof saved !== 'object') return;
+    for (const module of features) {
+        const entry = Object.hasOwn(saved, module.id) ? saved[module.id] : undefined;
+        if (!entry || typeof entry !== 'object') continue;
+        store.set(featureKey(module.id), entry.on === true);
+        const values = entry.values && typeof entry.values === 'object' ? entry.values : {};
+        for (const [key, valid] of Object.entries(module.backup ?? {})) {
+            if (Object.hasOwn(values, key)) store.set(key, valid(values[key]));
+        }
+    }
+}
 
 /**
  * Reads a backup file's text. Only a v2 file of this edition and a version this release knows is accepted.
@@ -46,6 +88,9 @@ export function fillBackup(doc, container, t, store) {
     /** @type {import('../skins/index.js').SkinService | null} */
     let skins = null;
     use('skins', service => { skins = /** @type {import('../skins/index.js').SkinService} */ (service); });
+    /** @type {ReadonlyArray<import('../../core/modules.js').Module>} */
+    let features = [];
+    use('features', service => { features = /** @type {ReadonlyArray<import('../../core/modules.js').Module>} */ (service); });
 
     const status = make('p', { className: 'lssr-status' });
     status.setAttribute('role', 'status');
@@ -57,7 +102,12 @@ export function fillBackup(doc, container, t, store) {
             version: backupVersion,
             edition,
             exported: new Date().toISOString(),
-            settings: { skin: skinOf(store.get(skinKey)), chatHint: chatHintOf(store.get(chatHintKey)) },
+            settings: {
+                skin: skinOf(store.get(skinKey)),
+                chatHint: chatHintOf(store.get(chatHintKey)),
+                language: languageChoiceOf(store.get(languageKey)),
+                features: exportFeatures(features, store),
+            },
             ...(desktop?.exportData() ?? {}),
             windows: { version: 1, places: readPlaces(store.get(placesKey)) },
         };
@@ -105,8 +155,11 @@ export function fillBackup(doc, container, t, store) {
     restore.addEventListener('click', () => {
         if (!pending) return;
         desktop?.importData({ layout: pending.layout, presets: pending.presets });
-        const { skin, chatHint } = /** @type {{ skin?: unknown, chatHint?: unknown }} */ (pending.settings ?? {});
+        const { skin, chatHint, language, features: saved } =
+            /** @type {{ skin?: unknown, chatHint?: unknown, language?: unknown, features?: unknown }} */ (pending.settings ?? {});
         if (chatHint !== undefined) store.set(chatHintKey, chatHintOf(chatHint));
+        if (language !== undefined) store.set(languageKey, languageChoiceOf(language));
+        importFeatures(features, store, saved);
         if (skin !== undefined) skins?.choose(skinOf(skin));
         if (windows.checked) store.set(placesKey, { version: 1, places: readPlaces(pending.windows) });
         pending = null;

@@ -210,3 +210,46 @@ test('a backup holds layout, own layouts and window places, and restores them wi
     await refuse(JSON.stringify({ format: 'lss-redesign-settings', schema: 3 }), 'Files from version 1 cannot be imported.');
     await refuse('not json', 'This file is not an LSS-Redesign v2 backup.');
 });
+
+test('a backup holds the language and each feature with its own settings, and restores only what is known and valid', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en');
+    await page.evaluate(() => {
+        const set = (key, value) => localStorage.setItem(`lssr2:game.test:${key}`, JSON.stringify(value));
+        set('language', 'en');
+        set('feature.firstResponder', true);
+        set('firstResponder.mode', 'alarm');
+        set('firstResponder.types', [3, 'x', -1, 7]);
+    });
+    await page.reload();
+    const window = await open(page);
+    await window.getByRole('tab', { name: 'Backup' }).click();
+    const [download] = await Promise.all([page.waitForEvent('download'), window.getByRole('button', { name: 'Download backup' }).click()]);
+    const file = JSON.parse(readFileSync(await download.path(), 'utf8'));
+    expect(file.settings.language).toBe('en');
+    expect(file.settings.features).toEqual({
+        firstResponder: { on: true, values: { 'firstResponder.mode': 'alarm', 'firstResponder.types': [3, 7] } },
+    });
+
+    // The restore sets the switch and the listed keys, checks each value and skips unknown features and keys.
+    file.settings.language = 'xx';
+    file.settings.features.firstResponder.values['firstResponder.hotkey'] = 'F';
+    file.settings.features.firstResponder.values['firstResponder.other'] = 'kept out';
+    file.settings.features.unknown = { on: true, values: { 'unknown.key': 1 } };
+    await page.evaluate(() => {
+        for (const key of ['language', 'feature.firstResponder', 'firstResponder.mode', 'firstResponder.types']) {
+            localStorage.removeItem(`lssr2:game.test:${key}`);
+        }
+    });
+    await window.getByLabel('Backup file').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+    await window.getByRole('button', { name: 'Restore', exact: true }).click();
+    await expect(window.getByRole('status').last()).toHaveText('Backup restored.');
+    expect(await page.evaluate(() => Object.fromEntries(Object.keys(localStorage)
+        .filter(key => /^lssr2:game\.test:(?:language|feature\.|firstResponder\.|unknown)/u.test(key))
+        .map(key => [key.slice('lssr2:game.test:'.length), JSON.parse(localStorage.getItem(key))])))).toEqual({
+        language: 'auto',
+        'feature.firstResponder': true,
+        'firstResponder.mode': 'alarm',
+        'firstResponder.types': [3, 7],
+        'firstResponder.hotkey': '',
+    });
+});
