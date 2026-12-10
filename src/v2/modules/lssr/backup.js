@@ -44,9 +44,10 @@ function importFeatures(features, store, saved) {
     if (!saved || typeof saved !== 'object') return;
     for (const module of features) {
         const entry = Object.hasOwn(saved, module.id) ? saved[module.id] : undefined;
-        if (!entry || typeof entry !== 'object') continue;
-        store.set(featureKey(module.id), entry.on === true);
-        const values = entry.values && typeof entry.values === 'object' ? entry.values : {};
+        if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+        // A malformed entry never switches a feature off: the switch changes only with a stated on or off.
+        if (typeof entry.on === 'boolean') store.set(featureKey(module.id), entry.on);
+        const values = entry.values && typeof entry.values === 'object' && !Array.isArray(entry.values) ? entry.values : {};
         for (const [key, valid] of Object.entries(module.backup ?? {})) {
             if (Object.hasOwn(values, key)) store.set(key, valid(values[key]));
         }
@@ -78,8 +79,9 @@ export function readBackup(text, edition) {
  * @param {HTMLElement} container
  * @param {(key: string, values?: Record<string, string | number>) => string} t
  * @param {import('../../core/storage.js').Store} store
+ * @param {() => void} [restored] Lets the window's other tabs show the restored values.
  */
-export function fillBackup(doc, container, t, store) {
+export function fillBackup(doc, container, t, store, restored = () => {}) {
     const make = (tag, properties = {}) => Object.assign(doc.createElement(tag), properties);
     const edition = editionOf(location.hostname);
     /** @type {import('../desktop/index.js').DesktopService | null} */
@@ -162,6 +164,7 @@ export function fillBackup(doc, container, t, store) {
         importFeatures(features, store, saved);
         if (skin !== undefined) skins?.choose(skinOf(skin));
         if (windows.checked) store.set(placesKey, { version: 1, places: readPlaces(pending.windows) });
+        restored();
         pending = null;
         details.hidden = true;
         input.value = '';

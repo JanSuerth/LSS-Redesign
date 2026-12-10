@@ -36,7 +36,6 @@ lssr:
   noFeatures: No features are installed.
   featureOn: "“{name}” turned on. It applies to mission windows opened from now on."
   featureOff: "“{name}” turned off. It applies to mission windows opened from now on."
-  backupSoon: Soon you can back up and restore your settings and layouts here.
   layouts: Layouts
   builtIn: Ready-made layouts
   own: Own layouts

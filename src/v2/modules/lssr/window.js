@@ -152,13 +152,28 @@ export function createLssrWindow(doc, store, t) {
         });
     };
     select(active);
-    fillFeatures(doc, tabPanels[tabs.indexOf('features')], t, store);
+    // The tabs show stored values and follow changes from other game tabs. A restored backup writes the store in this
+    // page, which the store reports to no one, so after a restore every value a tab watches is read again.
+    /** @type {Array<() => void>} */
+    const rereads = [];
+    /** @type {import('../../core/storage.js').Store} */
+    const shown = {
+        get: store.get,
+        set: store.set,
+        watch(key, listener) {
+            store.watch(key, listener);
+            rereads.push(() => listener(store.get(key)));
+        },
+    };
+    fillFeatures(doc, tabPanels[tabs.indexOf('features')], t, shown);
     // The skins first (when their module is there), then the language of these texts.
     const skinsBox = doc.createElement('div');
-    tabPanels[tabs.indexOf('redesign')].append(skinsBox, languageChoice(doc, t, store));
+    tabPanels[tabs.indexOf('redesign')].append(skinsBox, languageChoice(doc, t, shown));
     use('skins', service => fillRedesign(doc, skinsBox, t, /** @type {import('../skins/index.js').SkinService} */ (service)));
-    fillLayout(doc, tabPanels[0], t, store);
-    fillBackup(doc, tabPanels[tabs.indexOf('backup')], t, store);
+    fillLayout(doc, tabPanels[0], t, shown);
+    fillBackup(doc, tabPanels[tabs.indexOf('backup')], t, store, () => {
+        for (const reread of [...rereads]) reread();
+    });
 
     // Place, size and the controls shared with the game's windows.
     const area = () => visibleArea(doc);

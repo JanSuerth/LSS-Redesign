@@ -7,6 +7,9 @@
 const on = 'body[data-lssr-skin="sim"]';
 const panels = `${on} :is(#buildings_outer, #chat_outer, #radio_outer)`;
 
+/** A text from the locale files as a quoted CSS string: a quote, a backslash or a line break stays text. @param {string} text */
+const cssText = text => `"${String(text).replace(/[\\"]/gu, '\\$&').replace(/[\n\r\f]/gu, '\\a ')}"`;
+
 /**
  * @param {{ radio: string[] }} words The radio's section names.
  */
@@ -101,8 +104,8 @@ ${on} #radio_outer #radio_messages_important:not(:has(> li:not([style*="none"]))
 ${on} #radio_outer :is(#radio_messages, #radio_messages_important):has(> li:not([style*="none"]))::before {
     grid-column: 1 / -1; padding: 5px 12px; border-block-end: 1px solid var(--lssr-line); background: var(--lssr-surface-2);
     color: var(--lssr-muted); font: 600 11px/1.3 var(--lssr-font); letter-spacing: .05em; text-transform: uppercase; }
-${on} #radio_outer #radio_messages_important::before { content: "${words.radio[0]}" / ""; color: var(--lssr-error); }
-${on} #radio_outer #radio_messages_important:has(> li:not([style*="none"])) ~ #radio_messages::before { content: "${words.radio[1]}" / ""; }
+${on} #radio_outer #radio_messages_important::before { content: ${cssText(words.radio[0])} / ""; color: var(--lssr-error); }
+${on} #radio_outer #radio_messages_important:has(> li:not([style*="none"])) ~ #radio_messages::before { content: ${cssText(words.radio[1])} / ""; }
 ${on} #radio_outer li.radio_message:not([style*="none"]) {
     display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; min-height: 34px;
     padding: 4px 12px; border-block-end: 1px solid var(--lssr-line); color: var(--lssr-muted); font-size: 13px; line-height: 1.3; }

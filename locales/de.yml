@@ -36,7 +36,6 @@ lssr:
   noFeatures: Es sind keine Features installiert.
   featureOn: "„{name}“ eingeschaltet. Gilt für Einsatzfenster, die du ab jetzt öffnest."
   featureOff: "„{name}“ ausgeschaltet. Gilt für Einsatzfenster, die du ab jetzt öffnest."
-  backupSoon: Hier kannst du bald deine Einstellungen und Layouts sichern und wiederherstellen.
   layouts: Layouts
   builtIn: Fertige Layouts
   own: Eigene Layouts
