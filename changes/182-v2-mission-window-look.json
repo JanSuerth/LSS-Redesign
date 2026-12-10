@@ -1,0 +1,6 @@
+{
+  "component": "layout",
+  "bump": "patch",
+  "changelog": ["v2: the mission window's head and alarm bar follow the skin (#182) instead of the game's dark grey and red; the progress bar keeps its meaning in the skin's colours, and dispatch rule buttons fit their names better."],
+  "readme": []
+}

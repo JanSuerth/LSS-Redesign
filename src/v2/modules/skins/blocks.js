@@ -107,3 +107,24 @@ body[data-lssr-skin] ${scope} .alert-success { border-left-color: var(--lssr-suc
 body[data-lssr-skin] ${scope} .alert-danger { border-left-color: var(--lssr-error); background-color: color-mix(in oklab, var(--lssr-error) 12%, var(--lssr-surface)); }
 body[data-lssr-skin] ${scope} .alert-warning { border-left-color: var(--lssr-warning); background-color: color-mix(in oklab, var(--lssr-warning) 14%, var(--lssr-surface)); }
 `;
+
+/**
+ * The mission window's own areas (#182): its head (address, progress, people on site) and the alarm bar at the bottom
+ * take the skin's surfaces instead of the game's dark grey and red. The progress keeps its meaning: the game's danger,
+ * warning and success bars in the skin's error, warning and success colours, with the game's stripes (matched with the
+ * mission head's id, as the game's own rules are).
+ */
+export const missionCss = `
+html[data-lssr-frame] body[data-lssr-skin] .mission_header_info { border-bottom: 1px solid var(--lssr-line);
+    background-color: var(--lssr-surface-2); background-image: none; color: var(--lssr-text); }
+html[data-lssr-frame] body[data-lssr-skin] .mission_header_info :is(small, #amount_of_people) { color: var(--lssr-muted); }
+html[data-lssr-frame] body[data-lssr-skin] .progress { border-radius: var(--lssr-radius); background-color: var(--lssr-surface-3); box-shadow: none; }
+html[data-lssr-frame] body[data-lssr-skin] :is(#mission_progress_info, body) .progress-bar { background-color: var(--lssr-primary); color: var(--lssr-on-primary); box-shadow: none; }
+html[data-lssr-frame] body[data-lssr-skin] :is(#mission_progress_info, body) .progress-bar-danger { background-color: var(--lssr-error); color: var(--lssr-on-error); }
+html[data-lssr-frame] body[data-lssr-skin] :is(#mission_progress_info, body) .progress-bar-warning { background-color: var(--lssr-warning); color: var(--lssr-on-warning); }
+html[data-lssr-frame] body[data-lssr-skin] :is(#mission_progress_info, body) .progress-bar-success { background-color: var(--lssr-success); color: var(--lssr-on-success); }
+/* Dispatch rule buttons sit in narrow columns: their names in regular weight with less padding, so they fit. */
+html[data-lssr-frame] body[data-lssr-skin] .btn.aao_btn { padding-inline: 5px; font-weight: 400; }
+html[data-lssr-frame] body[data-lssr-skin] #iframe-bottom-content > .navbar { border: 0; border-top: 1px solid var(--lssr-line);
+    background-color: var(--lssr-surface-2); background-image: none; box-shadow: none; }
+`;

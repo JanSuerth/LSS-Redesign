@@ -272,3 +272,11 @@ test('a game window draws the game\'s controls as the shared blocks, in the skin
     });
     expect(outside).not.toContain('Noto Sans');
 });
+
+test('the mission window\'s head takes the skin\'s surface, its progress keeps its meaning', async ({ page }) => {
+    await openWindow(page, '/missions/1');
+    const frame = page.frameLocator('#lightbox_box iframe');
+    // SimModus light: surface-2 behind the head, the error colour for the game's danger bar.
+    await expect(frame.locator('.mission_header_info')).toHaveCSS('background-color', 'rgb(227, 232, 241)');
+    await expect(frame.locator('#mission_bar_1')).toHaveCSS('background-color', 'rgb(188, 0, 28)');
+});
