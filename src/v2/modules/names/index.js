@@ -1,8 +1,9 @@
 // Accessible names on the overview (taken from v1): the map filter button, the mission search and sorting, and the
-// pictures of the top bar get names, or are marked as decoration. Nothing visible changes. A name the game or another
-// script set is never replaced: the module writes an attribute only when it is missing, and gives up an attribute as
-// soon as someone else changes it.
+// pictures of the top bar get names, or are marked as decoration; the mission cards' progress bars and state pictures
+// get names too (cards.js). Nothing visible changes. A name the game or another script set is never replaced: the
+// module writes an attribute only when it is missing, and gives up an attribute as soon as someone else changes it.
 import { wordsFor } from '../../core/words.js';
+import { startCardNames } from './cards.js';
 
 /** @typedef {(node: Element, attribute: string, value: string) => void} Want */
 
@@ -12,6 +13,8 @@ export const names = {
     pages: ['overview'],
     start({ document }) {
         startNames(document);
+        const list = document.getElementById('missions_outer');
+        if (list) startCardNames(document, list, wordsFor(document, 'names'));
     },
 };
 

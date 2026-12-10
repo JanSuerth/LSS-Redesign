@@ -140,3 +140,7 @@ names:
   sort: Inzetten sorteren
   credits: Credits
   coins: Coins
+  progress: Inzetvoortgang
+  unattended: Onverwerkt
+  attended: Verwerkt, niet aan alle voorwaarden voldaan
+  met: In uitvoering, aan alle voorwaarden voldaan

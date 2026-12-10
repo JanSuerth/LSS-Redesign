@@ -140,3 +140,7 @@ names:
   sort: Einsätze sortieren
   credits: Credits
   coins: Coins
+  progress: Einsatzfortschritt
+  unattended: Unbearbeitet
+  attended: In Bearbeitung, nicht alle Anforderungen erfüllt
+  met: In Bearbeitung, alle Anforderungen erfüllt

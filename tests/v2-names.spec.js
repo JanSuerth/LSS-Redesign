@@ -134,3 +134,37 @@ test('top bar: a name changed by others stays, and a name follows text and width
     await expect(page.locator('#help_top')).not.toHaveAttribute('aria-label');
     await expect(page.locator('#help_top')).toHaveAccessibleName('Game help');
 });
+
+test('mission cards: the progress bar and the state picture have names that follow the game', async ({ page }) => {
+    await page.goto(`${origin}/?lang=en`);
+    const bar = page.locator('#mission_bar_1');
+    const state = page.locator('#mission_vehicle_state_1');
+    await expect(bar).toHaveAccessibleName('Mission progress');
+    // The bar draws the work still left: a full bar is no progress yet.
+    await expect(bar).toHaveAttribute('aria-valuenow', '0');
+    await expect(state).toHaveAttribute('alt', 'Unattended');
+    await bar.evaluate(node => { node.style.width = '25%'; });
+    await expect(bar).toHaveAttribute('aria-valuenow', '75');
+    await state.evaluate(node => node.setAttribute('src', '/images/fire_gruen.png'));
+    await expect(state).toHaveAttribute('alt', 'In progress, all requirements met');
+    // A new card is named; a value the game sets itself wins.
+    await page.locator('#missions-panel-body').evaluate(body => {
+        const card = body.querySelector('.missionSideBarEntry').cloneNode(true);
+        for (const node of card.querySelectorAll('[id]')) node.id = node.id.replace(/_1$/u, '_2');
+        for (const node of card.querySelectorAll('[alt], [aria-label], [aria-valuenow]')) {
+            node.removeAttribute('alt'); node.removeAttribute('aria-label'); node.removeAttribute('aria-valuenow');
+        }
+        card.querySelector('#mission_vehicle_state_2').setAttribute('src', '/images/fire_gelb.png');
+        body.append(card);
+    });
+    await expect(page.locator('#mission_vehicle_state_2')).toHaveAttribute('alt', 'Attended, not all requirements met');
+    await expect(page.locator('#mission_bar_2')).toHaveAccessibleName('Mission progress');
+    await bar.evaluate(node => node.setAttribute('aria-valuenow', '40'));
+    await bar.evaluate(node => { node.style.width = '10%'; });
+    await page.waitForTimeout(100);
+    await expect(bar).toHaveAttribute('aria-valuenow', '40');
+    // Overview and mission list together leave axe nothing to report on names.
+    const results = await new AxeBuilder({ page }).include('#missions_outer').include('#map_outer')
+        .withRules(['aria-progressbar-name', 'image-alt', 'button-name', 'label', 'select-name']).analyze();
+    expect(results.violations.flatMap(violation => violation.nodes.map(node => `${violation.id}: ${node.target.join(' ')}`))).toEqual([]);
+});

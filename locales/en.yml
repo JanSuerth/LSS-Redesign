@@ -140,3 +140,7 @@ names:
   sort: Sort missions
   credits: Credits
   coins: Coins
+  progress: Mission progress
+  unattended: Unattended
+  attended: Attended, not all requirements met
+  met: In progress, all requirements met
