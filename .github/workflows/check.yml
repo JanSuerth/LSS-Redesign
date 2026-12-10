@@ -46,6 +46,8 @@ jobs:
       - run: npm ci
       # v2 (src/v2/) needs esbuild from npm ci; check.mjs stays free of dependencies for the publish workflow.
       - run: node scripts/build-v2.mjs --check
+      # The locale files match English: keys, lists and {placeholders} (#161). Needs the yaml package from npm ci.
+      - run: node scripts/check-locales.mjs
       - run: npm run typecheck
       - run: npx playwright install --with-deps chromium
       - run: npm test
