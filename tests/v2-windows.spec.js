@@ -307,3 +307,18 @@ test('an alliance page is named "Alliance" in the bar, and its navigation marks 
     // The page's own heading stays visible: the bar names only the section.
     await expect(frame.getByRole('heading', { name: 'Alliance funds' })).toBeVisible();
 });
+
+test('the alliance start page marks its /alliances link as current', async ({ context, page }) => {
+    await context.route('https://game.test/verband', route => route.fulfill({ contentType: 'text/html', body: `<!doctype html>
+<html lang="en"><head><link rel="stylesheet" href="/fixture/native.css"></head><body>
+<div id="iframe-inside-container" class="container-fluid">
+    <nav class="navbar navbar-default"><a class="navbar-brand" href="/alliances/1">Training alliance</a>
+        <ul class="nav navbar-nav"><li><a href="/alliances/1">Start</a></li><li><a href="/verband/news/1">News</a></li></ul></nav>
+    <h1>Training alliance</h1>
+</div></body></html>` }));
+    await openWindow(page, '/verband');
+    const frame = page.frameLocator('#lightbox_box iframe');
+    await expect(frame.locator('.lssr-bar-title')).toHaveText('Alliance');
+    await expect(frame.locator('.navbar-nav a[href="/alliances/1"]')).toHaveAttribute('aria-current', 'page');
+    await expect(frame.locator('a[href="/verband/news/1"]')).not.toHaveAttribute('aria-current', 'page');
+});

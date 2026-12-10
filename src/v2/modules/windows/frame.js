@@ -74,8 +74,10 @@ html[data-lssr-moving], html[data-lssr-moving] * { cursor: grabbing !important; 
     const here = location.pathname;
     const navigation = [.../** @type {NodeListOf<HTMLAnchorElement>} */ (doc.querySelectorAll('.navbar:not(.navbar-fixed-bottom) .navbar-nav a[href]'))]
         .map(link => ({ link, path: new URL(link.href, location.href).pathname }));
-    const current = navigation.filter(({ path }) => path === here || here.startsWith(`${path}/`))
-        .sort((a, b) => b.path.length - a.path.length)[0]?.link;
+    // The alliance's start page opens as /verband but its navigation links it as /alliances/<id>.
+    const current = (navigation.filter(({ path }) => path === here || here.startsWith(`${path}/`))
+        .sort((a, b) => b.path.length - a.path.length)[0]
+        ?? (here === '/verband' ? navigation.find(({ path }) => /^\/alliances\/\d+$/u.test(path)) : undefined))?.link;
     current?.setAttribute('aria-current', 'page');
     const heading = headingOf(doc);
     if (navigation.some(({ path }) => /^\/(?:verband|alliances?)(?:\/|$)/u.test(path))) {
