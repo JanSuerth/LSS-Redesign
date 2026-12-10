@@ -90,6 +90,14 @@ test('needs are parsed from the native mission markup', async ({ page }) => {
     ]);
     expect(needs.personnel).toEqual([{ label: 'Einsatzkräfte', amount: 4, countText: '4' }]);
     expect(await page.evaluate(() => window.sim.needs.readCount('1.234'))).toBe(1234);
+
+    // A sentence without a count is left out instead of leaving a hole in the list.
+    const withText = await page.evaluate(() => {
+        document.querySelector('#missing_text [data-requirement-type="vehicles"]').innerHTML
+            = '<b>Benötigte Fahrzeuge:</b> 2 ELW 1, ELW 2: 1. Weitere Kräfte unterwegs.';
+        return window.sim.needs.parseNeeds(document).vehicles;
+    });
+    expect(withText).toStrictEqual([{ label: 'ELW 1', amount: 2, countText: '2' }, { label: 'ELW 2', amount: 1, countText: '1' }]);
 });
 
 test('LSS-Manager replaces the alert: nothing is read, as in v1', async ({ page }) => {
@@ -114,6 +122,7 @@ test('icons build an SVG without markup parsing', async ({ page }) => {
 });
 
 test('mission types load once a day and a failed load gives nothing', async ({ page }) => {
+    const valid = typeResponse;
     await open(page);
     const load = () => page.evaluate(() => window.sim.types.loadMissionTypes({ hostname: location.hostname }));
     const first = await load();
@@ -133,13 +142,26 @@ test('mission types load once a day and a failed load gives nothing', async ({ p
     await open(page);
     expect(await load()).toBeNull();
     expect(await page.evaluate(() => localStorage.length)).toBe(0);
+    // Within one page the failure is shared: a redraw does not ask again.
+    expect(await load()).toBeNull();
+    expect(typeRequests).toBe(2);
     typeResponse = () => ({ body: 'not json', contentType: 'application/json' });
+    await open(page);
     expect(await load()).toBeNull();
     expect(typeRequests).toBe(3);
-    // Blocked storage does not throw.
+    // Concurrent calls share one request.
+    await page.evaluate(() => localStorage.clear());
+    typeResponse = valid;
+    await open(page);
+    const both = await page.evaluate(() => Promise.all([1, 2].map(() => window.sim.types.loadMissionTypes({ hostname: location.hostname }))));
+    expect(both[0]).toEqual(first);
+    expect(both[1]).toEqual(first);
+    expect(typeRequests).toBe(4);
+    // Blocked storage does not throw: the loaded types still serve the page.
     const blocked = await page.evaluate(() => window.sim.types.loadMissionTypes({ hostname: location.hostname,
         storage: { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } } }));
-    expect(blocked).toBeNull();
+    expect(blocked).toEqual(first);
+    expect(typeRequests).toBe(5);
 });
 
 test('mission type keys, credit factor and chance names', async ({ page }) => {

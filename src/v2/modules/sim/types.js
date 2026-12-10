@@ -61,10 +61,27 @@ function reduce(list) {
  * The game's mission type list (/einsaetze.json), cut down to what the mission window shows and kept in the
  * browser for a day per edition. Never blocking: draw first, then await this. A failed load resolves to null and
  * stores nothing, so the next page load tries again. Storage access that throws is ignored.
+ * One load per edition and page, as in v1: later calls share its result, a failure included, so a window that redraws
+ * never repeats the request. Calls with their own fetch or storage (tests) are not shared.
  * @param {{ hostname: string, fetch?: typeof fetch, storage?: Storage | null, now?: () => number }} options
  * @returns {Promise<Record<string, MissionType> | null>}
  */
-export async function loadMissionTypes({ hostname, fetch: fetcher = globalThis.fetch, storage, now = Date.now }) {
+export function loadMissionTypes(options) {
+    if (options.fetch || options.storage !== undefined) return fetchMissionTypes(options);
+    const edition = editionOf(options.hostname);
+    let pending = loads.get(edition);
+    if (!pending) {
+        pending = fetchMissionTypes(options);
+        loads.set(edition, pending);
+    }
+    return pending;
+}
+
+/** @type {Map<string, Promise<Record<string, MissionType> | null>>} */
+const loads = new Map();
+
+/** @param {{ hostname: string, fetch?: typeof fetch, storage?: Storage | null, now?: () => number }} options */
+async function fetchMissionTypes({ hostname, fetch: fetcher = globalThis.fetch, storage, now = Date.now }) {
     const key = `lssr2:${editionOf(hostname)}:missionTypes`;
     let store = null;
     try {
