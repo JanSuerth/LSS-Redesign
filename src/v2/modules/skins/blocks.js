@@ -122,6 +122,29 @@ body[data-lssr-skin] ${scope} .alert-warning { border-left-color: var(--lssr-war
 `;
 
 /**
+ * The head of the overview's stations, chat and radio panels, in every skin (#182): one 39px row like a window's title
+ * bar, its title in the middle of the row and level with the desktop's grip, the game's own buttons and search after
+ * it. Controls that do not fit wrap onto further rows and the head grows with them. Only the layout and the skin's
+ * surface change: every button, field and counter stays the game's own.
+ */
+const heads = 'body[data-lssr-skin] :is(#buildings_outer, #chat_outer, #radio_outer) .panel-heading.big_map_window_head';
+export const panelHeadCss = `
+${heads} { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; flex-shrink: 0; box-sizing: border-box;
+    height: auto; min-height: var(--lssr-size-head); padding-block: 4px; padding-inline-end: 6px; border: 0;
+    border-bottom: 1px solid var(--lssr-line); border-radius: 0; background: var(--lssr-surface-2); background-image: none;
+    color: var(--lssr-text); font: 600 14px/1.2 var(--lssr-font); }
+${heads} .clearfix { display: none; }
+${heads} > * { min-width: 0; max-width: 100%; float: none; margin: 0; }
+${heads} > :is(.btn-group.pull-right, .flex-row) { order: 2; margin-inline-start: auto; }
+body[data-lssr-skin] #radio_panel_heading > .flex-row { flex: 1; align-items: center; }
+body[data-lssr-skin] #building_panel_heading > #building-list-header-title { flex: 1 1 auto; }
+body[data-lssr-skin] #building-list-header-buttons { display: flex; flex-wrap: wrap; gap: 4px; }
+body[data-lssr-skin] #building-list-header-buttons > .btn { float: none; margin: 0; }
+body[data-lssr-skin] #building-list-header-search { flex: 0 1 150px; }
+body[data-lssr-skin] #building-list-header-search .search-station-input { float: none; width: 100%; min-width: 80px; margin: 0; }
+`;
+
+/**
  * The mission window's own areas (#182): its head (address, progress, people on site) and the alarm bar at the bottom
  * take the skin's surfaces instead of the game's dark grey and red. The progress keeps its meaning: the game's danger,
  * warning and success bars in the skin's error, warning and success colours, with the game's stripes (matched with the

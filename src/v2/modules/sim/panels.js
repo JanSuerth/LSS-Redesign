@@ -1,6 +1,6 @@
-// The SimModus look of the overview's other panels (#157, approved mockup): square SimDispatcher panels with a 39px
-// head, tab-look toggles, 28px controls and monospace numbers. Buildings list their vehicles inline with the status
-// digit in the game's own FMS colours; the radio log shows a speak request as a red row. Only CSS over the game's
+// The SimModus look of the overview's other panels (#157, approved mockup): square SimDispatcher panels, tab-look
+// toggles and monospace numbers; the head and the controls are the shared blocks of every skin (#182). Buildings list
+// their vehicles inline with the status digit in the game's own FMS colours; the radio log shows a speak request as a red row. Only CSS over the game's
 // nodes: nothing moves, and every button, counter and filter stays the game's own. Display values the game toggles
 // to hide entries are never set here.
 
@@ -15,31 +15,15 @@ export const panelsCss = words => `
 html body[data-lssr-skin="sim"][data-lssr-skin] { background: var(--lssr-page); }
 ${panels} { color: var(--lssr-text); font-family: var(--lssr-font); }
 ${panels} .panel { margin: 0; border: 0; border-radius: 0; background: var(--lssr-surface); box-shadow: none; color: var(--lssr-text); }
-/* The head: a 39px first line, so the desktop's grip (which sits on the heading's first line) lines up with the
-   title. Controls that do not fit wrap onto further lines, and the head grows with them. */
-${panels} .panel-heading.big_map_window_head {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; flex-shrink: 0; height: auto; min-height: 39px; box-sizing: border-box;
-    padding-block: 0 5px; padding-inline-end: 10px; line-height: 39px; border: 0; border-block-end: 1px solid var(--lssr-line); border-radius: 0;
-    background: var(--lssr-surface-2); background-image: none; color: var(--lssr-text);
-    font: 600 14px/1.3 "Open Sans", var(--lssr-font); }
-${panels} .panel-heading.big_map_window_head .clearfix { display: none; }
-${panels} .panel-heading.big_map_window_head :is(.btn, input, .btn-group, .dropdown-menu) { line-height: 1.6; }
-${panels} .panel-heading.big_map_window_head > * { min-width: 0; max-width: 100%; }
-${panels} .panel-heading.big_map_window_head > :is(.btn-group.pull-right, .flex-row) { order: 2; margin-inline-start: auto; }
-${panels} #radio_panel_heading > .flex-row { flex: 1; }
 ${panels} .panel-body { background: var(--lssr-surface); color: var(--lssr-text); }
 
-/* Controls: 28px, square fields, buttons with a 4px radius. */
-${panels} .btn { min-height: 24px; border-radius: 4px; background-image: none; box-shadow: none; text-shadow: none; font: 600 12px/1.6 var(--lssr-font); }
+/* Controls: the shared blocks give their sizes, radius and font (skins/blocks.js); here only the SimDispatcher colours. */
 ${panels} .btn-default { border-color: var(--lssr-field); background: transparent; color: var(--lssr-text); }
 ${panels} .btn-default:is(:hover, :focus-visible) { border-color: var(--lssr-primary); background: var(--lssr-primary); color: var(--lssr-on-primary); }
 ${panels} .btn-success:not(.building_selection) { border-color: var(--lssr-success); background: var(--lssr-success); color: var(--lssr-on-success); }
 ${panels} .btn-danger:not(.building_selection) { border-color: var(--lssr-error); background: var(--lssr-error); color: var(--lssr-on-error); }
-${panels} :is(.form-control, .search-station-input, input[type="text"]) {
-    min-height: 28px; border: 1px solid var(--lssr-field); border-radius: 0; background: var(--lssr-surface);
-    box-shadow: none; color: var(--lssr-text); font: 13px var(--lssr-font); }
 ${panels} :is(.form-control, .search-station-input)::placeholder { color: var(--lssr-muted); }
-${panels} .input-group-addon { border-color: var(--lssr-field); border-radius: 0; background: var(--lssr-surface-2); color: var(--lssr-text); }
+${panels} .input-group-addon { border-color: var(--lssr-field); background: var(--lssr-surface-2); color: var(--lssr-text); }
 ${panels} :focus-visible { outline: 2px solid var(--lssr-primary); outline-offset: 1px; }
 ${panels} .alert-info {
     border: 0; border-inline-start: 2px solid var(--lssr-info); border-radius: 0;
@@ -48,15 +32,8 @@ ${panels} .dropdown-menu { border: 1px solid var(--lssr-field); border-radius: 0
 ${panels} .dropdown-menu > li > a { color: var(--lssr-text); }
 ${panels} .dropdown-menu > li > a:is(:hover, :focus) { background: var(--lssr-primary); color: var(--lssr-on-primary); }
 
-/* Buildings: title, search and the two buttons in the head; the type filters as tab-look toggles, then one block
-   per station with its vehicles inline. */
-${on} #buildings_outer #building_panel_heading > #building-list-header-title { flex: 1 1 auto; }
-${on} #buildings_outer #building_panel_heading > .building-list-header-block { float: none; margin: 0; }
-${on} #buildings_outer #building-list-header-buttons { display: flex; gap: 4px; }
-${on} #buildings_outer #building-list-header-buttons > .btn { float: none; margin: 0; }
-${on} #buildings_outer #building-list-header-search { flex: 0 1 150px; }
-${on} #buildings_outer #building-list-header-search .search-station-input { float: none; width: 100%; min-width: 80px; margin: 0; }
-${on} #buildings_outer #building-list-header-buttons { flex-wrap: wrap; }
+/* Buildings: the type filters as tab-look toggles, then one block per station with its vehicles inline. (The head is
+   the shared panel head in skins/blocks.js.) */
 ${on} #buildings_outer #btn-group-building-select {
     display: flex; flex-wrap: wrap; gap: 0 2px; margin: -15px -15px 0; padding: 0 8px;
     border-block-end: 1px solid var(--lssr-line); }

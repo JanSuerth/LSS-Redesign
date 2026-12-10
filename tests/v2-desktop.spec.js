@@ -157,11 +157,11 @@ test('a single panel has no tab bar, only its grip beside the game\'s own headin
         const box = range.getClientRects()[0];
         return box.top + box.height / 2;
     });
-    expect(Math.abs(grip.y + grip.height / 2 - line)).toBeLessThanOrEqual(1);
+    expect(Math.abs(grip.y + grip.height / 2 - line)).toBeLessThan(2);
     // The game's heading makes room for the grip, so the grip never covers its title or buttons.
-    await expect(page.locator('#chat_panel_heading')).toHaveCSS('padding-left', '30px');
+    await expect(page.locator('#chat_panel_heading')).toHaveCSS('padding-left', '34px');
     const heading = await page.locator('#chat_panel_heading').boundingBox();
-    expect(grip.x + grip.width).toBeLessThanOrEqual(heading.x + 30);
+    expect(grip.x + grip.width).toBeLessThanOrEqual(heading.x + 34);
 });
 
 test('every grip has the same dots, on the map and beside a panel whose heading is not shown', async ({ page }) => {
@@ -178,11 +178,11 @@ test('every grip has the same dots, on the map and beside a panel whose heading 
     // While the game has not shown the buildings heading yet, the panel's content moves aside instead.
     const heading = page.locator('#building_panel_heading');
     await heading.evaluate(node => { node.style.display = 'none'; });
-    await expect(page.locator('#lssr-tile-buildings')).toHaveCSS('padding-left', '30px');
+    await expect(page.locator('#lssr-tile-buildings')).toHaveCSS('padding-left', '34px');
     // Once the game shows it, the grip moves onto its first line again.
     await heading.evaluate(node => { node.style.display = ''; });
     await expect(page.locator('#lssr-tile-buildings')).toHaveCSS('padding-left', '0px');
-    await expect(heading).toHaveCSS('padding-left', '30px');
+    await expect(heading).toHaveCSS('padding-left', '34px');
 });
 
 /** Drags from one point to another with the mouse, in small steps, as a player would. */

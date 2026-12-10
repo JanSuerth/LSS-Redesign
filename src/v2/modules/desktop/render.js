@@ -31,7 +31,7 @@ html[data-lssr-desktop="tiled"], html[data-lssr-desktop="tiled"] body { overflow
     background: var(--lssr-primary, #428bca); outline: 0; box-shadow: 0 0 0 2px var(--lssr-primary, #428bca); }
 #lssr-desktop .lssr-stack { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 /* The tab bar only for a stack of two or more panels; a single panel shows the game's own heading. */
-#lssr-desktop .lssr-bar { display: flex; flex: 0 0 auto; align-items: flex-end; min-height: ${barHeight}px; padding: 0 4px 0 30px;
+#lssr-desktop .lssr-bar { display: flex; flex: 0 0 auto; align-items: flex-end; min-height: ${barHeight}px; padding: 0 4px 0 34px;
     box-sizing: border-box; border-bottom: 1px solid var(--lssr-line, rgba(127, 127, 127, .35)); }
 #lssr-desktop .lssr-tabs { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 2px; min-width: 0; }
 #lssr-desktop .lssr-tab { min-height: 24px; padding: 2px 10px; border: 0; border-bottom: 2px solid transparent; background: none;
@@ -40,7 +40,7 @@ html[data-lssr-desktop="tiled"], html[data-lssr-desktop="tiled"] body { overflow
 /* The panel's grip in its top left corner: drag to move the visible panel, press for its menu. The same six dots on
    every panel, without a background of its own; on a single panel it sits on the first line of the game's heading
    (see placeHandles). */
-#lssr-desktop .lssr-handle { position: absolute; z-index: 5; top: 0; left: 3px; width: 24px; height: 28px; padding: 0; border: 0;
+#lssr-desktop .lssr-handle { position: absolute; z-index: 5; top: 0; left: 4px; width: 24px; height: 28px; padding: 0; border: 0;
     border-radius: 4px; background: none; color: inherit; cursor: grab; touch-action: none; }
 #lssr-desktop .lssr-handle::before { content: ""; position: absolute; left: 4px; top: 2px; width: 16px; height: 24px; opacity: .55;
     background: radial-gradient(circle, currentColor 2px, transparent 2.4px) 0 0 / 8px 8px; }
@@ -53,9 +53,9 @@ html[data-lssr-desktop="tiled"], html[data-lssr-desktop="tiled"] body { overflow
     filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
 /* Room for the grip in the game's own heading, beside the map's controls, and beside a panel whose heading is not
    shown, for example while the game still loads the buildings. */
-#lssr-desktop .lssr-stack:not([data-stacked]) .lssr-headed { padding-left: 30px !important; }
+#lssr-desktop .lssr-stack:not([data-stacked]) .lssr-headed { padding-left: 34px !important; }
 #lssr-desktop .lssr-stack:not([data-stacked]) #lssr-tile-map .leaflet-top.leaflet-left { left: 30px; }
-#lssr-desktop .lssr-stack[data-loose]:not([data-stacked]) > .lssr-tile { padding-left: 30px; }
+#lssr-desktop .lssr-stack[data-loose]:not([data-stacked]) > .lssr-tile { padding-left: 34px; }
 #lssr-desktop .lssr-action, #lssr-add-menu [role="menuitem"] { min-width: 24px; min-height: 24px; padding: 0 6px; border: 0;
     border-radius: 3px; background: none; color: inherit; font: inherit; line-height: 24px; cursor: pointer; }
 #lssr-desktop .lssr-action { opacity: .7; font-size: 16px; }

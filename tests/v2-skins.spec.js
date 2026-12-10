@@ -85,6 +85,30 @@ test('SimModus is the default and brings the SimModus list; the game skin restor
     await expect(list.locator('.lssr-list-group')).toHaveCount(0);
 });
 
+test('the panel heads have the same shape in every skin: one 39px row with the title in its middle', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en');
+    const heads = () => page.evaluate(() => ['chat', 'radio'].map(id => {
+        const node = document.getElementById(`${id}_panel_heading`);
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const head = node.getBoundingClientRect(), text = range.getClientRects()[0];
+        return { height: Math.round(head.height), offset: Math.abs(text.top + text.height / 2 - (head.top + head.height / 2)) };
+    }));
+    for (const skin of ['sim', 'game']) {
+        if (skin === 'game') {
+            await page.getByRole('button', { name: 'LSSR' }).click();
+            const window = page.getByRole('dialog', { name: 'LSS-Redesign' });
+            await window.getByRole('tab', { name: 'Redesign' }).click();
+            await window.getByRole('radio', { name: /Game/u }).check();
+            await expect(page.locator('body')).toHaveAttribute('data-lssr-skin', 'game');
+        }
+        for (const { height, offset } of await heads()) {
+            expect(height, skin).toBe(39);
+            expect(offset, skin).toBeLessThan(2);
+        }
+    }
+});
+
 test('the skin follows the game\'s dark theme, and the Redesign tab passes axe in both themes', async ({ page }) => {
     for (const theme of ['light', 'dark']) {
         await page.goto(`https://game.test/?lang=en&theme=${theme}`);
