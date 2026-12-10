@@ -143,6 +143,19 @@ test('share is disabled with an explanation when the mission cannot be shared', 
     expect(await trace(page)).toEqual([]);
 });
 
+test('share needs the game\'s combined control: the share link alone disables it, and a hidden control uses no press', async ({ page }) => {
+    await setValues(page, on({ 'firstResponder.types': [0] }));
+    await page.goto(origin + mission('linkOnly'));
+    await expect(share(page)).toBeDisabled();
+    await page.goto(origin + mission());
+    await page.evaluate(() => { for (const node of document.querySelectorAll('.alert_next_alliance')) node.style.display = 'none'; });
+    await share(page).click();
+    expect(await trace(page)).toEqual([]);
+    // The press was not used up: the regular dispatch still works on this page.
+    await alarm(page).click();
+    expect(await trace(page)).toEqual(['select:3', 'alarmNext']);
+});
+
 test('share marks a shared mission and then uses the regular dispatch of the chosen mode', async ({ page }) => {
     await setValues(page, on({ 'firstResponder.types': [0], 'firstResponder.mode': 'alarm' }));
     await page.goto(origin + mission('shared'));
@@ -197,6 +210,12 @@ test('the hotkey ignores inputs, modifiers, prevented, repeated and synthetic ev
     await page.evaluate(() => { document.body.dataset.preventKey = '1'; });
     await page.keyboard.press('j');
     await page.evaluate(() => { delete document.body.dataset.preventKey; });
+    // A key held down in a field repeats outside it: the repeats are not a new press.
+    await page.locator('textarea').focus();
+    await page.keyboard.down('j');
+    await alarm(page).focus();
+    await page.keyboard.down('j');
+    await page.keyboard.up('j');
     expect(await trace(page)).toEqual([]);
 
     await page.keyboard.down('j');
