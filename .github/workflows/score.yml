@@ -1,8 +1,5 @@
 name: PR score
 
-# Non-blocking (#163): one comment per pull request, updated on every push, comparing it with its base branch:
-# script size, time until the SimModus list stands on a dense fixture, and axe violations per view. It never fails
-# a pull request. Pull requests from forks get a read-only token, so their score is only in the job summary.
 on:
   pull_request:
 
@@ -18,51 +15,43 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     continue-on-error: true
-    permissions:
-      contents: read
-      pull-requests: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
-          cache: npm
+          package-manager-cache: false
       - run: npm ci
-      # The base is checked out inside this one; its own packages keep its build as it is on the base branch.
-      - name: Check out the base
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          git worktree add --detach .score/base "origin/$BASE_REF"
-          npm ci --prefix .score/base
       - run: npx playwright install --with-deps chromium
       - name: Measure
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          node scripts/pr-score.mjs measure .score/base --out .score/base.json --shots .score/shots/base
-          node scripts/pr-score.mjs measure --out .score/head.json --shots .score/shots/head
-          node scripts/pr-score.mjs report .score/base.json .score/head.json > .score/comment.md
-          cat .score/comment.md >> "$GITHUB_STEP_SUMMARY"
+          base="$RUNNER_TEMP/score-base"
+          artifact="$RUNNER_TEMP/pr-score"
+          git worktree add --detach "$base" "$BASE_SHA"
+          mkdir -p "$artifact"
+          if [[ -f "$base/scripts/build-v2.mjs" && -f "$base/package-lock.json" ]]; then
+            npm ci --prefix "$base"
+          fi
+          node scripts/pr-score.mjs measure "$base" --allow-missing-build --out "$artifact/base.json" --shots "$artifact/shots/base"
+          node scripts/pr-score.mjs measure --out "$artifact/head.json" --shots "$artifact/shots/head"
+          test -s "$artifact/base.json"
+          test -s "$artifact/head.json"
+          for view in overview mission; do
+            test -s "$artifact/shots/head/$view.png"
+            if [[ -f "$base/scripts/build-v2.mjs" && -f "$base/package-lock.json" ]]; then
+              test -s "$artifact/shots/base/$view.png"
+            fi
+          done
+          node scripts/pr-score.mjs report "$artifact/base.json" "$artifact/head.json" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: pr-score
-          path: |
-            .score/*.json
-            .score/shots/
+          name: pr-score-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pr-score/
+          if-no-files-found: error
           retention-days: 14
-      - name: Post or update the comment
-        if: github.event.pull_request.head.repo.full_name == github.repository
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          id=$(gh api "repos/$REPO/issues/$NUMBER/comments" --paginate \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- lssr-score -->"))) | .id' | head -n 1)
-          if [ -n "$id" ]; then
-            gh api --method PATCH "repos/$REPO/issues/comments/$id" -F body=@.score/comment.md > /dev/null
-          else
-            gh api --method POST "repos/$REPO/issues/$NUMBER/comments" -F body=@.score/comment.md > /dev/null
-          fi
