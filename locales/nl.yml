@@ -1,5 +1,8 @@
 # LSS-Redesign v2 texts in Dutch. The keys match locales/en.yml.
 # Change only the text after the colon. Keep {placeholders} such as {name} as they are. See CONTRIBUTING.md, "Translating".
+language:
+  # The language's own name, shown in the language choice of the LSSR window.
+  name: Nederlands
 lssr:
   chatHint: Melding op het chattabblad
   chatHint_mentions: Alleen @vermeldingen en /w tellen
@@ -12,6 +15,10 @@ lssr:
   skin_sim: SimModus
   skinHint_sim: Rustige SimDispatcher-kleuren voor het hele overzicht.
   skinApplied: Skin ‘{name}’ toegepast.
+  language: Taal
+  language_auto: Automatisch (taal van het spel)
+  languageHint: De teksten van LSS-Redesign in deze spelversie. Geldt na het herladen van de spelpagina.
+  languageChosen: Taal ‘{name}’ gekozen. Herlaad de spelpagina om deze te gebruiken.
   item: LSSR
   itemLabel: LSS-Redesign openen
   title: LSS-Redesign

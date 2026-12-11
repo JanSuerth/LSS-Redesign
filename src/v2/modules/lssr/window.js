@@ -9,6 +9,7 @@ import { chatHintKey, chatHintOf } from '../desktop/hints.js';
 import { fillLayouts } from './layouts.js';
 import { fillRedesign, redesignCss } from './redesign.js';
 import { barCss } from '../skins/blocks.js';
+import { languageKey, languages } from '../../core/words.js';
 
 const tabs = /** @type {const} */ (['layout', 'redesign', 'features', 'backup']);
 
@@ -132,8 +133,10 @@ export function createLssrWindow(doc, store, t) {
     };
     select(active);
     tabPanels[tabs.indexOf('features')].append(Object.assign(doc.createElement('p'), { textContent: t('featuresSoon') }));
-    use('skins', service => fillRedesign(doc, tabPanels[tabs.indexOf('redesign')], t,
-        /** @type {import('../skins/index.js').SkinService} */ (service)));
+    // The skins first (when their module is there), then the language of these texts.
+    const skinsBox = doc.createElement('div');
+    tabPanels[tabs.indexOf('redesign')].append(skinsBox, languageChoice(doc, t, store));
+    use('skins', service => fillRedesign(doc, skinsBox, t, /** @type {import('../skins/index.js').SkinService} */ (service)));
     fillLayout(doc, tabPanels[0], t, store);
     fillBackup(doc, tabPanels[tabs.indexOf('backup')], t, store);
 
@@ -242,6 +245,42 @@ function fillLayout(doc, panel, t, store) {
         desktop.subscribe(sync);
         panel.append(list, hint, chatHintChoice(doc, t, store), status);
     });
+}
+
+/**
+ * The language of LSS-Redesign's texts in this game edition (#161): Automatic follows the game, or one of the locale
+ * files. The texts are drawn once per page, so a choice applies after the next load; the status says so.
+ * @param {Document} doc
+ * @param {(key: string, values?: Record<string, string | number>) => string} t
+ * @param {import('../../core/storage.js').Store} store
+ */
+function languageChoice(doc, t, store) {
+    const group = Object.assign(doc.createElement('fieldset'), { className: 'lssr-choice' });
+    group.append(Object.assign(doc.createElement('legend'), { textContent: t('language') }));
+    const status = Object.assign(doc.createElement('p'), { className: 'lssr-status' });
+    status.setAttribute('role', 'status');
+    const options = [{ code: 'auto', name: t('language_auto') }, ...languages()];
+    const inputs = options.map(({ code, name }) => {
+        const label = doc.createElement('label');
+        const input = Object.assign(doc.createElement('input'), { type: 'radio', name: 'lssr-language', value: code });
+        if (code !== 'auto') label.lang = code;
+        input.addEventListener('change', () => {
+            if (!input.checked) return;
+            store.set(languageKey, code);
+            status.textContent = t('languageChosen', { name });
+        });
+        label.append(input, doc.createTextNode(name));
+        group.append(label);
+        return input;
+    });
+    const sync = value => {
+        const chosen = typeof value === 'string' && options.some(option => option.code === value) ? value : 'auto';
+        for (const input of inputs) input.checked = input.value === chosen;
+    };
+    sync(store.get(languageKey));
+    store.watch(languageKey, sync);
+    group.append(Object.assign(doc.createElement('p'), { className: 'lssr-hint', textContent: t('languageHint') }), status);
+    return group;
 }
 
 /**

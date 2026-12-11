@@ -1,5 +1,8 @@
 # LSS-Redesign v2 texts in German. The keys match locales/en.yml.
 # Change only the text after the colon. Keep {placeholders} such as {name} as they are. See CONTRIBUTING.md, "Translating".
+language:
+  # The language's own name, shown in the language choice of the LSSR window.
+  name: Deutsch
 lssr:
   chatHint: Hinweis auf dem Chat-Tab
   chatHint_mentions: Nur @Erwähnungen und /w zählen
@@ -12,6 +15,10 @@ lssr:
   skin_sim: SimModus
   skinHint_sim: Ruhige SimDispatcher-Farben für die ganze Übersicht.
   skinApplied: Skin „{name}“ angewendet.
+  language: Sprache
+  language_auto: Automatisch (Sprache des Spiels)
+  languageHint: Die Texte von LSS-Redesign in dieser Spielversion. Gilt nach dem Neuladen der Spielseite.
+  languageChosen: Sprache „{name}“ gewählt. Lade die Spielseite neu, damit sie gilt.
   item: LSSR
   itemLabel: LSS-Redesign öffnen
   title: LSS-Redesign

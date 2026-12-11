@@ -44,7 +44,9 @@ test('the header item opens the LSSR window with its four tabs, and Escape close
     // Arrow keys move between the tabs.
     await page.keyboard.press('ArrowRight');
     await expect(window.getByRole('tab', { name: 'Redesign' })).toHaveAttribute('aria-selected', 'true');
-    await expect(window.getByRole('tabpanel').getByRole('radio')).toHaveCount(2);
+    await expect(window.getByRole('tabpanel').getByRole('group', { name: 'Skin' }).getByRole('radio')).toHaveCount(2);
+    // The language: Automatic and each locale file.
+    await expect(window.getByRole('tabpanel').getByRole('group', { name: 'Language' }).getByRole('radio')).toHaveCount(4);
     // No backdrop: the desktop beside it stays usable.
     expect(await page.evaluate(() => document.elementFromPoint(20, 400)?.closest('#lssr-desktop') !== null)).toBe(true);
     await page.keyboard.press('Escape');

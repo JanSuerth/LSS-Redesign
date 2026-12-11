@@ -53,6 +53,33 @@ for (const [language, words] of Object.entries(expected)) {
     });
 }
 
+test('the player picks the language for this edition; Automatic follows the game again', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en');
+    await page.getByRole('button', { name: 'LSSR' }).click();
+    let window = page.getByRole('dialog', { name: 'LSS-Redesign' });
+    await window.getByRole('tab', { name: 'Redesign' }).click();
+    const group = window.getByRole('group', { name: 'Language' });
+    await expect(group.getByRole('radio', { name: 'Automatic (the game\'s language)' })).toBeChecked();
+    await group.getByRole('radio', { name: 'Deutsch' }).check();
+    await expect(window.getByRole('status').filter({ hasText: 'Deutsch' })).toHaveText('Language "Deutsch" chosen. Reload the game page to apply it.');
+    // Until then, texts drawn later stay in the page's language too: no page in two languages.
+    await window.getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('button', { name: 'Move Map or open its menu' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Remove Map' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    // From the next load on, the texts are German although the game is English.
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Karte verschieben oder Menü öffnen' })).toBeVisible();
+    await page.getByRole('button', { name: 'LSSR' }).click();
+    window = page.getByRole('dialog', { name: 'LSS-Redesign' });
+    await window.getByRole('tab', { name: 'Redesign' }).click();
+    const sprache = window.getByRole('group', { name: 'Sprache' });
+    await expect(sprache.getByRole('radio', { name: 'Deutsch' })).toBeChecked();
+    await sprache.getByRole('radio', { name: 'Automatisch (Sprache des Spiels)' }).check();
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Move Map or open its menu' })).toBeVisible();
+});
+
 test('the locale files in the repository pass the check', () => {
     expect(checkLocales().problems).toEqual([]);
 });
