@@ -32,7 +32,10 @@ lssr:
   panels: Panels
   panelsHint: A hidden panel comes back beside another panel.
   noDesktop: Panels exist only on the overview with the map.
-  featuresSoon: Soon you can turn extra features on and off here.
+  featuresHint: Extra functions that you start yourself. Each one is off until you turn it on in this game edition; a change applies to windows opened afterwards.
+  noFeatures: No features are installed.
+  featureOn: "“{name}” turned on. It applies to mission windows opened from now on."
+  featureOff: "“{name}” turned off. It applies to mission windows opened from now on."
   backupSoon: Soon you can back up and restore your settings and layouts here.
   layouts: Layouts
   builtIn: Ready-made layouts
@@ -107,3 +110,27 @@ sim:
     - Requests to speak
     - Messages
   vehicles: Vehicles
+
+firstResponder:
+  name: First Responder
+  about: "Adds two buttons to the mission window: one press selects the first free vehicle of a chosen type and dispatches it."
+  alarmButton: FR dispatch
+  shareButton: FR dispatch + share
+  shared: Already shared with the alliance
+  unavailable: This mission cannot be shared with the alliance.
+  mode: Dispatch mode
+  alarm: Dispatch
+  alarmNext: Dispatch and continue
+  hotkey: Shortcut for FR dispatch
+  hotkeyOff: "Off"
+  types: Choose vehicle types
+  selected: "{count} selected"
+  filter: Filter vehicle types
+  filterShown: "{shown} of {total} vehicle types shown."
+  filterNone: "No vehicle type matches “{filter}”."
+  loading: Loading vehicle types …
+  empty: You don’t own any vehicles yet.
+  error: Could not load vehicle types.
+  retry: Try again
+  typeNumber: "Vehicle type {id}"
+  namesMissing: Vehicle type names are not available right now.

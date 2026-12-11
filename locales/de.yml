@@ -32,7 +32,10 @@ lssr:
   panels: Panels
   panelsHint: Ausgeblendete Panels kommen neben ein anderes Panel zurück.
   noDesktop: Die Panels gibt es nur auf der Übersicht mit der Karte.
-  featuresSoon: Hier kannst du bald Zusatzfunktionen ein- und ausschalten.
+  featuresHint: "Zusatzfunktionen, die du selbst auslöst. Jede ist aus, bis du sie in dieser Spielversion einschaltest; eine Änderung gilt für Fenster, die du danach öffnest."
+  noFeatures: Es sind keine Features installiert.
+  featureOn: "„{name}“ eingeschaltet. Gilt für Einsatzfenster, die du ab jetzt öffnest."
+  featureOff: "„{name}“ ausgeschaltet. Gilt für Einsatzfenster, die du ab jetzt öffnest."
   backupSoon: Hier kannst du bald deine Einstellungen und Layouts sichern und wiederherstellen.
   layouts: Layouts
   builtIn: Fertige Layouts
@@ -107,3 +110,27 @@ sim:
     - Sprechwünsche
     - Meldungen
   vehicles: Fahrzeuge
+
+firstResponder:
+  name: First Responder
+  about: "Fügt dem Einsatzfenster zwei Knöpfe hinzu: Ein Druck wählt das erste freie Fahrzeug eines gewählten Typs und alarmiert es."
+  alarmButton: FR alarmieren
+  shareButton: FR alarmieren + teilen
+  shared: Bereits im Verband geteilt
+  unavailable: Dieser Einsatz kann nicht im Verband geteilt werden.
+  mode: Alarmierungsmodus
+  alarm: Alarmieren
+  alarmNext: Alarmieren und weiter
+  hotkey: Tastenkürzel für FR alarmieren
+  hotkeyOff: "Aus"
+  types: Fahrzeugtypen auswählen
+  selected: "{count} ausgewählt"
+  filter: Fahrzeugtypen filtern
+  filterShown: "{shown} von {total} Fahrzeugtypen angezeigt."
+  filterNone: "Kein Fahrzeugtyp passt zu „{filter}“."
+  loading: Fahrzeugtypen werden geladen …
+  empty: Du besitzt noch keine Fahrzeuge.
+  error: Die Fahrzeugtypen konnten nicht geladen werden.
+  retry: Erneut versuchen
+  typeNumber: "Fahrzeugtyp {id}"
+  namesMissing: Die Namen der Fahrzeugtypen sind gerade nicht verfügbar.

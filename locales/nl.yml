@@ -32,7 +32,10 @@ lssr:
   panels: Panelen
   panelsHint: Een verborgen paneel komt terug naast een ander paneel.
   noDesktop: Panelen zijn er alleen op het overzicht met de kaart.
-  featuresSoon: Binnenkort zet je hier extra functies aan en uit.
+  featuresHint: Extra functies die je zelf start. Elke functie staat uit tot je haar in deze spelversie aanzet; een wijziging geldt voor vensters die je daarna opent.
+  noFeatures: Er zijn geen functies geïnstalleerd.
+  featureOn: "“{name}” aangezet. Geldt voor inzetvensters die je vanaf nu opent."
+  featureOff: "“{name}” uitgezet. Geldt voor inzetvensters die je vanaf nu opent."
   backupSoon: Binnenkort maak je hier een back-up van je instellingen en layouts.
   layouts: Layouts
   builtIn: Kant-en-klare layouts
@@ -107,3 +110,27 @@ sim:
     - Spraakaanvragen
     - Meldingen
   vehicles: Voertuigen
+
+firstResponder:
+  name: First Responder
+  about: "Voegt twee knoppen toe aan het inzetvenster: één druk kiest het eerste vrije voertuig van een gekozen type en alarmeert het."
+  alarmButton: FR alarmeren
+  shareButton: FR alarmeren + delen
+  shared: Al gedeeld met het team
+  unavailable: Deze inzet kan niet met het team worden gedeeld.
+  mode: Alarmeringsmodus
+  alarm: Alarmeren
+  alarmNext: Alarmeren en verder
+  hotkey: Sneltoets voor FR alarmeren
+  hotkeyOff: "Uit"
+  types: Voertuigtypen kiezen
+  selected: "{count} gekozen"
+  filter: Voertuigtypen filteren
+  filterShown: "{shown} van {total} voertuigtypen getoond."
+  filterNone: "Geen voertuigtype past bij “{filter}”."
+  loading: Voertuigtypen laden …
+  empty: Je bezit nog geen voertuigen.
+  error: De voertuigtypen konden niet worden geladen.
+  retry: Opnieuw proberen
+  typeNumber: "Voertuigtype {id}"
+  namesMissing: De namen van de voertuigtypen zijn nu niet beschikbaar.
