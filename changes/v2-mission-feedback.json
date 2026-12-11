@@ -1,0 +1,10 @@
+{
+  "component": "layout",
+  "changelog": ["v2: SimModus keeps native mission feedback in the page flow and clears plain success notices after three seconds (#156)."],
+  "readme": ["v2: mission confirmations leave the controls accessible in SimModus."],
+  "notes": {
+    "de": ["SimModus: Erfolgsmeldungen im Einsatzfenster verschwinden nach drei Sekunden. Mit Maus oder Tastaturfokus bleibt Zeit zum Lesen."],
+    "en": ["SimModus: Success notices in the mission window disappear after three seconds. Hover or focus to keep reading."],
+    "nl": ["SimModus: Succesmeldingen verdwijnen na drie seconden. Houd de muis of toetsenbordfocus op de melding om verder te lezen."]
+  }
+}

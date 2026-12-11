@@ -2,6 +2,7 @@
 import { checkModules } from '../core/modules.js';
 import { desktop } from './desktop/index.js';
 import { lssr } from './lssr/index.js';
+import { missionFeedback } from './sim/feedback.js';
 import { sim } from './sim/index.js';
 import { skinsModule } from './skins/index.js';
 import { windows } from './windows/index.js';
@@ -12,4 +13,5 @@ export const modules = checkModules([
     windows,
     lssr,
     sim,
+    missionFeedback,
 ]);
