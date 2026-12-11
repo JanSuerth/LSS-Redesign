@@ -51,6 +51,12 @@ jobs:
       - run: npm run typecheck
       - run: npx playwright install --with-deps chromium
       - run: npm test
+      # Smoke test in the real Tampermonkey extension (#163): v1 and the v2 development build start on the synthetic
+      # overview and mission pages. The extension comes from the Chrome Web Store; its version and SHA-256 are logged.
+      # The suite keeps Chromium's sandbox on; Ubuntu 24.04 blocks the unprivileged user namespaces it needs.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: npm run extension:setup
+      - run: npm run test:extension
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:
