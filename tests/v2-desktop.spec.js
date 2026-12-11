@@ -460,3 +460,15 @@ for (const theme of ['light', 'dark']) {
         expect(results.violations.map(violation => `${violation.id}: ${violation.nodes.length}`)).toEqual([]);
     });
 }
+
+test('a stack\'s tab bar keeps its own look after the LSSR window was opened', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('https://game.test/?lang=en');
+    const bar = page.locator('.lssr-stack[data-stacked] > .lssr-bar').first();
+    const look = () => bar.evaluate(node => [Math.round(node.getBoundingClientRect().height), getComputedStyle(node).cursor]);
+    const before = await look();
+    // The window and the game's windows share the title bar block; it must not reach the desktop's tab bars.
+    await page.getByRole('button', { name: 'LSSR' }).click();
+    await expect(page.getByRole('dialog', { name: 'LSS-Redesign' })).toBeVisible();
+    expect(await look()).toEqual(before);
+});

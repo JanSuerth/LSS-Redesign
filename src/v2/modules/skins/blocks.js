@@ -5,9 +5,11 @@
  * The window title bar: the grip on the left, the title, the window's own actions, and the close button on the right,
  * at the height of the panel heads. Used by the LSSR window and by every game window (mission, building, vehicle, …).
  * Markup: `.lssr-bar` > `.lssr-bar-grip` (button), `.lssr-bar-title`, optional actions, `.lssr-bar-close` (button).
+ * The bar itself matches only a window's bar (`.lssr-window-bar`, `.lssr-frame-bar`): the desktop's tab row of a stack
+ * is also an `.lssr-bar` and keeps its own look, also after the LSSR window brought these rules into the page.
  */
 export const barCss = `
-.lssr-bar { display: flex; flex: none; align-items: center; gap: 6px; box-sizing: border-box; height: var(--lssr-size-head, 39px);
+:where(.lssr-window-bar, .lssr-frame-bar).lssr-bar { display: flex; flex: none; align-items: center; gap: 6px; box-sizing: border-box; height: var(--lssr-size-head, 39px);
     margin: 0; padding: 0 6px 0 4px; border-bottom: 1px solid var(--lssr-line, rgba(127, 127, 127, .35));
     background: var(--lssr-surface-2, #f5f5f5); color: var(--lssr-text, #333); font: 600 14px/1.2 var(--lssr-font, sans-serif);
     cursor: grab; user-select: none; touch-action: none; }
