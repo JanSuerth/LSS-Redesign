@@ -1,0 +1,6 @@
+{
+  "component": "layout",
+  "bump": "patch",
+  "changelog": ["v2: the header's menus open fully over the desktop again instead of being cut off below the header, and a stack's tab row keeps its look after the LSSR window was opened (#182)."],
+  "readme": ["v2: header menus open fully over the desktop."]
+}
