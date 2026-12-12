@@ -133,6 +133,8 @@ firstResponder:
   retry: Erneut versuchen
   typeNumber: "Fahrzeugtyp {id}"
   namesMissing: Die Namen der Fahrzeugtypen sind gerade nicht verfügbar.
+feedback:
+  show: Bestätigung anzeigen
 
 names:
   mapFilters: Kartenfilter
