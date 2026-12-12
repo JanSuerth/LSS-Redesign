@@ -121,7 +121,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.release.outputs.version }}
         run: |
-          gh release create "layout-v$VERSION" --target "$(git rev-parse HEAD)" \
+          # Keep the stable v2 installer and manifest reachable through releases/latest.
+          gh release create "layout-v$VERSION" --latest=false --target "$(git rev-parse HEAD)" \
             --title "Layout $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
 
       - if: steps.version.outputs.bumped == 'true'
