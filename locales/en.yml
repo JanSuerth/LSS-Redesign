@@ -134,3 +134,5 @@ firstResponder:
   retry: Try again
   typeNumber: "Vehicle type {id}"
   namesMissing: Vehicle type names are not available right now.
+feedback:
+  show: Show confirmation

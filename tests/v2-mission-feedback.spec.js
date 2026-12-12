@@ -8,11 +8,11 @@ let script;
 test.beforeAll(async () => { script = await buildV2(); });
 test.beforeEach(async ({ context }) => {
     await context.route('**/*', route => {
-        const { pathname } = new URL(route.request().url());
+        const { pathname, searchParams } = new URL(route.request().url());
         if (pathname === '/host') return route.fulfill({ contentType: 'text/html', body: '<iframe src="/missions/1"></iframe>' });
         return route.fulfill({ contentType: 'text/html', body: `<!doctype html><html lang="en"><title>Mission</title>
-          <style>#infoBox,.alert{position:fixed;top:0}</style>
-          <main id="iframe-inside-container">${slot}<button id="native-tab">Vehicles</button></main>` });
+          <style>#infoBox,#flash_insert_point,.alert{position:fixed;top:0}.alert{padding:10px}</style>
+          <main id="${searchParams.has('standalone') ? 'standalone' : 'iframe-inside-container'}">${slot}<button id="native-tab">Vehicles</button></main>` });
     });
     await context.addInitScript(source => { window.unsafeWindow = window; new Function(source)(); }, script);
 });
@@ -34,6 +34,12 @@ test('native success leaves the flow after three seconds of reading time; later 
     await page.clock.fastForward(1100);
     await expect(alert).toBeHidden();
     expect((await page.locator('#native-tab').boundingBox()).y).toBeLessThan(before.y + before.height);
+    const reopen = page.getByRole('button', { name: 'Show confirmation' });
+    await reopen.press('Enter');
+    await expect(alert.locator('button')).toBeFocused();
+    await page.locator('#native-tab').focus();
+    await page.clock.fastForward(5000);
+    await expect(alert).toBeVisible();
     await alert.locator('span').evaluate(node => { node.firstChild.data = 'Second confirmation'; });
     await expect(alert).toBeVisible();
     await alert.hover();
@@ -62,8 +68,9 @@ test('late native slots in a mission frame preserve simultaneous warnings, actio
             event.target.closest('.alert').remove();
         });
     });
-    await page.clock.fastForward(4000);
     const box = frame.locator('#flash_insert_point');
+    await intersection(box.getByText('Saved'));
+    await page.clock.fastForward(4000);
     await expect(box.getByText('Saved')).toBeHidden();
     await expect(box.getByText('Information')).toBeVisible();
     await expect(box.getByRole('link', { name: 'Read more' })).toBeVisible();
@@ -75,5 +82,63 @@ test('late native slots in a mission frame preserve simultaneous warnings, actio
     await expect(box.locator('.alert-warning')).toHaveCount(0);
     await frame.locator('body').evaluate(body => { body.dataset.lssrSkin = 'game'; });
     await expect(box.getByText('Saved')).toBeVisible();
+    await expect(box).toHaveCSS('position', 'fixed');
+    await expect(box.getByText('Show confirmation')).toHaveCount(0);
     await expect(frame.locator('#infoBox')).toHaveCSS('position', 'fixed');
+});
+
+// Wait for the browser's layout observation before advancing the synthetic clock.
+async function intersection(locator) {
+    return locator.evaluate(node => new Promise(resolve => {
+        const observer = new IntersectionObserver(([entry]) => {
+            observer.disconnect();
+            resolve(entry.intersectionRatio);
+        });
+        observer.observe(node);
+    }));
+}
+
+test('standalone success gets a full reading period after scrolling back and returning to the tab', async ({ page }) => {
+    await page.clock.install();
+    await page.goto(origin + mission + '?standalone');
+    const alert = page.locator('#confirmation');
+    await expect(alert).toHaveCSS('position', 'static');
+    await page.evaluate(() => {
+        document.body.style.height = '3000px';
+        window.scrollTo(0, 1000);
+    });
+    expect(await intersection(alert)).toBe(0);
+    await page.clock.fastForward(5000);
+    await expect(alert).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    expect(await intersection(alert)).toBe(1);
+    await page.clock.fastForward(2000);
+    const background = hidden => page.evaluate(value => {
+        Object.defineProperty(document, 'hidden', { value, configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+    await background(true);
+    await page.clock.fastForward(5000);
+    await background(false);
+    await page.clock.fastForward(2000);
+    await expect(alert).toBeVisible();
+    await page.clock.fastForward(1100);
+    await expect(alert).toBeHidden();
+    await alert.evaluate(node => node.remove());
+    await expect(page.getByText('Show confirmation')).toHaveCount(0);
+});
+
+test('an inactive mission frame keeps its confirmation until the frame is shown', async ({ page }) => {
+    await page.clock.install();
+    await page.goto(origin + '/host');
+    const frame = page.locator('iframe');
+    const alert = frame.contentFrame().locator('#confirmation');
+    expect(await intersection(alert)).toBe(1);
+    await frame.evaluate(node => { node.hidden = true; });
+    expect(await intersection(alert)).toBe(0);
+    await page.clock.fastForward(5000);
+    await frame.evaluate(node => { node.hidden = false; });
+    expect(await intersection(alert)).toBe(1);
+    await page.clock.fastForward(3100);
+    await expect(alert).toBeHidden();
 });

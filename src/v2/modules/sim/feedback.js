@@ -1,3 +1,5 @@
+import { wordsFor } from '../../core/words.js';
+
 // SimModus mission feedback (#156). Keep each message, including its dismiss control, in the game's own slot.
 const slotIds = ['flash_insert_point', 'infoBox'];
 const notice = '.alert';
@@ -10,20 +12,59 @@ const duration = 3000;
 function watchSlot(slot, doc) {
     const timers = new Map();
     const clear = node => {
+        if (!timers.has(node)) return;
         clearTimeout(timers.get(node));
         timers.delete(node);
     };
-    const restart = node => {
+    const tracked = new Set();
+    const visible = new Set();
+    const collapsed = new Map();
+    const show = wordsFor(doc, 'feedback')('show');
+    const forget = node => {
         clear(node);
+        if (tracked.delete(node)) viewport.unobserve(node);
+        visible.delete(node);
+        collapsed.get(node)?.remove();
+        collapsed.delete(node);
         node.removeAttribute(dismissed);
+    };
+    const reading = node => !doc.hidden && visible.has(node) && !node.matches(':hover, :focus-within');
+    const schedule = node => {
+        clear(node);
+        if (!reading(node)) return;
+        timers.set(node, setTimeout(() => {
+            if (!slot.contains(node) || !reading(node)) return;
+            forget(node);
+            const button = doc.createElement('button');
+            button.type = 'button';
+            button.className = 'btn btn-default btn-sm';
+            button.textContent = show;
+            button.addEventListener('click', () => {
+                forget(node);
+                // Keep the reopened message available until the game changes it.
+                node.querySelector('.close[data-dismiss="alert"]')?.focus();
+            });
+            collapsed.set(node, button);
+            node.setAttribute(dismissed, '');
+            node.before(button);
+        }, duration));
+    };
+    const viewport = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+            const node = entry.target;
+            if (!tracked.has(node)) continue;
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.99) visible.add(node);
+            else visible.delete(node);
+            schedule(node);
+        }
+    }, { threshold: 0.99 });
+    const restart = node => {
+        forget(node);
         if (!slot.contains(node) || !node.matches(success) || !node.textContent.trim()) return;
         // A message that asks the player to act must remain available.
-        if (node.matches(interactive) || [...node.querySelectorAll(interactive)].some(control => !control.matches('button.close[data-dismiss="alert"]'))) return;
-        if (doc.hidden || node.matches(':hover, :focus-within')) return;
-        timers.set(node, setTimeout(() => {
-            timers.delete(node);
-            if (slot.contains(node) && !doc.hidden && !node.matches(':hover, :focus-within')) node.setAttribute(dismissed, '');
-        }, duration));
+        if (node.matches(interactive) || [...node.querySelectorAll(interactive)].some(control => !control.matches('.close[data-dismiss="alert"]'))) return;
+        tracked.add(node);
+        viewport.observe(node);
     };
     // Only the changed messages are restarted, so unrelated alerts can finish independently.
     const observer = new MutationObserver(records => {
@@ -32,14 +73,15 @@ function watchSlot(slot, doc) {
             const target = record.target instanceof Element ? record.target : record.target.parentElement;
             const alert = target?.closest(notice);
             if (alert) changed.add(alert);
-            if (target?.hasAttribute(dismissed) || timers.has(target)) changed.add(target);
+            if (target?.hasAttribute(dismissed) || tracked.has(target)) changed.add(target);
             for (const node of record.addedNodes) {
                 if (!(node instanceof Element)) continue;
                 if (node.matches(notice)) changed.add(node);
                 for (const child of node.querySelectorAll(notice)) changed.add(child);
             }
         }
-        for (const node of timers.keys()) if (!slot.contains(node)) clear(node);
+        for (const node of tracked) if (!slot.contains(node)) forget(node);
+        for (const node of collapsed.keys()) if (!slot.contains(node)) forget(node);
         for (const node of changed) restart(node);
     });
     const pause = event => {
@@ -48,10 +90,10 @@ function watchSlot(slot, doc) {
     };
     const resume = event => {
         const node = event.target.closest?.(notice);
-        if (node && !node.contains(event.relatedTarget)) queueMicrotask(() => restart(node));
+        if (node && !node.contains(event.relatedTarget)) queueMicrotask(() => schedule(node));
     };
     const visibility = () => {
-        for (const node of slot.querySelectorAll('.alert-success')) if (!node.hasAttribute(dismissed)) restart(node);
+        for (const node of tracked) schedule(node);
     };
     observer.observe(slot, { childList: true, characterData: true, subtree: true, attributes: true,
         attributeFilter: ['class', 'href', 'role', 'tabindex', 'contenteditable', 'data-dismiss'] });
@@ -60,11 +102,12 @@ function watchSlot(slot, doc) {
     slot.addEventListener('focusin', pause);
     slot.addEventListener('focusout', resume);
     doc.addEventListener('visibilitychange', visibility);
-    visibility();
+    slot.querySelectorAll(success).forEach(restart);
     return () => {
         observer.disconnect();
-        for (const node of timers.keys()) clear(node);
-        for (const node of slot.querySelectorAll('[' + dismissed + ']')) node.removeAttribute(dismissed);
+        viewport.disconnect();
+        for (const node of tracked) forget(node);
+        for (const node of collapsed.keys()) forget(node);
         slot.removeEventListener('pointerover', pause);
         slot.removeEventListener('pointerout', resume);
         slot.removeEventListener('focusin', pause);
@@ -78,10 +121,10 @@ export const missionFeedback = {
     id: 'missionFeedback',
     pages: ['mission'],
     start({ document: doc }) {
-        const root = doc.getElementById('iframe-inside-container');
-        if (!root) return;
+        const root = doc.getElementById('iframe-inside-container') ?? doc.body;
         const style = doc.createElement('style');
-        const scope = 'body[data-lssr-skin="sim"] #iframe-inside-container :is(#flash_insert_point, #infoBox)';
+        const container = root === doc.body ? '' : ' #iframe-inside-container';
+        const scope = `body[data-lssr-skin="sim"]${container} :is(#flash_insert_point, #infoBox)`;
         style.textContent = `
 ${scope}, ${scope} .alert { position: static !important; }
 ${scope} .alert { white-space: normal; overflow-wrap: anywhere; }
