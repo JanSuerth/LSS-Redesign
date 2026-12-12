@@ -4,6 +4,16 @@ language:
   # The language's own name, shown in the language choice of the LSSR window.
   name: Nederlands
 lssr:
+  channel: "Updatekanaal"
+  channel_stable: "Stable"
+  channel_beta: "Beta"
+  channelActive: "Actief op deze pagina: {name} · {version}"
+  channelApply: "Toepassen"
+  channelHint: "Geldt voor alle spelversies na het herladen. Beta bevat nieuwe functies om te testen."
+  channelChecking: "{name} wordt gecontroleerd…"
+  channelReady: "{name} is klaar. Herlaad de pagina om over te schakelen."
+  channelUnavailable: "{name} is niet beschikbaar voor v2 of kon niet worden gecontroleerd. {current} blijft geselecteerd."
+  channelMigration: "Je gebruikt de losse bèta. Maak een back-up van je instellingen, schakel ‘LSS-Redesign v2’ uit en installeer het nieuwe script als update van LSS-Redesign."
   chatHint: Melding op het chattabblad
   chatHint_mentions: Alleen @vermeldingen en /w tellen
   chatHint_all: Alle nieuwe berichten tellen

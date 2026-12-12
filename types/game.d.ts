@@ -7,3 +7,10 @@ interface Window {
 // Defined by the shared v2 bundler for both development and signed releases.
 declare const LSSR_CHANNEL: 'development' | 'beta' | 'stable';
 declare const LSSR_VERSION: string;
+
+// Supplied only by installers with in-game channel switching.
+declare const LSSR_CHANNELS: {
+    watch(listener: () => void): void;
+    selected(): 'stable' | 'beta';
+    choose(target: 'stable' | 'beta'): Promise<boolean>;
+};

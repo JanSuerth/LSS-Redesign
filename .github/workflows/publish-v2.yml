@@ -78,6 +78,14 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
           title="LSS-Redesign $VERSION ($CHANNEL)"
           printf 'Build %s\n\nPlaytest: %s\n' "$GITHUB_SHA" "$PLAYTEST" > notes.md
+          cat >> notes.md <<'NOTES'
+
+          ## Installation
+
+          In Tampermonkey, open **Utilities → Import from URL** and paste the link to the userscript asset below. Confirm the update to the existing LSS-Redesign entry. Enable only that entry. Reload the game and use **LSSR → Redesign** to choose Stable or Beta. A missing v2 Stable release leaves Beta selected.
+
+          **Standalone beta 2.0.2 users:** export your v2 settings in each edition first. Disable the separate “LSS-Redesign v2” script before importing the new installer, then restore your backups.
+          NOTES
           if [[ "$CHANNEL" == stable ]]; then
             gh release create "v$VERSION" --latest --target "$GITHUB_SHA" --title "$title" \
               --notes-file notes.md module.js lss-redesign-v2.user.js manifest.json
