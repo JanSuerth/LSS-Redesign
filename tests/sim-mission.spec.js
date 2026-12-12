@@ -211,8 +211,11 @@ test('the game\'s message after a dispatch shows for a moment under the top bar'
     expect(Math.abs(strip.width - shell.width)).toBeLessThanOrEqual(1);
     expect(Math.abs(strip.y - (bar.y + bar.height))).toBeLessThanOrEqual(1);
     // A shortened message shows in full while the keyboard is on the strip.
-    await flash('success', 'Langer Text '.repeat(60));
+    const longText = 'Langer Text '.repeat(60);
+    await flash('success', longText);
     const message = note.locator('.sm-note-t');
+    // The native slot is read on a later frame. Measure the replacement, not the previous one-line notice.
+    await expect(message).toHaveText(longText.trim());
     const clamped = await message.evaluate(node => node.clientHeight);
     await note.getByRole('button', { name: 'Meldung schließen' }).focus();
     expect(await message.evaluate(node => node.clientHeight)).toBeGreaterThan(clamped);
@@ -389,8 +392,8 @@ test('the AAO shows one row and "N more" until the player opens it', async ({ co
     const folded = panel.locator('.sm-abx .sm-ab1.sm-off');
     const more = panel.locator('.sm-abx .sm-more');
     // One row: every shown rule and the button stand on the same line.
-    const tops = await panel.locator('.sm-abx > :not(.sm-off)').evaluateAll(nodes => new Set(nodes.map(node => node.offsetTop)).size);
-    expect(tops).toBe(1);
+    await expect.poll(() => panel.locator('.sm-abx > :not(.sm-off)')
+        .evaluateAll(nodes => new Set(nodes.map(node => node.offsetTop)).size)).toBe(1);
     const hidden = await folded.count();
     expect(hidden).toBeGreaterThan(0);
     await expect(more).toHaveText(`${hidden} weitere`);

@@ -111,3 +111,22 @@ test('even offline the cached module must still match its signed digest', async 
     await visit(page, first);
     expect(await visit(page, null, { corrupt: true })).toMatchObject({ page: undefined, corruptRan: false });
 });
+
+test('a fresh loader rejects older signed builds and a relabelled release', async ({ page }) => {
+    expect(await visit(page, first, { installer: next })).toMatchObject({
+        requests: [beta + 'manifest.json'], page: undefined, cached: undefined,
+    });
+    const relabelled = { ...other, manifest: { ...other.manifest, channel: 'beta' } };
+    expect(await visit(page, relabelled)).toMatchObject({
+        requests: [beta + 'manifest.json'], page: undefined, cached: undefined,
+    });
+});
+
+test('release builds reject unknown channels, malformed versions and mismatched signing keys', async () => {
+    const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+    const { publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+    const options = { channel: 'beta', version: '2.0.1', privateKey, publicKey: publicKey.export({ format: 'jwk' }) };
+    await expect(buildRelease({ ...options, channel: 'preview' })).rejects.toThrow('Invalid v2 release');
+    await expect(buildRelease({ ...options, version: '2.0.01' })).rejects.toThrow('Invalid v2 release');
+    await expect(buildRelease(options)).rejects.toThrow('Signing key does not match');
+});
