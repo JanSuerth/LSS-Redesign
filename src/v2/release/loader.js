@@ -3,8 +3,12 @@ export async function loadRelease({ channel: initial, version, publicKey }) {
     const preference = 'lssr2:release:channel';
     const valid = value => value === 'stable' || value === 'beta';
     function selected() {
-        const saved = GM_getValue(preference);
-        return valid(saved) ? saved : initial;
+        try {
+            const saved = GM_getValue(preference);
+            return valid(saved) ? saved : initial;
+        } catch {
+            return initial;
+        }
     }
     function watch(listener) {
         if (typeof GM_addValueChangeListener === 'function') {

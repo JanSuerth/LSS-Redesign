@@ -1,5 +1,6 @@
 {
   "component": "layout",
+  "bump": "minor",
   "changelog": ["v2: The installer updates the existing Tampermonkey entry. Switch between verified Stable and Beta releases in LSSR → Redesign (#155)."],
   "readme": ["v2: Choose the update channel in the game."],
   "notes": {

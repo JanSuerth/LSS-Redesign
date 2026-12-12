@@ -13,23 +13,31 @@ test.beforeAll(async () => {
     stable = await sign('stable', '2.0.3');
 });
 
-async function setup(page, stableBuild) {
+async function setup(page, stableBuild, legacy = false) {
     await page.route('**/*', route => {
         const path = new URL(route.request().url()).pathname;
         const file = { '/': 'overview.html', '/fixture/native.js': 'native.js', '/fixture/native.css': 'native.css' }[path];
         if (!file) return route.fulfill({ status: 404 });
         return route.fulfill({ path: 'tests/fixtures/' + file });
     });
-    await page.addInitScript(({ beta, stable }) => {
+    await page.addInitScript(({ beta, stable, legacy }) => {
         window.GM_getValue = (key, fallback) => JSON.parse(localStorage.getItem(key)) ?? fallback;
         window.GM_setValue = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+        window.GM_addValueChangeListener = (key, listener) => {
+            window.addEventListener('storage', event => {
+                if (event.key === key) listener(key, JSON.parse(event.oldValue), JSON.parse(event.newValue), true);
+            });
+        };
         window.GM_xmlhttpRequest = ({ url, onload }) => {
             const build = url.includes('/download/beta/') ? beta : stable;
             const responseText = url.endsWith('manifest.json') ? JSON.stringify(build?.manifest) : build?.source;
             queueMicrotask(() => onload({ status: build ? 200 : 404, responseText }));
         };
-        new Function(beta.loader)();
-    }, { beta, stable: stableBuild });
+        if (legacy) {
+            new Function('GM_getValue', 'GM_setValue', 'GM_addValueChangeListener', 'GM_addStyle', 'unsafeWindow',
+                beta.source)(GM_getValue, GM_setValue, GM_addValueChangeListener, undefined, window);
+        } else new Function(beta.loader)();
+    }, { beta, stable: stableBuild, legacy });
 }
 
 async function settings(page) {
@@ -91,3 +99,38 @@ for (const [theme, width, fault] of [['light', 1280, 'missing'], ['dark', 900, '
         await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'beta');
     });
 }
+
+test('standalone beta users see the migration instructions instead of an unusable selector', async ({ page }) => {
+    await setup(page, null, true);
+    await page.goto('https://game.test/?lang=de');
+    await expect(await settings(page)).toHaveCount(0);
+    await expect(page.getByText(/Du nutzt die separate Beta/)).toBeVisible();
+});
+
+test('other tabs follow the saved choice and draft edits clear stale messages', async ({ page, context }) => {
+    const second = await context.newPage();
+    for (const tab of [page, second]) {
+        await setup(tab, stable);
+        await tab.goto('https://game.test/?lang=de');
+        await settings(tab);
+    }
+    await page.locator('#lssr-channel').selectOption('stable');
+    await page.getByRole('button', { name: 'Übernehmen', exact: true }).click();
+    const select = second.locator('#lssr-channel');
+    const status = second.locator('#lssr-wpanel-redesign section [role=status]');
+    await expect(select).toHaveValue('stable');
+    await expect(status).toContainText('Stable ist bereit');
+    await select.selectOption('beta');
+    await expect(status).toBeEmpty();
+    await select.selectOption('stable');
+    await expect(status).toContainText('Stable ist bereit');
+    await expect(second.locator('html')).toHaveAttribute('data-lssr-channel', 'beta');
+});
+
+test('storage failure during startup leaves the native page usable without rejecting', async ({ page }) => {
+    await page.evaluate(async loader => {
+        window.GM_getValue = () => { throw new Error('Storage disabled'); };
+        await (0, eval)(loader);
+    }, beta.loader);
+    await expect(page.locator('html')).not.toHaveAttribute('data-lssr-v2', /.+/);
+});

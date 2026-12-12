@@ -19,7 +19,10 @@ export function v2Metadata(release) {
         ...(release ? [
             // Tampermonkey matches updates by the original unlocalized name and namespace.
             ...template.split('\n').filter(line => /^\/\/ @(name(:\S+)?|namespace)\s/u.test(line)),
-            `// @description  LSS-Redesign v2 (${release.channel})`,
+            '// @description  LSS-Redesign v2 für Leitstellenspiel. Update-Kanal in den Spieleinstellungen wählen.',
+            '// @description:en LSS-Redesign v2. Choose the update channel in the game.',
+            '// @description:nl LSS-Redesign v2. Kies het updatekanaal in het spel.',
+            `// @icon         data:image/png;base64,${readFileSync(new URL('docs/icon.png', root)).toString('base64')}`,
             `// @version      ${release.version}`,
             '// @sandbox      DOM',
             '// @downloadURL  none',

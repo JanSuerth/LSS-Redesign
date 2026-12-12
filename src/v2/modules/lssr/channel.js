@@ -10,7 +10,8 @@ export function channelChoice(doc, t) {
     if (release.channel === 'development') return box;
     const make = (tag, properties) => Object.assign(doc.createElement(tag), properties);
     const name = channel => t('channel_' + channel);
-    box.append(make('h3', { textContent: t('channelActive', {
+    box.setAttribute('aria-labelledby', 'lssr-channel-title');
+    box.append(make('h3', { id: 'lssr-channel-title', className: 'lssr-section', textContent: t('channelActive', {
         name: name(release.channel), version: release.version,
     }) }));
     // The original standalone beta can receive newer bundles, but cannot change its installer identity.
@@ -36,7 +37,9 @@ export function channelChoice(doc, t) {
     sync();
     LSSR_CHANNELS.watch(sync);
     select.addEventListener('change', () => {
-        apply.disabled = select.value === LSSR_CHANNELS.selected();
+        if (select.value === LSSR_CHANNELS.selected()) return sync();
+        status.textContent = '';
+        apply.disabled = false;
     });
     apply.addEventListener('click', async event => {
         if (!event.isTrusted || select.disabled) return;
