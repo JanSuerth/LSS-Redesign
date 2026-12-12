@@ -17,8 +17,8 @@ export function v2Metadata(release) {
     return [
         '// ==UserScript==',
         ...(release ? [
-            '// @name         LSS-Redesign v2',
-            '// @namespace    lss-redesign-v2',
+            // Tampermonkey matches updates by the original unlocalized name and namespace.
+            ...template.split('\n').filter(line => /^\/\/ @(name(:\S+)?|namespace)\s/u.test(line)),
             `// @description  LSS-Redesign v2 (${release.channel})`,
             `// @version      ${release.version}`,
             '// @sandbox      DOM',

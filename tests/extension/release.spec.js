@@ -1,4 +1,5 @@
 import { generateKeyPairSync } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { expect, test } from '@playwright/test';
@@ -8,16 +9,41 @@ import { installUserScript, launchWithTampermonkey, missingExtension, routeFixtu
 
 test.skip(missingExtension, setupHint);
 
-test('signed v2 starts through Tampermonkey and survives an offline reload and mission frame', async () => {
+// Use the production identity but none of v1's network dependencies. A non-default v2 skin is a
+// storage sentinel: a separate Tampermonkey installation cannot read it, even on the same origin.
+const identity = readFileSync(new URL('../../installer.user.js.in', import.meta.url), 'utf8')
+    .split('\n').filter(line => /^\/\/ @(name(:\S+)?|namespace)\s/u.test(line)).join('\n');
+const previous = `// ==UserScript==
+${identity}
+// @version      1.8.18
+// @match        https://game.test/*
+// @run-at       document-end
+// @grant        GM_setValue
+// ==/UserScript==
+GM_setValue('lssr2:game.test:skin', 'game');
+document.documentElement.dataset.fixtureV1 = 'active';`;
+
+test('signed v2 replaces v1 in Tampermonkey and survives an offline reload and mission frame', async () => {
     const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
     const { loader, manifest, source } = await buildRelease({
         channel: 'beta', version: '2.0.1', privateKey, publicKey: publicKey.export({ format: 'jwk' }),
     });
+    const stable = await buildRelease({
+        channel: 'stable', version: '2.0.2', privateKey, publicKey: publicKey.export({ format: 'jwk' }),
+    });
+    let published = false;
     const requests = [];
     const server = createServer((request, response) => {
         requests.push(request.url);
+        const isStable = request.url.startsWith('/latest/');
+        if (isStable && !published) {
+            response.writeHead(404);
+            response.end();
+            return;
+        }
+        const build = isStable ? stable : { manifest, source };
         response.writeHead(200, { 'content-type': 'application/octet-stream' });
-        response.end(request.url.endsWith('manifest.json') ? JSON.stringify(manifest) : source);
+        response.end(request.url.endsWith('manifest.json') ? JSON.stringify(build.manifest) : build.source);
     });
     const { context, extensionId } = await launchWithTampermonkey();
     try {
@@ -26,6 +52,12 @@ test('signed v2 starts through Tampermonkey and survives an offline reload and m
         const origin = 'http://127.0.0.1:' + server.address().port;
         await routeFixtures(context);
         await context.route(origin + '/**', route => route.continue());
+        await installUserScript(context, extensionId, previous);
+        const oldPage = await context.newPage();
+        await oldPage.goto('https://game.test/?lang=de&loader=extension');
+        await expect(oldPage.locator('html')).toHaveAttribute('data-fixture-v1', 'active');
+        await oldPage.close();
+
         await installUserScript(context, extensionId, loader
             .replace('// @connect      github.com', '// @connect      127.0.0.1\n// @match        https://game.test/*')
             .replace('https://github.com/JanSuerth/LSS-Redesign/releases/', origin + '/'));
@@ -33,7 +65,26 @@ test('signed v2 starts through Tampermonkey and survives an offline reload and m
         await page.goto('https://game.test/?lang=de&loader=extension');
         await expect(page.locator('html')).toHaveAttribute('data-lssr-version', '2.0.1');
         await expect(page.locator('html')).toHaveAttribute('data-lssr-desktop', 'tiled');
+        await expect(page.locator('body')).toHaveAttribute('data-lssr-skin', 'game');
+        await expect(page.locator('html')).not.toHaveAttribute('data-fixture-v1', 'active');
         expect(requests).toEqual(['/download/beta/manifest.json', '/download/beta/module.js']);
+        const switchTo = async target => {
+            await page.locator('#lssr-menu-link').click();
+            await page.locator('#lssr-wtab-redesign').click();
+            await page.locator('#lssr-channel').selectOption(target);
+            await page.locator('#lssr-wpanel-redesign section button').click();
+        };
+        await switchTo('stable');
+        await expect(page.getByText(/Beta bleibt ausgewählt|Beta remains selected/)).toBeVisible();
+        published = true;
+        await page.locator('#lssr-channel').selectOption('stable');
+        await page.locator('#lssr-wpanel-redesign section button').click();
+        await expect(page.getByText(/Stable ist bereit|Stable is ready/)).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'beta');
+        await page.reload();
+        await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'stable');
+        await switchTo('beta');
+        await expect(page.getByText(/Beta ist bereit|Beta is ready/)).toBeVisible();
         server.close();
         await page.reload();
         await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'beta');

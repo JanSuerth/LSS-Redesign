@@ -4,6 +4,7 @@
 import { use } from '../../core/services.js';
 import { fit, fromShares, minimumSizes, toShares } from '../windows/geometry.js';
 import { handlesCss, placeOf, resizeEdges, savePlace, track, visibleArea } from '../windows/handles.js';
+import { channelChoice } from './channel.js';
 import { fillBackup } from './backup.js';
 import { chatHintKey, chatHintOf } from '../desktop/hints.js';
 import { fillFeatures } from './features.js';
@@ -168,7 +169,7 @@ export function createLssrWindow(doc, store, t) {
     fillFeatures(doc, tabPanels[tabs.indexOf('features')], t, shown);
     // The skins first (when their module is there), then the language of these texts.
     const skinsBox = doc.createElement('div');
-    tabPanels[tabs.indexOf('redesign')].append(skinsBox, languageChoice(doc, t, shown));
+    tabPanels[tabs.indexOf('redesign')].append(skinsBox, languageChoice(doc, t, shown), channelChoice(doc, t));
     use('skins', service => fillRedesign(doc, skinsBox, t, /** @type {import('../skins/index.js').SkinService} */ (service)));
     fillLayout(doc, tabPanels[0], t, shown);
     fillBackup(doc, tabPanels[tabs.indexOf('backup')], t, store, () => {

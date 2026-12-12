@@ -1,0 +1,10 @@
+{
+  "component": "layout",
+  "changelog": ["v2: The installer updates the existing Tampermonkey entry. Switch between verified Stable and Beta releases in LSSR → Redesign (#155)."],
+  "readme": ["v2: Choose the update channel in the game."],
+  "notes": {
+    "de": ["Der v2-Installer ersetzt den bisherigen Tampermonkey-Eintrag. Wähle Stable oder Beta unter LSSR → Redesign."],
+    "en": ["The v2 installer replaces the old Tampermonkey entry. Choose Stable or Beta under LSSR → Redesign."],
+    "nl": ["Het v2-script vervangt het bestaande script in Tampermonkey. Kies Stable of Beta onder LSSR → Redesign."]
+  }
+}

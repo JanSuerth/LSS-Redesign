@@ -4,6 +4,16 @@ language:
   # The language's own name, shown in the language choice of the LSSR window.
   name: English
 lssr:
+  channel: "Update channel"
+  channel_stable: "Stable"
+  channel_beta: "Beta"
+  channelActive: "Active on this page: {name} · {version}"
+  channelApply: "Apply"
+  channelHint: "Applies to all game editions on the next page load. Beta includes new features for testing."
+  channelChecking: "Checking {name}…"
+  channelReady: "{name} is ready. Reload the page to switch."
+  channelUnavailable: "{name} is unavailable for v2 or could not be verified. {current} remains selected."
+  channelMigration: "You are using the standalone beta. Back up your settings, disable “LSS-Redesign v2” and install the new installer as an update to LSS-Redesign."
   chatHint: Hint on the chat tab
   chatHint_mentions: Count only @mentions and /w
   chatHint_all: Count every new message
