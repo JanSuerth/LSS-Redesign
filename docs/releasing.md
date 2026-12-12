@@ -48,3 +48,20 @@ An installer release can ship a newer bundled layout while leaving the signed Pa
 ## Record the release
 
 The layout workflow records the release itself. For an installer package, create a GitHub Release pointing at the publication commit, tagged with the package version, and link the related issues in the release notes.
+
+## v2 channels
+
+[Issue #155](https://github.com/JanSuerth/LSS-Redesign/issues/155) uses GitHub Releases. The v1 Pages pipeline continues to serve v1. A merge to main does not publish v2. After approval, run [Publish v2](../.github/workflows/publish-v2.yml) manually on main, select beta or stable and supply the playtest record above. Start a new run after a failure. The workflow assigns one version per run (`2.0.<run number>`), including gaps for failed runs. To roll back a bad module, revert its source on main and publish a higher version.
+
+Before the first beta, confirm that the protected `pages-release` environment still permits only main, has the existing P-256 signing secret and permits release uploads. The rolling beta prerelease needs replaceable assets. Before stable, reserve GitHub's Latest selection for v2: any subsequent v1 release must be marked non-latest. The install paths below exist only after publication.
+
+| Channel | GitHub Releases path under this repository |
+| --- | --- |
+| Beta | `releases/download/beta/lss-redesign-v2.user.js` |
+| Stable | `releases/latest/download/lss-redesign-v2.user.js` |
+
+Install one v2 channel deliberately and disable v1 and development builds first. Both v2 channels use the same userscript identity, separate release caches and the same v2 settings. Switching channels requires installing that channel's loader. The installer is the initial trust anchor. Its automatic replacement is disabled. Changes to the loader, grants or pinned key require a new installation.
+
+The workflow builds `module.js` and the installer in `.local/v2-release/`, then signs `manifest.json` in a separate Node step. The P-256 signature covers UTF-8 JSON of `["lssr-v2",1,channel,version,sha256]` with the lowercase SHA-256 digest of the module. Never publish the output of the unsigned build step alone. The installer uses only fixed download URLs. It verifies the signature, channel, version floor and digest before execution, including offline. The first launch needs network access. Later launches start from verified cache and check for updates at most every five minutes during normal use. New code runs on the next page load. An existing page is never reloaded by the loader. A failed download leaves the cached release intact.
+
+After publication, install from the channel URL in an isolated profile. Verify the channel and version on the overview and in a mission frame (`data-lssr-channel` and `data-lssr-version` on the root), then repeat with release downloads blocked. The local equivalent uses temporary test keys with `npm test -- tests/v2-release.spec.js` and `npm run test:extension -- release.spec.js`. It does not exercise GitHub redirects or the production signing environment.

@@ -1,7 +1,7 @@
 // Bundles LSS-Redesign v2 (src/v2/) into a local development userscript with esbuild.
 //   node scripts/build-v2.mjs           writes .local/lss-redesign-v2.dev.user.js
 //   node scripts/build-v2.mjs --check   bundles in memory only and fails on any error
-// v2 has no release build yet; release channels and the loader follow in #155.
+// The release builder uses the same bundle, with the channel and version supplied at build time.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -10,19 +10,30 @@ import { localesFolder, readLocales } from './check-locales.mjs';
 const root = new URL('../', import.meta.url);
 
 /** The userscript header. It reuses the game hosts of the installer template, so v1 and v2 match the same pages. */
-export function v2Metadata() {
+export function v2Metadata(release) {
     const template = readFileSync(new URL('installer.user.js.in', root), 'utf8');
     const matches = template.match(/^\/\/ @match\s+https:\/\/[^\s]+$/gm);
     if (!matches?.length) throw new Error('No game hosts found in the installer template.');
     return [
         '// ==UserScript==',
-        // Same name and namespace as the v1 development build (scripts/build-dev.mjs): Tampermonkey identifies a
-        // script by them, so installing one build replaces the other and a test profile never runs both. The two
-        // builds then share one GM storage: v2 keys need their own prefix and never read v1 keys (#165).
-        '// @name         LSS-Redesign (local development)',
-        '// @namespace    lss-kartenlayout-dev',
-        '// @description  v2 development build (src/v2/)',
-        '// @version      0.0.0',
+        ...(release ? [
+            '// @name         LSS-Redesign v2',
+            '// @namespace    lss-redesign-v2',
+            `// @description  LSS-Redesign v2 (${release.channel})`,
+            `// @version      ${release.version}`,
+            '// @sandbox      DOM',
+            '// @updateURL    none',
+            '// @downloadURL  none',
+            '// @connect      github.com',
+            '// @connect      release-assets.githubusercontent.com',
+            '// @grant        GM_xmlhttpRequest',
+        ] : [
+            // Both development builds replace each other in the test profile and share GM storage.
+            '// @name         LSS-Redesign (local development)',
+            '// @namespace    lss-kartenlayout-dev',
+            '// @description  v2 development build (src/v2/)',
+            '// @version      0.0.0',
+        ]),
         ...matches,
         '// @run-at       document-start',
         '// @grant        GM_addStyle',
@@ -53,9 +64,14 @@ const localesPlugin = {
 
 /** Bundles src/v2/main.js and returns the userscript source. */
 export async function buildV2() {
+    return `${v2Metadata()}\n\n${await bundleV2({ channel: 'development', version: '0.0.0' })}`;
+}
+
+export async function bundleV2({ channel, version }) {
     const result = await build({
         entryPoints: [fileURLToPath(new URL('src/v2/main.js', root))],
         bundle: true,
+        define: { LSSR_CHANNEL: JSON.stringify(channel), LSSR_VERSION: JSON.stringify(version) },
         format: 'iife',
         target: 'es2023',
         charset: 'utf8',
@@ -64,7 +80,7 @@ export async function buildV2() {
         write: false,
         plugins: [localesPlugin],
     });
-    return `${v2Metadata()}\n\n${result.outputFiles[0].text}`;
+    return result.outputFiles[0].text;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
