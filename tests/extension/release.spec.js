@@ -37,6 +37,17 @@ test('signed v2 starts through Tampermonkey and survives an offline reload and m
         server.close();
         await page.reload();
         await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'beta');
+        // Chromium may reject dynamic compilation under the site's CSP. Never weaken it or hide the game.
+        const outcome = page.waitForEvent('console', message =>
+            message.text() === 'LSS-Redesign v2: cached release failed to start.');
+        await context.route('https://game.test/tasks/index', route => route.fulfill({
+            contentType: 'text/html', headers: { 'Content-Security-Policy': "script-src 'self'" },
+            body: '<!doctype html><title>Tasks</title><button>Native tasks</button>',
+        }));
+        await page.goto('https://game.test/tasks/index');
+        await outcome;
+        await expect(page.locator('html')).not.toHaveAttribute('data-lssr-v2', /.+/);
+        await expect(page.getByRole('button', { name: 'Native tasks' })).toBeEnabled();
         await page.goto('https://game.test/frame?lang=de&loader=extension');
         await expect(page.frameLocator('iframe').locator('html')).toHaveAttribute('data-lssr-v2', 'mission');
     } finally {

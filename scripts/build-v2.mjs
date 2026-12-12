@@ -22,7 +22,6 @@ export function v2Metadata(release) {
             `// @description  LSS-Redesign v2 (${release.channel})`,
             `// @version      ${release.version}`,
             '// @sandbox      DOM',
-            '// @updateURL    none',
             '// @downloadURL  none',
             '// @connect      github.com',
             '// @connect      release-assets.githubusercontent.com',

@@ -4,6 +4,7 @@ export async function loadRelease({ channel, version, publicKey }) {
         (channel === 'stable' ? 'latest/download/' : 'download/beta/');
     const cache = 'lssr2:release:' + channel;
     const checked = cache + ':checked';
+    const retry = cache + ':retry';
     const encoder = new TextEncoder();
     const newer = (a, b) => {
         const left = a.split('.').map(Number);
@@ -52,20 +53,29 @@ export async function loadRelease({ channel, version, publicKey }) {
             typeof unsafeWindow === 'undefined' ? window : unsafeWindow);
     }
 
+    let coldPending = false;
     try {
         const previous = GM_getValue(cache);
         const trusted = await authentic(previous?.manifest);
-        const running = trusted && await matches(previous.source, previous.manifest);
-        if (running) {
-            run(previous.source);
-            const age = Date.now() - GM_getValue(checked, 0);
-            if (age >= 0 && age < 300000) return;
-            GM_setValue(checked, Date.now());
+        const cached = trusted && await matches(previous.source, previous.manifest);
+        if (cached) {
+            try {
+                run(previous.source);
+            } catch {
+                // A partially started release must not run twice or prevent a later fix reaching the cache.
+                console.warn('LSS-Redesign v2: cached release failed to start.');
+            }
         }
+        // Keep cold-start retries separate so a recent successful check never delays cache repair.
+        const age = Date.now() - GM_getValue(cached ? checked : retry, 0);
+        if (age >= 0 && age < (cached ? 300000 : 30000)) return;
+        if (cached) GM_setValue(checked, Date.now());
+        // A frame opening during the first download still needs its own startup.
+        coldPending = !cached;
         const manifest = JSON.parse(await download('manifest.json'));
         if (!await authentic(manifest)) return;
         if (trusted && (newer(previous.manifest.version, manifest.version) ||
-            (running && previous.manifest.version === manifest.version))) return;
+            (cached && previous.manifest.version === manifest.version))) return;
         const source = await download('module.js');
         if (!await matches(source, manifest)) return;
 
@@ -75,9 +85,16 @@ export async function loadRelease({ channel, version, publicKey }) {
             await authentic(current?.manifest) && newer(current.manifest.version, manifest.version)) return;
         GM_setValue(cache, { manifest, source });
         GM_setValue(checked, Date.now());
-        if (!running) run(source);
+        if (!cached) {
+            coldPending = false;
+            run(source);
+        }
     } catch {
         // No network, invalid JSON or unavailable storage: keep the current page and never log response data.
         console.warn('LSS-Redesign v2: release unavailable.');
+    } finally {
+        if (coldPending) {
+            try { GM_setValue(retry, Date.now()); } catch { /* Storage is unavailable. */ }
+        }
     }
 }
