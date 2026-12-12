@@ -135,3 +135,16 @@ firstResponder:
   namesMissing: De namen van de voertuigtypen zijn nu niet beschikbaar.
 feedback:
   show: Bevestiging tonen
+
+names:
+  mapFilters: Kaartfilters
+  search: Inzetten zoeken
+  sort: Inzetten sorteren
+  credits: Credits
+  coins: Coins
+  progress: Inzetvoortgang
+  unattended: Onverwerkt
+  attended: Verwerkt, niet aan alle voorwaarden voldaan
+  met: In uitvoering, aan alle voorwaarden voldaan
+  equipment: Uitrusting
+  searchVehicles: Voertuigen zoeken

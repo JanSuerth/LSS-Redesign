@@ -135,3 +135,16 @@ firstResponder:
   namesMissing: Vehicle type names are not available right now.
 feedback:
   show: Show confirmation
+
+names:
+  mapFilters: Map filters
+  search: Search missions
+  sort: Sort missions
+  credits: Credits
+  coins: Coins
+  progress: Mission progress
+  unattended: Unattended
+  attended: Attended, not all requirements met
+  met: In progress, all requirements met
+  equipment: Equipment
+  searchVehicles: Search vehicles
