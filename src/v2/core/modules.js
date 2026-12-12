@@ -39,6 +39,8 @@ import { storeFor } from './storage.js';
  * @property {ReadonlyArray<ModuleOption>} [options]
  * @property {(context: FeatureContext) => FeatureEntry} [feature] Makes the module a feature the player turns on in
  *   the Features tab. A feature is off until then and does not start while it is off.
+ * @property {Readonly<Record<string, (value: unknown) => unknown>>} [backup] The storage keys of the feature's own
+ *   settings that a backup holds, each with the function that turns a stored or restored value into a valid one.
  * @property {(context: ModuleContext) => void} start
  */
 

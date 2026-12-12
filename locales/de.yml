@@ -36,7 +36,6 @@ lssr:
   noFeatures: Es sind keine Features installiert.
   featureOn: "„{name}“ eingeschaltet. Gilt für Einsatzfenster, die du ab jetzt öffnest."
   featureOff: "„{name}“ ausgeschaltet. Gilt für Einsatzfenster, die du ab jetzt öffnest."
-  backupSoon: Hier kannst du bald deine Einstellungen und Layouts sichern und wiederherstellen.
   layouts: Layouts
   builtIn: Fertige Layouts
   own: Eigene Layouts
@@ -58,13 +57,13 @@ lssr:
   removed: „{name}“ gelöscht.
   defaultName: Mein Layout
   exportTitle: Sichern
-  exportHint: Eine Datei mit deinem Layout, deinen eigenen Layouts, dem Skin und den Fensterpositionen für diese Spielversion.
+  exportHint: Eine Datei mit deinem Layout, deinen eigenen Layouts, dem Skin, der Sprache, den Features mit ihren Einstellungen und den Fensterpositionen für diese Spielversion.
   export: Sicherung herunterladen
   importTitle: Wiederherstellen
   importFile: Sicherungsdatei
   importWindows: Fensterpositionen übernehmen
   importButton: Wiederherstellen
-  importHint: Ersetzt dein Layout, deine eigenen Layouts und den Skin.
+  importHint: Ersetzt dein Layout, deine eigenen Layouts, den Skin, die Sprache und die Features mit ihren Einstellungen.
   importSummary: "Enthält: Layout, {count} eigene Layouts, Fensterpositionen für {windows} Fensterarten."
   importDone: Sicherung wiederhergestellt.
   importV1: Dateien aus Version 1 lassen sich nicht importieren.
