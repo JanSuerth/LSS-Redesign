@@ -1,0 +1,10 @@
+{
+  "component": "layout",
+  "changelog": ["v2: SimModus keeps native mission feedback in the page flow and collapses plain success notices after three seconds in view (#156)."],
+  "readme": ["v2: mission confirmations leave the controls accessible in SimModus."],
+  "notes": {
+    "de": ["SimModus: Erfolgsmeldungen im Einsatzfenster klappen nach drei sichtbaren Sekunden ein und lassen sich wieder öffnen."],
+    "en": ["SimModus: Success notices in the mission window collapse after three seconds in view. You can reopen them."],
+    "nl": ["SimModus: Succesmeldingen klappen na drie seconden in beeld in. Je kunt ze opnieuw openen."]
+  }
+}
