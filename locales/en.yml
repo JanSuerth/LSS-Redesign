@@ -98,6 +98,17 @@ windows:
   alliance: Alliance
 
 sim:
+  typeDetails:
+    heading: Mission type details
+    credits: Average credits
+    patients: Possible patients
+    upTo: Up to {count}
+    transport: Transport
+    vehicles: Optional vehicles
+    expansions: Possible expansions
+    followups: Follow-up missions
+    loading: Loading mission type details…
+    empty: No details available for this mission type.
   groups:
     - Dispatch needed
     - En route, needs open

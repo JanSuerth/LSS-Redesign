@@ -98,6 +98,17 @@ windows:
   alliance: Verband
 
 sim:
+  typeDetails:
+    heading: Angaben zum Einsatztyp
+    credits: Durchschnittlicher Verdienst
+    patients: Mögliche Patienten
+    upTo: Bis zu {count}
+    transport: Transport
+    vehicles: Mögliche Fahrzeuganforderungen
+    expansions: Mögliche Ausbreitungen
+    followups: Folgeeinsätze
+    loading: Angaben zum Einsatztyp werden geladen…
+    empty: Für diesen Einsatztyp sind keine Angaben verfügbar.
   groups:
     - Disponierung erforderlich
     - Unterwegs, Bedarf offen

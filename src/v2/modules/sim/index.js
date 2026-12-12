@@ -7,13 +7,18 @@ import { wordsFor } from '../../core/words.js';
 import { mountBuildings } from './buildings.js';
 import { listCss } from './list.js';
 import { mountList } from './mount.js';
+import { startTypeDetails } from './type-details.js';
 import { panelsCss } from './panels.js';
 
 /** @type {import('../../core/modules.js').Module} */
 export const sim = {
     id: 'sim',
-    pages: ['overview'],
-    start({ document }) {
+    pages: ['overview', 'mission'],
+    start({ page, document }) {
+        if (page === 'mission') {
+            startTypeDetails(document);
+            return;
+        }
         const t = wordsFor(document, 'sim');
         const words = { radio: t.list('radio'), vehicles: t('vehicles') };
         const store = storeFor(location.hostname);
