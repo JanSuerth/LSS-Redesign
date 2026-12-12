@@ -19,6 +19,7 @@ function watchSlot(slot, doc) {
     const tracked = new Set();
     const visible = new Set();
     const collapsed = new Map();
+    const reopened = new WeakSet();
     const show = wordsFor(doc, 'feedback')('show');
     const forget = node => {
         clear(node);
@@ -26,6 +27,7 @@ function watchSlot(slot, doc) {
         visible.delete(node);
         collapsed.get(node)?.remove();
         collapsed.delete(node);
+        reopened.delete(node);
         node.removeAttribute(dismissed);
     };
     const reading = node => !doc.hidden && visible.has(node) && !node.matches(':hover, :focus-within');
@@ -41,6 +43,7 @@ function watchSlot(slot, doc) {
             button.textContent = show;
             button.addEventListener('click', () => {
                 forget(node);
+                reopened.add(node);
                 // Keep the reopened message available until the game changes it.
                 node.querySelector('.close[data-dismiss="alert"]')?.focus();
             });
@@ -58,21 +61,35 @@ function watchSlot(slot, doc) {
             schedule(node);
         }
     }, { threshold: 0.99 });
-    const restart = node => {
-        forget(node);
-        if (!slot.contains(node) || !node.matches(success) || !node.textContent.trim()) return;
+    const eligible = node => {
+        if (!slot.contains(node) || !node.matches(success) || !node.textContent.trim()) return false;
         // A message that asks the player to act must remain available.
-        if (node.matches(interactive) || [...node.querySelectorAll(interactive)].some(control => !control.matches('.close[data-dismiss="alert"]'))) return;
+        return !node.matches(interactive) && [...node.querySelectorAll(interactive)]
+            .every(control => control.matches('.close[data-dismiss="alert"]'));
+    };
+    const update = (node, newContent = false) => {
+        if (!eligible(node)) {
+            forget(node);
+            return;
+        }
+        // Cosmetic mutations must not reopen an expired confirmation or re-arm one the player reopened.
+        if (!newContent && (tracked.has(node) || collapsed.has(node) || reopened.has(node))) return;
+        forget(node);
         tracked.add(node);
         viewport.observe(node);
     };
     // Only the changed messages are restarted, so unrelated alerts can finish independently.
     const observer = new MutationObserver(records => {
         const changed = new Set();
+        const contentChanged = new Set();
         for (const record of records) {
             const target = record.target instanceof Element ? record.target : record.target.parentElement;
             const alert = target?.closest(notice);
-            if (alert) changed.add(alert);
+            if (alert) {
+                changed.add(alert);
+                if (record.type === 'characterData' || [...record.addedNodes, ...record.removedNodes]
+                    .some(node => node.textContent?.trim())) contentChanged.add(alert);
+            }
             if (target?.hasAttribute(dismissed) || tracked.has(target)) changed.add(target);
             for (const node of record.addedNodes) {
                 if (!(node instanceof Element)) continue;
@@ -82,7 +99,7 @@ function watchSlot(slot, doc) {
         }
         for (const node of tracked) if (!slot.contains(node)) forget(node);
         for (const node of collapsed.keys()) if (!slot.contains(node)) forget(node);
-        for (const node of changed) restart(node);
+        for (const node of changed) update(node, contentChanged.has(node));
     });
     const pause = event => {
         const node = event.target.closest?.(notice);
@@ -102,7 +119,7 @@ function watchSlot(slot, doc) {
     slot.addEventListener('focusin', pause);
     slot.addEventListener('focusout', resume);
     doc.addEventListener('visibilitychange', visibility);
-    slot.querySelectorAll(success).forEach(restart);
+    for (const node of slot.querySelectorAll(success)) update(node);
     return () => {
         observer.disconnect();
         viewport.disconnect();
@@ -142,9 +159,9 @@ ${scope} .alert-success[${dismissed}] { display: none !important; }`;
             for (const slot of current) if (!active.has(slot)) active.set(slot, watchSlot(slot, doc));
         };
         const observer = new MutationObserver(sync);
-        observer.observe(doc.body, { attributes: true, attributeFilter: ['data-lssr-skin'] });
+        observer.observe(doc.body, { attributes: true, attributeFilter: ['data-lssr-skin'], childList: root === doc.body });
         // The game can insert or replace a message slot directly in the mission container after load.
-        observer.observe(root, { childList: true });
+        if (root !== doc.body) observer.observe(root, { childList: true });
         sync();
     },
 };

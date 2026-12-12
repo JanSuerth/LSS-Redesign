@@ -3,7 +3,7 @@ import { checkModules } from '../core/modules.js';
 import { desktop } from './desktop/index.js';
 import { firstResponder } from './first-responder/index.js';
 import { lssr } from './lssr/index.js';
-import { missionFeedback } from './sim/feedback.js';
+import { missionFeedback } from './mission-feedback/index.js';
 import { sim } from './sim/index.js';
 import { skinsModule } from './skins/index.js';
 import { windows } from './windows/index.js';

@@ -142,3 +142,28 @@ test('an inactive mission frame keeps its confirmation until the frame is shown'
     await page.clock.fastForward(3100);
     await expect(alert).toBeHidden();
 });
+
+test('cosmetic updates leave confirmations folded until new content or an action arrives', async ({ page }) => {
+    await page.clock.install();
+    await page.goto(origin + mission + '?standalone');
+    const alert = page.locator('#confirmation');
+    await alert.evaluate(node => {
+        node.innerHTML = '<a class="close" href="#" data-dismiss="alert">Close</a><span>Received</span>';
+    });
+    await intersection(alert);
+    await page.clock.fastForward(3100);
+    await expect(alert).toBeHidden();
+    await alert.locator('span').evaluate(node => node.classList.add('formatted'));
+    await expect(alert).toBeHidden();
+    await alert.evaluate(node => node.insertAdjacentHTML('beforeend', '<a href="#details">Details</a>'));
+    await expect(alert.getByRole('link', { name: 'Details' })).toBeVisible();
+    await page.clock.fastForward(4000);
+    await expect(alert).toBeVisible();
+    await alert.locator('a[href="#details"]').evaluate(node => node.remove());
+    await intersection(alert);
+    await page.clock.fastForward(3100);
+    await expect(alert).toBeHidden();
+    await page.locator('body').evaluate(node => { node.dataset.lssrSkin = 'game'; });
+    await expect(alert).toBeVisible();
+    await expect(page.getByText('Show confirmation')).toHaveCount(0);
+});
