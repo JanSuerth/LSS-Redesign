@@ -17,13 +17,10 @@ export function v2Metadata(release) {
     return [
         '// ==UserScript==',
         ...(release ? [
-            // Tampermonkey matches updates by the original unlocalized name and namespace.
-            ...template.split('\n').filter(line => /^\/\/ @(name(:\S+)?|namespace)\s/u.test(line)),
-            '// @description  LSS-Redesign v2 für Leitstellenspiel. Update-Kanal in den Spieleinstellungen wählen.',
-            '// @description:en LSS-Redesign v2. Choose the update channel in the game.',
-            '// @description:nl LSS-Redesign v2. Kies het updatekanaal in het spel.',
-            `// @icon         data:image/png;base64,${readFileSync(new URL('docs/icon.png', root)).toString('base64')}`,
-            `// @version      ${release.version}`,
+            // Keep the original identity, localized display names, descriptions and icon across channels.
+            ...template.replace('__PACKAGE_VERSION__', release.version)
+                .replace('__ICON_URL__', 'https://jansuerth.github.io/LSS-Redesign/icon.png')
+                .split('\n').filter(line => /^\/\/ @((name|description)(:\S+)?|namespace|version|icon)\s/u.test(line)),
             '// @sandbox      DOM',
             '// @downloadURL  none',
             '// @connect      github.com',

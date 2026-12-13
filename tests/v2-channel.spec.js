@@ -46,11 +46,17 @@ async function settings(page) {
     return page.locator('#lssr-channel');
 }
 
-test('the release installer preserves the original Tampermonkey identity', () => {
-    const identity = text => text.split('\n').filter(line => /^\/\/ @(name(:\S+)?|namespace)\s/u.test(line));
-    const old = identity(readFileSync('leitstellenspiel-kartenlayout.user.js', 'utf8'));
-    expect(old.length).toBeGreaterThan(2);
-    for (const build of [stable, beta]) expect(identity(build.loader)).toEqual(old);
+test('Stable and Beta preserve the original listing and change only the release version', () => {
+    const listing = text => text.split('\n').filter(line => /^\/\/ @((name|description)(:\S+)?|namespace|icon)\s/u.test(line));
+    const old = listing(readFileSync('leitstellenspiel-kartenlayout.user.js', 'utf8'));
+    expect(old).toContain('// @name:de      LSS-Redesign');
+    expect(old.some(line => line.startsWith('// @icon '))).toBe(true);
+    for (const build of [stable, beta]) {
+        expect(listing(build.loader)).toEqual(old);
+        expect(build.loader.match(/^\/\/ @version .+$/gmu)).toEqual([`// @version      ${build.manifest.version}`]);
+    }
+    const header = build => build.loader.split('// ==/UserScript==')[0].replace(/^\/\/ @version .+$/mu, '');
+    expect(header(stable)).toBe(header(beta));
 });
 
 test('one installer switches both ways on reload and keeps settings', async ({ page }) => {
