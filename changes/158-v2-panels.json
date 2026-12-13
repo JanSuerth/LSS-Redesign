@@ -1,0 +1,6 @@
+{
+  "component": "layout",
+  "bump": "minor",
+  "changelog": ["v2: sharper panels (#158). In SimModus every station is one row with its vehicles' status digits and opens with ▸ to a list of equal-width vehicles; open stations are remembered. The radio shows open requests to speak first, red-tinted, then the other messages in fixed columns. A chat or radio tab behind another tab shows a counter or a red dot; the LSSR window's Layout tab chooses whether the chat counts every message or only @mentions and /w. Building and vehicle windows keep their move grip in the top left corner."],
+  "readme": ["v2: collapsible stations, a radio with requests to speak first, and hints on stacked chat and radio tabs."]
+}

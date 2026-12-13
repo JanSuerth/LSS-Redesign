@@ -1,0 +1,6 @@
+{
+  "component": "layout",
+  "bump": "minor",
+  "changelog": ["v2: the LSSR window's Features tab lists feature modules, each off until you turn it on for the game edition (#160). First Responder is the first one: two buttons in the mission window's alarm bar select the first free vehicle of a chosen type and dispatch it with one native control, or go to the next mission when none matches; one press triggers at most one dispatch (#85). Its settings (dispatch mode, shortcut, vehicle types) are in the Features tab, and a filter field narrows the vehicle type list (#123)."],
+  "readme": ["v2: feature modules you turn on in the Features tab, starting with First Responder and a filter for its vehicle types."]
+}

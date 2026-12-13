@@ -45,7 +45,7 @@ function validate(file, note) {
     if (!components.includes(note.component)) throw new Error(`changes/${file}: "component" must be layout or installer.`);
     if (note.bump !== undefined && !levels.includes(note.bump)) throw new Error(`changes/${file}: "bump" must be patch, minor or major.`);
     lines(file, 'changelog', note.changelog);
-    lines(file, 'readme', note.readme);
+    if (note.readme !== undefined) lines(file, 'readme', note.readme);
     if (note.notes !== undefined) {
         if (note.component !== 'layout') throw new Error(`changes/${file}: only layout notes have in-game "notes".`);
         const given = Object.keys(note.notes ?? {}).sort().join();
@@ -113,7 +113,7 @@ export function release(component, requested = 'auto') {
     if (levels.indexOf(level) < levels.indexOf(needed)) throw new Error(`A note asks for at least a ${needed} release.`);
 
     const changelog = notes.flatMap(note => note.changelog);
-    const readme = notes.flatMap(note => note.readme);
+    const readme = notes.flatMap(note => note.readme ?? note.changelog);
     let version;
 
     if (component === 'layout') {

@@ -1,0 +1,176 @@
+# LSS-Redesign v2 texts in German. The keys match locales/en.yml.
+# Change only the text after the colon. Keep {placeholders} such as {name} as they are. See CONTRIBUTING.md, "Translating".
+language:
+  # The language's own name, shown in the language choice of the LSSR window.
+  name: Deutsch
+lssr:
+  channel: "Update-Kanal"
+  channel_stable: "Stable"
+  channel_nightly: "Nightly"
+  channelActive: "Aktiv auf dieser Seite: {name} · {version}"
+  channelApply: "Übernehmen"
+  channelHint: "Gilt nach dem Neuladen für alle Länderfassungen. Mit Nightly testest du neue Funktionen."
+  channelWaiting: "Nightly ist ausgewählt. Bis eine neuere Nightly-Version verfügbar ist, läuft Stable."
+  channelAutomatic: "Automatisch nach Modul-Updates suchen"
+  channelCheck: "Nach Updates suchen"
+  channelNotes: "Änderungsprotokoll"
+  channelCurrent: "Du nutzt die aktuelle Version."
+  channelChecking: "{name} wird geprüft …"
+  channelReady: "{name} ist bereit. Lade die Seite neu, um zu wechseln."
+  channelUnavailable: "{name} ist für v2 derzeit nicht verfügbar oder konnte nicht geprüft werden. {current} bleibt ausgewählt."
+  channelMigration: "Du nutzt die separate Beta. Sichere deine Einstellungen, deaktiviere „LSS-Redesign v2“ und installiere den neuen Installer als Update für LSS-Redesign."
+  chatHint: Hinweis auf dem Chat-Tab
+  chatHint_mentions: Nur @Erwähnungen und /w zählen
+  chatHint_all: Alle neuen Nachrichten zählen
+  chatHintHint: Gilt, wenn der Chat hinter einem anderen Tab liegt. Der Funk-Tab zeigt einen roten Punkt nur bei einem offenen Sprechwunsch.
+  skin: Skin
+  skinHint: Gilt überall, wo LSS-Redesign läuft, und folgt dem hellen oder dunklen Design des Spiels.
+  skin_game: Spiel
+  skinHint_game: Farben und Schrift des Spiels, nichts wird umgefärbt.
+  skin_sim: SimModus
+  skinHint_sim: Ruhige SimDispatcher-Farben für die ganze Übersicht.
+  skinApplied: Skin „{name}“ angewendet.
+  language: Sprache
+  language_auto: Automatisch (Sprache des Spiels)
+  languageHint: Die Texte von LSS-Redesign in dieser Spielversion. Gilt nach dem Neuladen der Spielseite.
+  languageChosen: Sprache „{name}“ gewählt. Lade die Spielseite neu, damit sie gilt.
+  item: LSSR
+  itemLabel: LSS-Redesign öffnen
+  title: LSS-Redesign
+  close: Schließen
+  move: Fenster verschieben
+  tabs: Bereiche
+  layout: Layout
+  redesign: Redesign
+  features: Features
+  backup: Sichern
+  panels: Panels
+  panelsHint: Ausgeblendete Panels kommen neben ein anderes Panel zurück.
+  noDesktop: Die Panels gibt es nur auf der Übersicht mit der Karte.
+  featuresHint: "Zusatzfunktionen, die du selbst auslöst. Jede ist aus, bis du sie in dieser Spielversion einschaltest; eine Änderung gilt für Fenster, die du danach öffnest."
+  noFeatures: Es sind keine Features installiert.
+  featureOn: "„{name}“ eingeschaltet. Gilt für Einsatzfenster, die du ab jetzt öffnest."
+  featureOff: "„{name}“ ausgeschaltet. Gilt für Einsatzfenster, die du ab jetzt öffnest."
+  layouts: Layouts
+  builtIn: Fertige Layouts
+  own: Eigene Layouts
+  noOwn: Noch keine eigenen Layouts.
+  apply: Anwenden
+  applied: „{name}“ angewendet.
+  more: Weitere Aktionen für „{name}“
+  overwrite: Mit aktuellem überschreiben
+  rename: Umbenennen
+  remove: Löschen
+  saveCurrent: + Aktuelles Layout speichern
+  name: Name
+  save: Speichern
+  cancel: Abbrechen
+  saved: „{name}“ gespeichert.
+  overwritten: „{name}“ überschrieben.
+  renamed: Umbenannt in „{name}“.
+  confirmRemove: „{name}“ löschen?
+  removed: „{name}“ gelöscht.
+  defaultName: Mein Layout
+  exportTitle: Sichern
+  exportHint: Eine Datei mit deinem Layout, deinen eigenen Layouts, dem Skin, der Sprache, den Features mit ihren Einstellungen und den Fensterpositionen für diese Spielversion.
+  export: Sicherung herunterladen
+  importTitle: Wiederherstellen
+  importFile: Sicherungsdatei
+  importWindows: Fensterpositionen übernehmen
+  importButton: Wiederherstellen
+  importHint: Ersetzt dein Layout, deine eigenen Layouts, den Skin, die Sprache und die Features mit ihren Einstellungen.
+  importSummary: "Enthält: Layout, {count} eigene Layouts, Fensterpositionen für {windows} Fensterarten."
+  importDone: Sicherung wiederhergestellt.
+  importV1: Dateien aus Version 1 lassen sich nicht importieren.
+  importEdition: Diese Sicherung gehört zu {edition}, nicht zu dieser Spielversion.
+  importBroken: Die Datei ist keine Sicherung von LSS-Redesign v2.
+  preset:
+    native: Spiel-Standard
+    map-tabs: Karte groß + Tabs
+    three-columns: Drei Spalten
+    missions-wide: Einsatzliste groß
+
+desktop:
+  panel:
+    map: Karte
+    missions: Einsätze
+    buildings: Gebäude
+    chat: Chat
+    radio: Funk
+  remove: "{panel} entfernen"
+  add: Panel hinzufügen
+  addNamed: + {panel} hinzufügen
+  handle: "{panel} verschieben oder Menü öffnen"
+  resize: Größe ändern
+  empty: Alle Panels sind entfernt.
+  hints:
+    chat: "{count} neue Nachrichten"
+    radio: Offener Sprechwunsch
+
+windows:
+  move: Fenster verschieben
+  close: Fenster schließen
+  alliance: Verband
+
+sim:
+  typeDetails:
+    heading: Angaben zum Einsatztyp
+    credits: Durchschnittlicher Verdienst
+    patients: Mögliche Patienten
+    upTo: Bis zu {count}
+    transport: Transport
+    vehicles: Mögliche Fahrzeuganforderungen
+    expansions: Mögliche Ausbreitungen
+    followups: Folgeeinsätze
+    loading: Angaben zum Einsatztyp werden geladen…
+    empty: Für diesen Einsatztyp sind keine Angaben verfügbar.
+  groups:
+    - Disponierung erforderlich
+    - Unterwegs, Bedarf offen
+    - Bedarf erfüllt
+  totals:
+    - [Einsatz, Einsätze]
+    - [Patient, Patienten]
+  radio:
+    - Sprechwünsche
+    - Meldungen
+  vehicles: Fahrzeuge
+
+firstResponder:
+  name: First Responder
+  about: "Fügt dem Einsatzfenster zwei Knöpfe hinzu: Ein Druck wählt das erste freie Fahrzeug eines gewählten Typs und alarmiert es."
+  alarmButton: FR alarmieren
+  shareButton: FR alarmieren + teilen
+  shared: Bereits im Verband geteilt
+  unavailable: Dieser Einsatz kann nicht im Verband geteilt werden.
+  mode: Alarmierungsmodus
+  alarm: Alarmieren
+  alarmNext: Alarmieren und weiter
+  hotkey: Tastenkürzel für FR alarmieren
+  hotkeyOff: "Aus"
+  types: Fahrzeugtypen auswählen
+  selected: "{count} ausgewählt"
+  filter: Fahrzeugtypen filtern
+  filterShown: "{shown} von {total} Fahrzeugtypen angezeigt."
+  filterNone: "Kein Fahrzeugtyp passt zu „{filter}“."
+  loading: Fahrzeugtypen werden geladen …
+  empty: Du besitzt noch keine Fahrzeuge.
+  error: Die Fahrzeugtypen konnten nicht geladen werden.
+  retry: Erneut versuchen
+  typeNumber: "Fahrzeugtyp {id}"
+  namesMissing: Die Namen der Fahrzeugtypen sind gerade nicht verfügbar.
+feedback:
+  show: Bestätigung anzeigen
+
+names:
+  mapFilters: Kartenfilter
+  search: Einsätze suchen
+  sort: Einsätze sortieren
+  credits: Credits
+  coins: Coins
+  progress: Einsatzfortschritt
+  unattended: Unbearbeitet
+  attended: In Bearbeitung, nicht alle Anforderungen erfüllt
+  met: In Bearbeitung, alle Anforderungen erfüllt
+  equipment: Ausrüstung
+  searchVehicles: Fahrzeuge suchen

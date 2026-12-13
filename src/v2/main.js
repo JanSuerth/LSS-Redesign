@@ -1,5 +1,6 @@
 // Entry point of LSS-Redesign v2, bundled into the userscript by scripts/build-v2.mjs.
 // v2 is built next to v1 (src/layout/); only one of them runs in the game at a time.
+import { release } from './core/release.js';
 import { pageOf, sameOriginTop } from './core/page.js';
 import { startModules } from './core/modules.js';
 import { modules } from './modules/index.js';
@@ -9,6 +10,8 @@ function start() {
     const page = pageOf(location, window.top !== window.self, document);
     // Marks every page v2 runs on, for the test browser and for checks against v1.
     document.documentElement.dataset.lssrV2 = page;
+    document.documentElement.dataset.lssrVersion = release.version;
+    document.documentElement.dataset.lssrChannel = release.channel;
     startModules(modules, { page, document });
 }
 

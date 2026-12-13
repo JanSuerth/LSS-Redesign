@@ -618,7 +618,8 @@ function watchRequests(closed) {
     const dir = liveDir;
     mkdirSync(dir, { recursive: true });
     const request = `${dir}request`;
-    const inspect = readFileSync(new URL('./inspect-ui.js', import.meta.url), 'utf8');
+    // Read on every request, so a changed report needs no restart of the session.
+    const inspect = () => readFileSync(new URL('./inspect-ui.js', import.meta.url), 'utf8');
     let count = 0;
     let open = true;
     closed.then(() => { open = false; });
@@ -659,7 +660,7 @@ function watchRequests(closed) {
                     await active.screenshot({ path: `${name}.png`, timeout: 10000 }).catch(error => {
                         throw new Error(`${undrawn.split('. ')[0]}. (${error.message.split('\n')[0]})`);
                     });
-                    const report = await active.evaluate(inspect).catch(error => ({ error: error.message }));
+                    const report = await active.evaluate(inspect()).catch(error => ({ error: error.message }));
                     writeFileSync(`${name}.json`, JSON.stringify(report, null, 2));
                     console.log(`Saved ${name}.png and ${name}.json.`);
                 } catch (error) {

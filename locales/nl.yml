@@ -1,0 +1,176 @@
+# LSS-Redesign v2 texts in Dutch. The keys match locales/en.yml.
+# Change only the text after the colon. Keep {placeholders} such as {name} as they are. See CONTRIBUTING.md, "Translating".
+language:
+  # The language's own name, shown in the language choice of the LSSR window.
+  name: Nederlands
+lssr:
+  channel: "Updatekanaal"
+  channel_stable: "Stable"
+  channel_nightly: "Nightly"
+  channelActive: "Actief op deze pagina: {name} · {version}"
+  channelApply: "Toepassen"
+  channelHint: "Geldt na het herladen voor alle edities. Met Nightly test je nieuwe functies."
+  channelWaiting: "Nightly is geselecteerd. Stable blijft actief tot er een nieuwere Nightly-versie beschikbaar is."
+  channelAutomatic: "Automatisch op module-updates controleren"
+  channelCheck: "Controleren op updates"
+  channelNotes: "Wijzigingen"
+  channelCurrent: "Je gebruikt de nieuwste versie."
+  channelChecking: "{name} wordt gecontroleerd…"
+  channelReady: "{name} is klaar. Herlaad de pagina om over te schakelen."
+  channelUnavailable: "{name} is niet beschikbaar voor v2 of kon niet worden gecontroleerd. {current} blijft geselecteerd."
+  channelMigration: "Je gebruikt de losse bèta. Maak een back-up van je instellingen, schakel ‘LSS-Redesign v2’ uit en installeer het nieuwe script als update van LSS-Redesign."
+  chatHint: Melding op het chattabblad
+  chatHint_mentions: Alleen @vermeldingen en /w tellen
+  chatHint_all: Alle nieuwe berichten tellen
+  chatHintHint: Geldt als de chat achter een ander tabblad ligt. Het radiotabblad toont alleen een rode stip bij een open spraakaanvraag.
+  skin: Skin
+  skinHint: Geldt overal waar LSS-Redesign draait en volgt het lichte of donkere ontwerp van het spel.
+  skin_game: Spel
+  skinHint_game: Kleuren en lettertype van het spel; er wordt niets herkleurd.
+  skin_sim: SimModus
+  skinHint_sim: Rustige SimDispatcher-kleuren voor het hele overzicht.
+  skinApplied: Skin ‘{name}’ toegepast.
+  language: Taal
+  language_auto: Automatisch (taal van het spel)
+  languageHint: De teksten van LSS-Redesign in deze spelversie. Geldt na het herladen van de spelpagina.
+  languageChosen: Taal ‘{name}’ gekozen. Herlaad de spelpagina om deze te gebruiken.
+  item: LSSR
+  itemLabel: LSS-Redesign openen
+  title: LSS-Redesign
+  close: Sluiten
+  move: Venster verplaatsen
+  tabs: Onderdelen
+  layout: Layout
+  redesign: Redesign
+  features: Functies
+  backup: Back-up
+  panels: Panelen
+  panelsHint: Een verborgen paneel komt terug naast een ander paneel.
+  noDesktop: Panelen zijn er alleen op het overzicht met de kaart.
+  featuresHint: Extra functies die je zelf start. Elke functie staat uit tot je haar in deze spelversie aanzet; een wijziging geldt voor vensters die je daarna opent.
+  noFeatures: Er zijn geen functies geïnstalleerd.
+  featureOn: "“{name}” aangezet. Geldt voor inzetvensters die je vanaf nu opent."
+  featureOff: "“{name}” uitgezet. Geldt voor inzetvensters die je vanaf nu opent."
+  layouts: Layouts
+  builtIn: Kant-en-klare layouts
+  own: Eigen layouts
+  noOwn: Nog geen eigen layouts.
+  apply: Toepassen
+  applied: “{name}” toegepast.
+  more: Meer acties voor “{name}”
+  overwrite: Overschrijven met huidige
+  rename: Hernoemen
+  remove: Verwijderen
+  saveCurrent: + Huidige layout opslaan
+  name: Naam
+  save: Opslaan
+  cancel: Annuleren
+  saved: “{name}” opgeslagen.
+  overwritten: “{name}” overschreven.
+  renamed: Hernoemd naar “{name}”.
+  confirmRemove: “{name}” verwijderen?
+  removed: “{name}” verwijderd.
+  defaultName: Mijn layout
+  exportTitle: Back-up maken
+  exportHint: Eén bestand met je layout, je eigen layouts, de skin, de taal, de functies met hun instellingen en de vensterposities voor deze spelversie.
+  export: Back-up downloaden
+  importTitle: Herstellen
+  importFile: Back-upbestand
+  importWindows: Vensterposities herstellen
+  importButton: Herstellen
+  importHint: Vervangt je layout, je eigen layouts, de skin, de taal en de functies met hun instellingen.
+  importSummary: "Bevat: layout, {count} eigen layouts, vensterposities voor {windows} soorten vensters."
+  importDone: Back-up hersteld.
+  importV1: Bestanden uit versie 1 kunnen niet worden geïmporteerd.
+  importEdition: Deze back-up hoort bij {edition}, niet bij deze spelversie.
+  importBroken: Dit bestand is geen back-up van LSS-Redesign v2.
+  preset:
+    native: Standaard van het spel
+    map-tabs: Grote kaart + tabs
+    three-columns: Drie kolommen
+    missions-wide: Grote meldingenlijst
+
+desktop:
+  panel:
+    map: Kaart
+    missions: Meldingen
+    buildings: Gebouwen
+    chat: Chat
+    radio: Radio
+  remove: "{panel} verwijderen"
+  add: Paneel toevoegen
+  addNamed: + {panel} toevoegen
+  handle: "{panel} verplaatsen of menu openen"
+  resize: Grootte wijzigen
+  empty: Alle panelen zijn verwijderd.
+  hints:
+    chat: "{count} nieuwe berichten"
+    radio: Open spraakaanvraag
+
+windows:
+  move: Venster verplaatsen
+  close: Venster sluiten
+  alliance: Team
+
+sim:
+  typeDetails:
+    heading: Informatie over het meldingtype
+    credits: Gemiddelde verdiensten
+    patients: Mogelijke patiënten
+    upTo: Tot {count}
+    transport: Vervoer
+    vehicles: Mogelijk benodigde voertuigen
+    expansions: Mogelijke uitbreidingen
+    followups: Vervolgmeldingen
+    loading: Informatie over het meldingtype wordt geladen…
+    empty: Er is geen informatie beschikbaar over dit meldingtype.
+  groups:
+    - Alarmering nodig
+    - Onderweg, behoefte open
+    - Behoefte gedekt
+  totals:
+    - [inzet, inzetten]
+    - [patiënt, patiënten]
+  radio:
+    - Spraakaanvragen
+    - Meldingen
+  vehicles: Voertuigen
+
+firstResponder:
+  name: First Responder
+  about: "Voegt twee knoppen toe aan het inzetvenster: één druk kiest het eerste vrije voertuig van een gekozen type en alarmeert het."
+  alarmButton: FR alarmeren
+  shareButton: FR alarmeren + delen
+  shared: Al gedeeld met het team
+  unavailable: Deze inzet kan niet met het team worden gedeeld.
+  mode: Alarmeringsmodus
+  alarm: Alarmeren
+  alarmNext: Alarmeren en verder
+  hotkey: Sneltoets voor FR alarmeren
+  hotkeyOff: "Uit"
+  types: Voertuigtypen kiezen
+  selected: "{count} gekozen"
+  filter: Voertuigtypen filteren
+  filterShown: "{shown} van {total} voertuigtypen getoond."
+  filterNone: "Geen voertuigtype past bij “{filter}”."
+  loading: Voertuigtypen laden …
+  empty: Je bezit nog geen voertuigen.
+  error: De voertuigtypen konden niet worden geladen.
+  retry: Opnieuw proberen
+  typeNumber: "Voertuigtype {id}"
+  namesMissing: De namen van de voertuigtypen zijn nu niet beschikbaar.
+feedback:
+  show: Bevestiging tonen
+
+names:
+  mapFilters: Kaartfilters
+  search: Inzetten zoeken
+  sort: Inzetten sorteren
+  credits: Credits
+  coins: Coins
+  progress: Inzetvoortgang
+  unattended: Onverwerkt
+  attended: Verwerkt, niet aan alle voorwaarden voldaan
+  met: In uitvoering, aan alle voorwaarden voldaan
+  equipment: Uitrusting
+  searchVehicles: Voertuigen zoeken

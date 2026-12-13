@@ -1,0 +1,174 @@
+name: Publish v2
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Channel to publish
+        type: choice
+        options: [nightly, stable]
+        default: nightly
+        required: true
+      candidate:
+        description: Stable — required tested Nightly tag (leave blank for Nightly)
+        type: string
+        required: false
+      playtest:
+        description: Link to the real-game checklist or "none, reason"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-v2
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require a fresh dispatch on main
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main || "$GITHUB_RUN_ATTEMPT" != 1 ]]; then
+            echo "::error::Start a new Publish v2 run on main. Re-running an old version is disabled."
+            exit 1
+          fi
+
+  publish:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: release-signing
+      deployment: false
+    permissions:
+      contents: write
+    env:
+      CHANNEL: ${{ inputs.channel }}
+      CANDIDATE: ${{ inputs.candidate }}
+    steps:
+      # Re-running only failed jobs can reuse a previous successful validate job.
+      - name: Reject retries of the publish job
+        run: |
+          if [[ "$GITHUB_RUN_ATTEMPT" != 1 ]]; then
+            echo "::error::Start a new Publish v2 run to assign a fresh version."
+            exit 1
+          fi
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          # check.mjs reads pinned layouts from historical commits.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci
+      - run: node scripts/check.mjs && npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - name: Select a new Nightly or the exact tested prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          latest=$(gh release view --json tagName --jq .tagName)
+          installed=$(awk '$2 == "@version" {print $3; exit}' leitstellenspiel-kartenlayout.user.js)
+          # Only the initial v1 installation lacks the v2 channel selector.
+          if [[ "$CHANNEL" == stable && -z "$CANDIDATE" ]]; then
+            [[ "$installed" == 1.* && "$latest" == layout-v1.* ]] || {
+              echo "::error::Stable requires a tested Nightly tag after the initial v1 migration."
+              exit 1
+            }
+            echo "MIGRATE_V1=true" >> "$GITHUB_ENV"
+          fi
+          if [[ "$CHANNEL" == nightly || -z "$CANDIDATE" ]]; then
+            test -z "$CANDIDATE"
+            version="2.0.$GITHUB_RUN_NUMBER"
+            source_sha="$GITHUB_SHA"
+            node scripts/build-v2-release.mjs nightly "$version"
+            if [[ "$latest" == v2.* ]]; then
+              node scripts/v2-notes.mjs "$latest"
+            else
+              node scripts/v2-notes.mjs
+            fi
+          else
+            [[ "$CANDIDATE" =~ ^v(2\.0\.[1-9][0-9]{0,7})-nightly$ ]] || {
+              echo "::error::Select the exact tested v2.0.N-nightly tag."
+              exit 1
+            }
+            version="${BASH_REMATCH[1]}"
+            test "$(gh release view "$CANDIDATE" --json isPrerelease,isDraft --jq '.isPrerelease and (.isDraft | not)')" = true
+            source_sha=$(git rev-parse "refs/tags/$CANDIDATE^{commit}")
+            git merge-base --is-ancestor "$source_sha" "$GITHUB_SHA"
+            mkdir -p .local/v2-release
+            gh release download "$CANDIDATE" --dir .local/v2-release \
+              -p manifest.json -p module.js -p installer.txt -p changes.md
+          fi
+          for prior in "$installed" "${latest#v}"; do
+            if [[ "$prior" == 2.* ]]; then
+              test "$version" != "$prior"
+              test "$(printf '%s\n' "$version" "$prior" | sort -V | tail -1)" = "$version"
+            fi
+          done
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "SOURCE_SHA=$source_sha" >> "$GITHUB_ENV"
+      - name: Verify the candidate before signing Stable or attest a new Nightly
+        env:
+          LSS_REDESIGN_SIGNING_KEY: ${{ secrets.LSS_REDESIGN_SIGNING_KEY }}
+        run: |
+          if [[ "${MIGRATE_V1:-}" == true ]]; then
+            node scripts/sign-v2.mjs nightly "$VERSION"
+          fi
+          node scripts/sign-v2.mjs "$CHANNEL" "$VERSION"
+      - name: Prepare the shared installer and the 2.0.5 migration URL
+        if: inputs.channel == 'stable'
+        run: |
+          file=leitstellenspiel-kartenlayout.user.js
+          migration=lss-redesign-beta.user.js
+          cp .local/v2-release/installer.txt .local/v2-release/lss-redesign-v2.user.js
+          cp .local/v2-release/installer.txt "$file"
+          cp "$file" "$migration"
+          node scripts/check.mjs --v2-installer
+          git add -- "$file" "$migration"
+          if git diff --cached --quiet -- "$file" "$migration"; then
+            echo "Installer unchanged. Only the signed module needs publishing."
+            exit 0
+          fi
+          echo "PUSH_INSTALLER=true" >> "$GITHUB_ENV"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Publish shared v2 installer $VERSION" -- "$file" "$migration"
+      - name: Publish the verified build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLAYTEST: ${{ inputs.playtest }}
+        working-directory: .local/v2-release
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          cat changes.md > notes.md
+          printf '\nSource: %s\n\nPlaytest: %s\n' "$SOURCE_SHA" "$PLAYTEST" >> notes.md
+          cat >> notes.md <<'NOTES'
+
+          [Install LSS-Redesign](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js) once. Choose Stable or Nightly under **LSSR → Redesign → Update channel** and reload. The first v2 Stable release enables this selector for v1 users. v1 settings are not imported.
+          NOTES
+          if [[ "$CHANNEL" == stable ]]; then
+            if [[ -n "$CANDIDATE" ]]; then
+              printf '\nPromoted from %s.\n' "$CANDIDATE" >> notes.md
+            fi
+            gh release create "v$VERSION" --latest --target "$SOURCE_SHA" --title "LSS-Redesign $VERSION" \
+              --notes-file notes.md module.js lss-redesign-v2.user.js manifest.json
+          else
+            gh release create "v$VERSION-nightly" --prerelease --latest=false --target "$SOURCE_SHA" \
+              --title "LSS-Redesign $VERSION Nightly" --notes-file notes.md module.js manifest.json installer.txt changes.md
+          fi
+      - name: Publish the installer without overwriting concurrent changes
+        if: inputs.channel == 'stable' && env.PUSH_INSTALLER == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git push origin HEAD:main

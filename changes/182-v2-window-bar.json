@@ -1,0 +1,6 @@
+{
+  "component": "layout",
+  "bump": "minor",
+  "changelog": ["v2: one title bar for every window (#182). Mission, building, vehicle and LSSR windows share a 39px bar with the move grip on the left, the page title and the close button on the right, in the colours of the chosen skin; the title shows once, so the breadcrumb is gone. Skins now also set the corner radius, and heads, buttons and fields have the same sizes in every skin."],
+  "readme": ["v2: one title bar for every window, with the grip, the title and the close button."]
+}

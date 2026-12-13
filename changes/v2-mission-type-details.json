@@ -1,0 +1,10 @@
+{
+  "component": "layout",
+  "changelog": ["v2: SimModus mission windows can show the mission type's average credits, possible patients, vehicle chances, expansions and follow-up missions (#156)."],
+  "readme": ["v2: open mission type details in a SimModus mission window."],
+  "notes": {
+    "de": ["SimModus: Im Einsatzfenster lassen sich Angaben zum Einsatztyp aufklappen."],
+    "en": ["SimModus: Open mission type details in the mission window."],
+    "nl": ["SimModus: Klap informatie over het meldingtype open in het inzetvenster."]
+  }
+}

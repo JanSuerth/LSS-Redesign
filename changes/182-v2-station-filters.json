@@ -1,0 +1,6 @@
+{
+  "component": "layout",
+  "bump": "patch",
+  "changelog": ["v2: the stations' type filters are one row of tab-look toggles in every skin, each row one line high (#182), and in the game skin a long station name wraps beside its Details button instead of running over the next row."],
+  "readme": ["v2: station type filters look the same in every skin."]
+}

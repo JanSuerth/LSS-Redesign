@@ -1,0 +1,6 @@
+{
+  "component": "layout",
+  "bump": "patch",
+  "changelog": ["v2: the mission list's type filters are one underlined tab row in every skin, the panel's 39px head line (#182), and LSSR's own controls, the map's zoom buttons in SimModus and the stations' toggles take the skin's corner radius."],
+  "readme": ["v2: mission type tabs look the same in every skin."]
+}

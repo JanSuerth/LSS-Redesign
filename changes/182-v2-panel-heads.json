@@ -1,0 +1,6 @@
+{
+  "component": "layout",
+  "bump": "patch",
+  "changelog": ["v2: the stations, chat and radio panels share one head in every skin (#182): a 39px row like a window's title bar, the title level with the grip and placed as in a window, and the game's buttons and search at the shared sizes."],
+  "readme": ["v2: panel heads look the same in every skin."]
+}
