@@ -1,0 +1,6 @@
+{
+  "component": "layout",
+  "bump": "patch",
+  "changelog": ["v2: the site footer's links that the header's help menu lacked (the game's social links and the switch to its other editions) move into that menu, since the desktop covers the footer (#159)."],
+  "readme": ["v2: the footer's links are in the header's help menu."]
+}

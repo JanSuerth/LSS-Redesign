@@ -4,6 +4,7 @@ import { provide } from '../../core/services.js';
 import { storeFor } from '../../core/storage.js';
 import { addPanel, defaultPreset, panelIds, panelsIn, prune, removePanel, sanitize } from './layout.js';
 import { labelOf, panelOf, panels } from './panels.js';
+import { footerCss, moveFooterLinks } from './footer.js';
 import { watchHints } from './hints.js';
 import { builtInPresets, cleanName, newId, readPresets } from './presets.js';
 import { renderDesktop } from './render.js';
@@ -69,6 +70,11 @@ export const desktop = {
         });
         view.show(current);
         watchHints(document, store);
+        // The desktop covers the site footer: its links move into the header's help menu (#159).
+        if (moveFooterLinks(document)) {
+            const style = Object.assign(document.createElement('style'), { id: 'lssr-footer-style', textContent: footerCss });
+            document.head.append(style);
+        }
         store.watch(layoutKey, value => {
             const tree = read(value);
             view.show(tree, { keepActive: true });
