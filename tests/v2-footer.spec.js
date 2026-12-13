@@ -12,22 +12,28 @@ test.beforeAll(async () => {
 });
 
 // As in the game: the menu bar is a positioned layer (z-index 1000) and the open menu hangs below it.
-const header = `<div id="col_navbar_holder"><nav id="main_navbar" class="navbar" style="position: relative; z-index: 1000">
+const header = `<style>
+    #help_menu .dropdown-menu { padding: 6px 12px; list-style: none; background: white; }
+    body.dark #help_menu .dropdown-menu { background: #18202b; }
+    #help_menu .dropdown-menu a { color: inherit; }
+    #help_menu .divider { border-top: 1px solid currentColor; margin: 4px 0; }
+</style><div id="col_navbar_holder"><nav id="main_navbar" class="navbar" style="position: relative; z-index: 1000">
     <div id="navbar-main-collapse"><ul class="nav navbar-nav navbar-right" style="display: flex; justify-content: flex-end">
     <li class="dropdown" id="help_menu" style="position: relative"><a href="" role="button" class="dropdown-toggle" data-toggle="dropdown">Help</a>
-        <ul class="dropdown-menu" role="menu" style="position: absolute; top: 100%; right: 0; display: none; min-width: 160px; background: #fff">
+        <ul class="dropdown-menu" role="menu" style="position: absolute; top: 100%; right: 0; display: none; min-width: 160px">
             <li><a target="_blank" href="https://board.example.test">Forum</a></li>
             <li role="separator" class="divider"></li>
             <li><a href="/impressum">Imprint</a></li>
         </ul></li></ul></div></nav></div>`;
+const icon = color => `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='14'%3E%3Crect width='20' height='14' fill='%23${color}'/%3E%3C/svg%3E`;
 const footer = `<hr id="footer_hr"><footer class="footer">
     <div class="social-media-links">
-        <a target="_blank" title="Forum" href="https://board.example.test"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Forum"></a>
-        <a target="_blank" title="Blog (News)" href="https://blog.example.test"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Blog"></a>
+        <a target="_blank" title="Forum" href="https://board.example.test"><img src="${icon('626b8a')}" alt="Forum"></a>
+        <a target="_blank" title="Blog (News)" href="https://blog.example.test"><img src="${icon('4181b5')}" alt="Blog"></a>
     </div>
     <p><a href="/impressum">Imprint</a> · <a href="/partner">Partners</a></p>
-    <span><a href="https://www.other-edition.test" onclick="return switchWorld(this.href);"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Other edition"></a>
-        <a href="https://www.third-edition.test" onclick="return switchWorld(this.href);"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Third edition"></a></span>
+    <span><a href="https://www.other-edition.test" onclick="return switchWorld(this.href);"><img src="${icon('b95332')}" alt="Other edition"></a>
+        <a href="https://www.third-edition.test" onclick="return switchWorld(this.href);"><img src="${icon('008877')}" alt="Third edition"></a></span>
 </footer>`;
 
 test.beforeEach(async ({ context }) => {
@@ -77,6 +83,7 @@ test('the footer links the help menu lacks move into it, and the covered footer 
     await menu.evaluate(node => { node.style.display = 'block'; });
     const edition = menu.getByRole('link', { name: 'Other edition' });
     await expect(edition).toHaveCount(1);
+    await expect.poll(() => menu.locator('img').evaluateAll(images => images.map(image => image.naturalWidth))).toEqual([20, 20, 20]);
     // The game's own links, moved with their handlers: the same nodes, not copies, and the edition link still calls
     // the game's edition switch.
     expect(await menu.evaluate(node => [...node.querySelectorAll('.lssr-help-social a, .lssr-help-editions a, a[href="/partner"]')]
