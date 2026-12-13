@@ -2,6 +2,12 @@
 
 [Issue #155](https://github.com/JanSuerth/LSS-Redesign/issues/155) tracks the release channels. v1 is frozen. Keep the existing Pages assets available to older installations. Never publish another v1 package or layout. GitHub Pages serves the landing page and icon independently of game updates.
 
+## Website and signing
+
+- [GitHub Pages](https://jansuerth.github.io/LSS-Redesign/) hosts the project website. The `github-pages` environment records website deployments. Only changes to the landing page or icon trigger an automatic deployment.
+- GitHub Releases delivers Stable and Nightly modules. The historical environment name `pages-release` refers to the signing key restricted to `main`. Keep that environment when cleaning up deployment history. The publish job uses `deployment: false`, so signing creates no deployment record.
+- Tampermonkey checks the installer at its existing raw GitHub URL. Module updates do not depend on the website.
+
 ## Before publishing
 
 For UI changes, complete the [player checklist](spieltest.md) on the candidate version in the real game when access is available, and link the record in the release issue or PR. Record browser, game edition, layout/installer versions and LSSM status. If real-game access is unavailable, state that explicitly, link the relevant automated fixture/browser results, and name every untested combination. Resolve observed failures in controls, live countdowns or obscured content before publishing. See [testing](testing.md) for automated checks.

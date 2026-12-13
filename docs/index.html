@@ -1,39 +1,144 @@
 <!doctype html>
 <html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light dark">
-    <title>LSS-Redesign · Tampermonkey userscript</title>
-    <link rel="icon" href="icon.png">
-    <style>
-        body { margin: 0; font: 1rem/1.6 system-ui, sans-serif; background: light-dark(#f4f7fb, #141b25); color: light-dark(#15283f, #eef5ff); }
-        main { max-width: 39rem; margin: 9vh auto; padding: 2rem; }
-        h1 { margin: .75rem 0 0; font-size: 2.4rem; letter-spacing: -.04em; }
-        h2 { font-size: 1.15rem; margin: 2rem 0 0; }
-        a { color: light-dark(#0759a5, #9bccff); text-underline-offset: .2em; }
-        a:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
-        .install { display: inline-block; background: #0856a0; color: white; font-weight: 600; padding: .65rem 1rem; border-radius: .4rem; text-decoration: none; }
-        .install:hover { background: #073f75; }
-        .install:focus-visible { outline-color: light-dark(#15283f, white); }
-        nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; border-top: 1px solid #8796a7; padding-top: 1rem; margin-top: 2rem; }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>LSS-Redesign · Your dispatch desk</title>
+<meta name="description" content="Arrange your map, mission list and dispatch windows in Leitstellenspiel, MissionChief and Meldkamerspel with one Tampermonkey userscript.">
+<link rel="icon" href="icon.png">
+<style>
+* { box-sizing:border-box }
+body {
+    --paper:#f6faf9; --ink:#10283d; --sub:#405d68; --line:#cbdcdb; --accent:#006960;
+    margin:0; color:var(--ink); background:var(--paper); font:1rem/1.6 system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark) {
+    body { --paper:#091928; --ink:#edfafa; --sub:#b0c9d1; --line:#304758; --accent:#68e0ce }
+}
+header, main, footer { width:min(73rem,90%); margin:auto }
+header, footer, nav, .brand, .actions, .bar { display:flex; align-items:center; flex-wrap:wrap; gap:1.3rem }
+header, footer { justify-content:space-between; padding:1.4rem 0 }
+header { border-bottom:1px solid var(--line) }
+.brand { font-size:1.18rem; font-weight:800; letter-spacing:-.04em; gap:.65rem }
+a { color:var(--accent); text-underline-offset:.25em; font-weight:650 }
+nav a { color:var(--ink); text-decoration:none }
+a:hover { text-decoration:underline; text-decoration-thickness:2px }
+a:focus-visible { outline:3px solid var(--accent); outline-offset:5px }
+.hero { display:grid; grid-template-columns: .95fr 1.15fr; align-items:center; gap:5%; padding:clamp(3rem,7vw,7rem) 0 }
+.kicker, .bar, .number { font:700 .8rem/1.4 ui-monospace,monospace; text-transform:uppercase; letter-spacing:.11em }
+.kicker,.number { color:var(--accent) }
+h1,h2,p { margin:0 }
+h1 { margin:.28em 0; font-size:clamp(3rem,5.55vw,4.7rem); line-height:1.02; letter-spacing:-.048em; word-spacing:.035em }
+h1 span { color:var(--accent) }
+p,footer { color:var(--sub) }
+.intro { font-size:1.14rem; max-width:42ch }
+.actions { margin:2rem 0 .85rem }
+.install { text-decoration:none; display:inline-flex; align-items:center; gap:.7rem; background:#63e1c8; color:#092c34; padding:.9rem 1.25rem; border-radius:.65rem; font-weight:760 }
+.install:hover { background:#85f0da }
+small { font-size:.9rem }
+figure { margin:0; min-width:0 }
+.desk { border-radius:1.25rem; overflow:hidden; background:#10243a; color:#edffff; box-shadow:0 24px 48px -20px #06173366; border:1px solid #2e5364 }
+.bar { padding:1rem 1.25rem; justify-content:space-between; font-size:.72rem; color:#afe8e2 }
+.bar span::before { content:""; display:inline-block; width:.6rem; height:.6rem; margin-right:.6rem; background:#64e5c9; border-radius:50% }
+.map { width:100%; display:block; background:#173347 }
+fieldset { border:0; padding:0; margin:0; min-width:0 }
+legend { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+.choices { display:flex; gap:.4rem; padding:.8rem }
+label { flex:1; cursor:pointer; padding:.6rem .3rem; text-align:center; font-size:.88rem; font-weight:600; color:#cfdee8; border:1px solid transparent; border-radius:.5rem }
+label:hover { background:#243e53 }
+label:has(:checked) { color:#8cfae2; background:#1b454c; border-color:#4a988f }
+label:has(:focus-visible) { outline:2px solid white; outline-offset:2px }
+input { accent-color:#65ddc6; vertical-align:middle; margin:0 .4rem 2px 0 }
+.route { display:none }
+fieldset:has(#fire:checked) .fire, fieldset:has(#med:checked) .med, fieldset:has(#police:checked) .police { display:inline }
+figcaption { margin-top:1rem; text-align:center; color:var(--sub); font-size:.86rem }
+.steps { display:grid; grid-template-columns:repeat(3,1fr); gap:4%; padding:3rem 0 4rem; border-block:1px solid var(--line) }
+h2 { font-size:1.38rem; letter-spacing:-.04em; margin:.4rem 0 }
+footer { font-size:.91rem; padding-block:2rem }
+@media(max-width:950px) {
+    .hero, .steps { grid-template-columns:1fr; gap:2.2rem }
+    main,header,footer { max-width:40rem }
+    .intro { max-width:none }
+    nav { gap:1rem }
+}
+@media(max-width:480px) {
+    .choices { flex-direction:column }
+    label { text-align:left; padding-inline:1rem }
+}
+</style>
 </head>
 <body>
-    <main>
-        <img src="icon.png" width="64" height="64" alt="">
-        <h1>LSS-Redesign</h1>
-        <p>Customize your map, mission list and dispatch windows in Leitstellenspiel, MissionChief, Meldkamerspel and other regional editions.</p>
-        <p><a class="install" href="https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js">Install LSS-Redesign</a></p>
-        <p>Requires <a href="https://www.tampermonkey.net/">Tampermonkey</a>. Confirm the installation or update, then reload the game.</p>
-        <h2>Choose your update channel in v2</h2>
-        <p>Open <strong>LSSR → Redesign → Update channel</strong>. Stable is the default. Choose Nightly to try newer previews using the same script. Reload the game to apply your choice.</p>
-        <nav aria-label="Guides and releases">
-            <a href="https://github.com/JanSuerth/LSS-Redesign#install-and-update">English guide</a>
-            <a href="https://github.com/JanSuerth/LSS-Redesign/blob/main/docs/locales/de/README.md" lang="de" hreflang="de">Deutsche Anleitung</a>
-            <a href="https://github.com/JanSuerth/LSS-Redesign/blob/main/docs/locales/nl/README.md" lang="nl" hreflang="nl">Nederlandse uitleg</a>
-            <a href="https://github.com/JanSuerth/LSS-Redesign/releases">GitHub Releases</a>
-        </nav>
-    </main>
+<header>
+    <div class="brand"><img src="icon.png" alt="" width="42" height="42">LSS-Redesign</div>
+    <nav aria-label="Project"><a href="#setup">Setup</a><a href="https://github.com/JanSuerth/LSS-Redesign/releases">Releases</a><a href="https://github.com/JanSuerth/LSS-Redesign">GitHub ↗</a></nav>
+</header>
+<main>
+    <div class="hero">
+        <div>
+            <div class="kicker">Tampermonkey userscript · v2</div>
+            <h1>Your dispatch<br>desk, <span>your way.</span></h1>
+            <p class="intro">Arrange the map, mission list and dispatch windows to fit your screen. Save a layout for each game edition, from Leitstellenspiel to MissionChief and Meldkamerspel.</p>
+            <div class="actions">
+                <a class="install" href="https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 1v12m-5-5 5 5 5-5M2 13v5h16v-5"/></svg>Install LSS-Redesign</a>
+                <a href="#guides">Player guides</a>
+            </div>
+            <p><small>Requires <a href="https://www.tampermonkey.net/">Tampermonkey</a> in your browser.</small></p>
+        </div>
+        <figure>
+            <div class="desk">
+                <div class="bar"><span>Dispatch map</span>Demo / 03 missions</div>
+                <fieldset>
+                    <legend>Highlight a route on the example map</legend>
+                    <svg class="map" viewBox="0 0 600 328" aria-hidden="true">
+                        <defs>
+                            <pattern id="blocks" width="79" height="57" patternUnits="userSpaceOnUse" patternTransform="rotate(-25)">
+                                <path d="M0 0H79V57H0Z M38 0V57" fill="none" stroke="#26465a" stroke-width="3"/>
+                                <path d="M4 23H32M43 32H74" stroke="#26465a" stroke-width="1.5"/>
+                            </pattern>
+                            <path id="roads" d="M-5 280L237 167 293 192 430 128 610 44M-5 130L175 46 392 290 469 332M87 -5L174 174 219 339M450 -6L499 105 552 216 610 247M373 -5L331 88 377 186 449 330M-5 59L197 111 290 67 588 335"/>
+                            <g id="pin"><path d="M0 0Q-21-22-21-34a21 21 0 1 1 42 0Q21-22 0 0" fill="#edfffc" stroke="#0f2437" stroke-width="3"/><circle cy="-34" r="10" fill="#10605e"/><circle cy="-34" r="5" fill="#70efd5"/></g>
+                        </defs>
+                        <rect width="600" height="328" fill="url(#blocks)"/>
+                        <path d="M-5 138L86 96 114 157 39 194 -5 172ZM414 0H600V27L492 78Z M405 250L512 199 559 283 452 329Z" fill="#205049"/>
+                        <path d="M263 -12C145 94 424 105 294 248S141 287 138 350" fill="none" stroke="#236486" stroke-width="32"/>
+                        <use href="#roads" fill="none" stroke="#102c42" stroke-width="11"/>
+                        <use href="#roads" fill="none" stroke="#426178" stroke-width="6"/>
+                        <g font-family="system-ui,sans-serif" font-size="12" font-weight="650" fill="#acced5" letter-spacing="2">
+                            <text x="12" y="28">WEST END</text><text x="371" y="58">NORTH PARK</text><text x="317" y="305">RIVERSIDE</text>
+                        </g>
+                        <g stroke="#62f3cf" stroke-width="5" stroke-linejoin="round" fill="none">
+                            <path class="route fire" d="M174 174L237 167 293 192 430 128 499 96"/>
+                            <path class="route med" d="M174 174L128 80 96 95"/>
+                            <path class="route police" d="M174 174L237 167 293 192 355 260"/>
+                        </g>
+                        <circle cx="174" cy="174" r="21" fill="#66e5ce" opacity=".22"/><circle cx="174" cy="174" r="8" fill="#62f3cf" stroke="#fff" stroke-width="3"/>
+                        <g fill="#ffb858" stroke="#11283b" stroke-width="3"><circle cx="499" cy="96" r="9"/><circle cx="96" cy="95" r="9"/><circle cx="355" cy="260" r="9"/></g>
+                        <use class="route fire" href="#pin" x="499" y="96"/><use class="route med" href="#pin" x="96" y="95"/><use class="route police" href="#pin" x="355" y="260"/>
+                    </svg>
+                    <div class="choices">
+                        <label><input id="fire" type="radio" name="mission" checked>House fire</label>
+                        <label><input id="med" type="radio" name="mission">Medical call</label>
+                        <label><input id="police" type="radio" name="mission">Traffic stop</label>
+                    </div>
+                </fieldset>
+            </div>
+            <figcaption>Select a mission to trace a route on this illustrative map.</figcaption>
+        </figure>
+    </div>
+    <section class="steps" id="setup" aria-label="Setup">
+        <div><span class="number">01 / Install</span><h2>Start with one script</h2><p>Confirm the installation in Tampermonkey, then reload the game. The first launch needs access to GitHub. If you’re upgrading from v1, you’ll start with fresh settings.</p></div>
+        <div><span class="number">02 / Customize</span><h2>Set up your workspace</h2><p>Open <strong>LSSR</strong> in the game to adjust your layout. You can back up your settings separately for each edition. The game’s own controls still handle every dispatch.</p></div>
+        <div><span class="number">03 / Updates</span><h2>Choose your channel</h2><p><a href="https://github.com/JanSuerth/LSS-Redesign/releases/latest">Stable</a> is the default. To try previews, select <strong>Nightly</strong> under <strong>LSSR → Redesign → Update channel</strong> and reload. Stable runs until a newer preview is available.</p></div>
+    </section>
+</main>
+<footer id="guides">
+    <nav aria-label="Player guides"><strong>Player guides</strong>
+        <a href="https://github.com/JanSuerth/LSS-Redesign#install-and-update">English</a>
+        <a href="https://github.com/JanSuerth/LSS-Redesign/blob/main/docs/locales/de/README.md" lang="de" hreflang="de">Deutsch</a>
+        <a href="https://github.com/JanSuerth/LSS-Redesign/blob/main/docs/locales/nl/README.md" lang="nl" hreflang="nl">Nederlands</a>
+    </nav>
+    <a href="https://github.com/JanSuerth/LSS-Redesign/issues/new/choose">Report a problem ↗</a>
+</footer>
 </body>
 </html>
