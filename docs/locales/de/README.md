@@ -6,9 +6,16 @@ Ein Tampermonkey-Skript für Karte, Einsatzliste und Einsatzfenster in Leitstell
 
 ## Installation und Updates
 
-1. Installiere [Tampermonkey](https://www.tampermonkey.net/).
-2. Öffne den [LSS-Redesign-Installer](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js) und bestätige die Installation.
-3. Lade die Spielübersicht neu. Unter **Ansicht** findest du Einstellungen, beide Versionsnummern und **Nach Updates suchen**.
+Installiere [Tampermonkey](https://www.tampermonkey.net/). Wähle einen Installer, bestätige die Installation in Tampermonkey und lade das Spiel neu.
+
+- [Stable](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js) installiert derzeit v1. Bei aktivierten automatischen Updates wechselt Tampermonkey mit der ersten stabilen v2 auf diese Version.
+- [Beta](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/lss-redesign-beta.user.js) ersetzt v1 durch die v2-Vorabversion. Tampermonkey zeigt **LSS-Redesign (Beta)** an. Alternativ findest du das Skript auf der [Beta-Release-Seite](https://github.com/JanSuerth/LSS-Redesign/releases/tag/beta).
+
+Für automatische Installer-Updates nutzt Tampermonkey die Installationsadresse. Unter **LSSR → Redesign → Update-Kanal** wählst du in v2 die signierten Module für alle Länderfassungen ab dem nächsten Seitenaufruf. Die Installationsadresse bleibt gleich. Solange v2 Stable fehlt, bleibt die Beta aktiv.
+
+**Du nutzt schon die Beta?** Bei 2.0.3 oder 2.0.4 importiere den dauerhaften Beta-Link einmal neu, um Installer-Updates zu aktivieren. Bei 2.0.2 sichere zuerst deine Einstellungen je Länderfassung und deaktiviere **LSS-Redesign v2**. Importiere den neuen Installer und stelle die Sicherungen wieder her.
+
+## Einstellungen und Updates in v1
 
 Unter **Ansicht** → **Einstellungen** schaltest du drei Bereiche getrennt: **Redesign** (Farben, Flächen und Effekte der Spielelemente), **Layout** (ordnet Elemente neu an, zum Beispiel **Kartenlayout mit Seitenleiste** ab 992 Pixeln) und **Features** (Zusatzfunktionen wie First Responder). Jeder Bereich hat eigene Schalter. Im Tampermonkey-Menü schaltet **Kartenlayout** alle Bereiche ein, **Nur Optik** behält das Redesign ohne Layout, und **Originalansicht** schaltet alle Bereiche aus. Das Layout folgt dem Farbschema des Spiels und speichert Einstellungen pro Spieladresse.
 

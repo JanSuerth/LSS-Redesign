@@ -8,11 +8,16 @@ A customizable Tampermonkey userscript for Leitstellenspiel, MissionChief, Meldk
 
 ## Install
 
-1. Install [Tampermonkey](https://www.tampermonkey.net/).
-2. Open the [LSS-Redesign installer](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js) and confirm.
-3. Reload the game overview and open **View** for settings and version information.
+Install [Tampermonkey](https://www.tampermonkey.net/). Choose one installer, confirm the installation in Tampermonkey and reload the game.
 
-## Features
+- [Stable](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js) currently installs v1. With automatic updates enabled, Tampermonkey will upgrade it to v2 when the first stable v2 is released.
+- [Beta](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/lss-redesign-beta.user.js) replaces v1 with the v2 preview. Tampermonkey shows **LSS-Redesign (Beta)**. An alternative download is on the [beta release page](https://github.com/JanSuerth/LSS-Redesign/releases/tag/beta).
+
+Tampermonkey follows the installer URL for automatic updates. In v2, **LSSR → Redesign → Update channel** selects the signed modules for all game editions on the next page load. The installer URL stays the same. Until v2 Stable is available, Beta stays active.
+
+**Already on Beta?** For 2.0.3 or 2.0.4, import the permanent Beta link once to enable installer updates. For 2.0.2, first export a backup in each edition and disable **LSS-Redesign v2**. Import the new installer, then restore each backup.
+
+## Features (v1)
 
 **View → Settings** has three areas that you turn on separately. Each area has its own switches.
 
@@ -26,7 +31,7 @@ A customizable Tampermonkey userscript for Leitstellenspiel, MissionChief, Meldk
 
 The installer covers 38 game addresses across 24 regional editions, including 14 Police variants. See the [installer's match list](installer.user.js.in) for the current domains. The View menu supports English, German, and Dutch based on browser preference. Scheduled mission details retain the game's own labels.
 
-## Updates
+## Updates (v1)
 
 - **Layout.** Signed releases come from GitHub Pages. Use **View → Check for updates**, then **Reload the game with the new layout** when prompted.
 - **Installer.** Tampermonkey updates the installer separately. Use the same install link to update it manually. **View** shows both version numbers and the layout source.

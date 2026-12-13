@@ -31,6 +31,9 @@ test('signed v2 replaces v1 in Tampermonkey and survives an offline reload and m
     const stable = await buildRelease({
         channel: 'stable', version: '2.0.2', privateKey, publicKey: publicKey.export({ format: 'jwk' }),
     });
+    const updated = await buildRelease({
+        channel: 'beta', version: '2.0.3', privateKey, publicKey: publicKey.export({ format: 'jwk' }),
+    });
     let published = false;
     const requests = [];
     const server = createServer((request, response) => {
@@ -41,7 +44,7 @@ test('signed v2 replaces v1 in Tampermonkey and survives an offline reload and m
             response.end();
             return;
         }
-        const build = isStable ? stable : { manifest, source };
+        const build = isStable ? stable : published ? updated : { manifest, source };
         response.writeHead(200, { 'content-type': 'application/octet-stream' });
         response.end(request.url.endsWith('manifest.json') ? JSON.stringify(build.manifest) : build.source);
     });
@@ -58,9 +61,10 @@ test('signed v2 replaces v1 in Tampermonkey and survives an offline reload and m
         await expect(oldPage.locator('html')).toHaveAttribute('data-fixture-v1', 'active');
         await oldPage.close();
 
-        await installUserScript(context, extensionId, loader
+        const install = script => installUserScript(context, extensionId, script
             .replace('// @connect      github.com', '// @connect      127.0.0.1\n// @match        https://game.test/*')
             .replace('https://github.com/JanSuerth/LSS-Redesign/releases/', origin + '/'));
+        await install(loader);
         const page = await context.newPage();
         await page.goto('https://game.test/?lang=de&loader=extension');
         await expect(page.locator('html')).toHaveAttribute('data-lssr-version', '2.0.1');
@@ -81,13 +85,23 @@ test('signed v2 replaces v1 in Tampermonkey and survives an offline reload and m
         await page.locator('#lssr-wpanel-redesign section button').click();
         await expect(page.getByText(/Stable ist bereit|Stable is ready/)).toBeVisible();
         await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'beta');
+        // A newer Beta installer must respect the saved Stable choice, even with an older Stable module.
+        await install(updated.loader);
+        const dashboard = await context.newPage();
+        await dashboard.goto('chrome-extension://' + extensionId + '/options.html#nav=dashboard');
+        await expect(dashboard.getByText('LSS-Redesign (Beta)', { exact: true })).toHaveCount(1);
+        await expect(dashboard.getByText('2.0.3', { exact: true }).first()).toBeVisible();
+        await dashboard.close();
         await page.reload();
         await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'stable');
+        await expect(page.locator('html')).toHaveAttribute('data-lssr-version', '2.0.2');
+        await expect(page.locator('body')).toHaveAttribute('data-lssr-skin', 'game');
         await switchTo('beta');
         await expect(page.getByText(/Beta ist bereit|Beta is ready/)).toBeVisible();
         server.close();
         await page.reload();
         await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'beta');
+        await expect(page.locator('html')).toHaveAttribute('data-lssr-version', '2.0.3');
         // Chromium may reject dynamic compilation under the site's CSP. Never weaken it or hide the game.
         const outcome = page.waitForEvent('console', message =>
             message.text() === 'LSS-Redesign v2: cached release failed to start.');

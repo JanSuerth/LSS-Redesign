@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash, createPublicKey, verify } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { installerFile, installerURL } from './v2-installer.mjs';
 import { readNotes } from './release.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -99,21 +100,41 @@ assert(displayNames.length > 0 && displayNames.every(([, , name]) => name === 'L
     'The Tampermonkey display name is LSS-Redesign in every listed language');
 assert.equal(new Set(displayNames.map(([, locale]) => locale)).size, displayNames.length,
     'Each Tampermonkey display language appears once');
-const embeddedKey = JSON.parse(installer.match(/const publicKey = (\{[^\n]+\});/)?.[1] ?? 'null');
-assert.deepEqual(embeddedKey, readJSON('pages-public-key.json'), 'Installer verification key');
-const embeddedCatalog = installer.match(/const bundledCatalog = (\{[^\n]+\});/);
-if (embeddedCatalog) {
-    for (const release of JSON.parse(embeddedCatalog[1]).releases) {
-        assert(catalog.releases.some(item => item.version === release.version && item.sha256 === release.sha256 &&
-            item.signature === release.signature), 'Installer embeds published signed catalog entries');
+function checkV2Installer(source, channel) {
+    execFileSync(process.execPath, ['--check'], { input: source });
+    assert.deepEqual(installerIdentity(source), installedIdentity);
+    assert.deepEqual(hosts(source), hosts(installerTemplate));
+    const version = source.match(/^\/\/ @version +(.+)$/m)?.[1];
+    assert.match(version, /^2\.\d+\.\d+$/);
+    const options = JSON.parse(source.match(/\}\)\((\{.+\})\);\s*$/)?.[1] ?? 'null');
+    assert.deepEqual(options, { channel, version, publicKey: readJSON('pages-public-key.json') });
+    for (const field of ['updateURL', 'downloadURL']) {
+        const urls = [...source.matchAll(new RegExp(`^// @${field} +(.+)$`, 'gm'))];
+        assert.deepEqual(urls.map(match => match[1]), [installerURL(channel)]);
     }
-    assert(installer.includes('function lssRedesignVersionPicker('), 'Installer includes independent recovery picker');
 }
-const pin = installer.match(/^\/\/ @require +https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/([a-f0-9]{40})\/src\/kartenlayout\.js#sha256=([a-f0-9]{64})$/m);
-assert(pin, 'Installer fallback pin');
-const fallback = pin[1] === legacy.commit ? legacyLayout : layoutAt(pin[1]);
-assert.equal(sha256(fallback), pin[2], 'Installer fallback digest');
-assert.equal(versionIn(fallback), installer.match(/const fallbackVersion = '([^']+)';/)?.[1],
-    'Installer fallback version');
+
+const beta = new URL(installerFile('beta'), root);
+if (existsSync(beta)) checkV2Installer(readFileSync(beta, 'utf8'), 'beta');
+if (/^\/\/ @version +2\./m.test(installer)) {
+    checkV2Installer(installer, 'stable');
+} else {
+    const embeddedKey = JSON.parse(installer.match(/const publicKey = (\{[^\n]+\});/)?.[1] ?? 'null');
+    assert.deepEqual(embeddedKey, readJSON('pages-public-key.json'), 'Installer verification key');
+    const embeddedCatalog = installer.match(/const bundledCatalog = (\{[^\n]+\});/);
+    if (embeddedCatalog) {
+        for (const release of JSON.parse(embeddedCatalog[1]).releases) {
+            assert(catalog.releases.some(item => item.version === release.version && item.sha256 === release.sha256 &&
+                item.signature === release.signature), 'Installer embeds published signed catalog entries');
+        }
+        assert(installer.includes('function lssRedesignVersionPicker('), 'Installer includes independent recovery picker');
+    }
+    const pin = installer.match(/^\/\/ @require +https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/([a-f0-9]{40})\/src\/kartenlayout\.js#sha256=([a-f0-9]{64})$/m);
+    assert(pin, 'Installer fallback pin');
+    const fallback = pin[1] === legacy.commit ? legacyLayout : layoutAt(pin[1]);
+    assert.equal(sha256(fallback), pin[2], 'Installer fallback digest');
+    assert.equal(versionIn(fallback), installer.match(/const fallbackVersion = '([^']+)';/)?.[1],
+        'Installer fallback version');
+}
 
 console.log('Syntax, Pages signature, published module, and pinned layouts verified.');
