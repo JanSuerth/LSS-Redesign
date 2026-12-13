@@ -1,10 +1,10 @@
 {
   "component": "layout",
-  "changelog": ["v2: One LSS-Redesign installer now serves Stable and Beta through GitHub Releases (#155)."],
+  "changelog": ["v2: One LSS-Redesign installer now serves Stable and Nightly through GitHub Releases (#155)."],
   "readme": ["Choose your update channel in LSSR → Redesign."],
   "notes": {
-    "de": ["Ein Script für Stable und Beta. Wähle deinen Update-Kanal unter LSSR → Redesign."],
-    "en": ["One script for Stable and Beta. Choose your update channel in LSSR → Redesign."],
-    "nl": ["Eén script voor Stable en Beta. Kies je updatekanaal via LSSR → Redesign."]
+    "de": ["Ein Script für Stable und Nightly. Wähle deinen Update-Kanal unter LSSR → Redesign."],
+    "en": ["One script for Stable and Nightly. Choose your update channel in LSSR → Redesign."],
+    "nl": ["Eén script voor Stable en Nightly. Kies je updatekanaal via LSSR → Redesign."]
   }
 }

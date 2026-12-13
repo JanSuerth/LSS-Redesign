@@ -8,7 +8,7 @@ Ein Tampermonkey-Skript für Karte, Einsatzliste und Einsatzfenster in Leitstell
 
 Installiere [Tampermonkey](https://www.tampermonkey.net/), öffne [LSS-Redesign](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js), bestätige die Installation oder das Update und lade das Spiel neu. Beim ersten Start braucht v2 Zugriff auf GitHub. Einstellungen aus v1 werden nicht übernommen.
 
-**Stable** ist voreingestellt. Für Vorabversionen wähle unter **LSSR → Redesign → Update-Kanal** die Option **Beta** und lade das Spiel neu. Die Auswahl gilt für alle Länderfassungen. Solange es keine neuere Beta gibt, läuft Stable. Deine Beta-Auswahl bleibt gespeichert.
+**Stable** ist voreingestellt. Für Vorabversionen wähle unter **LSSR → Redesign → Update-Kanal** die Option **Nightly** und lade das Spiel neu. Die Auswahl gilt für alle Länderfassungen. Solange es keine neuere Nightly-Version gibt, läuft Stable. Deine Nightly-Auswahl bleibt gespeichert.
 
 **Du nutzt schon eine Beta?** Bei aktivierten automatischen Updates aktualisiert Tampermonkey 2.0.5 über die bisherige Adresse. Bei 2.0.3 oder 2.0.4 öffne einmal den Installationslink oben. Bei 2.0.2 sichere zuerst deine Einstellungen je Länderfassung und deaktiviere das separate Skript **LSS-Redesign v2**. Installiere LSS-Redesign und stelle die Sicherungen wieder her.
 

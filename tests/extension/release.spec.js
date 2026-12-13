@@ -32,12 +32,16 @@ test('signed v2 replaces v1 in Tampermonkey and survives an offline reload and m
         channel: 'stable', version: '2.0.2', privateKey, publicKey: publicKey.export({ format: 'jwk' }),
     });
     const updated = await buildRelease({
-        channel: 'beta', version: '2.0.3', privateKey, publicKey: publicKey.export({ format: 'jwk' }),
+        channel: 'nightly', version: '2.0.3', privateKey, publicKey: publicKey.export({ format: 'jwk' }),
     });
     let published = false;
     const requests = [];
     const server = createServer((request, response) => {
         requests.push(request.url);
+        if (request.url === '/releases?per_page=30') {
+            response.end(JSON.stringify(published ? [{ tag_name: 'v2.0.3-nightly', prerelease: true }] : []));
+            return;
+        }
         const isStable = request.url.startsWith('/latest/');
         if (!isStable && !published) {
             response.writeHead(404);
@@ -63,6 +67,7 @@ test('signed v2 replaces v1 in Tampermonkey and survives an offline reload and m
 
         const install = script => installUserScript(context, extensionId, script
             .replace('// @connect      github.com', '// @connect      127.0.0.1\n// @match        https://game.test/*')
+            .replace('https://api.github.com/repos/JanSuerth/LSS-Redesign/', origin + '/')
             .replace('https://github.com/JanSuerth/LSS-Redesign/releases/', origin + '/'));
         await install(loader);
         const page = await context.newPage();
@@ -76,10 +81,10 @@ test('signed v2 replaces v1 in Tampermonkey and survives an offline reload and m
             await page.locator('#lssr-menu-link').click();
             await page.locator('#lssr-wtab-redesign').click();
             await page.locator('#lssr-channel').selectOption(target);
-            await page.locator('#lssr-wpanel-redesign section button').click();
+            await page.getByRole('button', { name: /^(Übernehmen|Apply)$/ }).click();
         };
-        await switchTo('beta');
-        await expect(page.getByText(/Bis eine neuere Beta|until a newer Beta/)).toBeVisible();
+        await switchTo('nightly');
+        await expect(page.getByText(/Bis eine neuere Nightly|until a newer Nightly/)).toBeVisible();
         published = true;
         await install(stable.loader);
         const dashboard = await context.newPage();
@@ -88,17 +93,17 @@ test('signed v2 replaces v1 in Tampermonkey and survives an offline reload and m
         await expect(dashboard.getByText('2.0.2', { exact: true }).first()).toBeVisible();
         await dashboard.close();
         await page.reload();
-        await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'beta');
+        await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'nightly');
         await expect(page.locator('body')).toHaveAttribute('data-lssr-skin', 'game');
         await switchTo('stable');
         await expect(page.getByText(/Stable ist bereit|Stable is ready/)).toBeVisible();
         await page.reload();
         await expect(page.locator('html')).toHaveAttribute('data-lssr-version', '2.0.2');
-        await switchTo('beta');
-        await expect(page.getByText(/Beta ist bereit|Beta is ready/)).toBeVisible();
+        await switchTo('nightly');
+        await expect(page.getByText(/Nightly ist bereit|Nightly is ready/)).toBeVisible();
         server.close();
         await page.reload();
-        await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'beta');
+        await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'nightly');
         await expect(page.locator('html')).toHaveAttribute('data-lssr-version', '2.0.3');
         // Chromium may reject dynamic compilation under the site's CSP. Never weaken it or hide the game.
         const outcome = page.waitForEvent('console', message =>

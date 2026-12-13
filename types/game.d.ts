@@ -5,13 +5,16 @@ interface Window {
 }
 
 // Defined by the shared v2 bundler for both development and signed releases.
-declare const LSSR_CHANNEL: 'development' | 'beta' | 'stable';
+declare const LSSR_CHANNEL: 'development' | 'nightly' | 'stable';
 declare const LSSR_VERSION: string;
 
 // Supplied only by installers with in-game channel switching.
 declare const LSSR_CHANNELS: {
     watch(listener: () => void): void;
+    autoCheck?(): boolean;
+    setAutoCheck?(enabled: boolean): void;
+    check?(): Promise<{ channel: 'stable' | 'nightly'; version: string } | undefined>;
     previewReady?(): boolean;
-    selected(): 'stable' | 'beta';
-    choose(target: 'stable' | 'beta'): Promise<boolean>;
+    selected(): 'stable' | 'nightly';
+    choose(target: 'stable' | 'nightly'): Promise<boolean>;
 };

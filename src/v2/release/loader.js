@@ -1,10 +1,14 @@
 // Serialized into the installer by build-v2-release.mjs. Keep this function self-contained.
 export async function loadRelease({ channel: initial, version, publicKey }) {
+    const automatic = 'lssr2:release:automatic';
+    const autoCheck = () => GM_getValue(automatic) !== false;
+    const setAutoCheck = enabled => GM_setValue(automatic, enabled === true);
     const preference = 'lssr2:release:channel';
-    const valid = value => value === 'stable' || value === 'beta';
+    const valid = value => value === 'stable' || value === 'nightly';
     function selected() {
         try {
             const saved = GM_getValue(preference);
+            if (saved === 'beta') return 'nightly';
             return valid(saved) ? saved : initial;
         } catch {
             return initial;
@@ -20,8 +24,8 @@ export async function loadRelease({ channel: initial, version, publicKey }) {
     const channel = selected();
     const cacheKey = target => 'lssr2:release:' + target;
     const cache = cacheKey(channel);
-    const base = target => 'https://github.com/JanSuerth/LSS-Redesign/releases/' +
-        (target === 'stable' ? 'latest/download/' : 'download/beta/');
+    const releases = 'https://github.com/JanSuerth/LSS-Redesign/releases/';
+    const index = 'https://api.github.com/repos/JanSuerth/LSS-Redesign/releases?per_page=30';
     const checked = cache + ':checked';
     const retry = cache + ':retry';
     const encoder = new TextEncoder();
@@ -32,11 +36,11 @@ export async function loadRelease({ channel: initial, version, publicKey }) {
     };
 
     /** @returns {Promise<string>} */
-    function download(target, file) {
+    function download(url) {
         return new Promise((resolve, reject) => {
             const fail = () => reject(new Error('Release unavailable'));
             GM_xmlhttpRequest({
-                method: 'GET', url: base(target) + file, anonymous: true, timeout: 10000, overrideMimeType: 'text/plain; charset=utf-8',
+                method: 'GET', url, anonymous: true, timeout: 10000, overrideMimeType: 'text/plain; charset=utf-8',
                 onload: response => response.status === 200 ? resolve(response.responseText) : fail(),
                 onerror: fail, ontimeout: fail, onabort: fail,
             });
@@ -69,20 +73,35 @@ export async function loadRelease({ channel: initial, version, publicKey }) {
         return { manifest: entry.manifest, source: await matches(entry.source, entry.manifest) ? entry.source : undefined };
     }
 
-    function latest(stable, beta) {
-        return beta && (!stable || newer(beta.manifest.version, stable.manifest.version)) ? beta : stable;
+    function latest(stable, nightly) {
+        return nightly && (!stable || newer(nightly.manifest.version, stable.manifest.version)) ? nightly : stable;
+    }
+
+    async function newestNightly() {
+        const list = JSON.parse(await download(index));
+        let best;
+        for (const item of list) {
+            if (!item.prerelease || item.draft || typeof item.tag_name !== 'string') continue;
+            const candidate = /^v(2\.(?:0|[1-9]\d{0,7})\.(?:0|[1-9]\d{0,7}))-nightly$/u.exec(item.tag_name)?.[1];
+            if (candidate && (!best || newer(candidate, best))) best = candidate;
+        }
+        return best;
     }
 
     async function refresh(target, previous) {
         const key = cacheKey(target);
-        const manifest = JSON.parse(await download(target, 'manifest.json'));
+        const preview = target === 'nightly' ? await newestNightly() : undefined;
+        if (target === 'nightly' && !preview) return;
+        const base = releases + (preview ? 'download/v' + preview + '-nightly/' : 'latest/download/');
+        const manifest = JSON.parse(await download(base + 'manifest.json'));
+        if (preview && manifest.version !== preview) return;
         if (!await authentic(manifest, target)) return;
         if (previous && newer(previous.manifest.version, manifest.version)) return;
         if (previous?.manifest.version === manifest.version) {
             if (previous.manifest.sha256 !== manifest.sha256) return;
             if (previous.source) return previous;
         }
-        const source = await download(target, 'module.js');
+        const source = await download(base + 'module.js');
         if (!await matches(source, manifest)) return;
         const current = GM_getValue(key);
         if (current?.manifest?.version !== previous?.manifest.version &&
@@ -94,19 +113,19 @@ export async function loadRelease({ channel: initial, version, publicKey }) {
 
     async function cachedFor(target) {
         const stable = await readCache('stable');
-        const beta = target === 'beta' ? await readCache('beta') : undefined;
-        return { stable, beta, best: latest(stable, beta) };
+        const nightly = target === 'nightly' ? await readCache('nightly') : undefined;
+        return { stable, nightly, best: latest(stable, nightly) };
     }
 
     async function update(target, entries) {
         const check = async (name, previous) => {
             try { return await refresh(name, previous); } catch { return undefined; }
         };
-        const [stable, beta] = await Promise.all([
+        const [stable, nightly] = await Promise.all([
             check('stable', entries.stable),
-            target === 'beta' ? check('beta', entries.beta) : undefined,
+            target === 'nightly' ? check('nightly', entries.nightly) : undefined,
         ]);
-        const found = latest(stable, beta);
+        const found = latest(stable, nightly);
         if (!found || (entries.best && newer(entries.best.manifest.version, found.manifest.version))) return;
         GM_setValue(cacheKey(target) + ':checked', Date.now());
         return found;
@@ -122,19 +141,25 @@ export async function loadRelease({ channel: initial, version, publicKey }) {
 
     function previewReady() {
         // Only a UI hint. Execution always re-verifies the cache.
-        const beta = GM_getValue(cacheKey('beta'))?.manifest?.version;
+        const nightly = GM_getValue(cacheKey('nightly'))?.manifest?.version;
         const stable = GM_getValue(cacheKey('stable'))?.manifest?.version ?? version;
-        return typeof beta === 'string' && newer(beta, stable);
+        return typeof nightly === 'string' && newer(nightly, stable);
     }
 
-    function run(source) {
+    async function check() {
+        const target = selected();
+        const release = await update(target, await cachedFor(target));
+        return release?.manifest;
+    }
+
+    function run({ source, manifest }) {
         // Function has no access to the installer's lexical grants. Pass only the ones the v2 bundle uses.
         const start = new Function('GM_getValue', 'GM_setValue', 'GM_addValueChangeListener', 'GM_addStyle',
-            'unsafeWindow', 'LSSR_CHANNELS', source);
+            'unsafeWindow', 'LSSR_CHANNELS', 'LSSR_ACTIVE_CHANNEL', source);
         start(GM_getValue, GM_setValue,
             typeof GM_addValueChangeListener === 'function' ? GM_addValueChangeListener : undefined,
             typeof GM_addStyle === 'function' ? GM_addStyle : undefined,
-            typeof unsafeWindow === 'undefined' ? window : unsafeWindow, { selected, choose, watch, previewReady });
+            typeof unsafeWindow === 'undefined' ? window : unsafeWindow, { selected, choose, watch, previewReady, check, autoCheck, setAutoCheck }, manifest.channel);
     }
 
     let coldPending = false;
@@ -143,12 +168,13 @@ export async function loadRelease({ channel: initial, version, publicKey }) {
         const cached = entries.best?.source;
         if (cached) {
             try {
-                run(cached);
+                run(entries.best);
             } catch {
                 // A partially started release must not run twice or prevent a later fix reaching the cache.
                 console.warn('LSS-Redesign v2: cached release failed to start.');
             }
         }
+        if (cached && !autoCheck()) return;
         // Keep cold-start retries separate so a recent successful check never delays cache repair.
         const age = Date.now() - GM_getValue(cached ? checked : retry, 0);
         if (age >= 0 && age < (cached ? 300000 : 30000)) return;
@@ -158,7 +184,7 @@ export async function loadRelease({ channel: initial, version, publicKey }) {
         const release = await update(channel, entries);
         if (!cached && release) {
             coldPending = false;
-            run(release.source);
+            run(release);
         }
     } catch {
         // No network, invalid JSON or unavailable storage: keep the current page and never log response data.

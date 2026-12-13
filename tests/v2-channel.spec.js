@@ -4,24 +4,24 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { buildRelease } from '../scripts/build-v2-release.mjs';
 
-let beta, stable, promoted;
+let nightly, stable, promoted;
 test.beforeAll(async () => {
     const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
     const sign = (channel, version) => buildRelease({ channel, version, privateKey, publicKey: publicKey.export({ format: 'jwk' }) });
-    // Stable can legitimately be older than the installed beta.
-    beta = await sign('beta', '2.0.4');
+    // Stable can legitimately be older than the installed nightly.
+    nightly = await sign('nightly', '2.0.4');
     stable = await sign('stable', '2.0.3');
     promoted = await sign('stable', '2.0.5');
 });
 
-async function setup(page, stableBuild, legacy = false, preference = 'beta', preview = beta) {
+async function setup(page, stableBuild, legacy = false, preference = 'nightly', preview = nightly) {
     await page.route('**/*', route => {
         const path = new URL(route.request().url()).pathname;
         const file = { '/': 'overview.html', '/fixture/native.js': 'native.js', '/fixture/native.css': 'native.css' }[path];
         if (!file) return route.fulfill({ status: 404 });
         return route.fulfill({ path: 'tests/fixtures/' + file });
     });
-    await page.addInitScript(({ beta, stable, legacy, preference, loader }) => {
+    await page.addInitScript(({ nightly, stable, legacy, preference, loader }) => {
         if (preference && !localStorage.getItem('lssr2:release:channel')) {
             localStorage.setItem('lssr2:release:channel', JSON.stringify(preference));
         }
@@ -33,15 +33,21 @@ async function setup(page, stableBuild, legacy = false, preference = 'beta', pre
             });
         };
         window.GM_xmlhttpRequest = ({ url, onload }) => {
-            const build = url.includes('/download/beta/') ? beta : stable;
+            if (url.startsWith('https://api.github.com/')) {
+                const list = [{ tag_name: 'v2.0.999-nightly', draft: true, prerelease: true },
+                    { tag_name: 'v2.0.888-nightly', prerelease: false }, { tag_name: 'beta', prerelease: true }];
+                if (nightly) list.push({ tag_name: 'v' + nightly.manifest.version + '-nightly', prerelease: true });
+                return onload({ status: 200, responseText: JSON.stringify(list) });
+            }
+            const build = url.includes('/download/v2.0.4-nightly/') ? nightly : stable;
             const responseText = url.endsWith('manifest.json') ? JSON.stringify(build?.manifest) : build?.source;
             queueMicrotask(() => onload({ status: build ? 200 : 404, responseText }));
         };
         if (legacy) {
             new Function('GM_getValue', 'GM_setValue', 'GM_addValueChangeListener', 'GM_addStyle', 'unsafeWindow',
-                beta.source)(GM_getValue, GM_setValue, GM_addValueChangeListener, undefined, window);
+                nightly.source)(GM_getValue, GM_setValue, GM_addValueChangeListener, undefined, window);
         } else new Function(loader)();
-    }, { beta: preview, stable: stableBuild, legacy, preference, loader: stable.loader });
+    }, { nightly: preview, stable: stableBuild, legacy, preference, loader: stable.loader });
 }
 
 async function settings(page) {
@@ -62,30 +68,30 @@ test('only Stable builds the shared installer with the original identity and upd
     }
     expect(old).toContain('// @name:de      LSS-Redesign');
     expect(old.some(line => line.startsWith('// @icon '))).toBe(true);
-    expect(beta.loader).toBeUndefined();
+    expect(nightly.loader).toBeUndefined();
     expect(listing(stable.loader)).toEqual(old);
     expect(stable.loader.match(/^\/\/ @version .+$/gmu)).toEqual([`// @version      ${stable.manifest.version}`]);
 });
 
-test('Stable is the default and Beta opt-in survives a missing preview', async ({ page }) => {
+test('Stable is the default and Nightly opt-in survives a missing preview', async ({ page }) => {
     await setup(page, stable, false, null, null);
     await page.goto('https://game.test/?lang=de');
     const select = await settings(page);
     await expect(select).toHaveValue('stable');
-    await select.selectOption('beta');
+    await select.selectOption('nightly');
     await page.getByRole('button', { name: 'Übernehmen', exact: true }).click();
-    await expect(page.getByText(/Bis eine neuere Beta/)).toBeVisible();
+    await expect(page.getByText(/Bis eine neuere Nightly/)).toBeVisible();
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'stable');
-    await expect(await settings(page)).toHaveValue('beta');
+    await expect(await settings(page)).toHaveValue('nightly');
 });
 
-test('a newer Stable supersedes an older prerelease while keeping the Beta preference', async ({ page }) => {
+test('a newer Stable supersedes an older prerelease while keeping the Nightly preference', async ({ page }) => {
     await setup(page, promoted);
     await page.goto('https://game.test/?lang=de');
     await expect(page.locator('html')).toHaveAttribute('data-lssr-version', '2.0.5');
-    await expect(await settings(page)).toHaveValue('beta');
-    await expect(page.getByText(/Bis eine neuere Beta/)).toBeVisible();
+    await expect(await settings(page)).toHaveValue('nightly');
+    await expect(page.getByText(/Bis eine neuere Nightly/)).toBeVisible();
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'stable');
 });
@@ -96,7 +102,7 @@ test('one installer switches both ways on reload and keeps settings', async ({ p
     const select = await settings(page);
     const apply = page.getByRole('button', { name: 'Übernehmen', exact: true });
     const html = page.locator('html');
-    await expect(select).toHaveValue('beta');
+    await expect(select).toHaveValue('nightly');
     await page.locator('#lssr-skin-game').check();
     await select.focus();
     await select.selectOption('stable');
@@ -104,36 +110,36 @@ test('one installer switches both ways on reload and keeps settings', async ({ p
     await expect(apply).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByText('Stable ist bereit.', { exact: false })).toBeVisible();
-    await expect(html).toHaveAttribute('data-lssr-channel', 'beta');
+    await expect(html).toHaveAttribute('data-lssr-channel', 'nightly');
     expect(await page.evaluate(() => window.__nativeActions ?? 0)).toBe(0);
     await page.reload();
     await expect(html).toHaveAttribute('data-lssr-channel', 'stable');
     await expect(html).toHaveAttribute('data-lssr-version', '2.0.3');
     await expect(page.locator('body')).toHaveAttribute('data-lssr-skin', 'game');
     await settings(page);
-    await select.selectOption('beta');
+    await select.selectOption('nightly');
     await apply.click();
-    await expect(page.getByText('Beta ist bereit.', { exact: false })).toBeVisible();
+    await expect(page.getByText('Nightly ist bereit.', { exact: false })).toBeVisible();
     await page.reload();
-    await expect(html).toHaveAttribute('data-lssr-channel', 'beta');
+    await expect(html).toHaveAttribute('data-lssr-channel', 'nightly');
 });
 
 for (const [theme, width, fault] of [['light', 1280, 'missing'], ['dark', 900, 'invalid'], ['auto', 900, 'wrong channel']]) {
-    test(`unavailable stable stays on beta: ${fault}, ${theme}`, async ({ page }) => {
+    test(`unavailable stable stays on nightly: ${fault}, ${theme}`, async ({ page }) => {
         await page.setViewportSize({ width, height: 800 });
-        await setup(page, fault === 'missing' ? null : fault === 'invalid' ? { ...stable, source: stable.source + '!' } : beta);
+        await setup(page, fault === 'missing' ? null : fault === 'invalid' ? { ...stable, source: stable.source + '!' } : nightly);
         await page.goto(`https://game.test/?lang=de&theme=${theme}`);
         const select = await settings(page);
         await select.selectOption('stable');
         await page.getByRole('button', { name: 'Übernehmen', exact: true }).click();
-        await expect(page.getByText(/Beta bleibt ausgewählt/)).toBeVisible();
-        await expect(select).toHaveValue('beta');
-        expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lssr2:release:channel')))).toBe('beta');
+        await expect(page.getByText(/Nightly bleibt ausgewählt/)).toBeVisible();
+        await expect(select).toHaveValue('nightly');
+        expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lssr2:release:channel')))).toBe('nightly');
         expect(await page.locator('#lssr-wpanel-redesign').evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
         const scan = await new AxeBuilder({ page }).include('#lssr-window').analyze();
         expect(scan.violations.map(v => v.id)).toEqual([]);
         await page.reload();
-        await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'beta');
+        await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'nightly');
     });
 }
 
@@ -157,11 +163,11 @@ test('other tabs follow the saved choice and draft edits clear stale messages', 
     const status = second.locator('#lssr-wpanel-redesign section [role=status]');
     await expect(select).toHaveValue('stable');
     await expect(status).toContainText('Stable ist bereit');
-    await select.selectOption('beta');
+    await select.selectOption('nightly');
     await expect(status).toBeEmpty();
     await select.selectOption('stable');
     await expect(status).toContainText('Stable ist bereit');
-    await expect(second.locator('html')).toHaveAttribute('data-lssr-channel', 'beta');
+    await expect(second.locator('html')).toHaveAttribute('data-lssr-channel', 'nightly');
 });
 
 test('storage failure during startup leaves the native page usable without rejecting', async ({ page }) => {
@@ -170,4 +176,21 @@ test('storage failure during startup leaves the native page usable without rejec
         await (0, eval)(loader);
     }, stable.loader);
     await expect(page.locator('html')).not.toHaveAttribute('data-lssr-v2', /.+/);
+});
+
+test('legacy Beta preference maps to Nightly and manual checks use the saved channel', async ({ page }) => {
+    await setup(page, stable, false, 'beta');
+    await page.goto('https://game.test/?lang=de');
+    await expect(await settings(page)).toHaveValue('nightly');
+    await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'nightly');
+    const toggle = page.getByRole('checkbox', { name: 'Automatisch nach Modul-Updates suchen' });
+    await toggle.uncheck();
+    await page.reload();
+    await settings(page);
+    await expect(toggle).not.toBeChecked();
+    await page.getByRole('button', { name: 'Nach Updates suchen' }).click();
+    await expect(page.getByText('Du nutzt die aktuelle Version.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Änderungsprotokoll' })).toHaveAttribute('href',
+        'https://github.com/JanSuerth/LSS-Redesign/releases');
+    expect(await page.evaluate(() => window.__nativeActions ?? 0)).toBe(0);
 });

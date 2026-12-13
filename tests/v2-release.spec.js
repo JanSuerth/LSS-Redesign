@@ -10,8 +10,8 @@ let first, next, other, broken;
 test.beforeAll(async () => {
     const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
     const sign = (channel, version) => buildRelease({ channel, version, privateKey, publicKey: publicKey.export({ format: 'jwk' }) });
-    [first, next, other] = await Promise.all([sign('stable', '2.0.1'), sign('stable', '2.0.2'), sign('beta', '2.0.2')]);
-    const source = '// LSS-Redesign v2.0.1 (stable)\nthrow new Error("Synthetic startup failure");';
+    [first, next, other] = await Promise.all([sign('stable', '2.0.1'), sign('stable', '2.0.2'), sign('nightly', '2.0.2')]);
+    const source = '// LSS-Redesign v2.0.1\nthrow new Error("Synthetic startup failure");';
     broken = { source, manifest: signRelease({
         channel: 'stable', version: '2.0.1', source, privateKey, publicKey: publicKey.export({ format: 'jwk' }),
     }) };
@@ -89,7 +89,7 @@ test('a verified upgrade takes effect on the next visit and an older release can
     });
 });
 
-test('a signed Beta cannot start on the default Stable channel', async ({ page }) => {
+test('a signed Nightly cannot start on the default Stable channel', async ({ page }) => {
     expect(await visit(page, other)).toMatchObject({ page: undefined, cached: undefined });
     expect(await visit(page, first, { age: expired })).toMatchObject({ channel: 'stable', version: '2.0.1' });
 });
@@ -145,4 +145,11 @@ test('failed cold starts back off briefly and recover without a five-minute wait
     expect(await visit(page, null)).toMatchObject({ requests: [stable + 'manifest.json'] });
     expect(await visit(page, null)).toMatchObject({ requests: [] });
     expect(await visit(page, first, { age: 31000 })).toMatchObject({ page: 'window', cached: '2.0.1' });
+});
+
+test('disabling background checks retains the verified cache and still permits cold-start repair', async ({ page }) => {
+    await visit(page, first);
+    await page.evaluate(() => localStorage.setItem('lssr2:release:automatic', 'false'));
+    expect(await visit(page, next, { age: expired })).toMatchObject({ requests: [], version: '2.0.1' });
+    expect(await visit(page, next, { corrupt: true })).toMatchObject({ version: '2.0.2', corruptRan: false });
 });

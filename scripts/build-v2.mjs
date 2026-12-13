@@ -26,6 +26,7 @@ export function v2Metadata(release) {
             `// @updateURL    ${installerURL}`,
             `// @downloadURL  ${installerURL}`,
             '// @connect      github.com',
+            '// @connect      api.github.com',
             '// @connect      release-assets.githubusercontent.com',
             '// @grant        GM_xmlhttpRequest',
         ] : [
@@ -72,7 +73,9 @@ export async function bundleV2({ channel, version }) {
     const result = await build({
         entryPoints: [fileURLToPath(new URL('src/v2/main.js', root))],
         bundle: true,
-        define: { LSSR_CHANNEL: JSON.stringify(channel), LSSR_VERSION: JSON.stringify(version) },
+        // The verified manifest supplies the running channel. Promotion preserves the module bytes.
+        define: { LSSR_CHANNEL: channel === 'development' ? '"development"' : 'LSSR_ACTIVE_CHANNEL',
+            LSSR_VERSION: JSON.stringify(version) },
         format: 'iife',
         target: 'es2023',
         charset: 'utf8',
