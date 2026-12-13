@@ -4,6 +4,7 @@
 // The release builder uses the same bundle, with the channel and version supplied at build time.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { installerURL } from './v2-installer.mjs';
 import { build } from 'esbuild';
 import { localesFolder, readLocales } from './check-locales.mjs';
 
@@ -17,12 +18,14 @@ export function v2Metadata(release) {
     return [
         '// ==UserScript==',
         ...(release ? [
-            // Keep the original identity, localized display names, descriptions and icon across channels.
+            // Only localized names carry the Beta label. The base name and namespace identify the existing entry.
             ...template.replace('__PACKAGE_VERSION__', release.version)
                 .replace('__ICON_URL__', 'https://jansuerth.github.io/LSS-Redesign/icon.png')
+                .replace(/^\/\/ @name:\S+ +LSS-Redesign$/gm, release.channel === 'beta' ? '$& (Beta)' : '$&')
                 .split('\n').filter(line => /^\/\/ @((name|description)(:\S+)?|namespace|version|icon)\s/u.test(line)),
             '// @sandbox      DOM',
-            '// @downloadURL  none',
+            `// @updateURL    ${installerURL(release.channel)}`,
+            `// @downloadURL  ${installerURL(release.channel)}`,
             '// @connect      github.com',
             '// @connect      release-assets.githubusercontent.com',
             '// @grant        GM_xmlhttpRequest',

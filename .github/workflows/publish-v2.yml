@@ -68,6 +68,15 @@ jobs:
         env:
           LSS_REDESIGN_SIGNING_KEY: ${{ secrets.LSS_REDESIGN_SIGNING_KEY }}
         run: node scripts/sign-v2.mjs "$CHANNEL" "$VERSION"
+      - name: Prepare the installer for the selected update URL
+        run: |
+          file=$(node --input-type=module -e "import { installerFile } from './scripts/v2-installer.mjs'; console.log(installerFile(process.env.CHANNEL))")
+          cp .local/v2-release/lss-redesign-v2.user.js "$file"
+          node scripts/check.mjs --v2-installer "$CHANNEL"
+          git add -f -- "$file"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Publish $CHANNEL installer $VERSION" -- "$file"
       - name: Publish the verified build
         env:
           GH_TOKEN: ${{ github.token }}
@@ -83,6 +92,8 @@ jobs:
           ## Installation
 
           In Tampermonkey, open **Utilities → Import from URL** and paste the link to the userscript asset below. Confirm the update to the existing LSS-Redesign entry. Enable only that entry. Reload the game and use **LSSR → Redesign** to choose Stable or Beta. A missing v2 Stable release leaves Beta selected.
+
+          **Beta 2.0.3 and 2.0.4 users:** import once to enable Tampermonkey installer updates. The in-game channel controls signed modules independently.
 
           **Standalone beta 2.0.2 users:** export your v2 settings in each edition first. Disable the separate “LSS-Redesign v2” script before importing the new installer, then restore your backups.
           NOTES
@@ -108,3 +119,10 @@ jobs:
             echo "::error::The beta tag must belong to a published prerelease."
             exit 1
           fi
+      # Make the installer available only after its signed module and manifest are live.
+      - name: Publish the installer without overwriting concurrent changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git push origin HEAD:main
