@@ -6,10 +6,12 @@ export function editionOf(hostname) {
     return hostname.replace(/^(?:polizei|police|policie|politi|politie|politiet|poliisi|polizia|policja|policia|polis)\./u, 'www.');
 }
 
+/** @typedef {object | string | number | boolean | undefined | null} StorageValue */
+
 /**
  * @typedef {object} Store
  * @property {(key: string) => unknown} get
- * @property {(key: string, value: unknown) => void} set
+ * @property {(key: string, value: StorageValue) => void} set
  * @property {(key: string, listener: (value: unknown) => void) => void} watch Calls the listener when another game
  *   tab changes the value.
  */
