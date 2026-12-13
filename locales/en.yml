@@ -10,6 +10,7 @@ lssr:
   channelActive: "Active on this page: {name} · {version}"
   channelApply: "Apply"
   channelHint: "Applies to all game editions on the next page load. Beta includes new features for testing."
+  channelWaiting: "Beta is selected. Stable runs until a newer Beta is available."
   channelChecking: "Checking {name}…"
   channelReady: "{name} is ready. Reload the page to switch."
   channelUnavailable: "{name} is unavailable for v2 or could not be verified. {current} remains selected."

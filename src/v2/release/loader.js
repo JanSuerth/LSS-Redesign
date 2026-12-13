@@ -46,7 +46,7 @@ export async function loadRelease({ channel: initial, version, publicKey }) {
     async function authentic(manifest, target) {
         if (manifest?.schema !== 1 || manifest.channel !== target ||
             typeof manifest.version !== 'string' || !/^2\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/u.test(manifest.version) ||
-            (target === initial && newer(version, manifest.version)) || typeof manifest.sha256 !== 'string' ||
+            newer(version, manifest.version) || typeof manifest.sha256 !== 'string' ||
             !/^[a-f0-9]{64}$/u.test(manifest.sha256) || typeof manifest.signature !== 'string' ||
             !/^[A-Za-z0-9+/]{86}==$/u.test(manifest.signature)) return false;
         const key = await crypto.subtle.importKey('jwk', publicKey,
@@ -62,34 +62,69 @@ export async function loadRelease({ channel: initial, version, publicKey }) {
         return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('') === manifest.sha256;
     }
 
-    // Switches and background updates share the same fixed URLs, verification and downgrade checks.
-    async function stage(target, previous, trusted, cached) {
+    // An opt-in to previews still includes Stable. Compare only verified releases.
+    async function readCache(target) {
+        const entry = GM_getValue(cacheKey(target));
+        if (!await authentic(entry?.manifest, target)) return;
+        return { manifest: entry.manifest, source: await matches(entry.source, entry.manifest) ? entry.source : undefined };
+    }
+
+    function latest(stable, beta) {
+        return beta && (!stable || newer(beta.manifest.version, stable.manifest.version)) ? beta : stable;
+    }
+
+    async function refresh(target, previous) {
         const key = cacheKey(target);
         const manifest = JSON.parse(await download(target, 'manifest.json'));
         if (!await authentic(manifest, target)) return;
-        if (trusted && newer(previous.manifest.version, manifest.version)) return;
-        if (cached && previous.manifest.version === manifest.version) {
-            return previous.manifest.sha256 === manifest.sha256 ? previous.source : undefined;
+        if (previous && newer(previous.manifest.version, manifest.version)) return;
+        if (previous?.manifest.version === manifest.version) {
+            if (previous.manifest.sha256 !== manifest.sha256) return;
+            if (previous.source) return previous;
         }
         const source = await download(target, 'module.js');
         if (!await matches(source, manifest)) return;
         const current = GM_getValue(key);
-        if (current?.manifest?.version !== previous?.manifest?.version &&
+        if (current?.manifest?.version !== previous?.manifest.version &&
             await authentic(current?.manifest, target) && newer(current.manifest.version, manifest.version)) return;
-        GM_setValue(key, { manifest, source });
-        GM_setValue(key + ':checked', Date.now());
-        return source;
+        const entry = { manifest, source };
+        GM_setValue(key, entry);
+        return entry;
+    }
+
+    async function cachedFor(target) {
+        const stable = await readCache('stable');
+        const beta = target === 'beta' ? await readCache('beta') : undefined;
+        return { stable, beta, best: latest(stable, beta) };
+    }
+
+    async function update(target, entries) {
+        const check = async (name, previous) => {
+            try { return await refresh(name, previous); } catch { return undefined; }
+        };
+        const [stable, beta] = await Promise.all([
+            check('stable', entries.stable),
+            target === 'beta' ? check('beta', entries.beta) : undefined,
+        ]);
+        const found = latest(stable, beta);
+        if (!found || (entries.best && newer(entries.best.manifest.version, found.manifest.version))) return;
+        GM_setValue(cacheKey(target) + ':checked', Date.now());
+        return found;
     }
 
     async function choose(target) {
         if (!valid(target)) return false;
-        const previous = GM_getValue(cacheKey(target));
-        const trusted = await authentic(previous?.manifest, target);
-        const cached = trusted && await matches(previous.source, previous.manifest);
-        // Cancelling a pending switch needs no network. Never run a second bundle on this page.
-        if (!(target === channel && cached) && !await stage(target, previous, trusted, cached)) return false;
+        const entries = await cachedFor(target);
+        if (!(target === channel && entries.best?.source) && !await update(target, entries)) return false;
         GM_setValue(preference, target);
         return true;
+    }
+
+    function previewReady() {
+        // Only a UI hint. Execution always re-verifies the cache.
+        const beta = GM_getValue(cacheKey('beta'))?.manifest?.version;
+        const stable = GM_getValue(cacheKey('stable'))?.manifest?.version ?? version;
+        return typeof beta === 'string' && newer(beta, stable);
     }
 
     function run(source) {
@@ -99,17 +134,16 @@ export async function loadRelease({ channel: initial, version, publicKey }) {
         start(GM_getValue, GM_setValue,
             typeof GM_addValueChangeListener === 'function' ? GM_addValueChangeListener : undefined,
             typeof GM_addStyle === 'function' ? GM_addStyle : undefined,
-            typeof unsafeWindow === 'undefined' ? window : unsafeWindow, { selected, choose, watch });
+            typeof unsafeWindow === 'undefined' ? window : unsafeWindow, { selected, choose, watch, previewReady });
     }
 
     let coldPending = false;
     try {
-        const previous = GM_getValue(cache);
-        const trusted = await authentic(previous?.manifest, channel);
-        const cached = trusted && await matches(previous.source, previous.manifest);
+        const entries = await cachedFor(channel);
+        const cached = entries.best?.source;
         if (cached) {
             try {
-                run(previous.source);
+                run(cached);
             } catch {
                 // A partially started release must not run twice or prevent a later fix reaching the cache.
                 console.warn('LSS-Redesign v2: cached release failed to start.');
@@ -121,10 +155,10 @@ export async function loadRelease({ channel: initial, version, publicKey }) {
         if (cached) GM_setValue(checked, Date.now());
         // A frame opening during the first download still needs its own startup.
         coldPending = !cached;
-        const source = await stage(channel, previous, trusted, cached);
-        if (!cached && source) {
+        const release = await update(channel, entries);
+        if (!cached && release) {
             coldPending = false;
-            run(source);
+            run(release.source);
         }
     } catch {
         // No network, invalid JSON or unavailable storage: keep the current page and never log response data.

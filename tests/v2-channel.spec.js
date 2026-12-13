@@ -4,23 +4,27 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { buildRelease } from '../scripts/build-v2-release.mjs';
 
-let beta, stable;
+let beta, stable, promoted;
 test.beforeAll(async () => {
     const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
     const sign = (channel, version) => buildRelease({ channel, version, privateKey, publicKey: publicKey.export({ format: 'jwk' }) });
     // Stable can legitimately be older than the installed beta.
     beta = await sign('beta', '2.0.4');
     stable = await sign('stable', '2.0.3');
+    promoted = await sign('stable', '2.0.5');
 });
 
-async function setup(page, stableBuild, legacy = false) {
+async function setup(page, stableBuild, legacy = false, preference = 'beta', preview = beta) {
     await page.route('**/*', route => {
         const path = new URL(route.request().url()).pathname;
         const file = { '/': 'overview.html', '/fixture/native.js': 'native.js', '/fixture/native.css': 'native.css' }[path];
         if (!file) return route.fulfill({ status: 404 });
         return route.fulfill({ path: 'tests/fixtures/' + file });
     });
-    await page.addInitScript(({ beta, stable, legacy }) => {
+    await page.addInitScript(({ beta, stable, legacy, preference, loader }) => {
+        if (preference && !localStorage.getItem('lssr2:release:channel')) {
+            localStorage.setItem('lssr2:release:channel', JSON.stringify(preference));
+        }
         window.GM_getValue = (key, fallback) => JSON.parse(localStorage.getItem(key)) ?? fallback;
         window.GM_setValue = (key, value) => localStorage.setItem(key, JSON.stringify(value));
         window.GM_addValueChangeListener = (key, listener) => {
@@ -36,8 +40,8 @@ async function setup(page, stableBuild, legacy = false) {
         if (legacy) {
             new Function('GM_getValue', 'GM_setValue', 'GM_addValueChangeListener', 'GM_addStyle', 'unsafeWindow',
                 beta.source)(GM_getValue, GM_setValue, GM_addValueChangeListener, undefined, window);
-        } else new Function(beta.loader)();
-    }, { beta, stable: stableBuild, legacy });
+        } else new Function(loader)();
+    }, { beta: preview, stable: stableBuild, legacy, preference, loader: stable.loader });
 }
 
 async function settings(page) {
@@ -46,7 +50,7 @@ async function settings(page) {
     return page.locator('#lssr-channel');
 }
 
-test('Stable and Beta share an identity but have distinct labels and installer update URLs', () => {
+test('only Stable builds the shared installer with the original identity and update URL', () => {
     const listing = text => text.split('\n').filter(line => /^\/\/ @((name|description)(:\S+)?|namespace|icon)\s/u.test(line));
     const published = readFileSync('leitstellenspiel-kartenlayout.user.js', 'utf8');
     const old = listing(published);
@@ -58,19 +62,32 @@ test('Stable and Beta share an identity but have distinct labels and installer u
     }
     expect(old).toContain('// @name:de      LSS-Redesign');
     expect(old.some(line => line.startsWith('// @icon '))).toBe(true);
-    for (const build of [stable, beta]) {
-        const file = build === stable ? 'leitstellenspiel-kartenlayout.user.js' : 'lss-redesign-beta.user.js';
-        const url = 'https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/' + file;
-        expect(urls(build.loader)).toEqual([
-            '// @updateURL    ' + url, '// @downloadURL  ' + url,
-        ]);
-        expect(listing(build.loader)).toEqual(old.map(line =>
-            build === beta && line.startsWith('// @name:') ? line + ' (Beta)' : line));
-        expect(build.loader.match(/^\/\/ @version .+$/gmu)).toEqual([`// @version      ${build.manifest.version}`]);
-    }
-    const header = build => build.loader.split('// ==/UserScript==')[0]
-        .replace(/^\/\/ @(name:\S+|version|updateURL|downloadURL) .+$/gmu, '');
-    expect(header(stable)).toBe(header(beta));
+    expect(beta.loader).toBeUndefined();
+    expect(listing(stable.loader)).toEqual(old);
+    expect(stable.loader.match(/^\/\/ @version .+$/gmu)).toEqual([`// @version      ${stable.manifest.version}`]);
+});
+
+test('Stable is the default and Beta opt-in survives a missing preview', async ({ page }) => {
+    await setup(page, stable, false, null, null);
+    await page.goto('https://game.test/?lang=de');
+    const select = await settings(page);
+    await expect(select).toHaveValue('stable');
+    await select.selectOption('beta');
+    await page.getByRole('button', { name: 'Übernehmen', exact: true }).click();
+    await expect(page.getByText(/Bis eine neuere Beta/)).toBeVisible();
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'stable');
+    await expect(await settings(page)).toHaveValue('beta');
+});
+
+test('a newer Stable supersedes an older prerelease while keeping the Beta preference', async ({ page }) => {
+    await setup(page, promoted);
+    await page.goto('https://game.test/?lang=de');
+    await expect(page.locator('html')).toHaveAttribute('data-lssr-version', '2.0.5');
+    await expect(await settings(page)).toHaveValue('beta');
+    await expect(page.getByText(/Bis eine neuere Beta/)).toBeVisible();
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'stable');
 });
 
 test('one installer switches both ways on reload and keeps settings', async ({ page }) => {
@@ -111,7 +128,7 @@ for (const [theme, width, fault] of [['light', 1280, 'missing'], ['dark', 900, '
         await page.getByRole('button', { name: 'Übernehmen', exact: true }).click();
         await expect(page.getByText(/Beta bleibt ausgewählt/)).toBeVisible();
         await expect(select).toHaveValue('beta');
-        expect(await page.evaluate(() => localStorage.getItem('lssr2:release:channel'))).toBeNull();
+        expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lssr2:release:channel')))).toBe('beta');
         expect(await page.locator('#lssr-wpanel-redesign').evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
         const scan = await new AxeBuilder({ page }).include('#lssr-window').analyze();
         expect(scan.violations.map(v => v.id)).toEqual([]);
@@ -151,6 +168,6 @@ test('storage failure during startup leaves the native page usable without rejec
     await page.evaluate(async loader => {
         window.GM_getValue = () => { throw new Error('Storage disabled'); };
         await (0, eval)(loader);
-    }, beta.loader);
+    }, stable.loader);
     await expect(page.locator('html')).not.toHaveAttribute('data-lssr-v2', /.+/);
 });

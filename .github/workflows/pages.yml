@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      - docs/**
+      - docs/index.html
+      - docs/icon.png
   workflow_dispatch:
 
 permissions:

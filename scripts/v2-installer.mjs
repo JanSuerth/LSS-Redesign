@@ -1,10 +1,4 @@
-// Stable takes over the original v1 update URL only when the first stable v2 is published.
-export function installerFile(channel) {
-    if (channel === 'stable') return 'leitstellenspiel-kartenlayout.user.js';
-    if (channel === 'beta') return 'lss-redesign-beta.user.js';
-    throw new Error('Unknown installer channel.');
-}
-
-export function installerURL(channel) {
-    return 'https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/' + installerFile(channel);
-}
+export const installerFile = 'leitstellenspiel-kartenlayout.user.js';
+export const installerURL = 'https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/' + installerFile;
+// Tampermonkey 2.0.5 installations still check this path. Serve the same bytes with the canonical URL.
+export const migrationFile = 'lss-redesign-beta.user.js';

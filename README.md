@@ -6,38 +6,17 @@ A customizable Tampermonkey userscript for Leitstellenspiel, MissionChief, Meldk
 
 [English](README.md) · [Deutsch](docs/locales/de/README.md) · [Nederlands](docs/locales/nl/README.md)
 
-## Install
+## Install and update
 
-Install [Tampermonkey](https://www.tampermonkey.net/). Choose one installer, confirm the installation in Tampermonkey and reload the game.
+Install [Tampermonkey](https://www.tampermonkey.net/), open [LSS-Redesign](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js), confirm the installation or update and reload the game. The first launch needs access to GitHub. v2 starts with fresh settings and does not import v1 preferences.
 
-- [Stable](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js) currently installs v1. With automatic updates enabled, Tampermonkey will offer the first stable v2 here. Confirm the update if prompted.
-- [Beta](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/lss-redesign-beta.user.js) replaces v1 with the v2 preview. Tampermonkey shows **LSS-Redesign (Beta)**. If the link is unavailable during publication, use the userscript on the [beta release page](https://github.com/JanSuerth/LSS-Redesign/releases/tag/beta).
+**Stable** is the default. To test previews, select **Beta** under **LSSR → Redesign → Update channel** and reload. The choice applies to all editions. When there is no newer Beta, Stable runs and your Beta preference is saved.
 
-v2 starts with new settings and does not import v1 preferences. The first launch needs a connection to GitHub. If the download fails, the game opens without the redesign.
+**Already on Beta?** Tampermonkey can update 2.0.5 through its original URL. For 2.0.3 or 2.0.4, open the installation link above once. For 2.0.2, first export a backup in each edition and disable the separate **LSS-Redesign v2** script. Install LSS-Redesign, then restore each backup.
 
-Tampermonkey follows the installer URL for automatic updates. In v2, **LSSR → Redesign → Update channel** selects the signed modules for all game editions on the next page load. The installer URL stays the same. Until v2 Stable is available, Beta stays active.
+## Features
 
-**Already on Beta?** For 2.0.3 or 2.0.4, import the permanent Beta link once to enable installer updates. For 2.0.2, first export a backup in each edition and disable **LSS-Redesign v2**. Import the new installer, then restore each backup.
-
-## Features (v1)
-
-**View → Settings** has three areas that you turn on separately. Each area has its own switches.
-
-| Area | What it covers | Switches |
-|---|---|---|
-| **Redesign** | Colours, surfaces and effects of the game's elements | Mission list cards, game buttons, mission windows |
-| **Layout** | Changes that move, group or collapse elements | **Map layout with sidebar** (missions, buildings, chat and radio next to the map, from 992 pixels wide), collapsible needs and patients in the mission list, **mission window view** (standard or SimModus), mission header details, collapsible vehicle requirements |
-| **Features** | Extra functions that you start yourself | First Responder; in the SimModus window, the vehicle suggestion and reply templates |
-
-**Restyle mission windows** organizes scheduled mission details and vehicle requirements. Dispatch rules and the vehicle list sit side by side from 900 pixels of mission width. The Tampermonkey menu keeps three shortcuts: **Map layout** turns every area on, **Restyle only** keeps the redesign without the layout, and **Original view** turns every area off. The script follows the game's Light, Dark, or Automatic setting. Settings are saved per game address.
-
-The installer covers 38 game addresses across 24 regional editions, including 14 Police variants. See the [installer's match list](installer.user.js.in) for the current domains. The View menu supports English, German, and Dutch based on browser preference. Scheduled mission details retain the game's own labels.
-
-## Updates (v1)
-
-- **Layout.** Signed releases come from GitHub Pages. Use **View → Check for updates**, then **Reload the game with the new layout** when prompted.
-- **Installer.** Tampermonkey updates the installer separately. Use the same install link to update it manually. **View** shows both version numbers and the layout source.
-
+Open **LSSR** to customize the map, mission list and mission windows. Save your own layouts and back up your settings for each edition.
 
 ## Get involved
 

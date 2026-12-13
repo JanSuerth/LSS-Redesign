@@ -10,6 +10,7 @@ lssr:
   channelActive: "Actief op deze pagina: {name} · {version}"
   channelApply: "Toepassen"
   channelHint: "Geldt voor alle spelversies na het herladen. Beta bevat nieuwe functies om te testen."
+  channelWaiting: "Beta is geselecteerd. Stable blijft actief tot er een nieuwere bèta beschikbaar is."
   channelChecking: "{name} wordt gecontroleerd…"
   channelReady: "{name} is klaar. Herlaad de pagina om over te schakelen."
   channelUnavailable: "{name} is niet beschikbaar voor v2 of kon niet worden gecontroleerd. {current} blijft geselecteerd."

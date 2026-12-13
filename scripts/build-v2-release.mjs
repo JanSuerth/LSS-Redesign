@@ -11,6 +11,8 @@ export async function buildRelease({ channel, version, privateKey, publicKey }) 
     if (kty !== 'EC' || crv !== 'P-256' || !x || !y) throw new Error('Invalid release public key.');
     const source = `// LSS-Redesign v${version} (${channel})\n${await bundleV2({ channel, version })}`;
     const manifest = privateKey ? signRelease({ channel, version, source, privateKey, publicKey }) : undefined;
+    // A prerelease ships only the signed module. Never raise the installer's Stable floor to a Beta version.
+    if (channel === 'beta') return { source, manifest };
     const options = JSON.stringify({ channel, version, publicKey: { kty, crv, x, y } });
     const loader = `${v2Metadata({ channel, version })}\n\n(${loadRelease})(${options});\n`;
     return { source, manifest, loader };
@@ -23,5 +25,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const dir = new URL('../.local/v2-release/', import.meta.url);
     mkdirSync(dir, { recursive: true });
     writeFileSync(new URL('module.js', dir), source);
-    writeFileSync(new URL('lss-redesign-v2.user.js', dir), loader);
+    if (loader) writeFileSync(new URL('lss-redesign-v2.user.js', dir), loader);
 }

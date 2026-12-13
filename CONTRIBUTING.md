@@ -10,17 +10,15 @@ Player reports, translations, documentation, and code are welcome. Use the langu
 
 ## Develop locally
 
-Use Git with full history and Node.js 24 LTS. The default checks have no package dependencies.
+Use Git with full history and Node.js 24 LTS. Develop in `src/v2/`. The v1 sources and published artifacts are frozen.
 
 ```sh
-node scripts/build-layout.mjs
+npm ci
 node scripts/check.mjs
-node scripts/build-dev.mjs
+node scripts/build-v2.mjs
 ```
 
-The layout source is split into parts in `src/layout/`. They are consecutive sections of one function, so a part on its own is not a complete script. `node scripts/build-layout.mjs` joins them into `src/kartenlayout.js`. You may leave that file out of a pull request: the checks join the parts themselves, and after the merge GitHub builds and commits it on `main`. That also works for edits made in the GitHub web editor. Never edit `src/kartenlayout.js` by hand.
-
-Open `.local/lss-redesign.dev.user.js` in Tampermonkey or paste it into a new userscript. Enable it in a test profile or temporarily pause the production script in that profile to avoid applying both layouts. The development build has a separate Tampermonkey namespace and uses the working copy directly. Rebuild and reinstall the dev script after editing. [Architecture and test scenarios](docs/architecture.md)
+Open `.local/lss-redesign-v2.dev.user.js` in Tampermonkey or paste it into a new userscript. Enable it in a test profile or temporarily pause the production script in that profile to avoid applying both layouts. The development build has a separate Tampermonkey namespace and uses the working copy directly. Rebuild and reinstall the dev script after editing. [Architecture and test scenarios](docs/architecture.md)
 
 For layout or installer changes, also run `npm ci`, `npm run typecheck` and the [browser behavior suite](docs/testing.md): `npx playwright install chromium`, then `npm test` (Chromium; set `PW_FIREFOX=1` to add Firefox). The type check uses JSDoc types in plain JavaScript; nothing is compiled, and the published file stays the source. It uses synthetic pages and blocks external requests.
 
@@ -36,12 +34,8 @@ v2's texts live in one file per language in [locales/](locales/): [en.yml](local
 
 A new language is a new file named after the game's language code (for example `fr.yml`) with the same keys as `en.yml`. A key that a file lacks shows the English text.
 
-### v1 (bug fixes only)
-
-- Keep the existing keys. Use the terminology shown in your game edition, including the distinction between layout and installer versions.
-- The translation groups are in [the layout translations](src/layout/04-translations.js). Run `node scripts/build-layout.mjs` after editing a part. For a new View menu language, check the Tampermonkey menu labels and language selection in [the installer template](installer.user.js.in) too.
-- For any language, you can also open a [translation issue](https://github.com/JanSuerth/LSS-Redesign/issues/new?template=translation.yml) with the locale, game hostname, and proposed wording. [German and Dutch user guides](docs/locales/) live alongside the English README.
+For any language, you can also open a [translation issue](https://github.com/JanSuerth/LSS-Redesign/issues/new?template=translation.yml) with the locale, game hostname, and proposed wording. [German and Dutch user guides](docs/locales/) live alongside the English README.
 
 ## Review and release
 
-Keep generated production artifacts for the [release process](docs/releasing.md). Do not choose a version number or edit changelog headings. Describe user-visible changes in a [release note](changes/README.md) in `changes/` instead; the release workflow assigns the version and writes the [changelog](CHANGELOG.md). Link follow-up decisions to the issue so future contributors can find the reasoning. See the [community guidelines](CODE_OF_CONDUCT.md) and [security reporting instructions](SECURITY.md).
+Keep generated production artifacts for the [release process](docs/releasing.md). Do not choose a version number or edit changelog headings. Describe user-visible changes in a [release note](changes/README.md) in `changes/` instead; the release workflow assigns the version. Link follow-up decisions to the issue so future contributors can find the reasoning. See the [community guidelines](CODE_OF_CONDUCT.md) and [security reporting instructions](SECURITY.md).

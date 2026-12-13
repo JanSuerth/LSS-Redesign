@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash, createPublicKey, verify } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { installerFile, installerURL } from './v2-installer.mjs';
+import { installerFile, installerURL, migrationFile } from './v2-installer.mjs';
 import { readNotes } from './release.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -60,7 +60,7 @@ const hosts = source => [...source.matchAll(/^\/\/ @match\s+(\S+)/gm)].map(match
 const installerTemplate = read('installer.user.js.in').toString('utf8');
 // Published installers can predate a host change. Compare the newly built release only.
 if (process.argv[2] === '--v2-installer') {
-    const candidate = read(installerFile(process.argv[3])).toString('utf8');
+    const candidate = read(installerFile).toString('utf8');
     assert.deepEqual(hosts(candidate), hosts(installerTemplate), 'New installer game hosts');
     assert.equal(candidate, read('.local/v2-release/lss-redesign-v2.user.js').toString('utf8'), 'Release asset');
 }
@@ -105,24 +105,23 @@ assert(displayNames.length > 0 && displayNames.every(([, , name]) => name === 'L
     'The Tampermonkey display name is LSS-Redesign in every listed language');
 assert.equal(new Set(displayNames.map(([, locale]) => locale)).size, displayNames.length,
     'Each Tampermonkey display language appears once');
-function checkV2Installer(source, channel) {
+function checkV2Installer(source) {
     execFileSync(process.execPath, ['--check'], { input: source });
     assert.deepEqual(installerIdentity(source), installedIdentity);
     assert(hosts(source).length > 0, 'Published installer game hosts');
     const version = source.match(/^\/\/ @version +(.+)$/m)?.[1];
     assert.match(version, /^2\.\d+\.\d+$/);
     const options = JSON.parse(source.match(/\}\)\((\{.+\})\);\s*$/)?.[1] ?? 'null');
-    assert.deepEqual(options, { channel, version, publicKey: readJSON('pages-public-key.json') });
+    assert.deepEqual(options, { channel: 'stable', version, publicKey: readJSON('pages-public-key.json') });
     for (const field of ['updateURL', 'downloadURL']) {
         const urls = [...source.matchAll(new RegExp(`^// @${field} +(.+)$`, 'gm'))];
-        assert.deepEqual(urls.map(match => match[1]), [installerURL(channel)]);
+        assert.deepEqual(urls.map(match => match[1]), [installerURL]);
     }
 }
 
-const beta = new URL(installerFile('beta'), root);
-if (existsSync(beta)) checkV2Installer(readFileSync(beta, 'utf8'), 'beta');
 if (/^\/\/ @version +2\./m.test(installer)) {
-    checkV2Installer(installer, 'stable');
+    checkV2Installer(installer);
+    assert(read(migrationFile).equals(read(installerFile)), 'The 2.0.5 update URL serves the shared installer');
 } else {
     const embeddedKey = JSON.parse(installer.match(/const publicKey = (\{[^\n]+\});/)?.[1] ?? 'null');
     assert.deepEqual(embeddedKey, readJSON('pages-public-key.json'), 'Installer verification key');

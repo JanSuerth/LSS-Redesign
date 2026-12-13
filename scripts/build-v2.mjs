@@ -18,14 +18,13 @@ export function v2Metadata(release) {
     return [
         '// ==UserScript==',
         ...(release ? [
-            // Only localized names carry the Beta label. The base name and namespace identify the existing entry.
+            // Retain the original identity so Tampermonkey updates the existing entry.
             ...template.replace('__PACKAGE_VERSION__', release.version)
                 .replace('__ICON_URL__', 'https://jansuerth.github.io/LSS-Redesign/icon.png')
-                .replace(/^\/\/ @name:\S+ +LSS-Redesign$/gm, release.channel === 'beta' ? '$& (Beta)' : '$&')
                 .split('\n').filter(line => /^\/\/ @((name|description)(:\S+)?|namespace|version|icon)\s/u.test(line)),
             '// @sandbox      DOM',
-            `// @updateURL    ${installerURL(release.channel)}`,
-            `// @downloadURL  ${installerURL(release.channel)}`,
+            `// @updateURL    ${installerURL}`,
+            `// @downloadURL  ${installerURL}`,
             '// @connect      github.com',
             '// @connect      release-assets.githubusercontent.com',
             '// @grant        GM_xmlhttpRequest',

@@ -32,6 +32,9 @@ export function channelChoice(doc, t) {
     const sync = () => {
         select.value = LSSR_CHANNELS.selected();
         status.textContent = select.value === release.channel ? '' : t('channelReady', { name: name(select.value) });
+        if (select.value === 'beta' && release.channel === 'stable' && LSSR_CHANNELS.previewReady?.() === false) {
+            status.textContent = t('channelWaiting');
+        }
         apply.disabled = true;
     };
     sync();

@@ -11,6 +11,7 @@ declare const LSSR_VERSION: string;
 // Supplied only by installers with in-game channel switching.
 declare const LSSR_CHANNELS: {
     watch(listener: () => void): void;
+    previewReady?(): boolean;
     selected(): 'stable' | 'beta';
     choose(target: 'stable' | 'beta'): Promise<boolean>;
 };
