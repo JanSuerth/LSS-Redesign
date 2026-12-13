@@ -165,10 +165,12 @@ jobs:
             gh release create "v$VERSION-nightly" --prerelease --latest=false --target "$SOURCE_SHA" \
               --title "LSS-Redesign $VERSION Nightly" --notes-file notes.md module.js manifest.json installer.txt changes.md
           fi
-      - name: Publish the installer without overwriting concurrent changes
+      - name: Stage the installer for a pull request
         if: inputs.channel == 'stable' && env.PUSH_INSTALLER == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh auth setup-git
-          git push origin HEAD:main
+          branch="release/installer-$VERSION"
+          git push --force-with-lease="refs/heads/$branch:" origin "HEAD:refs/heads/$branch"
+          echo "[Open installer PR]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1)" >> "$GITHUB_STEP_SUMMARY"
