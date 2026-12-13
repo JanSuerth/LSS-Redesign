@@ -10,7 +10,7 @@ on:
         default: nightly
         required: true
       candidate:
-        description: Stable — tested Nightly tag (leave blank only for the v1 migration)
+        description: Stable — required tested Nightly tag (leave blank for Nightly)
         type: string
         required: false
       playtest:
@@ -41,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
-      name: pages-release
+      name: release-signing
       deployment: false
     permissions:
       contents: write
