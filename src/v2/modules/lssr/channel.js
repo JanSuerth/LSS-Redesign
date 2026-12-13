@@ -22,17 +22,54 @@ export function channelChoice(doc, t) {
 
     const row = make('div', { className: 'lssr-field-row' });
     const select = make('select', { id: 'lssr-channel' });
-    for (const value of ['stable', 'beta']) select.append(make('option', { value, textContent: name(value) }));
+    for (const value of ['stable', 'nightly']) select.append(make('option', { value, textContent: name(value) }));
     const apply = make('button', { type: 'button', className: 'btn btn-default btn-sm', textContent: t('channelApply') });
     const status = make('p', { className: 'lssr-status' });
     status.setAttribute('role', 'status');
     row.append(make('label', { className: 'lssr-field', htmlFor: select.id, textContent: t('channel') }), select, apply);
     box.append(row, make('p', { className: 'lssr-hint', textContent: t('channelHint') }), status);
 
+    if (LSSR_CHANNELS.autoCheck && LSSR_CHANNELS.setAutoCheck) {
+        const group = make('div', { className: 'lssr-choice' });
+        const label = doc.createElement('label');
+        const toggle = make('input', { type: 'checkbox', checked: LSSR_CHANNELS.autoCheck() });
+        label.append(toggle, doc.createTextNode(t('channelAutomatic')));
+        toggle.addEventListener('change', event => {
+            if (event.isTrusted) LSSR_CHANNELS.setAutoCheck(toggle.checked);
+        });
+        group.append(label);
+        box.append(group);
+    }
+    let check;
+    if (LSSR_CHANNELS.check) {
+        check = make('button', { type: 'button', className: 'btn btn-default btn-sm', textContent: t('channelCheck') });
+        const notes = make('a', { textContent: t('channelNotes'), target: '_blank', rel: 'noopener noreferrer',
+            href: 'https://github.com/JanSuerth/LSS-Redesign/releases' });
+        const actions = make('div', { className: 'lssr-field-row' });
+        actions.append(check, notes);
+        box.append(actions);
+        check.addEventListener('click', async event => {
+            if (!event.isTrusted || select.disabled || !apply.disabled) return;
+            check.disabled = select.disabled = apply.disabled = true;
+            const current = name(LSSR_CHANNELS.selected());
+            status.textContent = t('channelChecking', { name: current });
+            const found = await LSSR_CHANNELS.check().catch(() => undefined);
+            check.disabled = select.disabled = false;
+            sync();
+            if (!found) status.textContent = t('channelUnavailable', { name: current, current });
+            else if (found.version === release.version && found.channel === release.channel) status.textContent = t('channelCurrent');
+            else status.textContent = t('channelReady', { name: name(found.channel) + ' ' + found.version });
+        });
+    }
+
     const sync = () => {
         select.value = LSSR_CHANNELS.selected();
         status.textContent = select.value === release.channel ? '' : t('channelReady', { name: name(select.value) });
+        if (select.value === 'nightly' && release.channel === 'stable' && LSSR_CHANNELS.previewReady?.() === false) {
+            status.textContent = t('channelWaiting');
+        }
         apply.disabled = true;
+        if (check) check.disabled = select.disabled;
     };
     sync();
     LSSR_CHANNELS.watch(sync);
@@ -40,6 +77,7 @@ export function channelChoice(doc, t) {
         if (select.value === LSSR_CHANNELS.selected()) return sync();
         status.textContent = '';
         apply.disabled = false;
+        if (check) check.disabled = true;
     });
     apply.addEventListener('click', async event => {
         if (!event.isTrusted || select.disabled) return;

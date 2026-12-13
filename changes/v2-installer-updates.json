@@ -1,10 +1,10 @@
 {
   "component": "layout",
-  "changelog": ["v2: Tampermonkey can update the installer independently of the signed modules. The Beta installer is labeled LSS-Redesign (Beta) (#155)."],
-  "readme": ["v2: Stable and Beta have permanent installer links."],
+  "changelog": ["v2: Tampermonkey can update the installer independently of the signed modules (#155)."],
+  "readme": ["v2: One permanent installer URL."],
   "notes": {
-    "de": ["Tampermonkey kann den v2-Installer automatisch aktualisieren. Die Beta heißt LSS-Redesign (Beta)."],
-    "en": ["Tampermonkey can update the v2 installer automatically. The Beta entry is named LSS-Redesign (Beta)."],
-    "nl": ["Tampermonkey kan het v2-installatiescript automatisch bijwerken. De bèta heet LSS-Redesign (Beta)."]
+    "de": ["Tampermonkey kann den v2-Installer automatisch aktualisieren."],
+    "en": ["Tampermonkey can update the v2 installer automatically."],
+    "nl": ["Tampermonkey kan het v2-installatiescript automatisch bijwerken."]
   }
 }

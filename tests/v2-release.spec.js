@@ -4,17 +4,16 @@ import { signRelease } from '../scripts/sign-v2.mjs';
 import { buildRelease } from '../scripts/build-v2-release.mjs';
 
 const downloads = 'https://github.com/JanSuerth/LSS-Redesign/releases/';
-const beta = downloads + 'download/beta/';
 const stable = downloads + 'latest/download/';
 let first, next, other, broken;
 
 test.beforeAll(async () => {
     const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
     const sign = (channel, version) => buildRelease({ channel, version, privateKey, publicKey: publicKey.export({ format: 'jwk' }) });
-    [first, next, other] = await Promise.all([sign('beta', '2.0.1'), sign('beta', '2.0.2'), sign('stable', '2.0.2')]);
-    const source = '// LSS-Redesign v2.0.1 (beta)\nthrow new Error("Synthetic startup failure");';
+    [first, next, other] = await Promise.all([sign('stable', '2.0.1'), sign('stable', '2.0.2'), sign('nightly', '2.0.2')]);
+    const source = '// LSS-Redesign v2.0.1\nthrow new Error("Synthetic startup failure");';
     broken = { source, manifest: signRelease({
-        channel: 'beta', version: '2.0.1', source, privateKey, publicKey: publicKey.export({ format: 'jwk' }),
+        channel: 'stable', version: '2.0.1', source, privateKey, publicKey: publicKey.export({ format: 'jwk' }),
     }) };
 });
 
@@ -69,35 +68,30 @@ const expired = 301_000;
 
 test('first install runs the signed module, throttles checks and starts offline from cache', async ({ page }) => {
     expect(await visit(page, first)).toMatchObject({
-        requests: [beta + 'manifest.json', beta + 'module.js'],
-        page: 'window', channel: 'beta', version: '2.0.1', cached: '2.0.1',
+        requests: [stable + 'manifest.json', stable + 'module.js'],
+        page: 'window', channel: 'stable', version: '2.0.1', cached: '2.0.1',
     });
     expect(await visit(page, next)).toMatchObject({ requests: [], version: '2.0.1' });
     expect(await visit(page, next, { age: 290_000 })).toMatchObject({ requests: [], version: '2.0.1' });
     expect(await visit(page, null, { age: expired })).toMatchObject({
-        requests: [beta + 'manifest.json'], page: 'window', version: '2.0.1', cached: '2.0.1',
+        requests: [stable + 'manifest.json'], page: 'window', version: '2.0.1', cached: '2.0.1',
     });
 });
 
 test('a verified upgrade takes effect on the next visit and an older release cannot roll it back', async ({ page }) => {
     await visit(page, first);
     expect(await visit(page, next, { age: expired })).toMatchObject({
-        requests: [beta + 'manifest.json', beta + 'module.js'], version: '2.0.1', cached: '2.0.2',
+        requests: [stable + 'manifest.json', stable + 'module.js'], version: '2.0.1', cached: '2.0.2',
     });
     expect(await visit(page, null)).toMatchObject({ requests: [], version: '2.0.2' });
     expect(await visit(page, first, { age: expired })).toMatchObject({
-        requests: [beta + 'manifest.json'], version: '2.0.2', cached: '2.0.2',
+        requests: [stable + 'manifest.json'], version: '2.0.2', cached: '2.0.2',
     });
 });
 
-test('a valid stable release cannot start on beta and has a separate download path and cache', async ({ page }) => {
+test('a signed Nightly cannot start on the default Stable channel', async ({ page }) => {
     expect(await visit(page, other)).toMatchObject({ page: undefined, cached: undefined });
-    await visit(page, first, { age: expired });
-    expect(await visit(page, other, { installer: other })).toMatchObject({
-        requests: [stable + 'manifest.json', stable + 'module.js'],
-        page: 'window', channel: 'stable', version: '2.0.2', cached: '2.0.2',
-    });
-    expect(await visit(page, null)).toMatchObject({ channel: 'beta', version: '2.0.1' });
+    expect(await visit(page, first, { age: expired })).toMatchObject({ channel: 'stable', version: '2.0.1' });
 });
 
 test('a signature from another version cannot authenticate an otherwise intact release', async ({ page }) => {
@@ -110,7 +104,7 @@ test('modified downloads neither execute nor replace a good cache', async ({ pag
     expect(await visit(page, modified)).toMatchObject({ page: undefined, cached: undefined, corruptRan: false });
     await visit(page, first, { age: expired });
     expect(await visit(page, modified, { age: expired })).toMatchObject({
-        requests: [beta + 'manifest.json', beta + 'module.js'],
+        requests: [stable + 'manifest.json', stable + 'module.js'],
         version: '2.0.1', cached: '2.0.1', corruptRan: false,
     });
 });
@@ -122,18 +116,18 @@ test('even offline the cached module must still match its signed digest', async 
 
 test('a fresh loader rejects older signed builds and a relabelled release', async ({ page }) => {
     expect(await visit(page, first, { installer: next })).toMatchObject({
-        requests: [beta + 'manifest.json'], page: undefined, cached: undefined,
+        requests: [stable + 'manifest.json'], page: undefined, cached: undefined,
     });
-    const relabelled = { ...other, manifest: { ...other.manifest, channel: 'beta' } };
+    const relabelled = { ...other, manifest: { ...other.manifest, channel: 'stable' } };
     expect(await visit(page, relabelled, { age: expired })).toMatchObject({
-        requests: [beta + 'manifest.json'], page: undefined, cached: undefined,
+        requests: [stable + 'manifest.json'], page: undefined, cached: undefined,
     });
 });
 
 test('release builds reject unknown channels, malformed versions and mismatched signing keys', async () => {
     const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
     const { publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
-    const options = { channel: 'beta', version: '2.0.1', privateKey, publicKey: publicKey.export({ format: 'jwk' }) };
+    const options = { channel: 'stable', version: '2.0.1', privateKey, publicKey: publicKey.export({ format: 'jwk' }) };
     await expect(buildRelease({ ...options, channel: 'preview' })).rejects.toThrow('Invalid v2 release');
     await expect(buildRelease({ ...options, version: '2.0.01' })).rejects.toThrow('Invalid v2 release');
     await expect(buildRelease(options)).rejects.toThrow('Signing key does not match');
@@ -142,13 +136,20 @@ test('release builds reject unknown channels, malformed versions and mismatched 
 test('a signed but broken cached build still stages a fix for the next navigation', async ({ page }) => {
     expect(await visit(page, broken)).toMatchObject({ cached: '2.0.1', page: undefined });
     expect(await visit(page, next, { age: expired })).toMatchObject({
-        requests: [beta + 'manifest.json', beta + 'module.js'], cached: '2.0.2', page: undefined,
+        requests: [stable + 'manifest.json', stable + 'module.js'], cached: '2.0.2', page: undefined,
     });
     expect(await visit(page, null)).toMatchObject({ requests: [], version: '2.0.2', page: 'window' });
 });
 
 test('failed cold starts back off briefly and recover without a five-minute wait', async ({ page }) => {
-    expect(await visit(page, null)).toMatchObject({ requests: [beta + 'manifest.json'] });
+    expect(await visit(page, null)).toMatchObject({ requests: [stable + 'manifest.json'] });
     expect(await visit(page, null)).toMatchObject({ requests: [] });
     expect(await visit(page, first, { age: 31000 })).toMatchObject({ page: 'window', cached: '2.0.1' });
+});
+
+test('disabling background checks retains the verified cache and still permits cold-start repair', async ({ page }) => {
+    await visit(page, first);
+    await page.evaluate(() => localStorage.setItem('lssr2:release:automatic', 'false'));
+    expect(await visit(page, next, { age: expired })).toMatchObject({ requests: [], version: '2.0.1' });
+    expect(await visit(page, next, { corrupt: true })).toMatchObject({ version: '2.0.2', corruptRan: false });
 });

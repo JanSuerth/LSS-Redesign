@@ -18,15 +18,15 @@ export function v2Metadata(release) {
     return [
         '// ==UserScript==',
         ...(release ? [
-            // Only localized names carry the Beta label. The base name and namespace identify the existing entry.
+            // Retain the original identity so Tampermonkey updates the existing entry.
             ...template.replace('__PACKAGE_VERSION__', release.version)
                 .replace('__ICON_URL__', 'https://jansuerth.github.io/LSS-Redesign/icon.png')
-                .replace(/^\/\/ @name:\S+ +LSS-Redesign$/gm, release.channel === 'beta' ? '$& (Beta)' : '$&')
                 .split('\n').filter(line => /^\/\/ @((name|description)(:\S+)?|namespace|version|icon)\s/u.test(line)),
             '// @sandbox      DOM',
-            `// @updateURL    ${installerURL(release.channel)}`,
-            `// @downloadURL  ${installerURL(release.channel)}`,
+            `// @updateURL    ${installerURL}`,
+            `// @downloadURL  ${installerURL}`,
             '// @connect      github.com',
+            '// @connect      api.github.com',
             '// @connect      release-assets.githubusercontent.com',
             '// @grant        GM_xmlhttpRequest',
         ] : [
@@ -73,7 +73,9 @@ export async function bundleV2({ channel, version }) {
     const result = await build({
         entryPoints: [fileURLToPath(new URL('src/v2/main.js', root))],
         bundle: true,
-        define: { LSSR_CHANNEL: JSON.stringify(channel), LSSR_VERSION: JSON.stringify(version) },
+        // The verified manifest supplies the running channel. Promotion preserves the module bytes.
+        define: { LSSR_CHANNEL: channel === 'development' ? '"development"' : 'LSSR_ACTIVE_CHANNEL',
+            LSSR_VERSION: JSON.stringify(version) },
         format: 'iife',
         target: 'es2023',
         charset: 'utf8',

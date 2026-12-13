@@ -26,25 +26,29 @@ document.documentElement.dataset.fixtureV1 = 'active';`;
 test('signed v2 replaces v1 in Tampermonkey and survives an offline reload and mission frame', async () => {
     const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
     const { loader, manifest, source } = await buildRelease({
-        channel: 'beta', version: '2.0.1', privateKey, publicKey: publicKey.export({ format: 'jwk' }),
+        channel: 'stable', version: '2.0.1', privateKey, publicKey: publicKey.export({ format: 'jwk' }),
     });
     const stable = await buildRelease({
         channel: 'stable', version: '2.0.2', privateKey, publicKey: publicKey.export({ format: 'jwk' }),
     });
     const updated = await buildRelease({
-        channel: 'beta', version: '2.0.3', privateKey, publicKey: publicKey.export({ format: 'jwk' }),
+        channel: 'nightly', version: '2.0.3', privateKey, publicKey: publicKey.export({ format: 'jwk' }),
     });
     let published = false;
     const requests = [];
     const server = createServer((request, response) => {
         requests.push(request.url);
+        if (request.url === '/releases?per_page=30') {
+            response.end(JSON.stringify(published ? [{ tag_name: 'v2.0.3-nightly', prerelease: true }] : []));
+            return;
+        }
         const isStable = request.url.startsWith('/latest/');
-        if (isStable && !published) {
+        if (!isStable && !published) {
             response.writeHead(404);
             response.end();
             return;
         }
-        const build = isStable ? stable : published ? updated : { manifest, source };
+        const build = isStable ? (published ? stable : { manifest, source }) : updated;
         response.writeHead(200, { 'content-type': 'application/octet-stream' });
         response.end(request.url.endsWith('manifest.json') ? JSON.stringify(build.manifest) : build.source);
     });
@@ -63,6 +67,7 @@ test('signed v2 replaces v1 in Tampermonkey and survives an offline reload and m
 
         const install = script => installUserScript(context, extensionId, script
             .replace('// @connect      github.com', '// @connect      127.0.0.1\n// @match        https://game.test/*')
+            .replace('https://api.github.com/repos/JanSuerth/LSS-Redesign/', origin + '/')
             .replace('https://github.com/JanSuerth/LSS-Redesign/releases/', origin + '/'));
         await install(loader);
         const page = await context.newPage();
@@ -71,36 +76,34 @@ test('signed v2 replaces v1 in Tampermonkey and survives an offline reload and m
         await expect(page.locator('html')).toHaveAttribute('data-lssr-desktop', 'tiled');
         await expect(page.locator('body')).toHaveAttribute('data-lssr-skin', 'game');
         await expect(page.locator('html')).not.toHaveAttribute('data-fixture-v1', 'active');
-        expect(requests).toEqual(['/download/beta/manifest.json', '/download/beta/module.js']);
+        expect(requests).toEqual(['/latest/download/manifest.json', '/latest/download/module.js']);
         const switchTo = async target => {
             await page.locator('#lssr-menu-link').click();
             await page.locator('#lssr-wtab-redesign').click();
             await page.locator('#lssr-channel').selectOption(target);
-            await page.locator('#lssr-wpanel-redesign section button').click();
+            await page.getByRole('button', { name: /^(Übernehmen|Apply)$/ }).click();
         };
-        await switchTo('stable');
-        await expect(page.getByText(/Beta bleibt ausgewählt|Beta remains selected/)).toBeVisible();
+        await switchTo('nightly');
+        await expect(page.getByText(/Bis eine neuere Nightly|until a newer Nightly/)).toBeVisible();
         published = true;
-        await page.locator('#lssr-channel').selectOption('stable');
-        await page.locator('#lssr-wpanel-redesign section button').click();
-        await expect(page.getByText(/Stable ist bereit|Stable is ready/)).toBeVisible();
-        await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'beta');
-        // A newer Beta installer must respect the saved Stable choice, even with an older Stable module.
-        await install(updated.loader);
+        await install(stable.loader);
         const dashboard = await context.newPage();
         await dashboard.goto('chrome-extension://' + extensionId + '/options.html#nav=dashboard');
-        await expect(dashboard.getByText('LSS-Redesign (Beta)', { exact: true })).toHaveCount(1);
-        await expect(dashboard.getByText('2.0.3', { exact: true }).first()).toBeVisible();
+        await expect(dashboard.getByText('LSS-Redesign', { exact: true })).toHaveCount(1);
+        await expect(dashboard.getByText('2.0.2', { exact: true }).first()).toBeVisible();
         await dashboard.close();
         await page.reload();
-        await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'stable');
-        await expect(page.locator('html')).toHaveAttribute('data-lssr-version', '2.0.2');
+        await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'nightly');
         await expect(page.locator('body')).toHaveAttribute('data-lssr-skin', 'game');
-        await switchTo('beta');
-        await expect(page.getByText(/Beta ist bereit|Beta is ready/)).toBeVisible();
+        await switchTo('stable');
+        await expect(page.getByText(/Stable ist bereit|Stable is ready/)).toBeVisible();
+        await page.reload();
+        await expect(page.locator('html')).toHaveAttribute('data-lssr-version', '2.0.2');
+        await switchTo('nightly');
+        await expect(page.getByText(/Nightly ist bereit|Nightly is ready/)).toBeVisible();
         server.close();
         await page.reload();
-        await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'beta');
+        await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'nightly');
         await expect(page.locator('html')).toHaveAttribute('data-lssr-version', '2.0.3');
         // Chromium may reject dynamic compilation under the site's CSP. Never weaken it or hide the game.
         const outcome = page.waitForEvent('console', message =>
