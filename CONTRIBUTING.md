@@ -10,17 +10,18 @@ Player reports, translations, documentation, and code are welcome. Use the langu
 
 ## Develop locally
 
-Use Git with full history and Node.js 24 LTS. Develop in `src/v2/`. The v1 sources and published artifacts are frozen.
+Use Git with full history and Node.js 24 LTS. Start at [src/v2/main.js](src/v2/main.js) and put each module in its own folder under [src/v2/modules/](src/v2/modules/). The v1 sources and published artifacts are frozen.
 
 ```sh
 npm ci
 node scripts/check.mjs
+npm run typecheck
 node scripts/build-v2.mjs
 ```
 
 Open `.local/lss-redesign-v2.dev.user.js` in Tampermonkey or paste it into a new userscript. Enable it in a test profile or temporarily pause the production script in that profile to avoid applying both layouts. The development build has a separate Tampermonkey namespace and uses the working copy directly. Rebuild and reinstall the dev script after editing. [Architecture and test scenarios](docs/architecture.md)
 
-For layout or installer changes, also run `npm ci`, `npm run typecheck` and the [browser behavior suite](docs/testing.md): `npx playwright install chromium`, then `npm test` (Chromium; set `PW_FIREFOX=1` to add Firefox). The type check uses JSDoc types in plain JavaScript; nothing is compiled, and the published file stays the source. It uses synthetic pages and blocks external requests.
+Run `npx playwright install chromium` and then `npm test` for the [browser behavior suite](docs/testing.md). It uses synthetic pages and blocks external requests. Set `PW_FIREFOX=1` to add Firefox. For injection timing or frame changes, also run `npm run test:extension` in real Tampermonkey. For installer changes, include the [release checks](docs/releasing.md#v2-channels).
 
 For a UI change, keep the [hard rules](docs/RULES.md#hard-rules) and check the normal entry point, light and dark modes, and at least one narrow window. For mission-window changes, add a standalone and a same-origin frame check. Mention the game hostname and whether you tested with LSSM v4. Use synthetic data for screenshots and fixtures, or redact player names, mission IDs, locations, and account data.
 
@@ -38,4 +39,6 @@ For any language, you can also open a [translation issue](https://github.com/Jan
 
 ## Review and release
 
-Keep generated production artifacts for the [release process](docs/releasing.md). Do not choose a version number or edit changelog headings. Describe user-visible changes in a [release note](changes/README.md) in `changes/` instead; the release workflow assigns the version. Link follow-up decisions to the issue so future contributors can find the reasoning. See the [community guidelines](CODE_OF_CONDUCT.md) and [security reporting instructions](SECURITY.md).
+GitHub Releases delivers Stable and Nightly modules. Tampermonkey updates the [installer](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js) separately. GitHub Pages publishes only the website and retains old assets for existing v1 installations. The `release-signing` environment is restricted to `main` and uses `deployment: false` for signing. See [docs/releasing.md](docs/releasing.md) for the approval and publishing steps.
+
+Leave generated production artifacts to the release workflow. Do not choose a version number or edit changelog headings. Describe user-visible changes in a [release note](changes/README.md) in `changes/` instead; the release workflow assigns the version. Link follow-up decisions to the issue so future contributors can find the reasoning. See the [community guidelines](CODE_OF_CONDUCT.md) and [security reporting instructions](SECURITY.md).
