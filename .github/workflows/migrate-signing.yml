@@ -1,0 +1,64 @@
+name: One-time signing environment migration
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        type: choice
+        required: true
+        options: [verify, seal]
+permissions: {}
+concurrency: publish-v2
+jobs:
+  transfer:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment:
+      name: ${{ inputs.operation == 'seal' && 'pages-release' || 'release-signing' }}
+      deployment: false
+    steps:
+      - name: Ensure the Ubuntu sealed box library is available
+        if: inputs.operation == 'seal'
+        run: |
+          if ! python3 -c "import ctypes; ctypes.CDLL('libsodium.so.23')"; then
+            sudo apt-get update
+            sudo apt-get install -y libsodium23
+          fi
+      - name: Check signing identity without publishing
+        env:
+          PEM: ${{ secrets.LSS_REDESIGN_SIGNING_KEY }}
+        run: |
+          node <<'JS'
+          const crypto = require('node:crypto');
+          const pin = crypto.createPublicKey({ format: 'jwk', key: {"kty": "EC", "x": "pTcfeP4HhRDqW0vxzfZ9_zpQPD7ooFKlmIGzcQ9lQ7E", "y": "9arF5vwOzEj8FaCRz4uIU_sphXgCTbykSZqqOjSH0Sw", "crv": "P-256"} });
+          const challenge = crypto.randomBytes(32);
+          const signature = crypto.sign('sha256', challenge, process.env.PEM);
+          if (!crypto.verify('sha256', challenge, pin, signature)) process.exit(1);
+          JS
+      - name: Seal only for this repository's release-signing environment
+        if: inputs.operation == 'seal'
+        env:
+          PEM: ${{ secrets.LSS_REDESIGN_SIGNING_KEY }}
+        run: |
+          python3 - <<'PY'
+          import base64, ctypes, json, os, pathlib
+          sodium = ctypes.CDLL('libsodium.so.23')
+          if sodium.sodium_init() < 0:
+              raise RuntimeError('libsodium unavailable')
+          public = base64.b64decode('taC/cKYiKwgoS4Jb+7wPyXcjPbaqjUkMYiETJrXaT10=', validate=True)
+          secret = os.environ['PEM'].encode()
+          if len(public) != 32 or not secret:
+              raise ValueError('Missing key')
+          sealed = ctypes.create_string_buffer(len(secret) + 48)
+          if sodium.crypto_box_seal(sealed, secret, ctypes.c_ulonglong(len(secret)), public) != 0:
+              raise RuntimeError('Sealing failed')
+          data = dict(key_id='3380204578043523366', encrypted_value=base64.b64encode(sealed.raw).decode())
+          pathlib.Path('sealed.json').write_text(json.dumps(data))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: inputs.operation == 'seal'
+        with:
+          name: release-signing-sealed
+          path: sealed.json
+          if-no-files-found: error
+          retention-days: 1
