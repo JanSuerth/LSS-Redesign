@@ -124,10 +124,6 @@ sim:
     followups: Folgeeinsätze
     loading: Angaben zum Einsatztyp werden geladen…
     empty: Für diesen Einsatztyp sind keine Angaben verfügbar.
-  groups:
-    - Disponierung erforderlich
-    - Unterwegs, Bedarf offen
-    - Bedarf erfüllt
   totals:
     - [Einsatz, Einsätze]
     - [Patient, Patienten]

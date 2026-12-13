@@ -57,9 +57,11 @@ test('SimModus is the default and brings the SimModus list; the game skin restor
     const body = page.locator('body');
     await expect(body).toHaveAttribute('data-lssr-skin', 'sim');
     expect(await background(page, 'body')).toBe(await resolved(page, 'page'));
-    // The SimModus list: one heading per state, the tools row, the footer, and rows with the state stripe.
+    // The SimModus list keeps the game's order and adds tools, totals and a state stripe.
     const list = page.locator('#missions_outer');
-    await expect(list.locator('.lssr-list-group')).toHaveCount(3);
+    await expect(list.locator('.lssr-list-group')).toHaveCount(0);
+    const sort = await list.locator('.lssr-list-tools #missions-sortable-select').elementHandle();
+    await sort.selectOption({ label: 'Newest' });
     await expect(list.locator('.lssr-list-tools #search_input_field_missions')).toHaveCount(1);
     await expect(list.locator('.lssr-list-foot')).toContainText('1 mission');
     const row = list.locator('.missionSideBarEntry > .panel').first();
@@ -76,6 +78,8 @@ test('SimModus is the default and brings the SimModus list; the game skin restor
     // The list's own parts go, and the moved nodes are back in the game's places.
     await expect(list.locator('.lssr-list-group, .lssr-list-tools, .lssr-list-foot')).toHaveCount(0);
     await expect(list.locator('#mission-filters-block > #search_input_field_missions')).toHaveCount(1);
+    expect(await sort.evaluate(node => node === document.querySelector('#mission-filters-block #missions-sortable-select'))).toBe(true);
+    await expect(list.locator('#missions-sortable-select')).toHaveValue('Newest');
     expect(await row.evaluate(node => getComputedStyle(node).display)).toBe('block');
     // Our own parts follow the game skin's tokens.
     expect(await background(page, '#lssr-window')).toBe('rgb(255, 255, 255)');
@@ -83,6 +87,38 @@ test('SimModus is the default and brings the SimModus list; the game skin restor
     await page.reload();
     await expect(body).toHaveAttribute('data-lssr-skin', 'game');
     await expect(list.locator('.lssr-list-group')).toHaveCount(0);
+});
+
+test('SimModus follows the native mission order across state changes and sorting', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en');
+    const sort = page.locator('.lssr-list-tools #missions-sortable-select');
+    await sort.evaluate(select => {
+        const body = document.getElementById('missions-panel-body');
+        const rows = ['finishing', 'unattended', 'attended'].map((state, index) => {
+            const row = body.querySelector('.missionSideBarEntry').cloneNode(false);
+            row.dataset.missionStateFilter = state;
+            const panel = row.appendChild(document.createElement('div'));
+            panel.className = 'panel';
+            panel.textContent = String(index);
+            return row;
+        });
+        const list = document.createElement('div');
+        list.id = 'mission_list';
+        list.append(...rows);
+        body.querySelector('.missionSideBarEntry').replaceWith(list);
+        // Stand in for the game's own sort handler.
+        select.addEventListener('change', () => list.replaceChildren(...rows.slice().reverse()));
+    });
+    const rows = page.locator('#missions-panel-body .missionSideBarEntry');
+    // CSS order can differ from DOM order.
+    const visibleOrder = () => rows.evaluateAll(nodes => nodes
+        .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
+        .map(node => node.textContent));
+    expect(await visibleOrder()).toEqual(['0', '1', '2']);
+    await rows.nth(1).evaluate(node => { node.dataset.missionStateFilter = 'finishing'; });
+    expect(await visibleOrder()).toEqual(['0', '1', '2']);
+    await sort.selectOption({ label: 'Newest' });
+    expect(await visibleOrder()).toEqual(['2', '1', '0']);
 });
 
 test('the panel heads and the mission type tabs have the same shape in every skin', async ({ page }) => {
@@ -146,7 +182,7 @@ test('the skin follows the game\'s dark theme, and the Redesign tab passes axe i
 
 test('a press on a native control in the SimModus list still reaches the game once', async ({ page }) => {
     await page.goto('https://game.test/?lang=en');
-    await expect(page.locator('#missions_outer .lssr-list-group')).toHaveCount(3);
+    await expect(page.locator('#missions_outer .lssr-list-tools')).toBeVisible();
     await page.getByRole('button', { name: 'Native mission control' }).click();
     expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
 });

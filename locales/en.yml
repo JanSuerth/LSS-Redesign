@@ -124,10 +124,6 @@ sim:
     followups: Follow-up missions
     loading: Loading mission type details…
     empty: No details available for this mission type.
-  groups:
-    - Dispatch needed
-    - En route, needs open
-    - Needs met
   totals:
     - [mission, missions]
     - [patient, patients]

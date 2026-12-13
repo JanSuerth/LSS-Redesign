@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["v2: Daily login, profile and other game windows now resize their contents with the window instead of leaving them clipped. Profile titles no longer show CSS from the profile icon (#182)."]
+}
