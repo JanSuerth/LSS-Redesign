@@ -10,7 +10,7 @@ on:
         default: nightly
         required: true
       candidate:
-        description: Stable only — exact tested Nightly tag (e.g. v2.0.12-nightly)
+        description: Stable — tested Nightly tag (leave blank only for the v1 migration)
         type: string
         required: false
       playtest:
@@ -75,7 +75,16 @@ jobs:
         run: |
           set -euo pipefail
           latest=$(gh release view --json tagName --jq .tagName)
-          if [[ "$CHANNEL" == nightly ]]; then
+          installed=$(awk '$2 == "@version" {print $3; exit}' leitstellenspiel-kartenlayout.user.js)
+          # Only the initial v1 installation lacks the v2 channel selector.
+          if [[ "$CHANNEL" == stable && -z "$CANDIDATE" ]]; then
+            [[ "$installed" == 1.* && "$latest" == layout-v1.* ]] || {
+              echo "::error::Stable requires a tested Nightly tag after the initial v1 migration."
+              exit 1
+            }
+            echo "MIGRATE_V1=true" >> "$GITHUB_ENV"
+          fi
+          if [[ "$CHANNEL" == nightly || -z "$CANDIDATE" ]]; then
             test -z "$CANDIDATE"
             version="2.0.$GITHUB_RUN_NUMBER"
             source_sha="$GITHUB_SHA"
@@ -98,7 +107,6 @@ jobs:
             gh release download "$CANDIDATE" --dir .local/v2-release \
               -p manifest.json -p module.js -p installer.txt -p changes.md
           fi
-          installed=$(awk '$2 == "@version" {print $3; exit}' leitstellenspiel-kartenlayout.user.js)
           for prior in "$installed" "${latest#v}"; do
             if [[ "$prior" == 2.* ]]; then
               test "$version" != "$prior"
@@ -110,7 +118,11 @@ jobs:
       - name: Verify the candidate before signing Stable or attest a new Nightly
         env:
           LSS_REDESIGN_SIGNING_KEY: ${{ secrets.LSS_REDESIGN_SIGNING_KEY }}
-        run: node scripts/sign-v2.mjs "$CHANNEL" "$VERSION"
+        run: |
+          if [[ "${MIGRATE_V1:-}" == true ]]; then
+            node scripts/sign-v2.mjs nightly "$VERSION"
+          fi
+          node scripts/sign-v2.mjs "$CHANNEL" "$VERSION"
       - name: Prepare the shared installer and the 2.0.5 migration URL
         if: inputs.channel == 'stable'
         run: |
@@ -121,6 +133,11 @@ jobs:
           cp "$file" "$migration"
           node scripts/check.mjs --v2-installer
           git add -- "$file" "$migration"
+          if git diff --cached --quiet -- "$file" "$migration"; then
+            echo "Installer unchanged. Only the signed module needs publishing."
+            exit 0
+          fi
+          echo "PUSH_INSTALLER=true" >> "$GITHUB_ENV"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Publish shared v2 installer $VERSION" -- "$file" "$migration"
@@ -139,7 +156,9 @@ jobs:
           [Install LSS-Redesign](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js) once. Choose Stable or Nightly under **LSSR → Redesign → Update channel** and reload. The first v2 Stable release enables this selector for v1 users. v1 settings are not imported.
           NOTES
           if [[ "$CHANNEL" == stable ]]; then
-            printf '\nPromoted from %s.\n' "$CANDIDATE" >> notes.md
+            if [[ -n "$CANDIDATE" ]]; then
+              printf '\nPromoted from %s.\n' "$CANDIDATE" >> notes.md
+            fi
             gh release create "v$VERSION" --latest --target "$SOURCE_SHA" --title "LSS-Redesign $VERSION" \
               --notes-file notes.md module.js lss-redesign-v2.user.js manifest.json
           else
@@ -147,7 +166,7 @@ jobs:
               --title "LSS-Redesign $VERSION Nightly" --notes-file notes.md module.js manifest.json installer.txt changes.md
           fi
       - name: Publish the installer without overwriting concurrent changes
-        if: inputs.channel == 'stable'
+        if: inputs.channel == 'stable' && env.PUSH_INSTALLER == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

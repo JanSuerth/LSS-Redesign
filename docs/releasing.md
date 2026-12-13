@@ -6,14 +6,18 @@
 
 For UI changes, complete the [player checklist](spieltest.md) on the candidate version in the real game when access is available, and link the record in the release issue or PR. Record browser, game edition, layout/installer versions and LSSM status. If real-game access is unavailable, state that explicitly, link the relevant automated fixture/browser results, and name every untested combination. Resolve observed failures in controls, live countdowns or obscured content before publishing. See [testing](testing.md) for automated checks.
 
+## One-time v1 migration
+
+When both the public installer and GitHub Latest are still v1, select **stable** and leave the candidate blank. The workflow builds from the approved main commit, attests it locally in the job and verifies it before signing Stable. This does not publish an intermediate prerelease. Once v2 is live, an empty Stable candidate is rejected.
+
 ## GitHub Releases
 
 Use [Publish v2](../.github/workflows/publish-v2.yml) on main with explicit approval for each publication. Include the playtest record above. Nightly is a channel name. There is no scheduled release. Merging a pull request does not publish a game update.
 
 1. Add player-facing changes in [changes/](../changes/README.md). Run the source checks, Chromium and Tampermonkey tests and review the change.
 2. Select **nightly** and leave the candidate blank. The workflow assigns `2.0.N` using the run number, creates a new prerelease tagged `v2.0.N-nightly` and leaves Latest alone. The generated GitHub release notes include all changed notes since the previous Stable source tag. The first release includes all pending notes.
-3. Test that exact Nightly. Record its tag. Fixes go into a new Nightly. Before the first v2 Stable, test the candidate in an isolated profile using signed fixtures. The existing v1 installer cannot select Nightly.
-4. To promote, select **stable** and enter the exact Nightly tag. The workflow checks the published prerelease, its source commit on main, version, both signatures and the downloaded artifacts. It signs the same module for Stable, publishes `v2.0.N` as Latest at that commit, and pushes the matching installer to main. Later changes on main are excluded. Both tags remain accessible.
+3. Test that exact Nightly. Record its tag. Fixes go into a new Nightly.
+4. To promote, select **stable** and enter the exact Nightly tag. The workflow checks the published prerelease, its source commit on main, version, both signatures and the downloaded artifacts. It signs the same module for Stable, publishes `v2.0.N` as Latest at that commit, and pushes the installer only if its code or metadata changed. Module-only releases keep the installer version and bytes unchanged. Later changes on main are excluded. Both tags remain accessible.
 5. Check the GitHub release assets, public install URL, channel selection and offline reload. Confirm the old Beta 2.0.5 update URL serves identical bytes. A concurrent push can stop the installer push after the release is live. Inspect the release first and recover the exact verified installer from that release. Never move or overwrite a published tag. Roll back changes in a new Nightly with a higher version.
 
 ## v2 channels

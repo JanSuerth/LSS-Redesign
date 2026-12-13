@@ -1,6 +1,6 @@
 import { generateKeyPairSync } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { buildRelease } from '../scripts/build-v2-release.mjs';
+import { buildRelease, stableInstaller } from '../scripts/build-v2-release.mjs';
 import { attest, verifyCandidate } from '../scripts/v2-candidate.mjs';
 import { signRelease } from '../scripts/sign-v2.mjs';
 
@@ -23,5 +23,19 @@ test('Stable re-signs exactly the tested Nightly and rejects substituted artifac
     }
     for (const change of [{ channel: 'stable' }, { signature: promoted.signature }, { candidate: promoted.signature }]) {
         expect(() => verifyCandidate(files, { ...manifest, ...change }, keys.publicKey)).toThrow();
+    }
+});
+
+test('module updates retain the installed loader until its contents change', () => {
+    const pair = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+    const key = pair.publicKey.export({ format: 'jwk' });
+    const first = stableInstaller('2.0.6', key, '// @version      1.8.18');
+    expect(first).toContain('// @version      2.0.6');
+    expect(stableInstaller('2.0.7', key, first) === first).toBe(true);
+    for (const old of [first.replace('GM_xmlhttpRequest', 'oldGrant'), first + '// changed loader']) {
+        const replacement = stableInstaller('2.0.7', key, old);
+        expect(replacement).toContain('// @version      2.0.7');
+        expect(replacement).toContain('"version":"2.0.7"');
+        expect(replacement === stableInstaller('2.0.7', key)).toBe(true);
     }
 });
