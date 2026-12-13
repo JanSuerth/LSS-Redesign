@@ -58,7 +58,12 @@ for (const name of readdirSync(new URL('docs/layouts/', root))) {
 }
 const hosts = source => [...source.matchAll(/^\/\/ @match\s+(\S+)/gm)].map(match => match[1]).sort();
 const installerTemplate = read('installer.user.js.in').toString('utf8');
-assert.deepEqual(hosts(read('leitstellenspiel-kartenlayout.user.js').toString('utf8')), hosts(installerTemplate), 'Published package game hosts');
+// Published installers can predate a host change. Compare the newly built release only.
+if (process.argv[2] === '--v2-installer') {
+    const candidate = read(installerFile(process.argv[3])).toString('utf8');
+    assert.deepEqual(hosts(candidate), hosts(installerTemplate), 'New installer game hosts');
+    assert.equal(candidate, read('.local/v2-release/lss-redesign-v2.user.js').toString('utf8'), 'Release asset');
+}
 
 const key = createPublicKey({ format: 'jwk', key: readJSON('pages-public-key.json') });
 assert(verify('sha256', Buffer.from(JSON.stringify([pages.schema, pages.version, pages.sha256])),
@@ -103,7 +108,7 @@ assert.equal(new Set(displayNames.map(([, locale]) => locale)).size, displayName
 function checkV2Installer(source, channel) {
     execFileSync(process.execPath, ['--check'], { input: source });
     assert.deepEqual(installerIdentity(source), installedIdentity);
-    assert.deepEqual(hosts(source), hosts(installerTemplate));
+    assert(hosts(source).length > 0, 'Published installer game hosts');
     const version = source.match(/^\/\/ @version +(.+)$/m)?.[1];
     assert.match(version, /^2\.\d+\.\d+$/);
     const options = JSON.parse(source.match(/\}\)\((\{.+\})\);\s*$/)?.[1] ?? 'null');

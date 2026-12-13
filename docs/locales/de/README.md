@@ -8,8 +8,10 @@ Ein Tampermonkey-Skript für Karte, Einsatzliste und Einsatzfenster in Leitstell
 
 Installiere [Tampermonkey](https://www.tampermonkey.net/). Wähle einen Installer, bestätige die Installation in Tampermonkey und lade das Spiel neu.
 
-- [Stable](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js) installiert derzeit v1. Bei aktivierten automatischen Updates wechselt Tampermonkey mit der ersten stabilen v2 auf diese Version.
-- [Beta](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/lss-redesign-beta.user.js) ersetzt v1 durch die v2-Vorabversion. Tampermonkey zeigt **LSS-Redesign (Beta)** an. Alternativ findest du das Skript auf der [Beta-Release-Seite](https://github.com/JanSuerth/LSS-Redesign/releases/tag/beta).
+- [Stable](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js) installiert derzeit v1. Bei aktivierten automatischen Updates bietet Tampermonkey die erste stabile v2 hier an. Bestätige das Update, falls du dazu aufgefordert wirst.
+- [Beta](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/lss-redesign-beta.user.js) ersetzt v1 durch die v2-Vorabversion. Tampermonkey zeigt **LSS-Redesign (Beta)** an. Falls der Link während der Veröffentlichung noch fehlt, findest du das Skript auf der [Beta-Release-Seite](https://github.com/JanSuerth/LSS-Redesign/releases/tag/beta).
+
+v2 übernimmt keine Einstellungen aus v1. Beim ersten Start braucht v2 eine Verbindung zu GitHub. Scheitert der Download, öffnet sich das Spiel ohne Redesign.
 
 Für automatische Installer-Updates nutzt Tampermonkey die Installationsadresse. Unter **LSSR → Redesign → Update-Kanal** wählst du in v2 die signierten Module für alle Länderfassungen ab dem nächsten Seitenaufruf. Die Installationsadresse bleibt gleich. Solange v2 Stable fehlt, bleibt die Beta aktiv.
 

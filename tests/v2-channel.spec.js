@@ -48,13 +48,20 @@ async function settings(page) {
 
 test('Stable and Beta share an identity but have distinct labels and installer update URLs', () => {
     const listing = text => text.split('\n').filter(line => /^\/\/ @((name|description)(:\S+)?|namespace|icon)\s/u.test(line));
-    const old = listing(readFileSync('leitstellenspiel-kartenlayout.user.js', 'utf8'));
+    const published = readFileSync('leitstellenspiel-kartenlayout.user.js', 'utf8');
+    const old = listing(published);
+    const urls = script => script.match(/^\/\/ @(update|download)URL .+$/gmu);
+    expect(urls(stable.loader)).toEqual(urls(published));
+    if (/^\/\/ @version +1\./m.test(published)) {
+        const version = published.match(/^\/\/ @version +(\S+)/m)[1];
+        expect(stable.manifest.version.localeCompare(version, 'en', { numeric: true })).toBeGreaterThan(0);
+    }
     expect(old).toContain('// @name:de      LSS-Redesign');
     expect(old.some(line => line.startsWith('// @icon '))).toBe(true);
     for (const build of [stable, beta]) {
         const file = build === stable ? 'leitstellenspiel-kartenlayout.user.js' : 'lss-redesign-beta.user.js';
         const url = 'https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/' + file;
-        expect(build.loader.match(/^\/\/ @(update|download)URL .+$/gmu)).toEqual([
+        expect(urls(build.loader)).toEqual([
             '// @updateURL    ' + url, '// @downloadURL  ' + url,
         ]);
         expect(listing(build.loader)).toEqual(old.map(line =>

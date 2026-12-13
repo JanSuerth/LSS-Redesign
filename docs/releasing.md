@@ -32,6 +32,8 @@ CI pull-request checks verify releases with the public key only and cannot acces
 
 ## Publish an installer update
 
+This v1 procedure retires at the first Stable v2 release. The v1 builder then refuses to overwrite the shared installer. Use [v2 channels](#v2-channels) for all subsequent installers.
+
 When you change installer behavior, metadata, or the allowed settings bridge, add a note with `"component": "installer"` in `changes/`. To release the installer, run `node scripts/release.mjs installer` on a release branch from the current `main`. It bumps `installerVersion` in `installer.user.js.in` and writes the Installer changelog and README highlights. Choose a higher package version for Tampermonkey. Installer releases still go through a pull request, so only one may be open at a time.
 
 Run `npm test` for both browser projects.
@@ -62,7 +64,7 @@ Before the first beta, confirm that the protected `pages-release` environment st
 
 The workflow checks the generated installer, publishes the signed release, then pushes only the selected installer to main. If the push fails, the release may already be live. Check main before starting a fresh run. Verify that the raw installer matches the release asset byte for byte. Only the first Stable v2 publication replaces v1 at its existing address. Do not publish a v1 installer there afterwards.
 
-Confirm the update of the existing Tampermonkey entry. Both channels keep the base name, namespace and icon. The localized Beta label identifies the installer even when Stable modules are selected. Import Beta once for versions 2.0.3 and 2.0.4 to enable installer updates. Disable development builds before playing.
+Confirm the update of the existing Tampermonkey entry. Both channels keep the base name, namespace and icon. The localized Beta label identifies the installer even when Stable modules are selected. Import Beta once for versions 2.0.3 and 2.0.4 to enable installer updates. Beta releases continue to update the Beta installer after Stable launches. To change only the modules, use the in-game selector. To change the installer track, import the desired installer and confirm the replacement. Disable development builds before playing.
 
 **Migration from standalone beta 2.0.2:** export the v2 backup in each edition first, disable the separate “LSS-Redesign v2” entry, then import the new installer URL once. Restore those backups in the updated script. The old beta's private storage cannot transfer automatically. Do not run both scripts together. v1 settings are not imported.
 

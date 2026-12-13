@@ -8,8 +8,10 @@ Een Tampermonkey-userscript voor de kaart, de inzetlijst en inzetvensters in Mel
 
 Installeer [Tampermonkey](https://www.tampermonkey.net/). Kies één installatiescript, bevestig de installatie in Tampermonkey en laad het spel opnieuw.
 
-- [Stable](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js) installeert nu v1. Als automatische updates aanstaan, stapt Tampermonkey over op v2 zodra de eerste stabiele v2 verschijnt.
-- [Beta](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/lss-redesign-beta.user.js) vervangt v1 door de testversie van v2. Tampermonkey toont **LSS-Redesign (Beta)**. Je vindt het script ook op de [releasepagina van de bèta](https://github.com/JanSuerth/LSS-Redesign/releases/tag/beta).
+- [Stable](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js) installeert nu v1. Met automatische updates biedt Tampermonkey hier de eerste stabiele v2 aan. Bevestig de update als daarom wordt gevraagd.
+- [Beta](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/lss-redesign-beta.user.js) vervangt v1 door de testversie van v2. Tampermonkey toont **LSS-Redesign (Beta)**. Als de link tijdens de publicatie nog niet werkt, vind je het script op de [releasepagina van de bèta](https://github.com/JanSuerth/LSS-Redesign/releases/tag/beta).
+
+v2 neemt de instellingen van v1 niet over. Bij de eerste start heeft v2 een verbinding met GitHub nodig. Als de download mislukt, opent het spel zonder redesign.
 
 Tampermonkey gebruikt het installatieadres voor automatische updates van het installatiescript. In v2 kies je via **LSSR → Redesign → Updatekanaal** de ondertekende modules voor alle edities. De keuze geldt zodra je de pagina opnieuw laadt. Het installatieadres blijft gelijk. Zolang v2 Stable ontbreekt, blijft Beta actief.
 

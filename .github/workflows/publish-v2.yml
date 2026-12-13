@@ -72,7 +72,7 @@ jobs:
         run: |
           file=$(node --input-type=module -e "import { installerFile } from './scripts/v2-installer.mjs'; console.log(installerFile(process.env.CHANNEL))")
           cp .local/v2-release/lss-redesign-v2.user.js "$file"
-          node scripts/check.mjs
+          node scripts/check.mjs --v2-installer "$CHANNEL"
           git add -f -- "$file"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

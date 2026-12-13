@@ -10,8 +10,10 @@ A customizable Tampermonkey userscript for Leitstellenspiel, MissionChief, Meldk
 
 Install [Tampermonkey](https://www.tampermonkey.net/). Choose one installer, confirm the installation in Tampermonkey and reload the game.
 
-- [Stable](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js) currently installs v1. With automatic updates enabled, Tampermonkey will upgrade it to v2 when the first stable v2 is released.
-- [Beta](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/lss-redesign-beta.user.js) replaces v1 with the v2 preview. Tampermonkey shows **LSS-Redesign (Beta)**. An alternative download is on the [beta release page](https://github.com/JanSuerth/LSS-Redesign/releases/tag/beta).
+- [Stable](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js) currently installs v1. With automatic updates enabled, Tampermonkey will offer the first stable v2 here. Confirm the update if prompted.
+- [Beta](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/lss-redesign-beta.user.js) replaces v1 with the v2 preview. Tampermonkey shows **LSS-Redesign (Beta)**. If the link is unavailable during publication, use the userscript on the [beta release page](https://github.com/JanSuerth/LSS-Redesign/releases/tag/beta).
+
+v2 starts with new settings and does not import v1 preferences. The first launch needs a connection to GitHub. If the download fails, the game opens without the redesign.
 
 Tampermonkey follows the installer URL for automatic updates. In v2, **LSSR → Redesign → Update channel** selects the signed modules for all game editions on the next page load. The installer URL stays the same. Until v2 Stable is available, Beta stays active.
 
