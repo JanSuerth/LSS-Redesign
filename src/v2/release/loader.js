@@ -67,31 +67,47 @@ export async function loadRelease({ channel: initial, version, publicKey }) {
     }
 
     // An opt-in to previews still includes Stable. Compare only verified releases.
+    let invalidNightly;
     async function readCache(target) {
         const entry = GM_getValue(cacheKey(target));
         if (!await authentic(entry?.manifest, target)) return;
-        return { manifest: entry.manifest, source: await matches(entry.source, entry.manifest) ? entry.source : undefined };
+        const source = await matches(entry.source, entry.manifest) ? entry.source : undefined;
+        if (target === 'nightly') invalidNightly = source ? undefined : entry.manifest.version;
+        return { manifest: entry.manifest, source };
     }
 
     function latest(stable, nightly) {
-        return nightly && (!stable || newer(nightly.manifest.version, stable.manifest.version)) ? nightly : stable;
+        // Keep signed version floors for repair, but only run bytes that passed the digest check.
+        if (!stable?.source) return nightly?.source ? nightly : undefined;
+        return nightly?.source && newer(nightly.manifest.version, stable.manifest.version) ? nightly : stable;
     }
 
-    async function newestNightly() {
+    async function newestNightly(manual) {
+        // GitHub's anonymous API quota is shared by browsers on the same network.
+        const key = cacheKey('nightly') + ':index';
+        const saved = GM_getValue(key);
+        const age = Date.now() - saved?.time;
+        const pattern = /^v(2\.(?:0|[1-9]\d{0,7})\.(?:0|[1-9]\d{0,7}))-nightly$/u;
+        if (!manual && saved?.installer === version && age >= 0 && age < 3600000) {
+            if (saved.tag === null) return;
+            const cached = typeof saved.tag === 'string' && pattern.exec(saved.tag)?.[1];
+            if (cached) return cached;
+        }
         const list = JSON.parse(await download(index));
         let best;
         for (const item of list) {
             if (!item.prerelease || item.draft || typeof item.tag_name !== 'string') continue;
-            const candidate = /^v(2\.(?:0|[1-9]\d{0,7})\.(?:0|[1-9]\d{0,7}))-nightly$/u.exec(item.tag_name)?.[1];
+            const candidate = pattern.exec(item.tag_name)?.[1];
             if (candidate && (!best || newer(candidate, best))) best = candidate;
         }
+        GM_setValue(key, { installer: version, time: Date.now(), tag: best ? 'v' + best + '-nightly' : null });
         return best;
     }
 
-    async function refresh(target, previous) {
+    async function refresh(target, previous, manual) {
         const key = cacheKey(target);
-        const preview = target === 'nightly' ? await newestNightly() : undefined;
-        if (target === 'nightly' && !preview) return;
+        const preview = target === 'nightly' ? await newestNightly(manual) : undefined;
+        if (target === 'nightly' && (!preview || newer(version, preview))) return null;
         const base = releases + (preview ? 'download/v' + preview + '-nightly/' : 'latest/download/');
         const manifest = JSON.parse(await download(base + 'manifest.json'));
         if (preview && manifest.version !== preview) return;
@@ -108,6 +124,7 @@ export async function loadRelease({ channel: initial, version, publicKey }) {
             await authentic(current?.manifest, target) && newer(current.manifest.version, manifest.version)) return;
         const entry = { manifest, source };
         GM_setValue(key, entry);
+        if (target === 'nightly') invalidNightly = undefined;
         return entry;
     }
 
@@ -117,14 +134,15 @@ export async function loadRelease({ channel: initial, version, publicKey }) {
         return { stable, nightly, best: latest(stable, nightly) };
     }
 
-    async function update(target, entries) {
+    async function update(target, entries, manual = false) {
         const check = async (name, previous) => {
-            try { return await refresh(name, previous); } catch { return undefined; }
+            try { return await refresh(name, previous, manual); } catch { return undefined; }
         };
         const [stable, nightly] = await Promise.all([
             check('stable', entries.stable),
             target === 'nightly' ? check('nightly', entries.nightly) : undefined,
         ]);
+        if (manual && target === 'nightly' && nightly === undefined) return;
         const found = latest(stable, nightly);
         if (!found || (entries.best && newer(entries.best.manifest.version, found.manifest.version))) return;
         GM_setValue(cacheKey(target) + ':checked', Date.now());
@@ -134,7 +152,10 @@ export async function loadRelease({ channel: initial, version, publicKey }) {
     async function choose(target) {
         if (!valid(target)) return false;
         const entries = await cachedFor(target);
-        if (!(target === channel && entries.best?.source) && !await update(target, entries)) return false;
+        if (target !== channel || !entries.best) {
+            const found = await update(target, entries, true);
+            if (!found && !entries[target]?.source) return false;
+        }
         GM_setValue(preference, target);
         return true;
     }
@@ -143,12 +164,12 @@ export async function loadRelease({ channel: initial, version, publicKey }) {
         // Only a UI hint. Execution always re-verifies the cache.
         const nightly = GM_getValue(cacheKey('nightly'))?.manifest?.version;
         const stable = GM_getValue(cacheKey('stable'))?.manifest?.version ?? version;
-        return typeof nightly === 'string' && newer(nightly, stable);
+        return typeof nightly === 'string' && nightly !== invalidNightly && newer(nightly, stable);
     }
 
     async function check() {
         const target = selected();
-        const release = await update(target, await cachedFor(target));
+        const release = await update(target, await cachedFor(target), true);
         return release?.manifest;
     }
 

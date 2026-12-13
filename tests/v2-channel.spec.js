@@ -33,7 +33,9 @@ async function setup(page, stableBuild, legacy = false, preference = 'nightly', 
             });
         };
         window.GM_xmlhttpRequest = ({ url, onload }) => {
+            if (localStorage.offline) return onload({ status: 503 });
             if (url.startsWith('https://api.github.com/')) {
+                localStorage.indexRequests = Number(localStorage.indexRequests ?? 0) + 1;
                 const list = [{ tag_name: 'v2.0.999-nightly', draft: true, prerelease: true },
                     { tag_name: 'v2.0.888-nightly', prerelease: false }, { tag_name: 'beta', prerelease: true }];
                 if (nightly) list.push({ tag_name: 'v' + nightly.manifest.version + '-nightly', prerelease: true });
@@ -193,4 +195,52 @@ test('legacy Beta preference maps to Nightly and manual checks use the saved cha
     await expect(page.getByRole('link', { name: 'Änderungsprotokoll' })).toHaveAttribute('href',
         'https://github.com/JanSuerth/LSS-Redesign/releases');
     expect(await page.evaluate(() => window.__nativeActions ?? 0)).toBe(0);
+});
+
+test('offline choices use verified copies and manual checks report failure', async ({ page }) => {
+    await setup(page, stable);
+    await page.goto('https://game.test/?lang=de');
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-lssr-channel', 'nightly');
+    await page.evaluate(() => localStorage.setItem('offline', '1'));
+    for (const target of ['stable', 'nightly']) {
+        await (await settings(page)).selectOption(target);
+        await page.getByRole('button', { name: 'Übernehmen', exact: true }).click();
+        await expect(page.getByText(/ist bereit\./)).toBeVisible();
+        await page.reload();
+        await expect(html).toHaveAttribute('data-lssr-channel', target);
+    }
+    await settings(page);
+    await page.getByRole('button', { name: 'Nach Updates suchen' }).click();
+    await expect(page.getByText(/Nightly bleibt ausgewählt/)).toBeVisible();
+});
+
+test('corrupt Nightly falls back to verified Stable offline and can be repaired', async ({ page }) => {
+    await setup(page, stable);
+    await page.goto('https://game.test/?lang=de');
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-lssr-channel', 'nightly');
+    const key = 'lssr2:release:nightly';
+    await page.evaluate(key => {
+        const entry = JSON.parse(localStorage[key]);
+        entry.source += '!';
+        localStorage[key] = JSON.stringify(entry);
+        localStorage.offline = '1';
+    }, key);
+    await page.reload();
+    await expect(html).toHaveAttribute('data-lssr-version', '2.0.3');
+    await expect(await settings(page)).toHaveValue('nightly');
+    await expect(page.getByText(/Bis eine neuere Nightly/)).toBeVisible();
+    await page.evaluate(key => {
+        localStorage.removeItem('offline');
+        localStorage.removeItem(key + ':checked');
+    }, key);
+    await page.reload();
+    await expect.poll(() => page.evaluate(key => !JSON.parse(localStorage[key]).source.endsWith('!'), key)).toBe(true);
+    await page.reload();
+    await expect(html).toHaveAttribute('data-lssr-channel', 'nightly');
+    expect(await page.evaluate(() => localStorage.indexRequests)).toBe('1');
+    await settings(page);
+    await page.getByRole('button', { name: 'Nach Updates suchen' }).click();
+    await expect.poll(() => page.evaluate(() => localStorage.indexRequests)).toBe('2');
 });
