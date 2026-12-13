@@ -1,8 +1,7 @@
-// The SimModus list's own parts (ported from v1, #146): a heading per state, a tools row in the head, a footer with
+// The SimModus list's own parts (ported from v1, #146): a tools row in the head, a footer with
 // totals, the patient count of each mission and the flash of a new mission. The game's nodes keep their ids, classes
 // and handlers; the few that move return to their places on teardown.
 import { wordsFor } from '../../core/words.js';
-import { listStates } from './list.js';
 
 /**
  * Moves search, sorting and speed into a row of their own below the mission types. Returns the teardown.
@@ -46,12 +45,11 @@ function mountHead(doc, missionsOuter) {
 export function mountList(doc, missionsOuter) {
     const listBody = missionsOuter.querySelector('#missions-panel-body');
     if (!listBody) return () => {};
-    const t = wordsFor(doc, 'sim');
-    const words = { groups: t.list('groups'), totals: t.list('totals') };
+    const labels = wordsFor(doc, 'sim').list('totals');
     const stopHead = mountHead(doc, missionsOuter);
     const foot = doc.createElement('div');
     foot.className = 'lssr-list-foot';
-    const totals = words.totals.map(() => {
+    const totals = labels.map(() => {
         const item = doc.createElement('span');
         const value = doc.createElement('b');
         const label = doc.createTextNode('');
@@ -60,16 +58,6 @@ export function mountList(doc, missionsOuter) {
         return { value, label };
     });
     listBody.after(foot);
-    const groups = listStates.map((state, index) => {
-        const group = doc.createElement('h3');
-        group.className = 'lssr-list-group';
-        group.dataset.state = state;
-        const name = doc.createElement('span');
-        const count = doc.createElement('b');
-        group.append(name, ' ', count);
-        listBody.append(group);
-        return { state, index, group, name, count };
-    });
     const known = new WeakSet();
     const timers = new Set();
     let frame = 0;
@@ -82,8 +70,6 @@ export function mountList(doc, missionsOuter) {
     };
     const sync = () => {
         frame = 0;
-        /** @type {Map<string, number>} */
-        const counts = new Map(listStates.map(state => [state, 0]));
         let shown = 0;
         let shownPatients = 0;
         for (const entry of /** @type {NodeListOf<HTMLElement>} */ (listBody.querySelectorAll('.missionSideBarEntry'))) {
@@ -113,39 +99,24 @@ export function mountList(doc, missionsOuter) {
                     else panel.removeAttribute('data-lssr-patients');
                 }
             }
-            const state = entry.getAttribute('data-mission-state-filter');
-            if (state && counts.has(state) && visible) counts.set(state, counts.get(state) + 1);
         }
         started = true;
-        for (const { state, index, group, name, count } of groups) {
-            // The game's own state filter names the group in every edition.
-            const label = missionsOuter.querySelector(`#mission_select_${state}`)?.getAttribute('title')?.trim() || words.groups[index];
-            if (name.textContent !== label) name.textContent = label;
-            const value = String(counts.get(state));
-            if (count.textContent !== value) count.textContent = value;
-            if (group.dataset.count !== value) group.dataset.count = value;
-            if (!group.isConnected) listBody.append(group);
-        }
         [shown, shownPatients].forEach((number, index) => {
             const { value, label } = totals[index];
-            const text = words.totals[index][number === 1 ? 0 : 1];
+            const text = labels[index][number === 1 ? 0 : 1];
             if (value.textContent !== String(number)) value.textContent = String(number);
             if (label.data !== text) label.data = text;
         });
         if (!foot.isConnected) listBody.after(foot);
     };
     const schedule = () => { frame ||= requestAnimationFrame(sync); };
-    const observer = new MutationObserver(records => {
-        if (records.every(record => groups.some(({ group }) => group.contains(record.target)))) return;
-        schedule();
-    });
+    const observer = new MutationObserver(schedule);
     observer.observe(listBody, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
     sync();
     return () => {
         observer.disconnect();
         cancelAnimationFrame(frame);
         for (const timer of timers) clearTimeout(timer);
-        for (const { group } of groups) group.remove();
         foot.remove();
         stopHead();
         for (const panel of listBody.querySelectorAll('.missionSideBarEntry > .panel')) {

@@ -52,7 +52,7 @@ async function openWindow(page, src) {
         frame.style.cssText = 'width: 98px; height: 68px; display: inline; border: 0;';
         frame.setAttribute('src', address);
     }, src);
-    await expect(page.frameLocator('#lightbox_box iframe').locator('h1').first()).toBeAttached();
+    await expect(page.frameLocator('#lightbox_box iframe').locator('h1, h2').first()).toBeAttached();
     // Once the page has loaded, the game sizes its container to the box it set, less the footer.
     await page.evaluate(() => {
         const box = document.getElementById('lightbox_box');
@@ -322,3 +322,26 @@ test('the alliance start page marks its /alliances link as current', async ({ co
     await expect(frame.locator('.navbar-nav a[href="/alliances/1"]')).toHaveAttribute('aria-current', 'page');
     await expect(frame.locator('a[href="/verband/news/1"]')).not.toHaveAttribute('aria-current', 'page');
 });
+
+for (const [path, heading, title] of [['/daily_bonuses', 'h2', 'Daily login'], ['/profile', 'h1', 'Profile']]) {
+    test(`${title} follows the game window even on an unlisted route`, async ({ context, page }) => {
+        const icon = path === '/profile'
+            ? '<style>.profile-icon { display: inline-block; }</style><div class="profile-icon"></div>' : '';
+        await context.route(`https://game.test${path}`, route => route.fulfill({ contentType: 'text/html', body: `<!doctype html>
+<html lang="en"><head><link rel="stylesheet" href="/fixture/native.css"></head><body style="padding:0">
+<div id="iframe-inside-container" class="container-fluid" style="overflow:auto">
+    <${heading}>${icon}${title}</${heading}>
+    <button>Details</button>
+</div></body></html>` }));
+        await openWindow(page, path);
+        const frame = page.frameLocator('#lightbox_box iframe');
+        await expect(frame.locator('.lssr-bar-title')).toHaveText(title);
+        const content = frame.locator('#iframe-inside-container');
+        for (const width of [1280, 900]) {
+            await page.setViewportSize({ width, height: 800 });
+            await expect.poll(() => content.evaluate(node =>
+                node.clientWidth === innerWidth && node.clientHeight === innerHeight - 32 - 39)).toBe(true);
+            await expect(frame.getByRole('button', { name: 'Details' })).toBeInViewport();
+        }
+    });
+}

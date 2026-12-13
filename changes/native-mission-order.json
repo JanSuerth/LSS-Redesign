@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["SimModus follows the game's mission sorting without grouping missions by status (#156)."]
+}

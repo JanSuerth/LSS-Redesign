@@ -124,10 +124,6 @@ sim:
     followups: Vervolgmeldingen
     loading: Informatie over het meldingtype wordt geladen…
     empty: Er is geen informatie beschikbaar over dit meldingtype.
-  groups:
-    - Alarmering nodig
-    - Onderweg, behoefte open
-    - Behoefte gedekt
   totals:
     - [inzet, inzetten]
     - [patiënt, patiënten]
