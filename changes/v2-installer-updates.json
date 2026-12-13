@@ -1,0 +1,10 @@
+{
+  "component": "layout",
+  "changelog": ["v2: Tampermonkey can update the installer independently of the signed modules (#155)."],
+  "readme": ["v2: One permanent installer URL."],
+  "notes": {
+    "de": ["Tampermonkey kann den v2-Installer automatisch aktualisieren."],
+    "en": ["Tampermonkey can update the v2 installer automatically."],
+    "nl": ["Tampermonkey kan het v2-installatiescript automatisch bijwerken."]
+  }
+}

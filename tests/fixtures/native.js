@@ -477,6 +477,8 @@
         if (scenario === 'shared' || scenario === 'unavailable') {
             for (const action of actions.querySelectorAll('.alert_next_alliance, #mission_alliance_share_btn')) action.remove();
         }
+        // The game can show the share link without the combined dispatch-and-share control.
+        if (scenario === 'linkOnly') for (const action of actions.querySelectorAll('.alert_next_alliance')) action.remove();
         if (query.has('noNext')) actions.querySelector('#mission_next_mission_btn').remove();
         if (scenario === 'involved') {
             const icon = document.createElement('span');

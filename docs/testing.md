@@ -28,6 +28,24 @@ Use `npm run test:headed` to watch the fixtures, `PW_FIREFOX=1 npm test` to add 
 
 Fixtures in `tests/fixtures/` intentionally contain only sample data. `tests/harness.js` supplies a synchronous Tampermonkey storage mock with cross-document notifications, mocked network transport, and an ephemeral signing key. Game URLs are `https://game.test` and `https://other-game.test`; no request reaches those hosts. The CSS approximates the native structure and is not the game's Bootstrap stylesheet. The suite mocks Tampermonkey and does not load LSSM. See the real Tampermonkey extension section below.
 
+## PR score
+
+The read-only score workflow compares the two commits from the pull request event and writes a job summary and a `pr-score-*` artifact with measurements and screenshots. A workflow on the default branch reads the measurements from the completed run and updates one bot comment for pull requests from this repository. Fork pull requests get the summary and artifact. The score never blocks a merge (#163).
+
+The SimModus measurements use exactly 300 synthetic missions. The report shows how many of the five runs reached readiness. It reports both timing medians only when all five finish. Main-thread blocking counts the portion of long tasks before readiness. A base commit without a v2 build or dependency lockfile is shown as `n/a`.
+
+To compare locally, run `npm ci` and `npx playwright install chromium` in the current checkout. Use the pull request event's base SHA in place of `origin/main` when reproducing a specific run.
+
+```sh
+git worktree add --detach .score/base origin/main
+if [ -f .score/base/scripts/build-v2.mjs ] && [ -f .score/base/package-lock.json ]; then
+  npm ci --prefix .score/base
+fi
+node scripts/pr-score.mjs measure .score/base --allow-missing-build --out .score/base.json --shots .score/shots/base
+node scripts/pr-score.mjs measure --out .score/head.json --shots .score/shots/head
+node scripts/pr-score.mjs report .score/base.json .score/head.json
+```
+
 ## Real Tampermonkey extension
 
 The fixture suite mocks Tampermonkey. A separate Chromium suite runs the development build inside the real Tampermonkey extension:

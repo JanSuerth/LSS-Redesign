@@ -35,9 +35,9 @@ A police host (for example `polizei.leitstellenspiel.de`) and its main edition a
 
 **Blocking checks:** build, typecheck, Chromium tests and a short smoke test in real Tampermonkey.
 
-**Non-blocking score:** one comment per pull request compares it with `main`: axe violations, the performance budget, and before and after screenshots of the main views. A worse score is a reason to look, not a reason to block the release.
+**Non-blocking score:** the job summary compares the pull request with its base commit using axe violations per view, script size, SimModus readiness and main-thread blocking on 300 missions. The workflow artifact includes screenshots. Pull requests from this repository also get one bot comment. A worse score is a reason to look, not a reason to block the release.
 
-Until the v2 build and the score comment exist ([#163](https://github.com/JanSuerth/LSS-Redesign/issues/163)), CI runs the existing Chromium suite. Its axe assertions still fail a run.
+The score comes from `.github/workflows/score.yml` and `scripts/pr-score.mjs`. `.github/workflows/score-comment.yml` publishes the comment ([#163](https://github.com/JanSuerth/LSS-Redesign/issues/163)). Until the v1 suite is retired, its axe assertions still fail a run.
 
 ## Documentation
 

@@ -22,6 +22,9 @@ if (!commitPattern.test(commit ?? '') || (releaseOnly ? args.length !== 2 :
 const root = new URL('../', import.meta.url);
 const sourcePath = 'src/kartenlayout.js';
 const installerName = 'leitstellenspiel-kartenlayout.user.js';
+if (!releaseOnly && /^\/\/ @version +2\./m.test(readFileSync(new URL(installerName, root), 'utf8'))) {
+    throw new Error('The stable installer URL already serves v2.');
+}
 assertLayoutAt(commit);
 const blob = execFileSync('git', ['show', `${commit}:${sourcePath}`], { cwd: fileURLToPath(root) });
 const sha256 = createHash('sha256').update(blob).digest('hex');

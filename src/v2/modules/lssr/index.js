@@ -3,14 +3,14 @@
 // follow with the modules that offer options.
 import { storeFor } from '../../core/storage.js';
 import { createHeaderItem, createLssrWindow } from './window.js';
-import { wordsFor } from './words.js';
+import { wordsFor } from '../../core/words.js';
 
 /** @type {import('../../core/modules.js').Module} */
 export const lssr = {
     id: 'lssr',
     pages: ['overview'],
     start({ document }) {
-        const t = wordsFor(document);
+        const t = wordsFor(document, 'lssr');
         const link = createHeaderItem(document, t);
         /** @type {ReturnType<typeof createLssrWindow> | null} */
         let window = null;

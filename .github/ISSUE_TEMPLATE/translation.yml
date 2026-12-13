@@ -2,6 +2,9 @@ name: Translation or regional edition
 description: Suggest wording or report an edition-specific difference in any language.
 labels: ['type: translation', 'area: i18n']
 body:
+  - type: markdown
+    attributes:
+      value: You can also change a translation directly in `locales/`; see [Translating](https://github.com/JanSuerth/LSS-Redesign/blob/main/CONTRIBUTING.md#translating).
   - type: input
     id: locale
     attributes:

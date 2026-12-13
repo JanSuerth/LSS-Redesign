@@ -3,18 +3,14 @@
 // message or only those the game marks for the player (`chatToSelf` for @mentions, `chatWhisper` for /w), as chosen
 // in the LSSR window. Only the game's lists are watched; nothing in them is changed.
 
+import { wordsFor } from '../../core/words.js';
+
 /** Storage key of the chat hint choice: 'mentions' (default) or 'all'. */
 export const chatHintKey = 'hints.chat';
 /** @typedef {'mentions' | 'all'} ChatHint */
 
 /** @param {unknown} value @returns {ChatHint} */
 export const chatHintOf = value => (value === 'all' ? 'all' : 'mentions');
-
-const words = {
-    de: { chat: '{count} neue Nachrichten', radio: 'Offener Sprechwunsch' },
-    en: { chat: '{count} new messages', radio: 'Open request to speak' },
-    nl: { chat: '{count} nieuwe berichten', radio: 'Open spraakaanvraag' },
-};
 
 export const hintsCss = `
 #lssr-desktop .lssr-tab-hint { display: inline-block; margin-inline-start: 6px; vertical-align: 1px; }
@@ -29,7 +25,7 @@ export const hintsCss = `
  * @param {import('../../core/storage.js').Store} store
  */
 export function watchHints(doc, store) {
-    const t = words[doc.documentElement.lang.toLowerCase().split(/[-_]/u)[0]] ?? words.en;
+    const t = wordsFor(doc, 'desktop');
 
     /** A tab's marker, created once and kept while the desktop rebuilds its stacks around the same tab. */
     const marker = (id, kind) => {
@@ -66,7 +62,7 @@ export function watchHints(doc, store) {
         const open = [...(doc.getElementById('radio_messages_important')?.children ?? [])].some(row => /** @type {HTMLElement} */ (row).style.display !== 'none');
         const show = open && hiddenTile('radio');
         showHint(parts.hint, show);
-        describe(parts.tab, show ? t.radio : '');
+        describe(parts.tab, show ? t('hints.radio') : '');
     };
     if (radioBody) new MutationObserver(syncRadio).observe(radioBody, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
 
@@ -80,7 +76,7 @@ export function watchHints(doc, store) {
         showHint(parts.hint, unread > 0);
         const text = unread === 0 ? '' : unread > 99 ? '99+' : String(unread);
         if (parts.hint.textContent !== text) parts.hint.textContent = text;
-        describe(parts.tab, unread ? t.chat.replace('{count}', String(unread)) : '');
+        describe(parts.tab, unread ? t('hints.chat', { count: unread }) : '');
     };
     if (chatBody) {
         new MutationObserver(records => {

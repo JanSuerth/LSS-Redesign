@@ -1,9 +1,7 @@
 // ==UserScript==
-// Tampermonkey uses the base name and namespace to match direct installer updates.
 // @name         Leitstellenspiel – Kartenlayout
 // @namespace    lss-kartenlayout
-// @version      1.8.18
-// Display name for the languages used by Tampermonkey, Chromium and Firefox.
+// @version      2.0.6
 // @name:ach     LSS-Redesign
 // @name:af      LSS-Redesign
 // @name:am      LSS-Redesign
@@ -111,6 +109,13 @@
 // @description:en LSS-Redesign. A map and tabbed sidebar for missions, buildings, chat and radio.
 // @description:nl LSS-Redesign. Kaart met tabbladen voor inzetten, gebouwen, chat en radio.
 // @icon         https://jansuerth.github.io/LSS-Redesign/icon.png
+// @sandbox      DOM
+// @updateURL    https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
+// @downloadURL  https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
+// @connect      github.com
+// @connect      api.github.com
+// @connect      release-assets.githubusercontent.com
+// @grant        GM_xmlhttpRequest
 // @match        https://www.operacni-stredisko.cz/*
 // @match        https://policie.operacni-stredisko.cz/*
 // @match        https://www.alarmcentral-spil.dk/*
@@ -154,415 +159,223 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_addValueChangeListener
-// @grant        GM_registerMenuCommand
-// @grant        GM_xmlhttpRequest
 // @grant        unsafeWindow
-// @connect      raw.githubusercontent.com
-// @connect      jansuerth.github.io
-// @updateURL    https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
-// @downloadURL  https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js
-// @require      https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/8ff1002bc1ee1b102c57cabdae4a7eef5e9c9efa/src/kartenlayout.js#sha256=a121826b729389c5e2d13d4fef4bbcfeb4f452cf18c3c557c1dc04463cabfeff
 // ==/UserScript==
 
-(() => {
-    'use strict';
-
-    const missionPage = /^\/missions\/\d+\/?$/.test(location.pathname);
-    // Building, vehicle, task and dispatch rule windows: the layout restyles their controls. They open as same-origin frames.
-    const windowPage = /^\/(?:(?:buildings|vehicles)\/\d+|tasks\/index|aaos|settings\/index|verband(?:\/(?:news|mitglieder|kasse|gebauede|bereitstellungsraume))?|alliance_threads|alliance_messages|schoolings)\/?$/.test(location.pathname);
-    const homePage = !missionPage && !windowPage;
-    if (!homePage) {
+(async function loadRelease({ channel: initial, version, publicKey }) {
+    const automatic = 'lssr2:release:automatic';
+    const autoCheck = () => GM_getValue(automatic) !== false;
+    const setAutoCheck = enabled => GM_setValue(automatic, enabled === true);
+    const preference = 'lssr2:release:channel';
+    const valid = value => value === 'stable' || value === 'nightly';
+    function selected() {
         try {
-            if (window.top.location.origin !== location.origin) return;
+            const saved = GM_getValue(preference);
+            if (saved === 'beta') return 'nightly';
+            return valid(saved) ? saved : initial;
         } catch {
-            return;
+            return initial;
         }
-    } else if (window !== window.top || location.pathname !== '/' ||
-        new URLSearchParams(location.search).has('mapview')) {
-        return;
     }
-
-    const installerVersion = '1.9.0';
-    const packageVersion = '1.8.18';
-    const fallbackVersion = '1.12.0';
-    const pages = 'https://jansuerth.github.io/LSS-Redesign';
-    const publicKey = {"kty":"EC","crv":"P-256","x":"pTcfeP4HhRDqW0vxzfZ9_zpQPD7ooFKlmIGzcQ9lQ7E","y":"9arF5vwOzEj8FaCRz4uIU_sphXgCTbykSZqqOjSH0Sw"};
-    const updateUrl = 'https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js';
-    const releaseKey = 'lssw-pages-release-v1';
-    const checkedKey = 'lssw-pages-checked-v1';
-    // Installers up to 1.8.11 offered a per-origin layout version choice. Automatic is now the only mode.
-    const retiredKeys = [`lssw-pages-load-failure-v1:${location.origin}`, `${location.origin}:lssw-layout-selection-v1`,
-        'lssw-layout-catalog-v1'];
-    // The oldest signed release a check may record. Loading still requires the bundled version or newer.
-    const oldestSignedVersion = '1.8.4';
-    const updateNoticeKey = 'lssw-update-notice-v1';
-    const languageKey = `${location.origin}:oberflaechenSprache`;
-    const languages = ['de', 'en', 'nl'];
-    // Older signed layouts use this key without an origin. Share the package check, but scope dismissal.
-    const layoutStorageKey = key => key === updateNoticeKey ? `${location.origin}:${key}` : key;
-    const interval = 5 * 60 * 1000;
-    const revealDelay = 650;
-    const moduleTimeout = 4500;
-    const versionPattern = /^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
-    const domReady = document.readyState === 'loading'
-        ? new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }))
-        : Promise.resolve();
-    const viewSetting = (key, fallback) => GM_getValue(`${location.origin}:${key}`, GM_getValue(key, fallback));
-    // Hide the initial unstyled frame briefly while keeping slow or failed starts visible after the deadline.
-    // The layout replaces the mission window when the Redesign area restyles it or the Layout area shows the SimModus
-    // window; without a stored area the view mode decides.
-    const areaSetting = area => {
-        const saved = viewSetting(`area.${area}`, null);
-        return typeof saved === 'boolean' ? saved : viewSetting('ansichtsmodus', 'layout') !== 'off';
-    };
-    const startupStyle = missionPage && ((areaSetting('redesign') && viewSetting('einsatzfensterOptik', true) !== false) ||
-        (areaSetting('layout') && viewSetting('einsatzfensterModus', 'standard') === 'sim'))
-        ? GM_addStyle('body:has(#missionH1):not(.lssw-mission, .lssw-sim) { visibility: hidden !important; }')
-        : null;
-    const startupTimer = startupStyle && setTimeout(revealMission, revealDelay);
-
-    function uiLanguage() {
-        const saved = GM_getValue(layoutStorageKey(languageKey), 'auto');
-        if (languages.includes(saved)) return saved;
-        const languageCode = tag => tag.toLowerCase().split(/[-_]/)[0];
-        const game = languageCode(document.documentElement.lang);
-        if (languages.includes(game)) return game;
-        const browser = navigator.languages.length ? navigator.languages : [navigator.language];
-        return browser.map(languageCode).find(code => languages.includes(code)) ?? 'en';
+    function watch(listener) {
+        if (typeof GM_addValueChangeListener === 'function') {
+            GM_addValueChangeListener(preference, (_key, _old, _next, remote) => {
+                if (remote) listener();
+            });
+        }
     }
-
-    function revealMission() {
-        clearTimeout(startupTimer);
-        startupStyle?.remove();
-    }
-
-    function compare(a, b) {
+    const channel = selected();
+    const cacheKey = target => 'lssr2:release:' + target;
+    const cache = cacheKey(channel);
+    const releases = 'https://github.com/JanSuerth/LSS-Redesign/releases/';
+    const index = 'https://api.github.com/repos/JanSuerth/LSS-Redesign/releases?per_page=30';
+    const checked = cache + ':checked';
+    const retry = cache + ':retry';
+    const encoder = new TextEncoder();
+    const newer = (a, b) => {
+        const left = a.split('.').map(Number);
         const right = b.split('.').map(Number);
-        for (const [i, part] of a.split('.').map(Number).entries()) {
-            if (part !== right[i]) return part - right[i];
-        }
-        return 0;
-    }
+        return (left[0] - right[0] || left[1] - right[1] || left[2] - right[2]) > 0;
+    };
 
-    async function verify(release, minimum = fallbackVersion) {
-        if (release?.schema !== 1 || typeof release.version !== 'string' ||
-            !versionPattern.test(release.version) || compare(release.version, minimum) < 0 ||
-            typeof release.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(release.sha256) ||
-            typeof release.signature !== 'string' || !/^[A-Za-z0-9+/]{86}==$/.test(release.signature)) return null;
-        try {
-            const key = await crypto.subtle.importKey('jwk', publicKey,
-                { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
-            const data = new TextEncoder().encode(JSON.stringify([1, release.version, release.sha256]));
-            const signature = Uint8Array.from(atob(release.signature), char => char.charCodeAt(0));
-            const verified = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, signature, data);
-            return verified ? { schema: 1, version: release.version, sha256: release.sha256, signature: release.signature } : null;
-        } catch {
-            return null;
-        }
-    }
-
-    function requestText(url, maxLength, done) {
-        let pending;
-        let settled = false;
-        const timer = setTimeout(abort, 6000);
-        function finish(response) {
-            if (settled) return;
-            settled = true;
-            clearTimeout(timer);
-            done(response);
-        }
-        function abort() {
-            finish(null);
-            pending?.abort();
-        }
-        try {
-            pending = GM_xmlhttpRequest({
-                url, method: 'GET', anonymous: true, redirect: 'error',
-                onload(response) {
-                    const accepted = response.status === 200 && response.finalUrl === url &&
-                        typeof response.responseText === 'string' && response.responseText.length <= maxLength;
-                    finish(accepted ? { status: 200, finalUrl: url, responseText: response.responseText } : null);
-                },
-                onerror: () => finish(null), onabort: () => finish(null), ontimeout: () => finish(null),
+    /** @returns {Promise<string>} */
+    function download(url) {
+        return new Promise((resolve, reject) => {
+            const fail = () => reject(new Error('Release unavailable'));
+            GM_xmlhttpRequest({
+                method: 'GET', url, anonymous: true, timeout: 10000, overrideMimeType: 'text/plain; charset=utf-8',
+                onload: response => response.status === 200 ? resolve(response.responseText) : fail(),
+                onerror: fail, ontimeout: fail, onabort: fail,
             });
-        } catch {
-            finish(null);
-        }
-        return { abort };
+        });
     }
 
-    let checkingRelease;
-    let checkingReleaseManually = false;
-    let announcedVersion;
-    const releaseListeners = new Set();
-    function checkForRelease(manual = false) {
-        if (checkingRelease) {
-            return manual && !checkingReleaseManually
-                ? checkingRelease.then(() => checkForRelease(true))
-                : checkingRelease;
+    async function authentic(manifest, target) {
+        if (manifest?.schema !== 1 || manifest.channel !== target ||
+            typeof manifest.version !== 'string' || !/^2\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/u.test(manifest.version) ||
+            newer(version, manifest.version) || typeof manifest.sha256 !== 'string' ||
+            !/^[a-f0-9]{64}$/u.test(manifest.sha256) || typeof manifest.signature !== 'string' ||
+            !/^[A-Za-z0-9+/]{86}==$/u.test(manifest.signature)) return false;
+        const key = await crypto.subtle.importKey('jwk', publicKey,
+            { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+        const signature = Uint8Array.from(atob(manifest.signature), c => c.charCodeAt(0));
+        const message = JSON.stringify(['lssr-v2', 1, target, manifest.version, manifest.sha256]);
+        return crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, signature, encoder.encode(message));
+    }
+
+    async function matches(source, manifest) {
+        if (typeof source !== 'string') return false;
+        const hash = await crypto.subtle.digest('SHA-256', encoder.encode(source));
+        return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('') === manifest.sha256;
+    }
+
+    // An opt-in to previews still includes Stable. Compare only verified releases.
+    let invalidNightly;
+    async function readCache(target) {
+        const entry = GM_getValue(cacheKey(target));
+        if (!await authentic(entry?.manifest, target)) return;
+        const source = await matches(entry.source, entry.manifest) ? entry.source : undefined;
+        if (target === 'nightly') invalidNightly = source ? undefined : entry.manifest.version;
+        return { manifest: entry.manifest, source };
+    }
+
+    function latest(stable, nightly) {
+        // Keep signed version floors for repair, but only run bytes that passed the digest check.
+        if (!stable?.source) return nightly?.source ? nightly : undefined;
+        return nightly?.source && newer(nightly.manifest.version, stable.manifest.version) ? nightly : stable;
+    }
+
+    async function newestNightly(manual) {
+        // GitHub's anonymous API quota is shared by browsers on the same network.
+        const key = cacheKey('nightly') + ':index';
+        const saved = GM_getValue(key);
+        const age = Date.now() - saved?.time;
+        const pattern = /^v(2\.(?:0|[1-9]\d{0,7})\.(?:0|[1-9]\d{0,7}))-nightly$/u;
+        if (!manual && saved?.installer === version && age >= 0 && age < 3600000) {
+            if (saved.tag === null) return;
+            const cached = typeof saved.tag === 'string' && pattern.exec(saved.tag)?.[1];
+            if (cached) return cached;
         }
-        if (!manual && document.hidden) return Promise.resolve(null);
-        const now = Date.now();
-        const checked = GM_getValue(checkedKey, 0);
-        if (!manual && Number.isFinite(checked) && checked <= now && now - checked < interval) {
-            return Promise.resolve(null);
+        const list = JSON.parse(await download(index));
+        let best;
+        for (const item of list) {
+            if (!item.prerelease || item.draft || typeof item.tag_name !== 'string') continue;
+            const candidate = pattern.exec(item.tag_name)?.[1];
+            if (candidate && (!best || newer(candidate, best))) best = candidate;
         }
-        GM_setValue(checkedKey, now);
-        const cacheKey = manual ? now : Math.floor(now / interval);
-        const url = `${pages}/layout-release.json?check=${cacheKey}`;
-        checkingReleaseManually = manual;
-        checkingRelease = new Promise(resolve => requestText(url, 2048, resolve)).then(async response => {
-            if (!response) return null;
-            let release;
+        GM_setValue(key, { installer: version, time: Date.now(), tag: best ? 'v' + best + '-nightly' : null });
+        return best;
+    }
+
+    async function refresh(target, previous, manual) {
+        const key = cacheKey(target);
+        const preview = target === 'nightly' ? await newestNightly(manual) : undefined;
+        if (target === 'nightly' && (!preview || newer(version, preview))) return null;
+        const base = releases + (preview ? 'download/v' + preview + '-nightly/' : 'latest/download/');
+        const manifest = JSON.parse(await download(base + 'manifest.json'));
+        if (preview && manifest.version !== preview) return;
+        if (!await authentic(manifest, target)) return;
+        if (previous && newer(previous.manifest.version, manifest.version)) return;
+        if (previous?.manifest.version === manifest.version) {
+            if (previous.manifest.sha256 !== manifest.sha256) return;
+            if (previous.source) return previous;
+        }
+        const source = await download(base + 'module.js');
+        if (!await matches(source, manifest)) return;
+        const current = GM_getValue(key);
+        if (current?.manifest?.version !== previous?.manifest.version &&
+            await authentic(current?.manifest, target) && newer(current.manifest.version, manifest.version)) return;
+        const entry = { manifest, source };
+        GM_setValue(key, entry);
+        if (target === 'nightly') invalidNightly = undefined;
+        return entry;
+    }
+
+    async function cachedFor(target) {
+        const stable = await readCache('stable');
+        const nightly = target === 'nightly' ? await readCache('nightly') : undefined;
+        return { stable, nightly, best: latest(stable, nightly) };
+    }
+
+    async function update(target, entries, manual = false) {
+        const check = async (name, previous) => {
+            try { return await refresh(name, previous, manual); } catch { return undefined; }
+        };
+        const [stable, nightly] = await Promise.all([
+            check('stable', entries.stable),
+            target === 'nightly' ? check('nightly', entries.nightly) : undefined,
+        ]);
+        if (manual && target === 'nightly' && nightly === undefined) return;
+        const found = latest(stable, nightly);
+        if (!found || (entries.best && newer(entries.best.manifest.version, found.manifest.version))) return;
+        GM_setValue(cacheKey(target) + ':checked', Date.now());
+        return found;
+    }
+
+    async function choose(target) {
+        if (!valid(target)) return false;
+        const entries = await cachedFor(target);
+        if (target !== channel || !entries.best) {
+            const found = await update(target, entries, true);
+            if (!found && !entries[target]?.source) return false;
+        }
+        GM_setValue(preference, target);
+        return true;
+    }
+
+    function previewReady() {
+        // Only a UI hint. Execution always re-verifies the cache.
+        const nightly = GM_getValue(cacheKey('nightly'))?.manifest?.version;
+        const stable = GM_getValue(cacheKey('stable'))?.manifest?.version ?? version;
+        return typeof nightly === 'string' && nightly !== invalidNightly && newer(nightly, stable);
+    }
+
+    async function check() {
+        const target = selected();
+        const release = await update(target, await cachedFor(target), true);
+        return release?.manifest;
+    }
+
+    function run({ source, manifest }) {
+        // Function has no access to the installer's lexical grants. Pass only the ones the v2 bundle uses.
+        const start = new Function('GM_getValue', 'GM_setValue', 'GM_addValueChangeListener', 'GM_addStyle',
+            'unsafeWindow', 'LSSR_CHANNELS', 'LSSR_ACTIVE_CHANNEL', source);
+        start(GM_getValue, GM_setValue,
+            typeof GM_addValueChangeListener === 'function' ? GM_addValueChangeListener : undefined,
+            typeof GM_addStyle === 'function' ? GM_addStyle : undefined,
+            typeof unsafeWindow === 'undefined' ? window : unsafeWindow, { selected, choose, watch, previewReady, check, autoCheck, setAutoCheck }, manifest.channel);
+    }
+
+    let coldPending = false;
+    try {
+        const entries = await cachedFor(channel);
+        const cached = entries.best?.source;
+        if (cached) {
             try {
-                release = await verify(JSON.parse(response.responseText), oldestSignedVersion);
+                run(entries.best);
             } catch {
-                return null;
-            }
-            if (!release) return null;
-            const saved = await verify(GM_getValue(releaseKey, null));
-            if (!saved || compare(release.version, saved.version) > 0) {
-                GM_setValue(releaseKey, release);
-                if (!manual) {
-                    announcedVersion = release.version;
-                    for (const listener of releaseListeners) listener(announcedVersion);
-                }
-            }
-            return saved && compare(saved.version, release.version) > 0 ? saved : release;
-        }).finally(() => { checkingRelease = null; });
-        return checkingRelease;
-    }
-
-    function onLayoutRelease(listener) {
-        releaseListeners.add(listener);
-        if (announcedVersion) listener(announcedVersion);
-    }
-
-    function checkUpdates(manual, done) {
-        const layout = manual ? checkForRelease(true) : Promise.resolve(null);
-        return requestText(updateUrl, 65536, response => {
-            layout.then(release => done({ ...response, layoutVersion: release?.version ?? null }));
-        });
-    }
-
-    function startFallback() {
-        document.documentElement.dataset.lsswRuntime = 'bundled';
-        try {
-            lssRedesignStart(installerVersion, {
-                packageVersion, url: updateUrl,
-                request: details => checkUpdates(details.checkLayout === true, details.onload),
-                onLayoutRelease,
-            }, {
-                languageSetting: true,
-                firstResponderSettings: true,
-                optionSettings: true,
-                missionLayoutSetting: true,
-                getValue: (key, fallback) => GM_getValue(layoutStorageKey(key), fallback),
-                setValue: (key, value) => GM_setValue(layoutStorageKey(key), value),
-            });
-        } finally {
-            revealMission();
-        }
-    }
-
-    function startModule(release, source) {
-        const script = document.createElement('script');
-        script.id = 'lss-redesign-pages-runtime';
-        script.type = 'module';
-        script.crossOrigin = 'anonymous';
-        script.referrerPolicy = 'no-referrer';
-        script.integrity = source.integrity;
-        script.dataset.lsswConfig = JSON.stringify({
-            installerVersion, packageVersion, updateUrl, featureSettings: true, languageSetting: true, firstResponderSettings: true,
-            optionSettings: true,
-            missionLayoutSetting: true,
-        });
-        script.src = source.url;
-
-        const modes = ['layout', 'appearance', 'off'];
-        const widths = ['narrow', 'standard', 'wide'];
-        const scoped = key => `${location.origin}:${key}`;
-        const validVersion = value => typeof value === 'string' && versionPattern.test(value);
-        const rules = {
-            ansichtsmodus: value => modes.includes(value),
-            seitenleistenbreite: value => widths.includes(value),
-            einsatzfensterOptik: value => typeof value === 'boolean',
-            changelogVersion: validVersion,
-        };
-        const readable = new Map(Object.entries(rules));
-        const writable = new Map(Object.entries(rules).map(([key, check]) => [scoped(key), check]));
-        const featureKeys = ['einsatzEckdaten', 'einsatzFahrzeugbedarf', 'einsatzSpalten', 'einsatzkartenOptik', 'spielbuttonsOptik'];
-        for (const key of featureKeys) writable.set(scoped(key), value => typeof value === 'boolean');
-        const firstResponderTypesKey = scoped('firstResponderVehicleTypes');
-        writable.set(firstResponderTypesKey, value => Array.isArray(value) && value.length <= 1024 &&
-            value.every(id => Number.isSafeInteger(id) && id >= 0) && new Set(value).size === value.length);
-        writable.set(scoped('firstResponderMode'), value => value === 'alarm' || value === 'alarmNext');
-        writable.set(scoped('firstResponderHotkey'), value => typeof value === 'string' && /^[a-z0-9]?$/u.test(value));
-        writable.set(languageKey, value => value === 'auto' || languages.includes(value));
-        writable.set(scoped('einsatzfensterModus'), value => value === 'standard' || value === 'sim');
-        const templateText = (text, max) => typeof text === 'string' && text.trim() === text && text.length > 0 && text.length <= max;
-        writable.set(scoped('einsatzVorlagen'), value => Array.isArray(value) && value.length <= 20 &&
-            value.every(item => item !== null && typeof item === 'object' && !Array.isArray(item) && Object.keys(item).length === 2 &&
-                templateText(item.name, 60) && templateText(item.text, 500)) &&
-            new Set(value.map(item => item.name)).size === value.length);
-        writable.set(updateNoticeKey, validVersion);
-        writable.set('lssw-update-check-v1', value => value !== null && typeof value === 'object' &&
-            Number.isFinite(value.checkedAt) && value.checkedAt >= 0 && value.checkedAt <= Date.now() + 60000 &&
-            (value.version === undefined || validVersion(value.version)) &&
-            Object.keys(value).every(key => key === 'checkedAt' || key === 'version'));
-        for (const [key, validate] of writable) readable.set(key, validate);
-        const watchable = [...['ansichtsmodus', 'seitenleistenbreite', 'einsatzfensterOptik', 'einsatzfensterModus', 'einsatzVorlagen', ...featureKeys]
-            .map(scoped), languageKey];
-        // Settings areas and their options (area.redesign, option.mapLayout, …) share one rule, so a new switch or
-        // choice needs no installer release: a scoped name and a boolean or a short lowercase word.
-        const optionKey = key => typeof key === 'string' && key.startsWith(`${location.origin}:`) &&
-            /^(?:area|option)\.[a-z][A-Za-z0-9]{0,39}$/u.test(key.slice(location.origin.length + 1));
-        const optionValue = value => typeof value === 'boolean' || (typeof value === 'string' && /^[a-z][a-z0-9-]{0,31}$/u.test(value));
-        // The game page can send these requests too, so the names stored under the shared rule are counted per
-        // origin and capped, and so are the watched keys.
-        const optionIndexKey = `${location.origin}:lssw-option-keys-v1`;
-        const optionLimit = 64;
-        function admitOption(key) {
-            const saved = GM_getValue(optionIndexKey, []);
-            const known = Array.isArray(saved) ? saved.filter(name => typeof name === 'string') : [];
-            if (known.includes(key)) return true;
-            if (known.length >= optionLimit) return false;
-            GM_setValue(optionIndexKey, [...known, key]);
-            return true;
-        }
-        const watches = new Set();
-        // Mode command ids, so a language change updates the existing entries in place.
-        const menu = new Map();
-        let watchingRelease = false;
-        const labels = {
-            de: ['Ansicht', 'Kartenlayout', 'Nur Optik', 'Originalansicht'],
-            en: ['View', 'Map layout', 'Restyle only', 'Original view'],
-            nl: ['Weergave', 'Kaartindeling', 'Alleen stijl', 'Oorspronkelijke weergave'],
-        };
-        let active = false;
-        let finished = false;
-        let lastRequest = 0;
-        let updatePending = false;
-        const timer = setTimeout(fallback, moduleTimeout);
-        const reply = value => { script.dataset.lsswReply = JSON.stringify(value); };
-        const signal = (name, detail) => script.dispatchEvent(new CustomEvent(`lssw-pages-${name}`, { detail }));
-        function registerMode(key) {
-            const text = labels[uiLanguage()];
-            const label = `${text[0]} · ${text[modes.indexOf(key) + 1]}`;
-            const run = () => signal('menu', key);
-            const id = menu.get(key);
-            menu.set(key, id === undefined ? GM_registerMenuCommand(label, run) : GM_registerMenuCommand(label, run, { id }));
-        }
-
-        function fallback() {
-            if (finished) return;
-            finished = true;
-            clearTimeout(timer);
-            script.removeEventListener('lssw-pages-request', serve);
-            script.remove();
-            startFallback();
-        }
-
-        // Die Spielseite kann diese Ereignisse auslösen. Der Installer erlaubt nur die hier geprüften Operationen.
-        function serve(event) {
-            if (typeof event.detail !== 'string' || event.detail.length > 18000) return;
-            let input;
-            try { input = JSON.parse(event.detail); } catch { return; }
-            if (!Array.isArray(input)) return;
-            const [action, key, value] = input;
-            // A fleet may have more type IDs than fit in a regular bridge request.
-            if (event.detail.length > 512 && (action !== 'set' || key !== firstResponderTypesKey)) return;
-            if (action === 'activate' && !finished && script.isConnected) {
-                finished = true;
-                active = true;
-                clearTimeout(timer);
-                delete script.dataset.lsswConfig;
-                document.documentElement.dataset.lsswRuntime = 'pages';
-                // The module applies the layout synchronously once the handshake returns.
-                queueMicrotask(revealMission);
-                reply(true);
-                return;
-            }
-            if (!active) return;
-            if (action === 'get' && (readable.has(key) || optionKey(key))) {
-                const saved = GM_getValue(layoutStorageKey(key), null);
-                reply((readable.get(key) ?? optionValue)(saved) ? saved : null);
-            } else if (action === 'set' && !windowPage && (writable.has(key) ? writable.get(key)(value)
-                : optionKey(key) && optionValue(value) && admitOption(key))) {
-                GM_setValue(layoutStorageKey(key), value);
-            } else if (action === 'watch' && (watchable.includes(key) || (optionKey(key) && watches.size < optionLimit * 2)) &&
-                !watches.has(key)) {
-                watches.add(key);
-                GM_addValueChangeListener(key, () => signal('change', key));
-            } else if (action === 'menu' && homePage && modes.includes(key) && !menu.has(key)) {
-                if (menu.size === 0) {
-                    GM_addValueChangeListener(layoutStorageKey(languageKey), () => {
-                        for (const mode of menu.keys()) registerMode(mode);
-                    });
-                }
-                registerMode(key);
-            } else if (action === 'watch-layout-release' && homePage && !watchingRelease) {
-                watchingRelease = true;
-                onLayoutRelease(version => signal('layout-release', version));
-            } else if (action === 'check-update' && homePage && Number.isSafeInteger(key) && key > 0 && !updatePending) {
-                // Keep one request at most, but queue a manual follow-up inside the rate limit.
-                updatePending = true;
-                reply(true);
-                setTimeout(() => {
-                    lastRequest = Date.now();
-                    checkUpdates(value === true, response => {
-                        updatePending = false;
-                        signal('update', JSON.stringify({ id: key, response }));
-                    });
-                }, Math.max(0, 1001 - (Date.now() - lastRequest)));
+                // A partially started release must not run twice or prevent a later fix reaching the cache.
+                console.warn('LSS-Redesign v2: cached release failed to start.');
             }
         }
-
-        script.addEventListener('lssw-pages-request', serve);
-        script.addEventListener('error', fallback, { once: true });
-        script.addEventListener('load', () => { if (!active) fallback(); }, { once: true });
-        document.head.append(script);
+        if (cached && !autoCheck()) return;
+        // Keep cold-start retries separate so a recent successful check never delays cache repair.
+        const age = Date.now() - GM_getValue(cached ? checked : retry, 0);
+        if (age >= 0 && age < (cached ? 300000 : 30000)) return;
+        if (cached) GM_setValue(checked, Date.now());
+        // A frame opening during the first download still needs its own startup.
+        coldPending = !cached;
+        const release = await update(channel, entries);
+        if (!cached && release) {
+            coldPending = false;
+            run(release);
+        }
+    } catch {
+        // No network, invalid JSON or unavailable storage: keep the current page and never log response data.
+        console.warn('LSS-Redesign v2: release unavailable.');
+    } finally {
+        if (coldPending) {
+            try { GM_setValue(retry, Date.now()); } catch { /* Storage is unavailable. */ }
+        }
     }
-
-    (async () => {
-        if (homePage) {
-            await domReady;
-            if (!document.querySelector('#map_outer #map')) return;
-        }
-        // A saved choice from an older installer returns to Automatic; nothing of it stays behind.
-        if (homePage) for (const key of retiredKeys) if (GM_getValue(key, null) !== null) GM_setValue(key, null);
-        const release = await verify(GM_getValue(releaseKey, null));
-        let source;
-        let preload;
-        if (release) {
-            const digest = String.fromCharCode(...release.sha256.match(/.{2}/g).map(byte => Number.parseInt(byte, 16)));
-            source = { url: `${pages}/layouts/${release.version}-${release.sha256}.js`, integrity: 'sha256-' + btoa(digest) };
-            if (missionPage && document.readyState === 'loading' && document.head) {
-                const link = document.createElement('link');
-                if ('integrity' in link && link.relList.supports('modulepreload')) {
-                    link.rel = 'modulepreload';
-                    link.crossOrigin = 'anonymous';
-                    link.referrerPolicy = 'no-referrer';
-                    link.integrity = source.integrity;
-                    link.href = source.url;
-                    document.head.append(link);
-                    preload = link;
-                }
-            }
-        }
-
-        await domReady;
-        if (missionPage && !document.getElementById('missionH1')) {
-            preload?.remove();
-            revealMission();
-            return;
-        }
-        if (source) startModule(release, source);
-        else startFallback();
-        // Building, vehicle and task windows only restyle and leave release checks to the overview and missions.
-        if (windowPage) return;
-        preload?.remove();
-        checkForRelease();
-        document.addEventListener('visibilitychange', () => checkForRelease());
-    })();
-})();
+})({"channel":"stable","version":"2.0.6","publicKey":{"kty":"EC","crv":"P-256","x":"pTcfeP4HhRDqW0vxzfZ9_zpQPD7ooFKlmIGzcQ9lQ7E","y":"9arF5vwOzEj8FaCRz4uIU_sphXgCTbykSZqqOjSH0Sw"}});

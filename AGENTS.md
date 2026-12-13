@@ -8,13 +8,15 @@ Start with the linked issue, [CONTRIBUTING.md](CONTRIBUTING.md), and [docs/archi
 
 | Area | Source |
 |---|---|
-| Layout, preferences, UI strings, and in-game changelog (v1, bug fixes only) | `src/layout/` (parts of one function, joined in file-name order) |
-| v2 (built next to v1, #164) | `src/v2/` (ES modules, bundled by `scripts/build-v2.mjs`; one folder per module in `src/v2/modules/`) |
-| Tampermonkey hosts, permissions, fallback, and permitted settings bridge | `installer.user.js.in` |
-| GitHub Pages module bridge | `src/pages-runtime.js` |
+| v2 runtime and modules | `src/v2/main.js`, `src/v2/core/`, one folder per module in `src/v2/modules/` |
+| In-game text | `locales/` (English source in `en.yml`) |
+| Installer and release build | `src/v2/release/loader.js`, `scripts/build-v2.mjs`, `scripts/build-v2-release.mjs` |
+| Shared game hosts and installer identity | Metadata in `installer.user.js.in` (its v1 runtime is frozen) |
 | Public keys and build checks | `pages-public-key.json`, `scripts/` |
 
-`src/kartenlayout.js` is the joined layout that the installer and the Pages release read from Git. After a merge to `main`, the publish workflow builds and commits it from `src/layout/`. A pull request may leave it untouched, or update it with `node scripts/build-layout.mjs`. It must never be edited by hand. The root `*.user.js`, `release.json`, and the modules, manifest and catalog in `docs/layouts/`, `docs/layout-release.json` and `docs/layout-catalog.json` are generated release artifacts. Make ordinary fixes in source. Never bump a version in a pull request: describe player-visible changes in a note in [changes/](changes/README.md). The release workflow assigns versions. Follow [docs/releasing.md](docs/releasing.md) for a release task.
+v1 is frozen, including `src/layout/`, `src/kartenlayout.js`, `src/pages-runtime.js` and the published v1 assets. Never edit generated files such as the root `*.user.js` by hand. Never bump a version in a pull request. Describe player-visible changes in a note in [changes/](changes/README.md). The release workflow assigns versions.
+
+GitHub Releases delivers Stable and Nightly modules. Tampermonkey updates the [installer](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js) separately. GitHub Pages publishes only the website and retains old assets for existing v1 installations. The `release-signing` environment is restricted to `main` and uses `deployment: false` for signing. See [docs/releasing.md](docs/releasing.md) for the approval and publishing steps.
 
 ## Rules for all agents
 
@@ -24,10 +26,10 @@ Start with the linked issue, [CONTRIBUTING.md](CONTRIBUTING.md), and [docs/archi
 
 ## Verification
 
-- Run `node scripts/check.mjs`. Build a local userscript with `node scripts/build-dev.mjs`. Run `npm test` (Chromium, including the axe scans) and, for injection-timing or frame changes, `npm run test:extension`, which runs the development build in real Tampermonkey. It does not cover the installer, the Pages bridge or preference changes; use the signed-bridge fixtures for those. [Testing](docs/testing.md)
+- With Node.js 24, run `npm ci`, `node scripts/check.mjs` and `npm run typecheck`. Build a local userscript with `node scripts/build-v2.mjs`. Install Chromium with `npx playwright install chromium`. Run `npm test` (Chromium, including the axe scans) and, for injection-timing or frame changes, `npm run test:extension`, which runs the development build in real Tampermonkey. For installer changes, include the [release checks](docs/releasing.md#v2-channels). [Testing](docs/testing.md)
 - A live test browser belongs to the thread that started it: never stop, restart or reuse another thread's session, and run `npm run extension:open -- --list` before asking the player to act ([extension skill](.claude/skills/lss-browser-extension/SKILL.md)).
 - Agent workflows live in `.claude/skills/`: `lss-verify`, `lss-browser-extension`, `lss-ui-review` and `lss-release`. Agents without skill support read the `SKILL.md` files directly.
 - For UI changes, check the affected native markup, light and dark theme and a narrow window. Report the game edition or fixture and anything unverified in the pull request.
-- Preserve the native controls and live counters. Prefer scoped layout changes. A single deliberate player action may invoke one native dispatch (issue #85 and the [game operator’s rule](https://forum.leitstellenspiel.de/index.php?thread/30427-skript-vs-bot-was-ist-erlaubt-was-nicht/)). Preserve the installer/package/layout version separation until the v2 delivery (#155) replaces it.
+- Preserve the native controls and live counters. Prefer scoped layout changes. A single deliberate player action may invoke one native dispatch (issue #85 and the [game operator’s rule](https://forum.leitstellenspiel.de/index.php?thread/30427-skript-vs-bot-was-ist-erlaubt-was-nicht/)). Keep installer and module versions independent (#155).
 - Use anonymized or synthetic fixtures. Keep account information, cookies, tokens, private keys, and exact player or mission identifiers out of code, logs, attachments, and public discussion.
 - Link decisions and follow-up work to GitHub issues. The issue, pull request, and source history are the shared record.

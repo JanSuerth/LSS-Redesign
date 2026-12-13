@@ -9,7 +9,7 @@ import { defaultPreset, sanitize } from './layout.js';
 
 const stack = (panels, active = 0) => ({ type: 'stack', panels, active });
 
-/** Built-in presets, in the order the Layout tab lists them. Their names are in words (lssr/words.js). */
+/** Built-in presets, in the order the Layout tab lists them. Their names are in locales/*.yml under `lssr.preset`. */
 export const builtInPresets = /** @type {const} */ ([
     { id: 'native', tree: () => defaultPreset() },
     { id: 'map-tabs', tree: () => ({ type: 'split', direction: 'row', shares: [2, 1],

@@ -2,7 +2,7 @@
 // dark theme. Every v2 component takes its look only from these tokens, so one component set wears every skin.
 //
 // To add a skin: add an entry to `skins` with a value for every token in `skinTokens`, in `light` and in `dark`, and
-// its name in lssr/words.js under `skin_<id>`. The tests check that no token is missing.
+// its name in locales/*.yml under `lssr.skin_<id>`. The tests check that no token is missing.
 
 /** The tokens every skin supplies, as CSS custom properties `--lssr-<token>`. */
 export const skinTokens = /** @type {const} */ ([

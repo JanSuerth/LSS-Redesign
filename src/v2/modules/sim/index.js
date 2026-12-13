@@ -3,18 +3,24 @@
 // list's own parts are mounted and torn down when the player switches skins.
 import { use } from '../../core/services.js';
 import { storeFor } from '../../core/storage.js';
+import { wordsFor } from '../../core/words.js';
 import { mountBuildings } from './buildings.js';
 import { listCss } from './list.js';
 import { mountList } from './mount.js';
+import { startTypeDetails } from './type-details.js';
 import { panelsCss } from './panels.js';
-import { simWordsFor } from './words.js';
 
 /** @type {import('../../core/modules.js').Module} */
 export const sim = {
     id: 'sim',
-    pages: ['overview'],
-    start({ document }) {
-        const words = simWordsFor(document);
+    pages: ['overview', 'mission'],
+    start({ page, document }) {
+        if (page === 'mission') {
+            startTypeDetails(document);
+            return;
+        }
+        const t = wordsFor(document, 'sim');
+        const words = { radio: t.list('radio'), vehicles: t('vehicles') };
         const store = storeFor(location.hostname);
         const missionsOuter = document.getElementById('missions_outer');
         const style = document.createElement('style');

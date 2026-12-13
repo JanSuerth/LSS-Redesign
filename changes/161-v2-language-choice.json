@@ -1,0 +1,6 @@
+{
+  "component": "layout",
+  "bump": "patch",
+  "changelog": ["v2: the LSSR window's Redesign tab lets you choose the language of LSS-Redesign's texts per game edition: Automatic follows the game, or English, German or Dutch. The choice applies after the game page is reloaded (#161)."],
+  "readme": ["v2: choose the language of LSS-Redesign's texts per game edition."]
+}

@@ -4,11 +4,14 @@
 import { use } from '../../core/services.js';
 import { fit, fromShares, minimumSizes, toShares } from '../windows/geometry.js';
 import { handlesCss, placeOf, resizeEdges, savePlace, track, visibleArea } from '../windows/handles.js';
+import { channelChoice } from './channel.js';
 import { fillBackup } from './backup.js';
 import { chatHintKey, chatHintOf } from '../desktop/hints.js';
+import { fillFeatures } from './features.js';
 import { fillLayouts } from './layouts.js';
 import { fillRedesign, redesignCss } from './redesign.js';
 import { barCss } from '../skins/blocks.js';
+import { languageKey, languages } from '../../core/words.js';
 
 const tabs = /** @type {const} */ (['layout', 'redesign', 'features', 'backup']);
 
@@ -46,6 +49,25 @@ const css = `
 #lssr-window .lssr-choice legend { margin: 8px 0 6px; padding: 0; border: 0; color: inherit; font-size: 15px; font-weight: 600; }
 #lssr-window .lssr-choice label { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-weight: normal; }
 #lssr-window .lssr-choice input { margin: 0; }
+#lssr-window .lssr-feature { margin: 0 0 12px; padding: 0 0 8px; border-bottom: 1px solid var(--lssr-line, rgba(127, 127, 127, .2)); }
+#lssr-window .lssr-feature > .lssr-check { margin: 0 0 2px; }
+#lssr-window .lssr-feature > .lssr-check label { font-weight: 600; }
+#lssr-window .lssr-feature > .lssr-hint { margin: 0 0 6px 22px; }
+#lssr-window .lssr-feature-settings { margin: 0 0 0 22px; }
+#lssr-window .lssr-feature-settings[hidden] { display: none; }
+#lssr-window .lssr-field-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 8px; }
+#lssr-window .lssr-field-row[hidden] { display: none; }
+#lssr-window .lssr-field { margin: 0; font-weight: normal; }
+#lssr-window .lssr-field-row :is(select, input) { flex: 1 1 160px; min-width: 0; max-width: 100%; }
+#lssr-window details > summary { min-height: 24px; cursor: pointer; overflow-wrap: anywhere; }
+#lssr-window details > [role="status"]:empty { min-height: 0; margin: 0; }
+#lssr-window details > button[hidden] { display: none; }
+#lssr-window .lssr-first-responder-list { display: grid; gap: 2px; margin: 4px 0; }
+#lssr-window .lssr-first-responder-list label { display: flex; align-items: center; gap: 6px; min-height: 24px; margin: 0;
+    font-weight: normal; overflow-wrap: anywhere; }
+#lssr-window .lssr-first-responder-list label[hidden] { display: none; }
+#lssr-window .lssr-first-responder-list input { flex: none; margin: 0; }
+#lssr-window :is(input, select, summary):focus-visible { outline: 2px solid var(--lssr-primary, #428bca); outline-offset: 1px; }
 #lssr-window button:focus-visible { outline: 2px solid var(--lssr-primary, #428bca); outline-offset: -2px; }
 `;
 
@@ -131,11 +153,28 @@ export function createLssrWindow(doc, store, t) {
         });
     };
     select(active);
-    tabPanels[tabs.indexOf('features')].append(Object.assign(doc.createElement('p'), { textContent: t('featuresSoon') }));
-    use('skins', service => fillRedesign(doc, tabPanels[tabs.indexOf('redesign')], t,
-        /** @type {import('../skins/index.js').SkinService} */ (service)));
-    fillLayout(doc, tabPanels[0], t, store);
-    fillBackup(doc, tabPanels[tabs.indexOf('backup')], t, store);
+    // The tabs show stored values and follow changes from other game tabs. A restored backup writes the store in this
+    // page, which the store reports to no one, so after a restore every value a tab watches is read again.
+    /** @type {Array<() => void>} */
+    const rereads = [];
+    /** @type {import('../../core/storage.js').Store} */
+    const shown = {
+        get: store.get,
+        set: store.set,
+        watch(key, listener) {
+            store.watch(key, listener);
+            rereads.push(() => listener(store.get(key)));
+        },
+    };
+    fillFeatures(doc, tabPanels[tabs.indexOf('features')], t, shown);
+    // The skins first (when their module is there), then the language of these texts.
+    const skinsBox = doc.createElement('div');
+    tabPanels[tabs.indexOf('redesign')].append(skinsBox, languageChoice(doc, t, shown), channelChoice(doc, t));
+    use('skins', service => fillRedesign(doc, skinsBox, t, /** @type {import('../skins/index.js').SkinService} */ (service)));
+    fillLayout(doc, tabPanels[0], t, shown);
+    fillBackup(doc, tabPanels[tabs.indexOf('backup')], t, store, () => {
+        for (const reread of [...rereads]) reread();
+    });
 
     // Place, size and the controls shared with the game's windows.
     const area = () => visibleArea(doc);
@@ -242,6 +281,42 @@ function fillLayout(doc, panel, t, store) {
         desktop.subscribe(sync);
         panel.append(list, hint, chatHintChoice(doc, t, store), status);
     });
+}
+
+/**
+ * The language of LSS-Redesign's texts in this game edition (#161): Automatic follows the game, or one of the locale
+ * files. The texts are drawn once per page, so a choice applies after the next load; the status says so.
+ * @param {Document} doc
+ * @param {(key: string, values?: Record<string, string | number>) => string} t
+ * @param {import('../../core/storage.js').Store} store
+ */
+function languageChoice(doc, t, store) {
+    const group = Object.assign(doc.createElement('fieldset'), { className: 'lssr-choice' });
+    group.append(Object.assign(doc.createElement('legend'), { textContent: t('language') }));
+    const status = Object.assign(doc.createElement('p'), { className: 'lssr-status' });
+    status.setAttribute('role', 'status');
+    const options = [{ code: 'auto', name: t('language_auto') }, ...languages()];
+    const inputs = options.map(({ code, name }) => {
+        const label = doc.createElement('label');
+        const input = Object.assign(doc.createElement('input'), { type: 'radio', name: 'lssr-language', value: code });
+        if (code !== 'auto') label.lang = code;
+        input.addEventListener('change', () => {
+            if (!input.checked) return;
+            store.set(languageKey, code);
+            status.textContent = t('languageChosen', { name });
+        });
+        label.append(input, doc.createTextNode(name));
+        group.append(label);
+        return input;
+    });
+    const sync = value => {
+        const chosen = typeof value === 'string' && options.some(option => option.code === value) ? value : 'auto';
+        for (const input of inputs) input.checked = input.value === chosen;
+    };
+    sync(store.get(languageKey));
+    store.watch(languageKey, sync);
+    group.append(Object.assign(doc.createElement('p'), { className: 'lssr-hint', textContent: t('languageHint') }), status);
+    return group;
 }
 
 /**

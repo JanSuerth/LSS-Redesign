@@ -1,0 +1,6 @@
+{
+  "component": "layout",
+  "bump": "patch",
+  "changelog": ["v2: the backup in the LSSR window now also holds the language and every feature with its switch and settings, such as First Responder's dispatch mode, shortcut and vehicle types (#172, #160, #161)."],
+  "readme": ["v2: the backup includes the language and the features with their settings."]
+}

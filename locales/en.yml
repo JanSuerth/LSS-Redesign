@@ -1,0 +1,176 @@
+# LSS-Redesign v2 texts in English. English is the source: every other language file has the same keys.
+# Change only the text after the colon. Keep {placeholders} such as {name} as they are. See CONTRIBUTING.md, "Translating".
+language:
+  # The language's own name, shown in the language choice of the LSSR window.
+  name: English
+lssr:
+  channel: "Update channel"
+  channel_stable: "Stable"
+  channel_nightly: "Nightly"
+  channelActive: "Active on this page: {name} · {version}"
+  channelApply: "Apply"
+  channelHint: "Applies to all editions after reload. Choose Nightly to test new features."
+  channelWaiting: "Nightly is selected. Stable runs until a newer Nightly is available."
+  channelAutomatic: "Automatically check for module updates"
+  channelCheck: "Check for updates"
+  channelNotes: "Changelog"
+  channelCurrent: "You are up to date."
+  channelChecking: "Checking {name}…"
+  channelReady: "{name} is ready. Reload the page to switch."
+  channelUnavailable: "{name} is unavailable for v2 or could not be verified. {current} remains selected."
+  channelMigration: "You are using the standalone beta. Back up your settings, disable “LSS-Redesign v2” and install the new installer as an update to LSS-Redesign."
+  chatHint: Hint on the chat tab
+  chatHint_mentions: Count only @mentions and /w
+  chatHint_all: Count every new message
+  chatHintHint: Applies while the chat is behind another tab. The radio tab shows a red dot only for an open request to speak.
+  skin: Skin
+  skinHint: Applies wherever LSS-Redesign runs and follows the game's light or dark design.
+  skin_game: Game
+  skinHint_game: The game's colours and font; nothing is recoloured.
+  skin_sim: SimModus
+  skinHint_sim: Calm SimDispatcher colours for the whole overview.
+  skinApplied: Skin "{name}" applied.
+  language: Language
+  language_auto: Automatic (the game's language)
+  languageHint: The texts of LSS-Redesign in this game edition. Applies after the game page is reloaded.
+  languageChosen: Language "{name}" chosen. Reload the game page to apply it.
+  item: LSSR
+  itemLabel: Open LSS-Redesign
+  title: LSS-Redesign
+  close: Close
+  move: Move window
+  tabs: Sections
+  layout: Layout
+  redesign: Redesign
+  features: Features
+  backup: Backup
+  panels: Panels
+  panelsHint: A hidden panel comes back beside another panel.
+  noDesktop: Panels exist only on the overview with the map.
+  featuresHint: Extra functions that you start yourself. Each one is off until you turn it on in this game edition; a change applies to windows opened afterwards.
+  noFeatures: No features are installed.
+  featureOn: "“{name}” turned on. It applies to mission windows opened from now on."
+  featureOff: "“{name}” turned off. It applies to mission windows opened from now on."
+  layouts: Layouts
+  builtIn: Ready-made layouts
+  own: Own layouts
+  noOwn: No own layouts yet.
+  apply: Apply
+  applied: “{name}” applied.
+  more: More actions for “{name}”
+  overwrite: Overwrite with current
+  rename: Rename
+  remove: Delete
+  saveCurrent: + Save current layout
+  name: Name
+  save: Save
+  cancel: Cancel
+  saved: “{name}” saved.
+  overwritten: “{name}” overwritten.
+  renamed: Renamed to “{name}”.
+  confirmRemove: Delete “{name}”?
+  removed: “{name}” deleted.
+  defaultName: My layout
+  exportTitle: Back up
+  exportHint: One file with your layout, your own layouts, the skin, the language, the features with their settings and the window positions for this game edition.
+  export: Download backup
+  importTitle: Restore
+  importFile: Backup file
+  importWindows: Restore window positions
+  importButton: Restore
+  importHint: Replaces your layout, your own layouts, the skin, the language and the features with their settings.
+  importSummary: "Contains: layout, {count} own layouts, window positions for {windows} window types."
+  importDone: Backup restored.
+  importV1: Files from version 1 cannot be imported.
+  importEdition: This backup belongs to {edition}, not to this game edition.
+  importBroken: This file is not an LSS-Redesign v2 backup.
+  preset:
+    native: Game default
+    map-tabs: Large map + tabs
+    three-columns: Three columns
+    missions-wide: Large mission list
+
+desktop:
+  panel:
+    map: Map
+    missions: Missions
+    buildings: Buildings
+    chat: Chat
+    radio: Radio
+  remove: Remove {panel}
+  add: Add panel
+  addNamed: + Add {panel}
+  handle: Move {panel} or open its menu
+  resize: Resize
+  empty: All panels are removed.
+  hints:
+    chat: "{count} new messages"
+    radio: Open request to speak
+
+windows:
+  move: Move window
+  close: Close window
+  alliance: Alliance
+
+sim:
+  typeDetails:
+    heading: Mission type details
+    credits: Average credits
+    patients: Possible patients
+    upTo: Up to {count}
+    transport: Transport
+    vehicles: Optional vehicles
+    expansions: Possible expansions
+    followups: Follow-up missions
+    loading: Loading mission type details…
+    empty: No details available for this mission type.
+  groups:
+    - Dispatch needed
+    - En route, needs open
+    - Needs met
+  totals:
+    - [mission, missions]
+    - [patient, patients]
+  radio:
+    - Requests to speak
+    - Messages
+  vehicles: Vehicles
+
+firstResponder:
+  name: First Responder
+  about: "Adds two buttons to the mission window: one press selects the first free vehicle of a chosen type and dispatches it."
+  alarmButton: FR dispatch
+  shareButton: FR dispatch + share
+  shared: Already shared with the alliance
+  unavailable: This mission cannot be shared with the alliance.
+  mode: Dispatch mode
+  alarm: Dispatch
+  alarmNext: Dispatch and continue
+  hotkey: Shortcut for FR dispatch
+  hotkeyOff: "Off"
+  types: Choose vehicle types
+  selected: "{count} selected"
+  filter: Filter vehicle types
+  filterShown: "{shown} of {total} vehicle types shown."
+  filterNone: "No vehicle type matches “{filter}”."
+  loading: Loading vehicle types …
+  empty: You don’t own any vehicles yet.
+  error: Could not load vehicle types.
+  retry: Try again
+  typeNumber: "Vehicle type {id}"
+  namesMissing: Vehicle type names are not available right now.
+feedback:
+  show: Show confirmation
+
+names:
+  mapFilters: Map filters
+  search: Search missions
+  sort: Sort missions
+  credits: Credits
+  coins: Coins
+  progress: Mission progress
+  unattended: Unattended
+  attended: Attended, not all requirements met
+  met: In progress, all requirements met
+  equipment: Equipment
+  searchVehicles: Search vehicles

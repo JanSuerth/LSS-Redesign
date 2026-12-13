@@ -6,15 +6,15 @@ Ein Tampermonkey-Skript für Karte, Einsatzliste und Einsatzfenster in Leitstell
 
 ## Installation und Updates
 
-1. Installiere [Tampermonkey](https://www.tampermonkey.net/).
-2. Öffne den [LSS-Redesign-Installer](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js) und bestätige die Installation.
-3. Lade die Spielübersicht neu. Unter **Ansicht** findest du Einstellungen, beide Versionsnummern und **Nach Updates suchen**.
+Installiere [Tampermonkey](https://www.tampermonkey.net/), öffne [LSS-Redesign](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js), bestätige die Installation oder das Update und lade das Spiel neu. Beim ersten Start braucht v2 Zugriff auf GitHub. Einstellungen aus v1 werden nicht übernommen.
 
-Unter **Ansicht** → **Einstellungen** schaltest du drei Bereiche getrennt: **Redesign** (Farben, Flächen und Effekte der Spielelemente), **Layout** (ordnet Elemente neu an, zum Beispiel **Kartenlayout mit Seitenleiste** ab 992 Pixeln) und **Features** (Zusatzfunktionen wie First Responder). Jeder Bereich hat eigene Schalter. Im Tampermonkey-Menü schaltet **Kartenlayout** alle Bereiche ein, **Nur Optik** behält das Redesign ohne Layout, und **Originalansicht** schaltet alle Bereiche aus. Das Layout folgt dem Farbschema des Spiels und speichert Einstellungen pro Spieladresse.
+**Stable** ist voreingestellt. Für Vorabversionen wähle unter **LSSR → Redesign → Update-Kanal** die Option **Nightly** und lade das Spiel neu. Die Auswahl gilt für alle Länderfassungen. Solange es keine neuere Nightly-Version gibt, läuft Stable. Deine Nightly-Auswahl bleibt gespeichert.
 
-Layout-Updates kommen signiert von GitHub Pages. Bestätige **Spielseite mit neuem Layout laden**, sobald der Button erscheint. Tampermonkey aktualisiert den Installer separat. Die [Versionshistorie](../../../CHANGELOG.md) führt Layout und Installer getrennt.
+**Du nutzt schon eine Beta?** Bei aktivierten automatischen Updates aktualisiert Tampermonkey 2.0.5 über die bisherige Adresse. Bei 2.0.3 oder 2.0.4 öffne einmal den Installationslink oben. Bei 2.0.2 sichere zuerst deine Einstellungen je Länderfassung und deaktiviere das separate Skript **LSS-Redesign v2**. Installiere LSS-Redesign und stelle die Sicherungen wieder her.
 
-Wenn etwas nicht wie erwartet aussieht, hilft die [Fehlerbehebung](fehlerbehebung.md): Spieladresse und Versionen prüfen, nach Updates suchen und das Einsatzfenster mit und ohne LSSM v4 vergleichen.
+## Funktionen
+
+Unter **LSSR** kannst du Karte, Einsatzliste und Einsatzfenster anpassen. Speichere eigene Layouts und sichere deine Einstellungen für jede Länderfassung.
 
 ## Mitwirken
 
