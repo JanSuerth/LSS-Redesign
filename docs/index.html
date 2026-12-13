@@ -3,28 +3,37 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>LSS-Redesign</title>
+    <meta name="color-scheme" content="light dark">
+    <title>LSS-Redesign · Tampermonkey userscript</title>
     <link rel="icon" href="icon.png">
+    <style>
+        body { margin: 0; font: 1rem/1.6 system-ui, sans-serif; background: light-dark(#f4f7fb, #141b25); color: light-dark(#15283f, #eef5ff); }
+        main { max-width: 39rem; margin: 9vh auto; padding: 2rem; }
+        h1 { margin: .75rem 0 0; font-size: 2.4rem; letter-spacing: -.04em; }
+        h2 { font-size: 1.15rem; margin: 2rem 0 0; }
+        a { color: light-dark(#0759a5, #9bccff); text-underline-offset: .2em; }
+        a:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+        .install { display: inline-block; background: #0856a0; color: white; font-weight: 600; padding: .65rem 1rem; border-radius: .4rem; text-decoration: none; }
+        .install:hover { background: #073f75; }
+        .install:focus-visible { outline-color: light-dark(#15283f, white); }
+        nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; border-top: 1px solid #8796a7; padding-top: 1rem; margin-top: 2rem; }
+    </style>
 </head>
 <body>
     <main>
+        <img src="icon.png" width="64" height="64" alt="">
         <h1>LSS-Redesign</h1>
-        <p>A customizable layout for Leitstellenspiel, MissionChief, Meldkamerspel, and other regional editions.</p>
-        <ul>
-            <li><a href="https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js">Install with Tampermonkey</a></li>
-            <li><a href="https://github.com/JanSuerth/LSS-Redesign">Project and user guide</a></li>
-            <li><a href="https://github.com/JanSuerth/LSS-Redesign/blob/main/docs/locales/de/README.md" hreflang="de">Anleitung auf Deutsch</a></li>
-            <li><a href="https://github.com/JanSuerth/LSS-Redesign/blob/main/docs/locales/nl/README.md" hreflang="nl">Handleiding in het Nederlands</a></li>
-            <li><a href="https://github.com/JanSuerth/LSS-Redesign/blob/main/CONTRIBUTING.md">Contribute</a></li>
-            <li><a href="https://github.com/JanSuerth/LSS-Redesign/releases">Releases</a></li>
-        </ul>
-        <details>
-            <summary>Module loading diagnostic</summary>
-            <ol>
-                <li>Open the game overview and a mission window.</li>
-                <li>Record the two diagnostic status messages, then disable the diagnostic.</li>
-            </ol>
-        </details>
+        <p>Customize your map, mission list and dispatch windows in Leitstellenspiel, MissionChief, Meldkamerspel and other regional editions.</p>
+        <p><a class="install" href="https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js">Install LSS-Redesign</a></p>
+        <p>Requires <a href="https://www.tampermonkey.net/">Tampermonkey</a>. Confirm the installation or update, then reload the game.</p>
+        <h2>Choose your update channel in v2</h2>
+        <p>Open <strong>LSSR → Redesign → Update channel</strong>. Stable is the default. Choose Nightly to try newer previews using the same script. Reload the game to apply your choice.</p>
+        <nav aria-label="Guides and releases">
+            <a href="https://github.com/JanSuerth/LSS-Redesign#install-and-update">English guide</a>
+            <a href="https://github.com/JanSuerth/LSS-Redesign/blob/main/docs/locales/de/README.md" lang="de" hreflang="de">Deutsche Anleitung</a>
+            <a href="https://github.com/JanSuerth/LSS-Redesign/blob/main/docs/locales/nl/README.md" lang="nl" hreflang="nl">Nederlandse uitleg</a>
+            <a href="https://github.com/JanSuerth/LSS-Redesign/releases">GitHub Releases</a>
+        </nav>
     </main>
 </body>
 </html>
