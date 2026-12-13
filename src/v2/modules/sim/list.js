@@ -1,9 +1,5 @@
-// The SimModus mission list (#146, ported from v1 for #157): one row per mission, grouped by state, with the
-// SimDispatcher look. It arranges the game's own nodes with CSS, so the game's counters, filters, sorting and links
-// keep working; mount.js adds the group headings, the tools row and the footer. Colours come only from skin tokens.
-
-/** The game's mission states, in the order of the groups. */
-export const listStates = /** @type {const} */ (['unattended', 'attended', 'finishing']);
+// SimModus styles the game's rows in place. The game controls sorting and filtering, including across lists.
+// mount.js adds the tools row and totals. Colours come from skin tokens.
 
 const list = 'body[data-lssr-skin="sim"] #missions_outer';
 const body = `${list} #missions-panel-body`;
@@ -196,45 +192,7 @@ ${list} .lssr-list-foot {
     font: 12px/1.4 var(--lssr-font);
 }
 ${list} .lssr-list-foot b { color: var(--lssr-text); font-variant-numeric: tabular-nums; }
-/* One column of rows: the game's lists only group the nodes, so their missions join one flex column and
-   can be ordered by state while each state keeps the game's own sorting. */
-${body} {
-    display: flex;
-    flex-direction: column;
-    padding: 0;
-    background: var(--lssr-surface);
-}
-${body} > :is(#mission_list, [id^="mission_list_"]) { display: contents; }
-/* The payout and event notes stay on top; the game's other parts, such as the alliance buttons, at the end. */
-${body} > :not(:is(#mission_list, [id^="mission_list_"], .lssr-list-group)) { order: 9; }
-${body} > :is(#payoutInfo, #eventInfo) { order: -1; }
-${listStates.map((state, index) => `
-    ${list} #missions-panel-body .lssr-list-group[data-state="${state}"] { order: ${index * 2}; }
-    ${list} #missions-panel-body .missionSideBarEntry[data-mission-state-filter="${state}"] { order: ${index * 2 + 1}; }
-`).join('')}
-${body} .missionSideBarEntry { order: 1; }
-${body} .lssr-list-group[data-count="0"] { display: none; }
-${body} .lssr-list-group {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 24px;
-    margin: 0;
-    padding: 0 10px;
-    border-block-end: 1px solid var(--lssr-line);
-    background: var(--lssr-surface-2);
-    color: var(--lssr-list-mut);
-    font: 600 12px/1.2 var(--lssr-font);
-}
-${list} #missions-panel-body .lssr-list-group {
-    font-weight: 400;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-}
-${body} .lssr-list-group > b { color: var(--lssr-text); font-variant-numeric: tabular-nums; }
+${body} { padding: 0; }
 
 /* A mission row, as in the approved mockup: the window button, markers, name and address, the vehicle state,
    patients and time on one line; the missing vehicles below in a red-tinted box; a 6px bar along the bottom. */

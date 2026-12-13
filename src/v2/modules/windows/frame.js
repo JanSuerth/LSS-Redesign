@@ -78,7 +78,13 @@ html[data-lssr-moving], html[data-lssr-moving] * { cursor: grabbing !important; 
         title.textContent = t('alliance');
     } else if (heading) {
         // The heading stays where it is for assistive technology; the bar shows its text once.
-        title.textContent = clean(heading.textContent);
+        // Profile headings include CSS for the icon. Keep the original casing even when CSS uppercases the title.
+        let label = heading;
+        if (heading.querySelector('style, script')) {
+            label = /** @type {HTMLElement} */ (heading.cloneNode(true));
+            label.querySelectorAll('style, script').forEach(node => node.remove());
+        }
+        title.textContent = clean(label.textContent);
         title.setAttribute('aria-hidden', 'true');
         const tip = heading.getAttribute('data-original-title') || heading.getAttribute('title');
         if (tip) title.title = tip;
