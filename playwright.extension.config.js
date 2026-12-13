@@ -1,9 +1,10 @@
 import { defineConfig } from '@playwright/test';
 
-// Opt-in suite that loads the real Tampermonkey extension. Run `npm run extension:setup` first.
+// Separate suite that loads the real Tampermonkey extension. Run `npm run extension:setup` first.
 export default defineConfig({
     testDir: './tests/extension',
-    outputDir: './test-results/extension',
+    // The fixture suite clears test-results on startup, including any nested traces.
+    outputDir: './.local/extension-results',
     retries: 0,
     workers: 1,
     reporter: [['list']],
