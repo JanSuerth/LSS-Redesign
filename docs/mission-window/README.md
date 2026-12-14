@@ -222,7 +222,9 @@ Players choose a patient view per layout. A uses the native presentation in the 
 
 Each layout stores a grouping mode (individual, grouped or automatic) and a configurable patient count threshold. Automatic mode shows individual patients below the threshold and groups them at or above it. The bundled SimModus layout defaults to automatic grouping from 31 patients. Group patients by treatment status and required rescue vehicles. Players can expand each group and switch between individual and grouped views at any time during a mission.
 
-**Open** — Decide how search and the summary work, and which additional live patient details and treatment or transport actions appear here. Keep general probabilities in mission help. Review zero, one and 16 patients, including access to the AAO (#100). Preserve native controls and live values.
+Players can search by patient name, required rescue vehicle type or treatment status. While a search term is present, show matching patients individually. Clearing the search restores the previous grouping. Save search visibility per layout. A keeps the field visible, B lets players expand it with a magnifying glass button and C hides it. The bundled SimModus layout defaults to A.
+
+**Open** — Decide how the summary works and which additional live patient details and treatment or transport actions appear here. Keep general probabilities in mission help. Review zero, one and 16 patients, including access to the AAO (#100). Preserve native controls and live values.
 
 [patienten preview](studies/patienten.png) · [HTML](studies/patienten.html)
 
