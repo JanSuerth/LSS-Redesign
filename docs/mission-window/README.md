@@ -274,6 +274,8 @@ The mission log and native reply field move together as one panel. Players can p
 
 Players choose a log view per layout. A uses the native presentation in the selected skin. B shows compact message blocks and is the default in the bundled SimModus layout. C uses chat bubbles with the player’s own messages on the right and other players’ messages on the left.
 
+All layouts use the same keyboard controls in the reply field. Enter sends the message and Shift + Enter inserts a line break. Do not offer alternative send modes. Keep the send button available and its label unchanged (“Senden” in German), even when alliance chat is enabled.
+
 **Verification** — Preserve the native reply field, draft and handlers across tab changes. Confirm that editing a layout never submits a reply.
 
 [Compare three log views](studies/rueckmeldungen-vergleich.html) · [Preview](studies/rueckmeldungen-vergleich.png)
