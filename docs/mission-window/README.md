@@ -18,7 +18,7 @@ This is the working design for [SimModus #156](https://github.com/JanSuerth/LSS-
 | [09b · People requiring care](https://github.com/JanSuerth/LSS-Redesign/issues/244) | Zu betreuende Personen | Direction agreed | — |
 | [10 · Prisoners](https://github.com/JanSuerth/LSS-Redesign/issues/231) | Gefangene | Partly decided | [gefangene](studies/gefangene.png) |
 | [11 · Mission log and replies](https://github.com/JanSuerth/LSS-Redesign/issues/232) | Rückmeldungen | Partly decided | [Templates A–C](studies/textvorlagen-vergleich.png) · [A–C](studies/rueckmeldungen-vergleich.png) · [rueckmeldungen](studies/rueckmeldungen.png) |
-| [12 · Mission actions](https://github.com/JanSuerth/LSS-Redesign/issues/233) | Einsatzaktionen | Partly decided | [Shortcuts](studies/schnellzugriff-vergleich.png) · [A–C](studies/aktionen-vergleich.png) · [aktionen](studies/aktionen.png) |
+| [12 · Mission actions](https://github.com/JanSuerth/LSS-Redesign/issues/233) | Einsatzaktionen | Direction agreed | [Shortcuts](studies/schnellzugriff-vergleich.png) · [A–C](studies/aktionen-vergleich.png) · [aktionen](studies/aktionen.png) |
 | [13 · Combined dispatch bar](https://github.com/JanSuerth/LSS-Redesign/issues/234) | Alarmierungsleiste | Partly decided | [alarmierung](studies/alarmierung.png) · [werkzeugleiste](studies/werkzeugleiste.png) · [einsatzfenster](studies/einsatzfenster.png) |
 
 ## Reading the studies
@@ -333,11 +333,13 @@ In all three views, players can reorder categories and actions in layout editing
 
 **Quick access** — In layout editing mode, players can place a separate mission action shortcut bar in the header, in the footer or as a standalone panel. Save its position, selected actions and display style per layout. Players choose icons only, labels only or both. Changing favorites in the overview leaves the shortcut selection unchanged and vice versa. Keep the combined dispatch bar (#234) intact and independently positioned.
 
-**Open** — Inventory the native controls available for owned and alliance missions. Choose the default shortcut placement and actions for SimModus. Verify unavailable actions stay unavailable. Verify that each activation triggers the action at most once.
+The bundled SimModus layout places four icon-only shortcuts with tooltips on the right of the header, for reloading the mission, opening mission help, sharing with the alliance and recalling all vehicles. Keep the paid “Finish now” action in the overview by default. Players can add it to the shortcut bar themselves.
+
+**Verification** — Inventory the native controls available for owned and alliance missions. Verify unavailable actions stay unavailable. Verify that each activation triggers the action at most once.
 
 [Compare shortcut positions](studies/schnellzugriff-vergleich.html) · [Preview](studies/schnellzugriff-vergleich.png)
 
-The study places the same four shortcuts in the header, in the footer or in a separate panel in the mission column. Compare icons, labels or both. Gold highlights the shortcuts for comparison. The dispatch bar stays above the AAO. The positions, example actions and highlighting illustrate the options without setting a SimModus default.
+The study places the same four shortcuts in the header, in the footer or in a separate panel in the mission column. Compare icons, labels or both. Gold highlights the shortcuts for comparison. The dispatch bar stays above the AAO.
 
 [Compare mission action views](studies/aktionen-vergleich.html) · [Preview](studies/aktionen-vergleich.png)
 
