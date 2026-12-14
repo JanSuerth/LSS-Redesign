@@ -161,7 +161,9 @@ In layout editing mode, players choose which filters to show independently for e
 
 Players can place three groups independently or combine them into one view per mission layout. The groups are open radio requests (FMS 5), vehicles on scene and vehicles en route. In layout editing mode, players can arrange the three groups in any order, including within a single tab. Save the group order per layout independently of column order. Preserve each group’s position when it becomes empty and later receives vehicles again. The v1 SimModus order is one supported arrangement. In the combined view, show each vehicle once. While a radio request is open, show the vehicle in the requests group. When the request clears, use its current game status to place it.
 
-**Open** — Choose the vehicle row modes, status treatment, columns, recall controls and indicators for arrival before or after a scheduled start. The three available-vehicle views are a proposal here.
+Each mission layout has one shared column configuration for all three groups. Changing column visibility or order applies to all three, even when placed separately. Reordering the groups leaves their columns unchanged.
+
+**Open** — Choose the vehicle row modes, status treatment, available columns, recall controls and indicators for arrival before or after a scheduled start. The three available-vehicle views are a proposal here.
 
 [im-einsatz preview](studies/im-einsatz.png) · [HTML](studies/im-einsatz.html)
 
