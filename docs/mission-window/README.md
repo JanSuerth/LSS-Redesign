@@ -19,7 +19,7 @@ This is the working design for [SimModus #156](https://github.com/JanSuerth/LSS-
 | [10 · Prisoners](https://github.com/JanSuerth/LSS-Redesign/issues/231) | Gefangene | Partly decided | [gefangene](studies/gefangene.png) |
 | [11 · Mission log and replies](https://github.com/JanSuerth/LSS-Redesign/issues/232) | Rückmeldungen | Partly decided | [Templates A–C](studies/textvorlagen-vergleich.png) · [A–C](studies/rueckmeldungen-vergleich.png) · [rueckmeldungen](studies/rueckmeldungen.png) |
 | [12 · Mission actions](https://github.com/JanSuerth/LSS-Redesign/issues/233) | Einsatzaktionen | Direction agreed | [Shortcuts](studies/schnellzugriff-vergleich.png) · [A–C](studies/aktionen-vergleich.png) · [aktionen](studies/aktionen.png) |
-| [13 · Combined dispatch bar](https://github.com/JanSuerth/LSS-Redesign/issues/234) | Alarmierungsleiste | Partly decided | [A–C](studies/alarmierungsleiste-vergleich.png) · [alarmierung](studies/alarmierung.png) · [werkzeugleiste](studies/werkzeugleiste.png) · [einsatzfenster](studies/einsatzfenster.png) |
+| [13 · Combined dispatch bar](https://github.com/JanSuerth/LSS-Redesign/issues/234) | Alarmierungsleiste | Direction agreed | [A–C](studies/alarmierungsleiste-vergleich.png) · [alarmierung](studies/alarmierung.png) · [werkzeugleiste](studies/werkzeugleiste.png) · [einsatzfenster](studies/einsatzfenster.png) |
 
 ## Reading the studies
 
@@ -366,6 +366,8 @@ In all three styles, wrap buttons automatically onto additional rows when space 
 **[Clear selection (#241)](https://github.com/JanSuerth/LSS-Redesign/issues/241)** — Clear all vehicles selected for the current mission, including manual, AAO and resource suggestion selections. Disable the button when the selection is empty. Save the behavior per layout. A clears immediately. B asks for confirmation before clearing. C clears immediately and offers Undo for five seconds. Undo restores only previously selected vehicles that are still available in the same mission. Neither clearing nor undoing dispatches vehicles. The bundled SimModus layout defaults to C.
 
 **[First Responder (#239)](https://github.com/JanSuerth/LSS-Redesign/issues/239)** — Save the First Responder control style per layout. A shows separate buttons for dispatch and for dispatch with alliance sharing. B uses a split button with dispatch as the main action and dispatch with sharing in the dropdown. C shows one button for the action chosen by the player. The bundled SimModus layout defaults to A, as in v1. Keep vehicle types, dispatch behavior and the hotkey independent of the layout. Opening the dropdown never dispatches.
+
+When First Responder finds an eligible vehicle, add it to the existing selection and dispatch the entire selection with one native action. This applies both with and without alliance sharing. Keep the existing behavior for no match and disabled controls.
 
 [Compare dispatch button styles](studies/alarmierungsleiste-vergleich.html) · [Preview](studies/alarmierungsleiste-vergleich.png)
 
