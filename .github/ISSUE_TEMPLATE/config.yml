@@ -1,5 +1,14 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Questions and help
+    url: https://github.com/JanSuerth/LSS-Redesign/discussions/categories/q-a
+    about: Ask the community about setup or use.
+  - name: Ideas
+    url: https://github.com/JanSuerth/LSS-Redesign/discussions/categories/ideas
+    about: Discuss a proposal before filing a feature request.
+  - name: Player feedback
+    url: https://github.com/JanSuerth/LSS-Redesign/discussions/categories/general
+    about: Share feedback without personal or game account data.
   - name: Contributing and setup
     url: https://github.com/JanSuerth/LSS-Redesign/blob/main/CONTRIBUTING.md
     about: Find local setup instructions and contribution guidelines.

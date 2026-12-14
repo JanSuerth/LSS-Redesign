@@ -1,7 +1,12 @@
 name: Bug report
 description: Report a problem with LSS-Redesign in any language.
-labels: [bug]
+type: Bug
+projects: ["JanSuerth/1"]
+labels: ['status: needs triage']
 body:
+  - type: markdown
+    attributes:
+      value: "Please search existing issues first. Link related reports if known. Use sample data and remove account details, player names, locations, identifiers and credentials."
   - type: input
     id: game
     attributes:
@@ -15,7 +20,7 @@ body:
     attributes:
       label: Layout and installer versions
       description: Both are shown in the View menu.
-      placeholder: Layout 1.8.5, installer 1.8.3, source GitHub Pages
+      placeholder: Layout v2, installer version, Stable or Nightly
   - type: textarea
     id: reproduction
     attributes:
