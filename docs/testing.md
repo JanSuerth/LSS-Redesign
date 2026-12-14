@@ -2,6 +2,12 @@
 
 The system has two parts: repeatable browser regressions on synthetic game pages, and player-run observations on a real game page. [Issue #2](https://github.com/JanSuerth/LSS-Redesign/issues/2) tracks the offline scheduled-mission fixture; the real-extension suite and the checklist below supplement that fixture and do not replace its requested coverage.
 
+## Source checks
+
+Run `node scripts/check.mts` with full Git history to verify the joined v1 layout, signed Pages artifacts and pinned releases alongside the current installer and tooling. Manual CI runs and release builds keep this full check.
+
+For pull requests confined to `src/v2/`, `locales/`, `changes/` and `tests/`, CI uses `node scripts/check.mts --v2-only` ([#163](https://github.com/JanSuerth/LSS-Redesign/issues/163)). This skips the frozen v1 sources and historical artifacts. Installer checks, release notes, locale validation, build, type checks and browser suites still run. Any other changed path or an unavailable comparison triggers the full check.
+
 ## Automated browser checks
 
 Use Node.js 24 LTS:
