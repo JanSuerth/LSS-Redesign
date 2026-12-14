@@ -13,7 +13,7 @@ This is the working design for [SimModus #156](https://github.com/JanSuerth/LSS-
 | [05 · Dispatch rules (AAO)](https://github.com/JanSuerth/LSS-Redesign/issues/226) | AAO | Direction agreed | [aao-vergleich](studies/aao-vergleich.png) |
 | [06 · Available vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/227) | Verfügbare Fahrzeuge | Direction agreed | [fahrzeugliste](studies/fahrzeugliste.png) |
 | [07 · Assigned vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/228) | Alarmierte Fahrzeuge | Direction agreed | [im-einsatz](studies/im-einsatz.png) |
-| [08 · Selected vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/229) | Fahrzeugauswahl | Design open | [A–D](studies/auswahl-vergleich.png) · [auswahl](studies/auswahl.png) · [fahrzeugliste](studies/fahrzeugliste.png) |
+| [08 · Selected vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/229) | Fahrzeugauswahl | Partly decided | [A–D](studies/auswahl-vergleich.png) · [auswahl](studies/auswahl.png) · [fahrzeugliste](studies/fahrzeugliste.png) |
 | [09 · Patients](https://github.com/JanSuerth/LSS-Redesign/issues/230) | Patienten | Design open | [patienten](studies/patienten.png) |
 | [10 · Prisoners](https://github.com/JanSuerth/LSS-Redesign/issues/231) | Gefangene | Design open | [gefangene](studies/gefangene.png) |
 | [11 · Mission log and replies](https://github.com/JanSuerth/LSS-Redesign/issues/232) | Rückmeldungen | Design open | [rueckmeldungen](studies/rueckmeldungen.png) |
@@ -193,9 +193,13 @@ For all three groups, offer A (game-like), B (compact) and C (extended). Choose 
 
 [Issue #229](https://github.com/JanSuerth/LSS-Redesign/issues/229) · Fahrzeugauswahl
 
-**Open** — Decide how to present the current selection and remove individual vehicles. Check that manual, AAO and optional feature selections use the same native state and count. Decide whether to show estimated gaps here or only in panel 4.
+Players choose A (removable chips), B (compact vehicle rows), C (extended table) or D (expandable groups by vehicle type) per layout. The bundled SimModus layout defaults to B. Keep individual removal available in all four views. Manual selection, AAO and optional features share the native checkboxes and count.
 
-Compare chips, compact rows, an extended table and groups by vehicle type. The study keeps the same selection when switching views. No default has been chosen.
+**Proposed placement** — Support a full-width row directly above the footer as an alternative to placement inside Vehicles. Dock it below the entire column group so it spans both the mission information and vehicle columns. Only change the panel position in layout editing mode. Keep the footer accessible with a long selection.
+
+**Proposed interaction** — During play, let players drag a vehicle from panel 6 onto the selection, including an empty selection. A valid drop selects one vehicle through its native checkbox and never dispatches. Recheck availability on drop. Ignore cancelled drops, disabled vehicles and vehicles already selected. Keep ordinary selection, keyboard access and touch scrolling available. Disable vehicle dragging during layout editing.
+
+**Open** — Decide whether to show estimated gaps here or only in panel 4. The comparison illustrates the four views in the Vehicles tab. It predates the docking and drag proposals.
 
 [Selection comparison preview](studies/auswahl-vergleich.png) · [Interactive HTML](studies/auswahl-vergleich.html)
 
