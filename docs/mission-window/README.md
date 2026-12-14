@@ -37,7 +37,7 @@ Every mission opens with layout editing off. Moving, resizing, docking and rearr
 
 In layout editing mode, players can reorder the information fields within each configurable panel. Save field order and visibility independently for each panel in each mission layout. Preserve positions when a field is hidden or unavailable, and apply the chosen order within visible and collapsed content. For each field in mission information, mission help and generation prerequisites, players can choose always visible, initially collapsed or hidden. During layout editing, include hidden fields so players can restore them. During play, let players expand details without changing their saved preferences. Omit unavailable values.
 
-Plan First Responder, vehicle suggestions and clearing the selection separately. Each can be enabled on its own. Switching skins must never invoke an action. Save dispatch bar placement with the mission layout. Keep each action available only once.
+Plan First Responder, vehicle suggestions and clearing the selection separately. Each can be enabled on its own. Switching skins must never invoke an action. Save dispatch bar placement with the mission layout. Keep each general action available only once in the dispatch bar. The Patients panel can request suggestions for a specific set of patients.
 
 Mission layouts have their own named presets, reset and backup state per game edition. Restoring one must leave the overview desktop unchanged. Preserve slots for panels that a mission lacks. Allow a player to return to the saved arrangement after cancelling an edit. Keep the existing game controls accessible when a panel cannot be mounted.
 
@@ -229,6 +229,8 @@ The patient summary shows counts for outstanding needs, stopped treatment, ongoi
 Players can reorder patient fields and set each to visible, collapsed or hidden per layout. In the bundled SimModus layout, show the patient name, treatment status, treatment progress, required rescue vehicles and transport status. Collapse additional patient details and the transport destination. Only show transport information when the game provides it.
 
 For treatment progress, offer A (bar only), B (bar with percentage) and C (percentage only). Save the choice per layout. The bundled SimModus layout defaults to B.
+
+Players can request vehicle suggestions for one patient, one patient group or all patients with outstanding needs. Each option can be enabled independently per layout. The bundled SimModus layout enables all three. These actions reuse the dispatch bar’s suggestion logic and account for vehicles already selected. They only update the selection. Dispatch requires a separate player action.
 
 **Open** — Decide which treatment or transport actions appear here. Keep general probabilities in mission help. Review zero, one and 16 patients, including access to the AAO (#100). Preserve native controls and live values.
 
