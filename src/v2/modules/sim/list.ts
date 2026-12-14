@@ -3,6 +3,16 @@
 
 export const compactKey = 'sim.compactMissions';
 
+export const missionStatusKey = 'sim.missionStatus';
+
+export function missionStatusOf(value: unknown) {
+    return value === 'shape' || value === 'both' ? value : 'stripe';
+}
+
+export function applyMissionStatus(doc: Document, value: unknown) {
+    doc.getElementById('missions_outer')?.setAttribute('data-lssr-status', missionStatusOf(value));
+}
+
 export function applyCompact(doc: Document, value: unknown) {
     doc.getElementById('missions_outer')?.toggleAttribute('data-lssr-compact', value === true);
 }
@@ -201,6 +211,19 @@ ${list} .lssr-list-foot {
 ${list} .lssr-list-foot b { color: var(--lssr-text); font-variant-numeric: tabular-nums; }
 ${body} { padding: 0; }
 
+/* Forced colours suppress inset shadows, so always keep the shape there (#19). */
+@media (forced-colors: none) {
+    ${list}[data-lssr-status="stripe"] {
+        --lssr-shape-content: none;
+        --lssr-row-indent: 10px;
+    }
+}
+${list}[data-lssr-status="shape"] {
+    --lssr-row-shadow: none;
+    --lssr-shape-left: 4px;
+    --lssr-row-indent: 18px;
+}
+
 /* A mission row, as in the approved mockup: the window button, markers, name and address, the vehicle state,
    patients and time on one line; the missing vehicles below in a red-tinted box; a 6px bar along the bottom. */
 ${row} {
@@ -213,7 +236,7 @@ ${row} {
     column-gap: 8px;
     min-height: 46px;
     margin: 0;
-    padding: 5px 10px 11px 22px;
+    padding: 5px 10px 11px var(--lssr-row-indent, 22px);
     border: 0;
     border-block-end: 1px solid var(--lssr-line);
     border-radius: 0;
@@ -221,7 +244,7 @@ ${row} {
     background-image: none;
     /* Keep a native state border from showing beside the inset stripe. */
     border-left: 0 !important;
-    box-shadow: inset 4px 0 var(--lssr-row-state);
+    box-shadow: var(--lssr-row-shadow, inset 4px 0 var(--lssr-row-state));
     color: var(--lssr-text);
 }
 ${row}.mission_panel_red { --lssr-row-state: var(--lssr-error); }
@@ -229,10 +252,10 @@ ${row}.mission_panel_yellow { --lssr-row-state: var(--lssr-warning); }
 ${row}.mission_panel_green { --lssr-row-state: var(--lssr-success); }
 /* Pair the stripe with a shape in the text colour. Borders stay visible in forced colours (#19). */
 ${row}:is(.mission_panel_red, .mission_panel_yellow, .mission_panel_green)::before {
-    content: "";
+    content: var(--lssr-shape-content, "");
     position: absolute;
     top: 14px;
-    left: 8px;
+    left: var(--lssr-shape-left, 8px);
     border: 5px solid currentColor;
     pointer-events: none;
 }

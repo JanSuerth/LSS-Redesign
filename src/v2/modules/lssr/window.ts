@@ -6,7 +6,7 @@ import { fit, fromShares, minimumSizes, toShares, type Box } from '../windows/ge
 import { handlesCss, placeOf, resizeEdges, savePlace, track, visibleArea } from '../windows/handles.ts';
 import { channelChoice } from './channel.ts';
 import { fillBackup } from './backup.ts';
-import { applyCompact, compactKey } from '../sim/list.ts';
+import { applyCompact, applyMissionStatus, compactKey, missionStatusKey, missionStatusOf } from '../sim/list.ts';
 import { chatHintKey, chatHintOf } from '../desktop/hints.ts';
 import { fillFeatures } from './features.ts';
 import { fillLayouts } from './layouts.ts';
@@ -282,9 +282,34 @@ function fillLayout(doc: Document, panel: HTMLElement, t: Text, store: Store) {
         sync();
         desktop.subscribe(sync);
         panel.append(list, hint);
-        if (doc.getElementById('missions_outer')) panel.append(compactChoice(doc, t, store));
+        if (doc.getElementById('missions_outer')) panel.append(compactChoice(doc, t, store), missionStatusChoice(doc, t, store));
         panel.append(chatHintChoice(doc, t, store), status);
     });
+}
+
+function missionStatusChoice(doc: Document, t: Text, store: Store) {
+    const group = Object.assign(doc.createElement('fieldset'), { className: 'lssr-choice' });
+    group.append(Object.assign(doc.createElement('legend'), { textContent: t('missionStatus') }));
+    const inputs = (['stripe', 'shape', 'both'] as const).map(value => {
+        const label = doc.createElement('label');
+        label.style.minHeight = '24px';
+        const input = Object.assign(doc.createElement('input'), { type: 'radio', name: 'lssr-mission-status', value });
+        input.addEventListener('change', () => {
+            if (!input.checked) return;
+            store.set(missionStatusKey, value);
+            applyMissionStatus(doc, value);
+        });
+        label.append(input, doc.createTextNode(t(`missionStatus_${value}`)));
+        group.append(label);
+        return input;
+    });
+    const sync = (value: unknown) => {
+        const chosen = missionStatusOf(value);
+        for (const input of inputs) input.checked = input.value === chosen;
+    };
+    sync(store.get(missionStatusKey));
+    store.watch(missionStatusKey, sync);
+    return group;
 }
 
 function compactChoice(doc: Document, t: Text, store: Store) {
