@@ -23,7 +23,7 @@ This is the working design for [SimModus #156](https://github.com/JanSuerth/LSS-
 
 ## Reading the studies
 
-Each section links to a preview and a standalone HTML file. On GitHub, use **Download raw file** on the HTML page, then open the saved file in a browser. The studies are in German and use synthetic data without a game connection. The seventeen interactive comparisons preserve the alternatives considered. The eight static discussion sketches illustrate possible groupings. The decisions below take precedence over earlier graphics.
+Each section links to a preview and a standalone HTML file. On GitHub, use **Download raw file** on the HTML page, then open the saved file in a browser. The studies are in German and use synthetic data without a game connection. The eighteen interactive comparisons preserve the alternatives considered. The eight static discussion sketches illustrate possible groupings. The decisions below take precedence over earlier graphics.
 
 For example, the original toolbar study allowed detached actions. The agreed dispatch bar moves as one unit. The original personnel mockup used a large block. The agreed design uses a compact row. The vehicle mockup predates the full-height square status option.
 
@@ -85,6 +85,10 @@ The editor sidebar opens on the right by default. Players can move it to the lef
 - **People** — Patients, people requiring care and prisoners.
 - **Communication** — Mission log and replies.
 - **Actions** — Mission actions and the shortcut bar.
+
+[Compare editor positions on the desktop](studies/editor-positionen.html) · [Preview](studies/editor-positionen.png)
+
+The synthetic desktop compares the docked sidebar (A), a floating tool window beside the mission (B) and one over the mission (C). Move, resize, minimize and redock the editor. The study simulates both windows on one page. Cross-frame behavior remains unverified.
 
 **Open proposal** — Allow players to undock the editor sidebar into a movable tool window with the same three sections. In the overview, the surrounding page could host the editor beside or over the mission frame. In a standalone mission tab, keep it inside the browser viewport. Verify cross-frame docking and keyboard focus before implementation.
 
