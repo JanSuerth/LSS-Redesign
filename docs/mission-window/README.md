@@ -77,6 +77,17 @@ The editor sidebar opens on the right by default. Players can move it to the lef
 - **Properties** — Selecting a panel automatically opens its settings for appearance, size and content.
 - **Layout** — Manage tabs, adjust general layout settings and reset the layout.
 
+**Panel library** — Offer collapsible categories, search across categories, an “Available panels only” filter, a short description for each panel and labels for required features. Support dragging a panel or selecting it by click or tap to highlight valid docking targets. A second click or tap on a target places the panel.
+
+- **Mission** — Mission information, mission help, generation prerequisites and missing requirements.
+- **Dispatch** — AAO, available vehicles with filters, selected vehicles and the combined dispatch bar.
+- **Assigned units** — Assigned vehicles as a group or separate panels for radio requests, units on scene and units en route.
+- **People** — Patients, people requiring care and prisoners.
+- **Communication** — Mission log and replies.
+- **Actions** — Mission actions and the shortcut bar.
+
+**Open proposal** — Allow players to undock the editor sidebar into a movable tool window with the same three sections. In the overview, the surrounding page could host the editor beside or over the mission frame. In a standalone mission tab, keep it inside the browser viewport. Verify cross-frame docking and keyboard focus before implementation.
+
 Every mission opens with layout editing off. Moving, resizing, docking and rearranging tabs are available only while editing. Hide handles and drop targets during play. Switching tabs and using game controls remain available. Place a fixed pencil button in the mission header immediately beside Close, independent of the configurable shortcut bar. Give it the localized tooltip and accessible name “Edit layout” (“Layout bearbeiten”).
 
 Preview layout changes before saving. While editing, show Save, Cancel, Undo (Ctrl+Z) and Redo (Ctrl+Y). Keep layout shortcuts scoped to the editor and preserve native text editing in input fields. Save commits the layout. Cancel restores the previous layout. Both exit editing. Every new mission starts in play mode.
