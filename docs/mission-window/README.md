@@ -165,7 +165,9 @@ Each mission layout has one shared column configuration for all three groups. Ch
 
 Players choose per layout whether a new radio request (FMS 5) automatically expands the collapsed requests group. With the option off, the group stays collapsed. Refreshing an existing request must respect a manual collapse.
 
-**Open** — Choose the vehicle row modes, status treatment, available columns, recall controls and indicators for arrival before or after a scheduled start. The three available-vehicle views are a proposal here.
+Offer individual recall and bulk recall for all vehicles, vehicles en route or vehicles on scene only where the game provides the corresponding native action. Confirm bulk recalls before execution and name the affected group. Use an existing game confirmation when present. Cancelling leaves all assignments unchanged. For individual recall, add no LSSR prompt and preserve any native confirmation. Never emulate bulk recall by triggering multiple individual actions.
+
+**Open** — Choose the vehicle row modes, status treatment, available columns and indicators for arrival before or after a scheduled start. The three available-vehicle views are a proposal here.
 
 [im-einsatz preview](studies/im-einsatz.png) · [HTML](studies/im-einsatz.html)
 
