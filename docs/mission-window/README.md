@@ -31,6 +31,10 @@ For example, the original toolbar study allowed detached actions. The agreed dis
 
 Use extended desktop docking (C) throughout the mission window. In layout editing mode, players can dock and resize multiple panels side by side or above one another within a single tab. Support full-width docking below the header and above the footer for eligible panels. For example, the vehicle selection can stay inside Vehicles or remain visible across tab changes when docked outside it.
 
+During layout editing, dragging a panel previews its final position and size. Drop at a panel’s left, right, top or bottom edge to split the space. Drop in the center to group panels as tabs, or onto an existing tab to place the panel inside it. Dock at a window edge to span the available width or height.
+
+Allow at most two levels of tabs, counting the outer group as level one. For example, the Vehicles tab can contain a second group for AAO and Mission help while the vehicle list remains visible. Do not offer drops that would create a third tab level. Side-by-side and vertical splits do not count as tab levels.
+
 [Compare three layout systems](studies/layoutsysteme.html) · [Preview](studies/layoutsysteme.png) · [Prototype issue #236](https://github.com/JanSuerth/LSS-Redesign/issues/236)
 
 The study compares desktop docking (A), a free grid (B) and extended docking with several panels inside a tab (C). Move the vehicle selection to the highlighted targets by dragging or choosing a destination. Switch tabs to compare which panels remain visible. Save and Cancel affect only the current preview. The study starts in editing mode and limits movement to example positions.
