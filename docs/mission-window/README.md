@@ -18,7 +18,7 @@ This is the working design for [SimModus #156](https://github.com/JanSuerth/LSS-
 | [09b · People requiring care](https://github.com/JanSuerth/LSS-Redesign/issues/244) | Zu betreuende Personen | Direction agreed | — |
 | [10 · Prisoners](https://github.com/JanSuerth/LSS-Redesign/issues/231) | Gefangene | Partly decided | [gefangene](studies/gefangene.png) |
 | [11 · Mission log and replies](https://github.com/JanSuerth/LSS-Redesign/issues/232) | Rückmeldungen | Partly decided | [Templates A–C](studies/textvorlagen-vergleich.png) · [A–C](studies/rueckmeldungen-vergleich.png) · [rueckmeldungen](studies/rueckmeldungen.png) |
-| [12 · Mission actions](https://github.com/JanSuerth/LSS-Redesign/issues/233) | Einsatzaktionen | Design open | [aktionen](studies/aktionen.png) |
+| [12 · Mission actions](https://github.com/JanSuerth/LSS-Redesign/issues/233) | Einsatzaktionen | Partly decided | [aktionen](studies/aktionen.png) |
 | [13 · Combined dispatch bar](https://github.com/JanSuerth/LSS-Redesign/issues/234) | Alarmierungsleiste | Partly decided | [alarmierung](studies/alarmierung.png) · [werkzeugleiste](studies/werkzeugleiste.png) · [einsatzfenster](studies/einsatzfenster.png) |
 
 ## Reading the studies
@@ -325,7 +325,9 @@ The study compares a game-style list, compact messages and chat bubbles. Change 
 
 [Issue #233](https://github.com/JanSuerth/LSS-Redesign/issues/233) · Einsatzaktionen
 
-**Open** — Inventory the native controls available for owned and alliance missions. Decide placement relative to the header and dispatch bar. Verify unavailable actions stay unavailable. Retain native confirmations and avoid duplicate controls.
+Players choose per layout which actions appear in the central overview, including actions also available in other panels. The bundled SimModus layout includes the full v1 Actions overview by default. Each shortcut uses the same underlying action and availability rules as its original control. Preserve native confirmations and keep the combined dispatch bar intact.
+
+**Open** — Inventory the native controls available for owned and alliance missions. Decide placement relative to the header and dispatch bar. Verify unavailable actions stay unavailable. Verify that each activation triggers the action at most once.
 
 [aktionen preview](studies/aktionen.png) · [HTML](studies/aktionen.html)
 
