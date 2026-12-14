@@ -153,6 +153,20 @@ In layout editing mode, players choose which filters to show independently for e
 - Organisation (fire, EMS, police and others)
 - Distance and travel time
 
+### Arrival forecast
+
+Offer the same optional forecast in panels 6 and 7. For available vehicles assume dispatch now and use the game’s estimated travel time. For vehicles en route use the remaining travel time. Save separate switches for scheduled and running missions per layout. Keep the travel time itself independent of these switches.
+
+Before a scheduled start, indicate whether the vehicle should arrive by the start or later. Once the mission is running, compare the travel time with the live mission countdown. Use a fixed 30-second margin for “Knapp” with no threshold setting.
+
+| Time left at estimated arrival | Running mission forecast |
+| --- | --- |
+| More than 30 seconds | Before the estimated end |
+| 0 through 30 seconds | Knapp |
+| Less than zero | After the estimated end |
+
+Recalculate when either time changes. Hide the estimate if either time is missing or unreliable. A distance alone is insufficient. Never change selection or dispatch based on the forecast.
+
 [fahrzeugliste preview](studies/fahrzeugliste.png) · [HTML](studies/fahrzeugliste.html)
 
 ## 07 · Assigned vehicles
@@ -167,7 +181,7 @@ Players choose per layout whether a new radio request (FMS 5) automatically expa
 
 Offer individual recall and bulk recall for all vehicles, vehicles en route or vehicles on scene only where the game provides the corresponding native action. Players can enable or disable the extra confirmation for bulk recalls. When enabled, ask before execution and name the affected group. Preserve native confirmations in either setting and avoid duplicate prompts. Cancelling leaves all assignments unchanged. For individual recall, add no LSSR prompt and preserve any native confirmation. Never emulate bulk recall by triggering multiple individual actions.
 
-For scheduled missions, players can choose per layout whether to mark vehicles en route as expected to arrive before or after the scheduled start. Show the indicator only while the start is pending and both times are known. Keep travel time visibility independent of this option.
+Use the [shared arrival forecast](#arrival-forecast) for vehicles en route, based on their remaining travel time.
 
 **Open** — Choose the vehicle row modes, status treatment and available columns. The three available-vehicle views are a proposal here.
 
