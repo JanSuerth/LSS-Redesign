@@ -1,0 +1,15 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "allowJs": true,
+        "checkJs": true,
+        "strict": false,
+        "erasableSyntaxOnly": false
+    },
+    "files": [
+        ".local/typecheck/kartenlayout.js",
+        "src/pages-runtime.js",
+        "types/game.d.ts"
+    ],
+    "include": []
+}

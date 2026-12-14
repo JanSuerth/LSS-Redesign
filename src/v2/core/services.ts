@@ -2,8 +2,8 @@
 // for a service by name and gets it as soon as it is there, whatever order the modules start in.
 
 import type { Module } from './modules.ts';
-import type { DesktopService } from '../modules/desktop/index.js';
-import type { SkinService } from '../modules/skins/index.js';
+import type { DesktopService } from '../modules/desktop/index.ts';
+import type { SkinService } from '../modules/skins/index.ts';
 
 interface ServiceByName {
     desktop: DesktopService;

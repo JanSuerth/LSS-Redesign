@@ -64,20 +64,22 @@ const localesPlugin = {
     },
 };
 
-/** Bundles src/v2/main.js and returns the userscript source. */
+/** Bundles src/v2/main.ts and returns the userscript source. */
 export async function buildV2() {
     return `${v2Metadata()}\n\n${await bundleV2({ channel: 'development', version: '0.0.0' })}`;
 }
 
 export async function bundleV2({ channel, version }) {
     const result = await build({
-        entryPoints: [fileURLToPath(new URL('src/v2/main.js', root))],
+        entryPoints: [fileURLToPath(new URL('src/v2/main.ts', root))],
         bundle: true,
         // The verified manifest supplies the running channel. Promotion preserves the module bytes.
         define: { LSSR_CHANNEL: channel === 'development' ? '"development"' : 'LSSR_ACTIVE_CHANNEL',
             LSSR_VERSION: JSON.stringify(version) },
         format: 'iife',
         target: 'es2023',
+        // The type checker is strict without changing the execution mode of the userscript.
+        tsconfigRaw: { compilerOptions: { alwaysStrict: false } },
         charset: 'utf8',
         legalComments: 'none',
         logLevel: 'silent',

@@ -31,7 +31,7 @@ export interface FeatureContext {
     store: Store;
 }
 
-/** A v2 module in src/v2/modules/, listed once in src/v2/modules/index.js. */
+/** A v2 module in src/v2/modules/, listed once in src/v2/modules/index.ts. */
 export interface Module {
     id: string;
     pages: readonly Page[];

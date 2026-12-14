@@ -2,16 +2,33 @@
 import { signRelease, validateRelease } from './sign-v2.mjs';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { buildSync } from 'esbuild';
 import { bundleV2, v2Metadata } from './build-v2.mjs';
 import { installerFile } from './v2-installer.mjs';
-import { loadRelease } from '../src/v2/release/loader.js';
+
+const root = new URL('../', import.meta.url);
 
 // Keep Tampermonkey's version and the loader floor unchanged for module-only releases.
 // Regenerate with the installed version first so any real change (including grants or key) is detected.
 export function stableInstaller(version, publicKey, published = '') {
+    const { outputFiles } = buildSync({
+        absWorkingDir: fileURLToPath(root),
+        stdin: {
+            contents: "export { loadRelease } from './src/v2/release/loader.ts';",
+            resolveDir: fileURLToPath(root),
+        },
+        bundle: true,
+        format: 'iife',
+        globalName: 'lssrInstaller',
+        target: 'es2023',
+        tsconfigRaw: { compilerOptions: { alwaysStrict: false } },
+        charset: 'utf8',
+        legalComments: 'none',
+        write: false,
+    });
     const render = value => {
         const options = JSON.stringify({ channel: 'stable', version: value, publicKey });
-        return `${v2Metadata({ version: value })}\n\n(${loadRelease})(${options});\n`;
+        return `${v2Metadata({ version: value })}\n\n(options => {\n${outputFiles[0].text}return lssrInstaller.loadRelease(options);\n})(${options});\n`;
     };
     const installed = published.match(/^\/\/ @version +(2\.\d+\.\d+)$/m)?.[1];
     if (installed && render(installed) === published) return published;

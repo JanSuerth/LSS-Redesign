@@ -35,7 +35,8 @@ test('module updates retain the installed loader until its contents change', () 
     for (const old of [first.replace('GM_xmlhttpRequest', 'oldGrant'), first + '// changed loader']) {
         const replacement = stableInstaller('2.0.7', key, old);
         expect(replacement).toContain('// @version      2.0.7');
-        expect(replacement).toContain('"version":"2.0.7"');
+        const options = replacement.match(/\}\)\((\{.+\})\);\s*$/u)?.[1];
+        expect(JSON.parse(options ?? 'null')).toEqual({ channel: 'stable', version: '2.0.7', publicKey: key });
         expect(replacement === stableInstaller('2.0.7', key)).toBe(true);
     }
 });

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { buildV2 } from '../scripts/build-v2.mjs';
 import { checkLocales } from '../scripts/check-locales.mjs';
-import { panelsCss } from '../src/v2/modules/sim/panels.js';
+import { panelsCss } from '../src/v2/modules/sim/panels.ts';
 
 // The v2 texts come from one file per language in locales/ (#161): the page language picks the file, and any other
 // language gets English. The check reports a broken file with its line.

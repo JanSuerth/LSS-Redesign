@@ -8,9 +8,9 @@ Start with the linked issue, [CONTRIBUTING.md](CONTRIBUTING.md), and [docs/archi
 
 | Area | Source |
 |---|---|
-| v2 runtime and modules | `src/v2/main.js`, `src/v2/core/`, one folder per module in `src/v2/modules/` |
+| v2 runtime and modules | `src/v2/main.ts`, `src/v2/core/`, one folder per module in `src/v2/modules/` |
 | In-game text | `locales/` (English source in `en.yml`) |
-| Installer and release build | `src/v2/release/loader.js`, `scripts/build-v2.mjs`, `scripts/build-v2-release.mjs` |
+| Installer and release build | `src/v2/release/loader.ts`, `scripts/build-v2.mjs`, `scripts/build-v2-release.mjs` |
 | Shared game hosts and installer identity | Metadata in `installer.user.js.in` (its v1 runtime is frozen) |
 | Public keys and build checks | `pages-public-key.json`, `scripts/` |
 

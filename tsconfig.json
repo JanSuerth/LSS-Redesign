@@ -1,8 +1,6 @@
 {
-    "//": "Type checking only; nothing is emitted. scripts/typecheck.mjs joins src/layout/ first; src/v2/ is checked as ES modules.",
+    "//": "Type checking for v2. esbuild emits the JavaScript userscripts.",
     "compilerOptions": {
-        "allowJs": true,
-        "checkJs": true,
         "noEmit": true,
         "allowImportingTsExtensions": true,
         "target": "es2023",
@@ -11,12 +9,9 @@
         "lib": ["es2023", "dom", "dom.iterable"],
         "types": ["tampermonkey"],
         "skipLibCheck": true,
-        "strict": false
+        "strict": true,
+        "erasableSyntaxOnly": true
     },
-    "files": [
-        ".local/typecheck/kartenlayout.js",
-        "src/pages-runtime.js",
-        "types/game.d.ts"
-    ],
-    "include": ["src/v2/**/*.js", "src/v2/**/*.ts"]
+    "files": ["types/game.d.ts"],
+    "include": ["src/v2/**/*.ts"]
 }

@@ -14,7 +14,7 @@ const tsc = fileURLToPath(new URL('node_modules/typescript/bin/tsc', root));
 let output = '';
 let failed = false;
 try {
-    execFileSync(process.execPath, [tsc, '-p', fileURLToPath(new URL('tsconfig.json', root)), '--pretty', 'false'],
+    execFileSync(process.execPath, [tsc, '-p', fileURLToPath(new URL('tsconfig.v1.json', root)), '--pretty', 'false'],
         { cwd: fileURLToPath(root), encoding: 'utf8' });
 } catch (error) {
     failed = true;
@@ -28,9 +28,9 @@ if (failed) {
     process.stdout.write(located);
     process.exit(1);
 }
-console.log('Type check passed.');
+console.log('v1 JavaScript type check passed.');
 try {
-    execFileSync(process.execPath, [tsc, '-p', fileURLToPath(new URL('tsconfig.v2.json', root)), '--pretty', 'false'],
+    execFileSync(process.execPath, [tsc, '-p', fileURLToPath(new URL('tsconfig.json', root)), '--pretty', 'false'],
         { cwd: fileURLToPath(root), stdio: 'inherit' });
 } catch (error) {
     if (typeof error.status !== 'number') throw error;

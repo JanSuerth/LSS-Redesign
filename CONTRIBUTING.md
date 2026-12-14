@@ -10,7 +10,7 @@ Player reports, translations, documentation, and code are welcome. Use the langu
 
 ## Develop locally
 
-Use Git with full history and Node.js 24 LTS. Start at [src/v2/main.js](src/v2/main.js) and put each module in its own folder under [src/v2/modules/](src/v2/modules/). The v1 sources and published artifacts are frozen.
+Use Git with full history and Node.js 24 LTS. Start at [src/v2/main.ts](src/v2/main.ts) and put each module in its own folder under [src/v2/modules/](src/v2/modules/). The v1 sources and published artifacts are frozen.
 
 ```sh
 npm ci
@@ -19,7 +19,7 @@ npm run typecheck
 node scripts/build-v2.mjs
 ```
 
-v2 accepts both JavaScript and TypeScript modules. `npm run typecheck` checks JavaScript with JSDoc and checks v2 TypeScript in strict mode. See the [v2 runtime notes](docs/architecture.md#v2-runtime) for source imports and the build.
+v2 uses TypeScript modules. `npm run typecheck` checks v2 in strict mode and also runs the existing v1 JavaScript check. See the [v2 runtime notes](docs/architecture.md#v2-runtime) for source imports and the build.
 
 Open `.local/lss-redesign-v2.dev.user.js` in Tampermonkey or paste it into a new userscript. Enable it in a test profile or temporarily pause the production script in that profile to avoid applying both layouts. The development build has a separate Tampermonkey namespace and uses the working copy directly. Rebuild and reinstall the dev script after editing. [Architecture and test scenarios](docs/architecture.md)
 
