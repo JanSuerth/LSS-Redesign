@@ -331,7 +331,9 @@ Players choose a view per layout. A groups compact buttons with icons and labels
 
 In all three views, players can reorder categories and actions in layout editing mode, expand or collapse categories, mark favorites and filter by favorites. They can show or hide the search field, search actions, hide unavailable actions or show them disabled, and choose whether to show completed actions. Save these preferences per layout.
 
-**Open** — Inventory the native controls available for owned and alliance missions. Decide placement relative to the header and dispatch bar. Verify unavailable actions stay unavailable. Verify that each activation triggers the action at most once.
+**Quick access** — In layout editing mode, players can place a separate mission action shortcut bar in the header, in the footer or as a standalone panel. Save its position, selected actions and display style per layout. Players choose icons only, labels only or both. Changing favorites in the overview leaves the shortcut selection unchanged and vice versa. Keep the combined dispatch bar (#234) intact and independently positioned.
+
+**Open** — Inventory the native controls available for owned and alliance missions. Choose the default shortcut placement and actions for SimModus. Verify unavailable actions stay unavailable. Verify that each activation triggers the action at most once.
 
 [Compare mission action views](studies/aktionen-vergleich.html) · [Preview](studies/aktionen-vergleich.png)
 
