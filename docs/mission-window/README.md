@@ -69,9 +69,9 @@ The bundled SimModus layout groups Patients (#230), People requiring care (#244)
 
 The study compares a sidebar (A), controls on each panel with a settings popup (B) and a collapsible sidebar with panel controls (C). All three share the same synthetic draft. Try changing the selected vehicle view, adding a panel or duplicating Mission help. Save and Cancel affect only the preview.
 
-Use the combined editor (C). In layout editing mode, a collapsible sidebar lists available panels and shows settings for the selected panel. A compact toolbar on each panel lets players move it, open its settings, duplicate it where allowed or remove it. Hide the sidebar and editing tools during play.
+**Editor placement — C only.** During layout editing, show a single floating editor over the mission window. Players can move it within the window, resize it, minimize it and restore it. Opening the editor preserves the full width of the mission layout.
 
-The editor sidebar opens on the right by default. Players can move it to the left, drag its edge to resize it and collapse or reopen it at any time while editing.
+Keep the compact toolbar on each panel for moving, opening settings, duplicating where allowed and removing. Hide the editor and toolbars during play. Panels still support docking.
 
 - **Segments** — Search or browse the panel library by category and drag panels into the layout. Mark single-use panels that are already placed. Show the instance count for repeatable panels. Hovering over an entry shows a small preview with synthetic content.
 - **Properties** — Selecting a panel automatically opens its settings for appearance, size and content.
@@ -88,9 +88,9 @@ The editor sidebar opens on the right by default. Players can move it to the lef
 
 [Compare editor positions on the desktop](studies/editor-positionen.html) · [Preview](studies/editor-positionen.png)
 
-The synthetic desktop compares the docked sidebar (A), a floating tool window beside the mission (B) and one over the mission (C). Move, resize, minimize and redock the editor. The study simulates both windows on one page. Cross-frame behavior remains unverified.
+The synthetic desktop compares the docked sidebar (A), a floating tool window beside the mission (B) and one over the mission (C). Only C is planned.
 
-**Open proposal** — Allow players to undock the editor sidebar into a movable tool window with the same three sections. In the overview, the surrounding page could host the editor beside or over the mission frame. In a standalone mission tab, keep it inside the browser viewport. Verify cross-frame docking and keyboard focus before implementation.
+The placement study preserves the discarded sidebar (A) and the position beside the mission (B) for comparison only. The floating editor replaces the sidebar in the earlier combined editor design.
 
 Every mission opens with layout editing off. Moving, resizing, docking and rearranging tabs are available only while editing. Hide handles and drop targets during play. Switching tabs and using game controls remain available. Place a fixed pencil button in the mission header immediately beside Close, independent of the configurable shortcut bar. Give it the localized tooltip and accessible name “Edit layout” (“Layout bearbeiten”).
 
