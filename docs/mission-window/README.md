@@ -37,7 +37,7 @@ Allow at most two levels of tabs, counting the outer group as level one. For exa
 
 **Tab management** — In layout editing mode, players can create, name, rename, delete and drag tabs into a new order. They can choose each tab’s icon, arrange tab groups horizontally or vertically and place the tab bar on any of the four sides. Hide empty tabs automatically and preserve their saved positions.
 
-When switching missions, keep the last active tab if it is available in the new mission. This also applies to the bundled SimModus layout. Do not switch tabs automatically when mission data changes. The fallback for an unavailable tab remains open.
+When switching missions, keep the last active tab if it is available in the new mission. Otherwise, open the first visible tab in the group’s configured order. This applies to every layout, including SimModus. Do not switch tabs automatically when mission data changes.
 
 Offer icons only (A), labels only (B), icons and labels (C) or individual settings per tab (D). The bundled SimModus layout uses D with the v1 presentation. Show icons and labels at window widths of 1200 px and above. Below 1200 px, show icons with tooltips and keep accessible names. Use the v1 people icon for the combined “Personen” tab.
 
