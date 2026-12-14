@@ -2,14 +2,14 @@
 // pictures of the top bar get names or are marked as decoration, and so do the mission cards' progress bars and state
 // pictures (cards.js); in the mission window its progress, state and icons (mission.js). Nothing visible changes, and a
 // name the game or another script set is never replaced (own.js).
-import { wordsFor } from '../../core/words.js';
+import { wordsFor } from '../../core/words.ts';
 import { startCardNames } from './cards.js';
 import { startMissionNames } from './mission.js';
 import { keepNames } from './own.js';
 
 /** @typedef {import('./own.js').Want} Want */
 
-/** @type {import('../../core/modules.js').Module} */
+/** @type {import('../../core/modules.ts').Module} */
 export const names = {
     id: 'names',
     pages: ['overview', 'mission'],

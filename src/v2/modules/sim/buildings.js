@@ -21,7 +21,7 @@ const idOf = row => Number(row.id.match(/^building_list_(\d+)$/u)?.[1] ?? 0);
 
 /**
  * @param {Document} doc
- * @param {import('../../core/storage.js').Store} store
+ * @param {import('../../core/storage.ts').Store} store
  * @param {{ vehicles: string }} words
  * @returns {() => void} The teardown.
  */

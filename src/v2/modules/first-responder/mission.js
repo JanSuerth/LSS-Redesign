@@ -4,8 +4,8 @@
 // Hard rule (#85, docs/RULES.md): one deliberate press triggers at most one native dispatch. A press selects one
 // matching vehicle and clicks one dispatch control, or, without a matching vehicle, only "next mission". The game
 // loads a new page after it, so every further press on this page is ignored until then.
-import { storeFor } from '../../core/storage.js';
-import { wordsFor } from '../../core/words.js';
+import { storeFor } from '../../core/storage.ts';
+import { wordsFor } from '../../core/words.ts';
 import { hotkeyOf, modeKey, hotkeyKey, modeOf, typesKey, typesOf } from './settings.js';
 
 const css = `

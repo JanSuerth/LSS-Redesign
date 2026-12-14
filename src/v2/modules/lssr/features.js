@@ -1,14 +1,14 @@
 // The Features tab (#160): one entry per feature module, with its switch and, while it is on, its own settings. A
 // feature is off until the player turns it on in this edition; the switch applies to pages opened afterwards, such
 // as the next mission window, so no reload is needed for those.
-import { use } from '../../core/services.js';
-import { featureKey, featureOn } from '../../core/modules.js';
+import { use } from '../../core/services.ts';
+import { featureKey, featureOn } from '../../core/modules.ts';
 
 /**
  * @param {Document} doc
  * @param {HTMLElement} panel
  * @param {(key: string, values?: Record<string, string | number>) => string} t
- * @param {import('../../core/storage.js').Store} store
+ * @param {import('../../core/storage.ts').Store} store
  */
 export function fillFeatures(doc, panel, t, store) {
     const make = (tag, properties = {}) => Object.assign(doc.createElement(tag), properties);
@@ -16,7 +16,7 @@ export function fillFeatures(doc, panel, t, store) {
     const status = make('p', { className: 'lssr-status' });
     status.setAttribute('role', 'status');
     use('features', service => {
-        const features = /** @type {ReadonlyArray<import('../../core/modules.js').Module>} */ (service);
+        const features = service;
         if (!features.length) panel.append(make('p', { textContent: t('noFeatures') }));
         for (const module of features) {
             const entry = /** @type {NonNullable<typeof module.feature>} */ (module.feature)({ document: doc, store });

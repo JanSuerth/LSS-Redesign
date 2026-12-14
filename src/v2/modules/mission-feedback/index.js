@@ -1,4 +1,4 @@
-import { wordsFor } from '../../core/words.js';
+import { wordsFor } from '../../core/words.ts';
 
 // SimModus mission feedback (#156). Keep each message, including its dismiss control, in the game's own slot.
 const slotIds = ['flash_insert_point', 'infoBox'];
@@ -133,7 +133,7 @@ function watchSlot(slot, doc) {
     };
 }
 
-/** @type {import('../../core/modules.js').Module} */
+/** @type {import('../../core/modules.ts').Module} */
 export const missionFeedback = {
     id: 'missionFeedback',
     pages: ['mission'],

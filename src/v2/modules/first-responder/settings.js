@@ -1,8 +1,8 @@
 // The First Responder settings in the LSSR window's Features tab, per game edition: the dispatch mode, the hotkey and
 // the vehicle types (#120, #121), with a filter field over the type list (#123). The types load on the first opening
 // of their list, from the player's own fleet (/api/vehicles) named by the LSS-Manager catalog of the edition.
-import { editionOf } from '../../core/storage.js';
-import { languageOf, wordsFor } from '../../core/words.js';
+import { editionOf } from '../../core/storage.ts';
+import { languageOf, wordsFor } from '../../core/words.ts';
 
 export const modeKey = 'firstResponder.mode';
 export const hotkeyKey = 'firstResponder.hotkey';
@@ -45,7 +45,7 @@ async function catalogOf(hostname) {
 const folded = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
 
 /**
- * @param {import('../../core/modules.js').FeatureContext} context
+ * @param {import('../../core/modules.ts').FeatureContext} context
  * @returns {HTMLElement}
  */
 export function createSettings({ document: doc, store }) {

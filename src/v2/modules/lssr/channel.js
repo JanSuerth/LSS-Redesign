@@ -1,4 +1,4 @@
-import { release } from '../../core/release.js';
+import { release } from '../../core/release.ts';
 
 // One installation covers all editions. Keep its update preference out of per-edition backups.
 /**

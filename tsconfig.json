@@ -4,6 +4,7 @@
         "allowJs": true,
         "checkJs": true,
         "noEmit": true,
+        "allowImportingTsExtensions": true,
         "target": "es2023",
         "module": "es2022",
         "moduleResolution": "bundler",
@@ -17,5 +18,5 @@
         "src/pages-runtime.js",
         "types/game.d.ts"
     ],
-    "include": ["src/v2/**/*.js"]
+    "include": ["src/v2/**/*.js", "src/v2/**/*.ts"]
 }

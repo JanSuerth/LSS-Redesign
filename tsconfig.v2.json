@@ -1,0 +1,10 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "checkJs": false,
+        "strict": true,
+        "erasableSyntaxOnly": true
+    },
+    "files": ["types/game.d.ts"],
+    "include": ["src/v2/**/*.ts"]
+}

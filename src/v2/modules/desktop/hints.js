@@ -3,7 +3,7 @@
 // message or only those the game marks for the player (`chatToSelf` for @mentions, `chatWhisper` for /w), as chosen
 // in the LSSR window. Only the game's lists are watched; nothing in them is changed.
 
-import { wordsFor } from '../../core/words.js';
+import { wordsFor } from '../../core/words.ts';
 
 /** Storage key of the chat hint choice: 'mentions' (default) or 'all'. */
 export const chatHintKey = 'hints.chat';
@@ -22,7 +22,7 @@ export const hintsCss = `
 
 /**
  * @param {Document} doc
- * @param {import('../../core/storage.js').Store} store
+ * @param {import('../../core/storage.ts').Store} store
  */
 export function watchHints(doc, store) {
     const t = wordsFor(doc, 'desktop');

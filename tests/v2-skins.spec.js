@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { buildV2 } from '../scripts/build-v2.mjs';
-import { defaultSkin, skinOf, skins, skinTokens } from '../src/v2/modules/skins/tokens.js';
+import { defaultSkin, skinOf, skins, skinTokens } from '../src/v2/modules/skins/tokens.ts';
 
 // Skins (#157) on the synthetic overview: the contract, the default, the choice in the Redesign tab and the game theme.
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');

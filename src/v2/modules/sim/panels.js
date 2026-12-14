@@ -11,7 +11,7 @@ const panels = `${on} :is(#buildings_outer, #chat_outer, #radio_outer)`;
 const cssText = text => `"${String(text).replace(/[\\"]/gu, '\\$&').replace(/[\n\r\f]/gu, '\\a ')}"`;
 
 /**
- * @param {{ radio: string[] }} words The radio's section names.
+ * @param {{ radio: readonly string[] }} words The radio's section names.
  */
 export const panelsCss = words => `
 /* The page behind the desktop, above the game's light and dark page colours. */

@@ -20,7 +20,7 @@ export function progressOf(bar) {
 
 /**
  * @param {Element} root The mission list.
- * @param {ReturnType<typeof import('../../core/words.js').wordsFor>} t
+ * @param {ReturnType<typeof import('../../core/words.ts').wordsFor>} t
  * @returns {() => void} Removes the names the module wrote.
  */
 export function startCardNames(root, t) {

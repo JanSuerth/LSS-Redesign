@@ -1,10 +1,10 @@
 // Free, resizable game windows (#170). On the overview the game's window box keeps the place the player gave each
 // window type; inside a window its own header moves it.
-import { storeFor } from '../../core/storage.js';
+import { storeFor } from '../../core/storage.ts';
 import { startBox } from './box.js';
 import { startFrame } from './frame.js';
 
-/** @type {import('../../core/modules.js').Module} */
+/** @type {import('../../core/modules.ts').Module} */
 export const windows = {
     id: 'windows',
     pages: ['overview', 'mission', 'window', 'other'],

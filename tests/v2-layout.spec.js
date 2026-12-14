@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { addPanel, defaultPreset, minimumOf, movePanel, panelIds, panelsIn, prune, removePanel, sanitize }
-    from '../src/v2/modules/desktop/layout.js';
+    from '../src/v2/modules/desktop/layout.ts';
 
 // The desktop's layout operations (#169) as pure data, without a page.
 const all = new Set(panelIds);
@@ -91,7 +91,7 @@ test('minimum sizes add up along a split and take the largest across it', () => 
 });
 
 test('own presets keep only what this version can read', async () => {
-    const { readPresets, builtInPresets } = await import('../src/v2/modules/desktop/presets.js');
+    const { readPresets, builtInPresets } = await import('../src/v2/modules/desktop/presets.ts');
     const tree = stack(['map']);
     const read = readPresets({ version: 1, presets: [
         { id: 'own-a', name: '  Evening   shift ', tree },

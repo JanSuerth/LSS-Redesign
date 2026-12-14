@@ -14,7 +14,7 @@ let typeResponse;
 test.beforeAll(async () => {
     const result = await build({
         stdin: {
-            contents: `import * as needs from './needs.js'; import * as icons from './icons.js'; import * as types from './types.js';
+            contents: `import * as needs from './needs.ts'; import * as icons from './icons.ts'; import * as types from './types.ts';
                 window.sim = { needs, icons, types };`,
             resolveDir: fileURLToPath(new URL('../src/v2/modules/sim/', import.meta.url)),
         },

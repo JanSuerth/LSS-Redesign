@@ -1,12 +1,12 @@
 // The panel desktop (#167): the overview's native panels tile the area below the game's header. The player resizes,
 // stacks, docks and removes them (#169); the layout is stored per edition and applies live in every open game tab.
-import { provide } from '../../core/services.js';
-import { storeFor } from '../../core/storage.js';
-import { addPanel, defaultPreset, panelIds, panelsIn, prune, removePanel, sanitize } from './layout.js';
+import { provide } from '../../core/services.ts';
+import { storeFor } from '../../core/storage.ts';
+import { addPanel, defaultPreset, panelIds, panelsIn, prune, removePanel, sanitize } from './layout.ts';
 import { labelOf, panelOf, panels } from './panels.js';
 import { footerCss, moveFooterLinks } from './footer.js';
 import { watchHints } from './hints.js';
-import { builtInPresets, cleanName, newId, readPresets } from './presets.js';
+import { builtInPresets, cleanName, newId, readPresets } from './presets.ts';
 import { renderDesktop } from './render.js';
 
 /** Storage key of the layout. The value is `{ version: 1, tree }`; a `null` tree means every panel was removed. */
@@ -16,10 +16,10 @@ const presetsKey = 'desktop.presets';
 const allPanels = new Set(panelIds);
 
 /**
- * What the desktop offers other modules (core/services.js): its panels, to show or hide them, and the default layout.
+ * What the desktop offers other modules (core/services.ts): its panels, to show or hide them, and the default layout.
  * @typedef {object} DesktopService
- * @property {() => Array<{ id: import('./layout.js').PanelId, label: string, shown: boolean }>} panels
- * @property {(id: import('./layout.js').PanelId, visible: boolean) => void} show
+ * @property {() => Array<{ id: import('./layout.ts').PanelId, label: string, shown: boolean }>} panels
+ * @property {(id: import('./layout.ts').PanelId, visible: boolean) => void} show
  * @property {() => { builtIn: string[], own: Array<{ id: string, name: string }> }} presets
  * @property {(id: string) => void} applyPreset
  * @property {(name: string) => string} saveCurrent Saves the layout shown now as an own preset; returns its id.
@@ -31,7 +31,7 @@ const allPanels = new Set(panelIds);
  * @property {(listener: () => void) => () => void} subscribe
  */
 
-/** @type {import('../../core/modules.js').Module} */
+/** @type {import('../../core/modules.ts').Module} */
 export const desktop = {
     id: 'desktop',
     pages: ['overview'],
@@ -95,7 +95,7 @@ export const desktop = {
             for (const listener of listeners) listener();
         });
         const editOwn = (id, change) => saveOwn(ownPresets().map(preset => (preset.id === id ? { ...preset, ...change } : preset)));
-        provide('desktop', /** @type {DesktopService} */ ({
+        provide('desktop', {
             panels: () => {
                 const shown = current ? panelsIn(current) : [];
                 return available.map(id => ({ id, label: labelOf(panelOf(id), document), shown: shown.includes(id) }));
@@ -130,6 +130,6 @@ export const desktop = {
                 listeners.add(listener);
                 return () => listeners.delete(listener);
             },
-        }));
+        });
     },
 };

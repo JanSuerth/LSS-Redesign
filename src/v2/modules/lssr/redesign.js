@@ -1,6 +1,6 @@
 // The skin choice in the LSSR window's Redesign tab (#157): one radio per skin, with a small preview in the game's
 // current theme. The choice applies at once, in this tab, its open windows and every other game tab.
-import { darkBody } from '../skins/tokens.js';
+import { darkBody } from '../skins/tokens.ts';
 
 /**
  * @param {Document} doc

@@ -1,7 +1,7 @@
 // The SimModus list's own parts (ported from v1, #146): a tools row in the head, a footer with
 // totals, the patient count of each mission and the flash of a new mission. The game's nodes keep their ids, classes
 // and handlers; the few that move return to their places on teardown.
-import { wordsFor } from '../../core/words.js';
+import { wordsFor } from '../../core/words.ts';
 
 /**
  * Moves search, sorting and speed into a row of their own below the mission types. Returns the teardown.

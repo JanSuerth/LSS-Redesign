@@ -8,48 +8,63 @@
 // - It returns a promise that settles with the types or null; callers draw without it and never wait on it.
 //   v1 returned undefined, null or the types synchronously and called a callback.
 // - The credit factor reads only the page's own document (no window.top, v2 rule).
-import { editionOf } from '../../core/storage.js';
+import { editionOf } from '../../core/storage.ts';
 
 const day = 24 * 60 * 60 * 1000;
 const version = 1;
 
-/**
- * @typedef {{ name: string, credits: number | null, chances: Record<string, number>, patientsMin: number,
- *   patients: number, expansions: number[], followups: number[] }} MissionType
- */
+interface MissionType {
+    name: string;
+    credits: number | null;
+    chances: Record<string, number>;
+    patientsMin: number;
+    patients: number;
+    expansions: number[];
+    followups: number[];
+}
+
+type MissionTypes = Partial<Record<string, MissionType>>;
+
+interface LoadOptions {
+    hostname: string;
+    fetch?: typeof fetch;
+    storage?: Storage | null;
+    now?: () => number;
+}
 
 /**
  * The mission type in the keys of the game's mission type list: "205", with its expansions "205/ab", or with an
  * overlay index "2-0" (v1 simMissionTypeKey).
- * @param {{ typeId: string, overlays: string, overlayIndex: string }} model
  */
-export function missionTypeKey({ typeId, overlays, overlayIndex }) {
+export function missionTypeKey({ typeId, overlays, overlayIndex }: { typeId: string; overlays: string; overlayIndex: string }) {
     if (!/^\d+$/u.test(typeId)) return '';
     if (/^[a-z]+$/u.test(overlays)) return `${typeId}/${overlays}`;
     return /^\d+$/u.test(overlayIndex) ? `${typeId}-${overlayIndex}` : typeId;
 }
 
 /** Cuts the game's list down to what the mission window shows (v1 fetchList). */
-function reduce(list) {
+function reduce(list: unknown): MissionTypes | null {
     if (!Array.isArray(list)) return null;
-    const ids = value => (Array.isArray(value) ? value.filter(Number.isSafeInteger) : []);
-    /** @type {Record<string, MissionType>} */
-    const types = {};
-    for (const item of list) {
-        if (typeof item?.id !== 'string') continue;
-        const more = item.additional ?? {};
-        /** @type {Record<string, number>} */
-        const chances = {};
+    const integer = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value);
+    const ids = (value: unknown) => Array.isArray(value) ? value.filter(integer) : [];
+    const types: MissionTypes = {};
+    const entries: readonly unknown[] = list;
+    for (const entry of entries) {
+        if (!entry || typeof entry !== 'object') continue;
+        const item = entry as Record<string, unknown>;
+        if (typeof item.id !== 'string') continue;
+        const more = (item.additional ?? {}) as Record<string, unknown>;
+        const chances: Record<string, number> = {};
         for (const [name, chance] of Object.entries(item.chances ?? {})) {
-            if (Number.isFinite(chance) && chance > 0 && chance < 100) chances[name] = chance;
+            if (typeof chance === 'number' && Number.isFinite(chance) && chance > 0 && chance < 100) chances[name] = chance;
         }
         types[item.id] = {
             // The names are only needed for the links to other missions, which name their base types.
             name: /^\d+$/u.test(item.id) && typeof item.name === 'string' ? item.name : '',
-            credits: Number.isFinite(item.average_credits) ? item.average_credits : null,
+            credits: typeof item.average_credits === 'number' && Number.isFinite(item.average_credits) ? item.average_credits : null,
             chances,
-            patientsMin: Number.isSafeInteger(more.possible_patient_min) ? more.possible_patient_min : 0,
-            patients: Number.isSafeInteger(more.possible_patient) ? more.possible_patient : 0,
+            patientsMin: integer(more.possible_patient_min) ? more.possible_patient_min : 0,
+            patients: integer(more.possible_patient) ? more.possible_patient : 0,
             expansions: ids(more.expansion_missions_ids),
             followups: [...new Set([...ids(more.followup_missions_ids), ...ids(more.subsequent_missions_ids)])],
         };
@@ -63,10 +78,8 @@ function reduce(list) {
  * stores nothing, so the next page load tries again. Storage access that throws is ignored.
  * One load per edition and page, as in v1: later calls share its result, a failure included, so a window that redraws
  * never repeats the request. Calls with their own fetch or storage (tests) are not shared.
- * @param {{ hostname: string, fetch?: typeof fetch, storage?: Storage | null, now?: () => number }} options
- * @returns {Promise<Record<string, MissionType> | null>}
  */
-export function loadMissionTypes(options) {
+export function loadMissionTypes(options: LoadOptions): Promise<MissionTypes | null> {
     if (options.fetch || options.storage !== undefined) return fetchMissionTypes(options);
     const edition = editionOf(options.hostname);
     let pending = loads.get(edition);
@@ -77,22 +90,22 @@ export function loadMissionTypes(options) {
     return pending;
 }
 
-/** @type {Map<string, Promise<Record<string, MissionType> | null>>} */
-const loads = new Map();
+const loads = new Map<string, Promise<MissionTypes | null>>();
 
-/** @param {{ hostname: string, fetch?: typeof fetch, storage?: Storage | null, now?: () => number }} options */
-async function fetchMissionTypes({ hostname, fetch: fetcher = globalThis.fetch, storage, now = Date.now }) {
+async function fetchMissionTypes({ hostname, fetch: fetcher = globalThis.fetch, storage, now = Date.now }: LoadOptions): Promise<MissionTypes | null> {
     const key = `lssr2:${editionOf(hostname)}:missionTypes`;
-    let store = null;
+    let store: Storage | null = null;
     try {
         store = storage === undefined ? globalThis.localStorage : storage;
     } catch {
         // Blocked storage: the list is loaded without a cache.
     }
     try {
-        const saved = JSON.parse(store?.getItem(key) ?? 'null');
-        if (saved?.version === version && saved.time > now() - day && saved.types && typeof saved.types === 'object') {
-            return saved.types;
+        const saved = JSON.parse(store?.getItem(key) ?? 'null') as { version?: unknown; time?: unknown; types?: unknown } | null;
+        if (saved?.version === version && Number(saved.time) > now() - day
+            && saved.types && typeof saved.types === 'object') {
+            // This cache version stores the output of reduce().
+            return saved.types as MissionTypes;
         }
     } catch {
         // An unreadable entry counts as no entry.
@@ -115,9 +128,8 @@ async function fetchMissionTypes({ hostname, fetch: fetcher = globalThis.fetch, 
 /**
  * The factor of a running credits event, as the game's top bar shows it ("x2" becomes "×2"), or ''
  * (v1 simCreditFactor, without the look at window.top).
- * @param {Document} document
  */
-export function creditFactor(document) {
+export function creditFactor(document: Document) {
     const text = (document.querySelector('.credit-modifier-event')?.textContent ?? '').replace(/\s+/gu, ' ').trim();
     const factor = /[x×]\s*(\d+(?:[.,]\d+)?)/iu.exec(text)?.[1] ?? /(\d+(?:[.,]\d+)?)\s*[x×]/iu.exec(text)?.[1];
     return factor ? `×${factor}` : '';
@@ -125,11 +137,9 @@ export function creditFactor(document) {
 
 /**
  * Short vehicle names of the optional vehicles in the mission type list, per game edition (v1 simChanceNames).
- * @param {string} hostname
- * @returns {Record<string, string>}
  */
-export function chanceNames(hostname) {
-    return ({
+export function chanceNames(hostname: string): Record<string, string> {
+    const names: Record<string, Record<string, string>> = {
         'www.leitstellenspiel.de': {
             battalion_chief_vehicles: 'ELW 1', civil_patrolcar: 'Zivilstreifenwagen', diver_units: 'GW-Taucher', firetrucks: 'LF',
             fwk: 'FwK', gwmess: 'GW-Mess', gwoil: 'GW-Öl', hazmat_dekon: 'Dekon-P', hazmat_vehicles: 'GW-Gefahrgut',
@@ -158,5 +168,6 @@ export function chanceNames(hostname) {
             large_coastal_boat: 'ILB', mobile_air_vehicles: 'BA Support Unit', patient_critical_care: 'Critical Care',
             platform_trucks: 'Aerial Appliance', police_cars: 'Police', traffic_car: 'Traffic Car', water_tankers: 'Water Carrier',
         },
-    })[editionOf(hostname)] ?? {};
+    };
+    return names[editionOf(hostname)] ?? {};
 }

@@ -1,4 +1,4 @@
-// Type-checks the layout with TypeScript's JavaScript checking. The parts in src/layout/ are not complete scripts,
+// Checks the JavaScript sources, then checks v2 TypeScript in strict mode. The parts in src/layout/ are not complete scripts,
 // so they are joined first and each error is reported at its part and line.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -29,3 +29,11 @@ if (failed) {
     process.exit(1);
 }
 console.log('Type check passed.');
+try {
+    execFileSync(process.execPath, [tsc, '-p', fileURLToPath(new URL('tsconfig.v2.json', root)), '--pretty', 'false'],
+        { cwd: fileURLToPath(root), stdio: 'inherit' });
+} catch (error) {
+    if (typeof error.status !== 'number') throw error;
+    process.exit(error.status);
+}
+console.log('Strict v2 type check passed.');

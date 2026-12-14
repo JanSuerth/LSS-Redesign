@@ -19,6 +19,8 @@ npm run typecheck
 node scripts/build-v2.mjs
 ```
 
+v2 accepts both JavaScript and TypeScript modules. `npm run typecheck` checks JavaScript with JSDoc and checks v2 TypeScript in strict mode. See the [v2 runtime notes](docs/architecture.md#v2-runtime) for source imports and the build.
+
 Open `.local/lss-redesign-v2.dev.user.js` in Tampermonkey or paste it into a new userscript. Enable it in a test profile or temporarily pause the production script in that profile to avoid applying both layouts. The development build has a separate Tampermonkey namespace and uses the working copy directly. Rebuild and reinstall the dev script after editing. [Architecture and test scenarios](docs/architecture.md)
 
 Run `npx playwright install chromium` and then `npm test` for the [browser behavior suite](docs/testing.md). It uses synthetic pages and blocks external requests. Set `PW_FIREFOX=1` to add Firefox. For injection timing or frame changes, also run `npm run test:extension` in real Tampermonkey. For installer changes, include the [release checks](docs/releasing.md#v2-channels).

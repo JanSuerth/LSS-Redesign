@@ -14,8 +14,8 @@ let bundle;
 test.beforeAll(async () => {
     const result = await build({
         stdin: {
-            contents: `import { readSimModel } from './model.js'; import { planSimVehicles } from './plan.js';
-                import { fillTemplate, validTemplates } from './template.js';
+            contents: `import { readSimModel } from './model.ts'; import { planSimVehicles } from './plan.ts';
+                import { fillTemplate, validTemplates } from './template.ts';
                 window.sim = { readSimModel, planSimVehicles, fillTemplate, validTemplates };`,
             resolveDir: fileURLToPath(new URL('../src/v2/modules/sim/', import.meta.url)),
         },

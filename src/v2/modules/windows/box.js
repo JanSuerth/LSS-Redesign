@@ -3,7 +3,7 @@
 // player last gave that window type, moves the box when the frame reports a drag on the window's own header
 // or the grip at its start (frame.js), and resizes it from every edge and corner. There is no backdrop: the
 // map and the panels stay usable while a window is open.
-import { defaultBox, fit, fromShares, minimumSizes, toShares, typeOf } from './geometry.js';
+import { defaultBox, fit, fromShares, minimumSizes, toShares, typeOf } from './geometry.ts';
 import { handlesCss, placeOf, resizeEdges, savePlace, visibleArea } from './handles.js';
 
 const css = `
@@ -14,7 +14,7 @@ const css = `
 
 /**
  * @param {Document} doc
- * @param {import('../../core/storage.js').Store} store
+ * @param {import('../../core/storage.ts').Store} store
  */
 export function startBox(doc, store) {
     const style = doc.createElement('style');
@@ -28,7 +28,7 @@ export function startBox(doc, store) {
     let box = /** @type {HTMLElement | null} */ (null);
     /** @type {MutationObserver | null} */
     let observer = null;
-    let moveStart = /** @type {import('./geometry.js').Box | null} */ (null);
+    let moveStart = /** @type {import('./geometry.ts').Box | null} */ (null);
 
     const frameOf = () => /** @type {HTMLIFrameElement[]} */ ([...box.querySelectorAll(':scope > iframe')])
         .filter(frame => frame.style.display !== 'none').at(-1) ?? null;

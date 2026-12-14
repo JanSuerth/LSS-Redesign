@@ -1,5 +1,5 @@
 // Shared building blocks (#182). Every v2 surface draws these the same way in every skin: a block takes its colours,
-// font and corners from the skin tokens and its height from the shared sizes (tokens.js), never its own values.
+// font and corners from the skin tokens and its height from the shared sizes (tokens.ts), never its own values.
 
 /**
  * The window title bar: the grip on the left, the title, the window's own actions, and the close button on the right,

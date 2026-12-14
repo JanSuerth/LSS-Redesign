@@ -3,7 +3,7 @@
 // (#169). Every change goes through `onChange`, which stores it. While a tab is dragged to a panel's edge, a gap of
 // the panel's final size opens there; a grip shows near a splitter and on the tabs, so both read as movable.
 import { hintsCss } from './hints.js';
-import { addPanel, findStack, gapPreview, insertShare, minimumOf, movePanel, panelsIn, removePanel } from './layout.js';
+import { addPanel, findStack, gapPreview, insertShare, minimumOf, movePanel, panelsIn, removePanel } from './layout.ts';
 import { labelOf, panelOf, textOf } from './panels.js';
 
 /** Height of a stack's tab bar, added to each panel's minimum height. */
@@ -113,15 +113,15 @@ html[data-lssr-dragging], html[data-lssr-dragging] * { cursor: grabbing !importa
 `;
 
 /**
- * @typedef {import('./layout.js').Node} Node
- * @typedef {import('./layout.js').PanelId} PanelId
+ * @typedef {import('./layout.ts').Node} Node
+ * @typedef {import('./layout.ts').PanelId} PanelId
  */
 
 /**
  * Where a dragged tab would land. A dock carries the preview with its gap; a stack drop carries the outline box.
  * @typedef {object} DropTarget
  * @property {PanelId} target
- * @property {import('./layout.js').Zone} zone
+ * @property {import('./layout.ts').Zone} zone
  * @property {string} place Same for drops that give the same layout.
  * @property {HTMLElement} stack The target stack's element.
  * @property {Node | null} preview
@@ -281,7 +281,7 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
         return element;
     };
 
-    /** @param {import('./layout.js').Split} node */
+    /** @param {import('./layout.ts').Split} node */
     const renderSplit = node => {
         const split = doc.createElement('div');
         split.className = 'lssr-split';
@@ -302,7 +302,7 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
     /**
      * Resizes the two tiles beside it. Their shares change so that their sizes follow the pointer; the other tiles of
      * the split keep their size. Neither tile goes below its minimum.
-     * @param {import('./layout.js').Split} node
+     * @param {import('./layout.ts').Split} node
      * @param {number} index The tile before the splitter.
      * @param {HTMLElement[]} children
      */
@@ -408,7 +408,7 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
         return element;
     };
 
-    /** @param {import('./layout.js').Stack} stack */
+    /** @param {import('./layout.ts').Stack} stack */
     const renderStack = stack => {
         const element = doc.createElement('div');
         element.className = 'lssr-stack';
@@ -811,13 +811,13 @@ export function renderDesktop(doc, { available, header, redrawMap, onChange }) {
         if (!(stack instanceof HTMLElement) || !root.contains(stack)) return null;
         const box = stack.getBoundingClientRect();
         const target = /** @type {PanelId} */ (stack.dataset.active);
-        /** @type {import('./layout.js').Zone} */
+        /** @type {import('./layout.ts').Zone} */
         let zone = 'center';
         if (!hit.closest('.lssr-bar')) {
             const distances = { left: (x - box.left) / box.width, right: (box.right - x) / box.width,
                 top: (y - box.top) / box.height, bottom: (box.bottom - y) / box.height };
             const [nearest, distance] = Object.entries(distances).sort((a, b) => a[1] - b[1])[0];
-            if (distance < 0.25) zone = /** @type {import('./layout.js').Zone} */ (nearest);
+            if (distance < 0.25) zone = /** @type {import('./layout.ts').Zone} */ (nearest);
         }
         if (zone === 'center') {
             if (movePanel(tree, id, target, zone) === tree) return null;

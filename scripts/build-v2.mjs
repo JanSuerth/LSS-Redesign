@@ -48,7 +48,7 @@ export function v2Metadata(release) {
 }
 
 /**
- * Resolves `import locales from 'lssr:locales'` (src/v2/core/words.js) to the parsed locale files (#161), so the
+ * Resolves `import locales from 'lssr:locales'` (src/v2/core/words.ts) to the parsed locale files (#161), so the
  * bundle carries the texts as data and a broken file fails the build.
  * @type {import('esbuild').Plugin}
  */

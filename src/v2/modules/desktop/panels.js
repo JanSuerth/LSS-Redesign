@@ -1,11 +1,11 @@
 // The native overview panels the desktop places. The game's own nodes move into the tiles, so their counters,
 // handlers and live updates stay the game's own.
 
-import { wordsFor } from '../../core/words.js';
+import { wordsFor } from '../../core/words.ts';
 
 /**
  * @typedef {object} Panel
- * @property {import('./layout.js').PanelId} id
+ * @property {import('./layout.ts').PanelId} id
  * @property {string} node Id of the native panel.
  * @property {string} [body] Id of the native scrolling body. It fills the tile and scrolls there.
  * @property {boolean} [loadsOnScroll] Whether the game loads the body's content on scroll.
@@ -26,7 +26,7 @@ export const panels = [
         minimum: { width: 220, height: 140 } },
 ];
 
-/** @param {import('./layout.js').PanelId} id */
+/** @param {import('./layout.ts').PanelId} id */
 export function panelOf(id) {
     return panels.find(panel => panel.id === id);
 }

@@ -5,7 +5,7 @@
 // its name in locales/*.yml under `lssr.skin_<id>`. The tests check that no token is missing.
 
 /** The tokens every skin supplies, as CSS custom properties `--lssr-<token>`. */
-export const skinTokens = /** @type {const} */ ([
+export const skinTokens = [
     'page', // behind the panels
     'surface', // panels, windows, menus
     'surface-2', // headings and secondary areas
@@ -22,23 +22,22 @@ export const skinTokens = /** @type {const} */ ([
     'info', 'on-info', 'info-text',
     'font',
     'radius', // corners of controls and boxes
-]);
+] as const;
 
-/** @typedef {typeof skinTokens[number]} SkinToken */
-/** @typedef {Record<SkinToken, string>} TokenSet */
-/**
- * @typedef {object} Skin
- * @property {string} id
- * @property {boolean} restyle Whether it gives the game's overview its own look (and colour scheme), or keeps the game's.
- * @property {TokenSet} light
- * @property {TokenSet} dark
- */
+type TokenSet = Record<typeof skinTokens[number], string>;
+
+export interface Skin {
+    id: string;
+    /** Whether the skin gives the overview its own look and colour scheme. */
+    restyle: boolean;
+    light: TokenSet;
+    dark: TokenSet;
+}
 
 /** The game's own font, from its application stylesheet. */
 const gameFont = '"Helvetica Neue", Helvetica, Arial, sans-serif';
 
-/** @type {ReadonlyArray<Skin>} */
-export const skins = [
+export const skins: readonly Skin[] = [
     {
         // The game's own colours (its Bootstrap 3 palette and its dark theme) and font. Nothing of the game changes.
         id: 'game',
@@ -99,10 +98,9 @@ export const defaultSkin = 'sim';
 
 /**
  * The stored skin id, or the default when it is unknown.
- * @param {unknown} value
  */
-export function skinOf(value) {
-    return skins.some(skin => skin.id === value) ? /** @type {string} */ (value) : defaultSkin;
+export function skinOf(value: unknown): string {
+    return skins.find(skin => skin.id === value)?.id ?? defaultSkin;
 }
 
 /** The game's dark theme. The game evaluates its "Automatic" setting itself and marks the body. */
@@ -112,13 +110,13 @@ export const darkBody = '.dark:not(.bright)';
  * The shared sizes (#182): the same in every skin, so a head, a button or a field has one height everywhere.
  * `--lssr-size-<name>`.
  */
-export const sizes = /** @type {const} */ ({ head: '39px', control: '30px', 'control-sm': '24px', field: '30px' });
+export const sizes = { head: '39px', control: '30px', 'control-sm': '24px', field: '30px' } as const;
 
 /** Every skin's tokens, on the body that names it, with the dark set under the game's dark theme. */
 export function tokenCss() {
-    const block = (/** @type {TokenSet} */ set) => skinTokens.map(token => `--lssr-${token}: ${set[token]};`).join(' ');
+    const block = (set: TokenSet) => skinTokens.map(token => `--lssr-${token}: ${set[token]};`).join(' ');
     // A skin that keeps the game's look also keeps the game's colour scheme for its controls and scroll bars.
-    const scheme = (/** @type {Skin} */ skin, /** @type {string} */ value) => (skin.restyle ? ` color-scheme: ${value};` : '');
+    const scheme = (skin: Skin, value: 'light' | 'dark') => (skin.restyle ? ` color-scheme: ${value};` : '');
     const shared = `body[data-lssr-skin] { ${Object.entries(sizes).map(([name, value]) => `--lssr-size-${name}: ${value};`).join(' ')} }\n`;
     return shared + skins.map(skin => `body[data-lssr-skin="${skin.id}"] { ${block(skin.light)}${scheme(skin, 'light')} }
 body[data-lssr-skin="${skin.id}"]${darkBody} { ${block(skin.dark)}${scheme(skin, 'dark')} }`).join('\n');

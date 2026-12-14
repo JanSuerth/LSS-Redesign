@@ -5,16 +5,19 @@
 // Deliberate differences from v1:
 // - The game host is a parameter (`hostname`, mapped by editionOf inside simVehicleTypes) instead of a global.
 // - The picks carry the vehicle `key` as well as the model's vehicle entry, so callers can pass plain ids around.
-import { simVehicleTypes } from './needs.js';
+import type { readSimModel } from './model.ts';
+import { simVehicleTypes } from './needs.ts';
+
+type Model = ReturnType<typeof readSimModel>;
+type Vehicle = Model['vehicles'][number];
+type Requirement = { label: string; amount: number };
+type OpenRequirement = { label: string; afterSelection: number; afterPicks: number; unknown: boolean };
 
 /**
  * Plans the vehicles for the open vehicle requirements: vehicles the player already picked count first, then the
  * nearest free vehicles in the game's order. Picks nothing; returns what fits.
- * @param {ReturnType<typeof import('./model.js').readSimModel>} model
- * @param {string} hostname The game host; police hosts use their main edition.
- * @param {{ label: string, amount: number }[]} [wanted] other needs than the mission's, such as its patients'
  */
-export function planSimVehicles(model, hostname, wanted) {
+export function planSimVehicles(model: Model, hostname: string, wanted?: readonly Requirement[]) {
     const { typesByLabel, normalize } = simVehicleTypes(hostname);
     const entries = (wanted ?? model.needs.filter(need => need.kind === 'vehicles')).map(need => {
         const types = typesByLabel.get(normalize(need.label));
@@ -23,16 +26,13 @@ export function planSimVehicles(model, hostname, wanted) {
         const byName = [...new Set(model.vehicles.filter(vehicle => normalize(vehicle.type) === normalize(need.label)).map(vehicle => vehicle.typeId))];
         return { ...need, types: byName.length ? byName : undefined };
     });
-    /** @typedef {typeof model.vehicles[number]} Vehicle */
-    /** @type {Set<Vehicle>} */
-    const counted = new Set();
-    /** @type {{ vehicle: Vehicle, key: string, label: string }[]} */
-    const picks = [];
-    const open = [];
+    const counted = new Set<Vehicle>();
+    const picks: { vehicle: Vehicle; key: string; label: string }[] = [];
+    const open: OpenRequirement[] = [];
     // Requirements with fewer vehicle types first, so a flexible one does not take a vehicle a strict one needs.
     for (const entry of entries.filter(entry => entry.types).sort((a, b) => (a.types?.length ?? 0) - (b.types?.length ?? 0))) {
         const types = entry.types ?? [];
-        const fits = (/** @type {Vehicle} */ vehicle) => !counted.has(vehicle) && !vehicle.disabled && types.includes(vehicle.typeId);
+        const fits = (vehicle: Vehicle) => !counted.has(vehicle) && !vehicle.disabled && types.includes(vehicle.typeId);
         let left = entry.amount;
         for (const vehicle of model.vehicles) {
             if (left <= 0) break;

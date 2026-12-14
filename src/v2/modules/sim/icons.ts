@@ -62,18 +62,15 @@ const svgNs = 'http://www.w3.org/2000/svg';
 /**
  * Creates a decorative icon for a document. Text next to it, a title or an aria-label names the control. Only the
  * fixed path data above reaches the markup, through setAttribute; an unknown name gives an empty icon, as in v1.
- * @param {Document} document
- * @param {string} name Phosphor icon name
- * @returns {SVGSVGElement}
  */
-export function createIcon(document, name) {
+export function createIcon(document: Document, name: string): SVGSVGElement {
     const svg = document.createElementNS(svgNs, 'svg');
     svg.setAttribute('viewBox', '0 0 256 256');
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('focusable', 'false');
     svg.setAttribute('class', 'lssr-sim-icon');
     const path = document.createElementNS(svgNs, 'path');
-    path.setAttribute('d', Object.hasOwn(iconPaths, name) ? iconPaths[name] : '');
+    path.setAttribute('d', Object.hasOwn(iconPaths, name) ? iconPaths[name as keyof typeof iconPaths] : '');
     svg.append(path);
     return svg;
 }

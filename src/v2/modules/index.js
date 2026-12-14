@@ -1,5 +1,5 @@
 // The installed modules, in start order. Adding a module means one import and one entry here.
-import { checkModules } from '../core/modules.js';
+import { checkModules } from '../core/modules.ts';
 import { desktop } from './desktop/index.js';
 import { firstResponder } from './first-responder/index.js';
 import { lssr } from './lssr/index.js';

@@ -1,8 +1,8 @@
 // The LSSR window (#171): our own settings, opened from the game's header like a game window. It moves by its title
 // bar or grip and resizes from every edge, like the game's windows (#170), and remembers its place as window type
 // `lssr`. There is no backdrop, and it closes only through its × or Escape.
-import { use } from '../../core/services.js';
-import { fit, fromShares, minimumSizes, toShares } from '../windows/geometry.js';
+import { use } from '../../core/services.ts';
+import { fit, fromShares, minimumSizes, toShares } from '../windows/geometry.ts';
 import { handlesCss, placeOf, resizeEdges, savePlace, track, visibleArea } from '../windows/handles.js';
 import { channelChoice } from './channel.js';
 import { fillBackup } from './backup.js';
@@ -11,7 +11,7 @@ import { fillFeatures } from './features.js';
 import { fillLayouts } from './layouts.js';
 import { fillRedesign, redesignCss } from './redesign.js';
 import { barCss } from '../skins/blocks.js';
-import { languageKey, languages } from '../../core/words.js';
+import { languageKey, languages } from '../../core/words.ts';
 
 const tabs = /** @type {const} */ (['layout', 'redesign', 'features', 'backup']);
 
@@ -91,7 +91,7 @@ const icon = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"
 
 /**
  * @param {Document} doc
- * @param {import('../../core/storage.js').Store} store
+ * @param {import('../../core/storage.ts').Store} store
  * @param {(key: string, values?: Record<string, string | number>) => string} t
  */
 export function createLssrWindow(doc, store, t) {
@@ -157,7 +157,7 @@ export function createLssrWindow(doc, store, t) {
     // page, which the store reports to no one, so after a restore every value a tab watches is read again.
     /** @type {Array<() => void>} */
     const rereads = [];
-    /** @type {import('../../core/storage.js').Store} */
+    /** @type {import('../../core/storage.ts').Store} */
     const shown = {
         get: store.get,
         set: store.set,
@@ -170,7 +170,7 @@ export function createLssrWindow(doc, store, t) {
     // The skins first (when their module is there), then the language of these texts.
     const skinsBox = doc.createElement('div');
     tabPanels[tabs.indexOf('redesign')].append(skinsBox, languageChoice(doc, t, shown), channelChoice(doc, t));
-    use('skins', service => fillRedesign(doc, skinsBox, t, /** @type {import('../skins/index.js').SkinService} */ (service)));
+    use('skins', service => fillRedesign(doc, skinsBox, t, service));
     fillLayout(doc, tabPanels[0], t, shown);
     fillBackup(doc, tabPanels[tabs.indexOf('backup')], t, store, () => {
         for (const reread of [...rereads]) reread();
@@ -255,7 +255,7 @@ function fillLayout(doc, panel, t, store) {
     const message = Object.assign(doc.createElement('p'), { textContent: t('noDesktop') });
     panel.append(message);
     use('desktop', service => {
-        const desktop = /** @type {import('../desktop/index.js').DesktopService} */ (service);
+        const desktop = service;
         message.remove();
         const status = Object.assign(doc.createElement('p'), { className: 'lssr-status' });
         status.setAttribute('role', 'status');
@@ -288,7 +288,7 @@ function fillLayout(doc, panel, t, store) {
  * files. The texts are drawn once per page, so a choice applies after the next load; the status says so.
  * @param {Document} doc
  * @param {(key: string, values?: Record<string, string | number>) => string} t
- * @param {import('../../core/storage.js').Store} store
+ * @param {import('../../core/storage.ts').Store} store
  */
 function languageChoice(doc, t, store) {
     const group = Object.assign(doc.createElement('fieldset'), { className: 'lssr-choice' });
@@ -323,7 +323,7 @@ function languageChoice(doc, t, store) {
  * What the chat tab's hint counts while the chat is behind another tab (#158).
  * @param {Document} doc
  * @param {(key: string, values?: Record<string, string | number>) => string} t
- * @param {import('../../core/storage.js').Store} store
+ * @param {import('../../core/storage.ts').Store} store
  */
 function chatHintChoice(doc, t, store) {
     const group = Object.assign(doc.createElement('fieldset'), { className: 'lssr-choice' });

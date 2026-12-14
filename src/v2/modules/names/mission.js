@@ -1,7 +1,7 @@
 // Names in the mission window (taken from v1): the head's progress bar has neither name nor value, the mission's
 // state picture has no text, and so have the equipment icon before a vehicle's equipment load and the vehicle table's
 // search toggle. The icon on the special rights button only repeats its label.
-import { wordsFor } from '../../core/words.js';
+import { wordsFor } from '../../core/words.ts';
 import { progressOf, stateOf } from './cards.js';
 import { keepNames } from './own.js';
 

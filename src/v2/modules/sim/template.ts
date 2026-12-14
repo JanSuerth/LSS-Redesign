@@ -1,27 +1,31 @@
 // Reply templates of the SimModus mission window (#156 step 3), ported from v1 validSimTemplates and fillSimTemplate
 // (src/layout/19-sim-mission-tools.js lines 8-16 and 631-661). Both are pure: they read the model and the text only
-// and never touch the page. Behaviour is identical to v1; only the model type comes from model.js.
+// and leave the page untouched.
 
-/**
- * Valid saved reply templates: up to 20 distinct names, each with a text of 1 to 500 characters (v1 validSimTemplates).
- * @param {unknown} value
- * @returns {value is { name: string, text: string }[]}
- */
-export function validTemplates(value) {
+import type { readSimModel } from './model.ts';
+
+interface ReplyTemplate {
+    name: string;
+    text: string;
+}
+
+/** Valid saved reply templates have up to 20 distinct names, each with a text of 1 to 500 characters. */
+export function validTemplates(value: unknown): value is ReplyTemplate[] {
     return Array.isArray(value) && value.length <= 20
-        && value.every(item => item !== null && typeof item === 'object' && !Array.isArray(item)
-            && Object.keys(item).length === 2
-            && typeof item.name === 'string' && item.name.trim() === item.name && item.name.length > 0 && item.name.length <= 60
-            && typeof item.text === 'string' && item.text.trim() === item.text && item.text.length > 0 && item.text.length <= 500)
+        && value.every((item: unknown): item is ReplyTemplate => {
+            if (item === null || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).length !== 2) return false;
+            const template = item as Record<string, unknown>;
+            return typeof template.name === 'string' && template.name.trim() === template.name && template.name.length > 0
+                && template.name.length <= 60 && typeof template.text === 'string' && template.text.trim() === template.text
+                && template.text.length > 0 && template.text.length <= 500;
+        })
         && new Set(value.map(item => item.name)).size === value.length;
 }
 
 /**
  * Fills the variables of a reply template from the mission (v1 fillSimTemplate).
- * @param {string} text
- * @param {ReturnType<typeof import('./model.js').readSimModel>} model
  */
-export function fillTemplate(text, model) {
+export function fillTemplate(text: string, model: ReturnType<typeof readSimModel>) {
     const own = model.assigned.filter(vehicle => vehicle.own && vehicle.driving);
     // The game's "[Verband]" or "[Alliance]" prefix says nothing in a reply to the alliance.
     const title = model.title.replace(/^\s*\[[^\]]+\]\s*/u, '');
@@ -29,8 +33,7 @@ export function fillTemplate(text, model) {
     const missing = model.needs.map(need => `${need.countText} ${need.label}`).join(', ');
     const progress = model.percent === undefined ? '' : `${model.percent} %`;
     const myVehicles = own.map(vehicle => vehicle.name).join(', ');
-    /** @type {Record<string, string>} */
-    const values = {
+    const values: Record<string, string> = {
         einsatz: title,
         mission: title,
         ort: model.address,

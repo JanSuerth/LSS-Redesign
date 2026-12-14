@@ -1,6 +1,6 @@
 // Read-only type information on a SimModus mission (#156). Request the public catalog only on opening the disclosure.
-import { languageOf, wordsFor } from '../../core/words.js';
-import { chanceNames, creditFactor, loadMissionTypes, missionTypeKey } from './types.js';
+import { languageOf, wordsFor } from '../../core/words.ts';
+import { chanceNames, creditFactor, loadMissionTypes, missionTypeKey } from './types.ts';
 
 /** @param {Document} doc */
 export function startTypeDetails(doc) {

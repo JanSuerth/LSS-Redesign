@@ -9,36 +9,33 @@
 //   through the shared press guard of that later step). Holding a reference does not touch the node.
 // - The page is passed in (`doc`, default the current document) instead of read from globals, and the DOM classes
 //   come from that document's window.
-// - Needs use `parseNativeNeeds` of needs.js per `[data-requirement-type]` block, exactly like v1; `parseNeeds`
+// - Needs use `parseNativeNeeds` of needs.ts per `[data-requirement-type]` block, exactly like v1; `parseNeeds`
 //   only splits vehicles and personnel and would drop v1's other kinds.
 // - The v1 helpers that read the clock or the edition (simStartClock, simCrewMax, simChanceNames) are not part of the
-//   model; their v2 forms are crewMax in needs.js and chanceNames in types.js.
-import { parseNativeNeeds, readCount } from './needs.js';
+//   model; their v2 forms are crewMax in needs.ts and chanceNames in types.ts.
+import { parseNativeNeeds, readCount } from './needs.ts';
 
 /**
  * The text of a node with whitespace collapsed (v1 simText).
- * @param {Node | null | undefined} node
  */
-export function textOf(node) {
+export function textOf(node: Node | null | undefined) {
     return node?.textContent?.replace(/\s+/gu, ' ').trim() ?? '';
 }
 
 /**
  * The text of a node without the parts that only narrow screens show (v1 simCleanText).
- * @param {Node | null | undefined} node
  */
-export function cleanTextOf(node) {
+export function cleanTextOf(node: Element | null | undefined) {
     if (!node) return '';
-    const copy = /** @type {Element} */ (node.cloneNode(true));
+    const copy = node.cloneNode(true) as Element;
     for (const hidden of copy.querySelectorAll('.visible-xs, script, style, .glyphicon')) hidden.remove();
     return textOf(copy);
 }
 
 /**
  * Seconds of a countdown the game writes as h:mm:ss, mm:ss or a plain number of seconds; undefined otherwise (v1 simSeconds).
- * @param {unknown} text
  */
-export function secondsOf(text) {
+export function secondsOf(text: unknown) {
     const value = String(text ?? '').trim();
     if (/^\d+$/u.test(value)) return Number(value);
     if (!/^\d{1,3}(?::\d{2}){1,2}$/u.test(value)) return undefined;
@@ -47,17 +44,15 @@ export function secondsOf(text) {
 
 /**
  * Whether a node is attached and not hidden by an inline display none on itself or an ancestor (v1 simVisible).
- * @param {HTMLElement | null | undefined} node
  */
-export function isVisible(node) {
-    return Boolean(node?.isConnected) && node.style.display !== 'none' && !node.closest('[style*="display: none"], [style*="display:none"]');
+export function isVisible(node: HTMLElement | null | undefined) {
+    return node?.isConnected === true && node.style.display !== 'none' && !node.closest('[style*="display: none"], [style*="display:none"]');
 }
 
 /**
  * The progress made, from the game's bar that draws the work still left (v1 missionProgressDone).
- * @param {HTMLElement} bar
  */
-export function progressDone(bar) {
+export function progressDone(bar: HTMLElement) {
     const left = Number(/^(\d+(?:\.\d+)?)%$/u.exec(bar.style.width.trim())?.[1] ?? Number.NaN);
     return Number.isFinite(left) ? Math.floor(100 - Math.min(100, left) + 1e-9) : undefined;
 }
@@ -65,16 +60,15 @@ export function progressDone(bar) {
 /**
  * Reads the lines of free text the game writes as text nodes and <br>s, as in the facts of planned or shared
  * missions (v1 simTextLines).
- * @param {ChildNode[]} nodes
  */
-export function textLines(nodes) {
+export function textLines(nodes: readonly ChildNode[]) {
     const lines = [];
     let line = '';
     for (const node of nodes) {
         if (node.nodeName === 'BR') {
             if (line.trim()) lines.push(line.replace(/\s+/gu, ' ').trim());
             line = '';
-        } else if (node.nodeType === 3 || (node.nodeType === 1 && !(/** @type {Element} */ (node)).matches('script, style, div, table, form, h1, h2, h3, h4, ul'))) {
+        } else if (node.nodeType === 3 || (node.nodeType === 1 && !(node as Element).matches('script, style, div, table, form, h1, h2, h3, h4, ul'))) {
             line += node.textContent;
         }
     }
@@ -87,14 +81,13 @@ export function textLines(nodes) {
 
 /**
  * Reads the whole mission window from the game's markup. Read-only.
- * @param {Document} [doc] The mission page.
  */
-export function readSimModel(doc = document) {
-    const { HTMLElement, HTMLInputElement, Node } = /** @type {Window & typeof globalThis} */ (doc.defaultView ?? window);
+export function readSimModel(doc: Document = document) {
+    const { HTMLElement, HTMLInputElement, Node } = (doc.defaultView ?? window);
     const document = doc;
     const location = doc.location;
-    const byId = id => document.getElementById(id);
-    const all = selector => [...document.querySelectorAll(selector)];
+    const byId = (id: string) => document.getElementById(id);
+    const all = <T extends Element = Element>(selector: string) => [...document.querySelectorAll<T>(selector)];
     const number = /^\/missions\/(\d+)/u.exec(location?.pathname ?? '')?.[1] ?? '';
     const info = byId('mission_general_info');
     const heading = byId('missionH1');
@@ -104,14 +97,14 @@ export function readSimModel(doc = document) {
     const createdMatch = /^(.*?)[:：]\s*(.+)$/u.exec(created);
     const picture = info?.querySelector('img');
     const pictureState = /_(rot|gelb|gruen)\.(?:png|svg|gif)/u.exec(picture?.getAttribute('src') ?? '')?.[1];
-    const bar = all('[id^="mission_bar_"]').find(node => !node.id.startsWith('mission_bar_holder'));
+    const bar = all<HTMLElement>('[id^="mission_bar_"]').find(node => !node.id.startsWith('mission_bar_holder'));
     // The game's bar draws the work still left; the window shows the progress made.
     const percent = bar ? progressDone(bar) : undefined;
     const countdown = byId(`mission_countdown_${number}`) ?? all('[id^="mission_countdown_"]').find(node => !/start/u.test(node.id));
     const start = all('[id^="mission_countdown_start_in"]')[0];
 
     // Assigned vehicles: the tables of vehicles en route and at the mission.
-    const readAssigned = (table, driving) => [...table?.tBodies[0]?.rows ?? []].filter(row => row.cells.length > 2).map(row => {
+    const readAssigned = (table: HTMLTableElement | null, driving: boolean) => [...table?.tBodies[0]?.rows ?? []].filter(row => row.cells.length > 2).map(row => {
         const cells = [...row.cells];
         const status = row.querySelector('.building_list_fms');
         const link = cells[1]?.querySelector('a[href^="/vehicles/"]');
@@ -142,7 +135,10 @@ export function readSimModel(doc = document) {
             recall,
         };
     });
-    const assigned = [...readAssigned(byId('mission_vehicle_driving'), true), ...readAssigned(byId('mission_vehicle_at_mission'), false)];
+    const assigned = [
+        ...readAssigned(byId('mission_vehicle_driving') as HTMLTableElement | null, true),
+        ...readAssigned(byId('mission_vehicle_at_mission') as HTMLTableElement | null, false),
+    ];
 
     // Free vehicles: the dispatch form's table and its category tabs.
     const vehicleTabs = all('#vehicle_list_step #tabs a, #vehicle_list_step .nav-tabs a').map(link => ({
@@ -183,8 +179,7 @@ export function readSimModel(doc = document) {
         label: textOf(link),
     })).filter(category => category.id);
     const aao = [...aaoGroup?.querySelectorAll('a.aao_btn, .aao_btn, a.aao') ?? []]
-        .filter((node, index, list) => node instanceof HTMLElement && list.indexOf(node) === index).map((node, index) => {
-        const button = /** @type {HTMLElement} */ (node);
+        .filter((node, index, list): node is HTMLElement => node instanceof HTMLElement && list.indexOf(node) === index).map((button, index) => {
         const id = button.getAttribute('aao_id') ?? button.id.replace(/^aao_/u, '');
         // The game marks availability in a label with the AAO's id, inside or next to the button.
         const available = (id ? byId(`available_aao_${id}`) : null) ?? button.querySelector('.label-success, .label-danger, .label-warning') ??
@@ -210,7 +205,7 @@ export function readSimModel(doc = document) {
     const missing = byId('missing_text');
     const missingShown = Boolean(missing && missing.style.display !== 'none' && textOf(missing));
     const needs = [];
-    if (missingShown) {
+    if (missing && missingShown) {
         const blocks = [...missing.querySelectorAll('[data-requirement-type]')];
         for (const block of blocks.length ? blocks : [missing]) {
             for (const entry of parseNativeNeeds(block)) {
@@ -235,15 +230,15 @@ export function readSimModel(doc = document) {
             const item = /^(\d+(?:[.,]\d{3})*)\s*(.*)$/u.exec(part.trim());
             const label = item?.[2] || match[1].trim().replace(/^(?:benötigte?s?|benodigde?|required|needed)\s+/iu, '');
             return item ? { label, amount: readCount(item[1]) } : undefined;
-        }).filter(Boolean);
+        }).filter(need => need !== undefined);
     });
 
     // Patients.
     const patientNodes = all('.mission_patient');
     const patients = patientNodes.map((card, index) => {
-        const progress = card.querySelector('.progress-bar');
+        const progress = card.querySelector<HTMLElement>('.progress-bar');
         const needAlert = card.querySelector('.alert-danger, .alert-warning');
-        const nameCopy = card.cloneNode(true);
+        const nameCopy = card.cloneNode(true) as Element;
         // Live, the name is the card's own text; the details are pairs of labels in a small block.
         for (const remove of nameCopy.querySelectorAll('.progress, .alert, script, style, .label, small:has(.label)')) remove.remove();
         const pairs = [...card.querySelectorAll('.label-left')].map(left => `${textOf(left)} ${textOf(left.nextElementSibling)}`.trim());
@@ -265,14 +260,14 @@ export function readSimModel(doc = document) {
     // People on scene and the water supply.
     const people = all('#amount_of_people .amount_of_people_label').map(label => {
         const badge = label.querySelector('.label');
-        const copy = label.cloneNode(true);
+        const copy = label.cloneNode(true) as Element;
         copy.querySelector('.label')?.remove();
         return { label: textOf(copy), value: textOf(badge), tone: badge?.classList.contains('label-danger') ? 'miss' : badge?.classList.contains('label-success') ? 'ok' : '' };
     });
     // Water, foam and pumping: the game's bars of what is on scene and en route.
     // Each bar names its part in its class (at_mission, driving, selected, missing) and carries the amounts.
     const supplies = all('[id^="mission_water_holder_"], [id^="mission_foam_holder_"], [id^="mission_pump_holder_"]').map(holder => {
-        const bars = [...holder.querySelectorAll('.progress-bar')].map(node => {
+        const bars = [...holder.querySelectorAll<HTMLElement>('.progress-bar')].map(node => {
             const part = /_at_mission_/u.test(node.className) ? 'at' : /_driving_/u.test(node.className) ? 'driving'
                 : /_selected_/u.test(node.className) ? 'selected' : /_missing_/u.test(node.className) ? 'missing' : 'at';
             const amount = node.getAttribute('data-water-has');
@@ -283,7 +278,7 @@ export function readSimModel(doc = document) {
                 need: readCount(node.getAttribute('data-need_water') ?? ''),
             };
         });
-        const sum = part => bars.filter(bar => bar.part === part).reduce((total, bar) => total + (Number.isFinite(bar.amount) ? bar.amount : 0), 0);
+        const sum = (part: typeof bars[number]['part']) => bars.filter(bar => bar.part === part).reduce((total, bar) => total + (Number.isFinite(bar.amount) ? bar.amount : 0), 0);
         const need = bars.map(bar => bar.need).find(Number.isFinite);
         const have = sum('at') + sum('driving');
         const missingBar = bars.find(bar => bar.part === 'missing');
@@ -292,9 +287,9 @@ export function readSimModel(doc = document) {
             kind: /water/u.test(holder.id) ? 'water' : /foam/u.test(holder.id) ? 'foam' : 'pump',
             text: textOf(holder),
             have,
-            need: Number.isFinite(need) ? need : undefined,
+            need: need,
             // Live, the missing bar carries 0 in its data; its text and the need tell the amount.
-            missing: Number.isFinite(need) ? Math.max(0, need - have) : missingBar && Number.isFinite(missingBar.amount) ? missingBar.amount : 0,
+            missing: need !== undefined ? Math.max(0, need - have) : missingBar && Number.isFinite(missingBar.amount) ? missingBar.amount : 0,
             bars: bars.filter(bar => bar.part !== 'missing' && bar.width > 0),
         };
     });
@@ -302,14 +297,14 @@ export function readSimModel(doc = document) {
     // Facts the game writes as lines before the dispatch rules (planned and shared missions).
     const left = byId('col_left');
     const leftNodes = [...left?.childNodes ?? []];
-    const aaoIndex = aaoGroup?.parentElement === left ? leftNodes.indexOf(aaoGroup) : -1;
+    const aaoIndex = aaoGroup && aaoGroup.parentElement === left ? leftNodes.indexOf(aaoGroup) : -1;
     const facts = textLines(aaoIndex >= 0 ? leftNodes.slice(0, aaoIndex) : leftNodes.filter(node => node.nodeType === Node.TEXT_NODE || node.nodeName === 'BR' || node.nodeName === 'SPAN'));
 
     // Replies.
     const replies = all('#mission_replies > li').map((item, index) => {
         const author = item.querySelector('a[href^="/profile/"]');
         const time = item.querySelector('.mission_reply_time, time, small, .text-muted');
-        const copy = item.cloneNode(true);
+        const copy = item.cloneNode(true) as Element;
         for (const remove of copy.querySelectorAll('a[href^="/profile/"], .mission_reply_time, time, small, .text-muted, .lssw-sim-reply-to, script')) remove.remove();
         // Live, the time leads the line in brackets: "[05:17] Name: text".
         const stamp = /^\s*\[(\d{1,2}:\d{2}(?::\d{2})?)\]\s*/u.exec(textOf(copy));
@@ -326,8 +321,7 @@ export function readSimModel(doc = document) {
 
     // The game's own controls.
     const shareButton = byId('mission_alliance_share_btn') ?? document.querySelector('a[href$="/alliance"].btn');
-    /** @type {(node: Element | null | undefined) => HTMLElement | null} */
-    const control = node => (node instanceof HTMLElement ? node : null);
+    const control = (node: Element | null | undefined) => (node instanceof HTMLElement ? node : null);
     const controls = {
         previous: control(byId('mission_previous_mission_btn')),
         next: control(byId('mission_next_mission_btn')),
@@ -338,16 +332,16 @@ export function readSimModel(doc = document) {
         alarm: control(byId('alert_btn')),
         alarmNext: control(document.querySelector('#alert_next_btn, .alert_next')),
         loadMore: control(document.querySelector('.missing_vehicles_load')),
-        reload: control(all('[id^="mission_reload_request_"]').find(isVisible)?.querySelector('a')),
+        reload: control(all<HTMLElement>('[id^="mission_reload_request_"]').find(isVisible)?.querySelector('a')),
         siren: control(byId('sonderrechte_switch')),
-        sirenInput: /** @type {HTMLInputElement | null} */ (byId('sonderrechte')),
+        sirenInput: byId('sonderrechte') as HTMLInputElement | null,
         // The game repeats its distance buttons for small screens; the first group is the one it shows.
-        distance: /** @type {HTMLElement[]} */ ([...document.querySelectorAll('[id="group_max_distance"]')[0]?.querySelectorAll('a') ?? []]),
-        aircraftDistance: /** @type {HTMLElement[]} */ ([...document.querySelectorAll('[id="group_aircraft_max_distance"]')[0]?.querySelectorAll('a') ?? []]),
+        distance: [...document.querySelectorAll('[id="group_max_distance"]')[0]?.querySelectorAll('a') ?? []],
+        aircraftDistance: [...document.querySelectorAll('[id="group_aircraft_max_distance"]')[0]?.querySelectorAll('a') ?? []],
         vehicleModes: [...document.querySelectorAll('#mission-form [name^="vehicle_mode"]')],
-        recallAll: /** @type {HTMLElement[]} */ (all('a[href*="backalarm"]').filter(link => !link.closest('tr'))),
+        recallAll: all<HTMLAnchorElement>('a[href*="backalarm"]').filter(link => !link.closest('tr')),
         replyField: byId('mission_reply_content'),
-        replyAlliance: /** @type {HTMLInputElement | null} */ (replyForm?.querySelector('input[type="checkbox"]') ?? null),
+        replyAlliance: replyForm?.querySelector<HTMLInputElement>('input[type="checkbox"]') ?? null,
         replySubmit: control(replyForm?.querySelector('[type="submit"]') ?? null),
     };
 

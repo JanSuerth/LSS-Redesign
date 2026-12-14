@@ -1,6 +1,6 @@
 // What every free window shares (#170, #171): the edges and corners to resize from, a pointer that moves or resizes a
 // box once per frame, and the remembered places per window type.
-import { readPlaces, resizeBox } from './geometry.js';
+import { readPlaces, resizeBox } from './geometry.ts';
 
 /** Storage key: `{ version: 1, places: { [type]: shares } }`. */
 export const placesKey = 'windows.places';
@@ -27,7 +27,7 @@ html[data-lssr-window-drag] iframe { pointer-events: none; }
 `;
 
 /**
- * @typedef {import('./geometry.js').Box} Box
+ * @typedef {import('./geometry.ts').Box} Box
  * @typedef {object} Placer
  * @property {() => Box} rect The box now.
  * @property {(rect: Box) => void} place
@@ -114,17 +114,17 @@ export function visibleArea(doc) {
 
 /**
  * The remembered place of a window type, read fresh, so places another window or tab saved are never lost.
- * @param {import('../../core/storage.js').Store} store
- * @param {import('./geometry.js').WindowType} type
+ * @param {import('../../core/storage.ts').Store} store
+ * @param {import('./geometry.ts').WindowType} type
  */
 export function placeOf(store, type) {
     return readPlaces(store.get(placesKey))[type];
 }
 
 /**
- * @param {import('../../core/storage.js').Store} store
- * @param {import('./geometry.js').WindowType} type
- * @param {import('./geometry.js').Shares} shares
+ * @param {import('../../core/storage.ts').Store} store
+ * @param {import('./geometry.ts').WindowType} type
+ * @param {import('./geometry.ts').Shares} shares
  */
 export function savePlace(store, type, shares) {
     store.set(placesKey, { version: 1, places: { ...readPlaces(store.get(placesKey)), [type]: shares } });

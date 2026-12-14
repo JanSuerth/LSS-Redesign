@@ -1,14 +1,14 @@
 // Backup and restore in the LSSR window (#172): one file per edition with the layout, the own layouts and the window
 // positions, and the settings: the skin (#157), the language (#161) and each feature's switch and own settings (#160).
 // v2 reads only its own files, never v1's (#165).
-import { featureKey, featureOn } from '../../core/modules.js';
-import { use } from '../../core/services.js';
-import { editionOf } from '../../core/storage.js';
-import { languageKey, languages } from '../../core/words.js';
-import { readPlaces } from '../windows/geometry.js';
+import { featureKey, featureOn } from '../../core/modules.ts';
+import { use } from '../../core/services.ts';
+import { editionOf } from '../../core/storage.ts';
+import { languageKey, languages } from '../../core/words.ts';
+import { readPlaces } from '../windows/geometry.ts';
 import { chatHintKey, chatHintOf } from '../desktop/hints.js';
 import { skinKey } from '../skins/index.js';
-import { skinOf } from '../skins/tokens.js';
+import { skinOf } from '../skins/tokens.ts';
 import { placesKey } from '../windows/handles.js';
 
 export const backupFormat = 'lss-redesign-v2';
@@ -19,8 +19,8 @@ const languageChoiceOf = value => (typeof value === 'string' && languages().some
 
 /**
  * Each feature's switch and the values of its backup keys that are stored.
- * @param {ReadonlyArray<import('../../core/modules.js').Module>} features
- * @param {import('../../core/storage.js').Store} store
+ * @param {ReadonlyArray<import('../../core/modules.ts').Module>} features
+ * @param {import('../../core/storage.ts').Store} store
  */
 function exportFeatures(features, store) {
     return Object.fromEntries(features.map(module => {
@@ -36,8 +36,8 @@ function exportFeatures(features, store) {
 /**
  * Restores the features this release has. Unknown features and keys a feature does not list are left out, and every
  * value passes the feature's own check.
- * @param {ReadonlyArray<import('../../core/modules.js').Module>} features
- * @param {import('../../core/storage.js').Store} store
+ * @param {ReadonlyArray<import('../../core/modules.ts').Module>} features
+ * @param {import('../../core/storage.ts').Store} store
  * @param {unknown} saved
  */
 function importFeatures(features, store, saved) {
@@ -78,7 +78,7 @@ export function readBackup(text, edition) {
  * @param {Document} doc
  * @param {HTMLElement} container
  * @param {(key: string, values?: Record<string, string | number>) => string} t
- * @param {import('../../core/storage.js').Store} store
+ * @param {import('../../core/storage.ts').Store} store
  * @param {() => void} [restored] Lets the window's other tabs show the restored values.
  */
 export function fillBackup(doc, container, t, store, restored = () => {}) {
@@ -86,13 +86,13 @@ export function fillBackup(doc, container, t, store, restored = () => {}) {
     const edition = editionOf(location.hostname);
     /** @type {import('../desktop/index.js').DesktopService | null} */
     let desktop = null;
-    use('desktop', service => { desktop = /** @type {import('../desktop/index.js').DesktopService} */ (service); });
+    use('desktop', service => { desktop = service; });
     /** @type {import('../skins/index.js').SkinService | null} */
     let skins = null;
-    use('skins', service => { skins = /** @type {import('../skins/index.js').SkinService} */ (service); });
-    /** @type {ReadonlyArray<import('../../core/modules.js').Module>} */
+    use('skins', service => { skins = service; });
+    /** @type {ReadonlyArray<import('../../core/modules.ts').Module>} */
     let features = [];
-    use('features', service => { features = /** @type {ReadonlyArray<import('../../core/modules.js').Module>} */ (service); });
+    use('features', service => { features = service; });
 
     const status = make('p', { className: 'lssr-status' });
     status.setAttribute('role', 'status');

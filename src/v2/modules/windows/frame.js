@@ -3,7 +3,7 @@
 // only reports how far the pointer travelled, as an attribute on the frame element, which both sides can read
 // whatever context the userscript manager runs them in.
 
-import { wordsFor } from '../../core/words.js';
+import { wordsFor } from '../../core/words.ts';
 import { barCss } from '../skins/blocks.js';
 
 /** Where a drag never starts, so links, buttons and fields keep their single native action. */
