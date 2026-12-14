@@ -276,6 +276,12 @@ Players choose a log view per layout. A uses the native presentation in the sele
 
 All layouts use the same keyboard controls in the reply field. Enter sends the message and Shift + Enter inserts a line break. Do not offer alternative send modes. Keep the send button available and its label unchanged (“Senden” in German), even when alliance chat is enabled.
 
+[Reply templates (#245)](https://github.com/JanSuerth/LSS-Redesign/issues/245)
+
+Reply templates are an optional feature in the mission log (#232). Players create named templates in one library shared across layouts. Each layout controls how and where templates appear. Selecting a template fills its placeholders with current mission data and inserts an editable draft into the native reply field. Only a separate player action sends the reply.
+
+Support `{mission}`, `{address}`, `{progress}`, `{missing}`, `{remaining}`, `{arrival}`, `{patients}` and `{my_vehicles}` for the mission name, address, progress, missing requirements, remaining duration, arrival time, patient count and own vehicles.
+
 **Verification** — Preserve the native reply field, draft and handlers across tab changes. Confirm that editing a layout never submits a reply.
 
 [Compare three log views](studies/rueckmeldungen-vergleich.html) · [Preview](studies/rueckmeldungen-vergleich.png)
