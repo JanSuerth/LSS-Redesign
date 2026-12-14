@@ -814,7 +814,7 @@ for (const [host, lang, tabs, region] of [
         harness.saved[`${host}:einsatzfensterModus`] = 'sim';
         await page.goto(missionUrl('light', lang, host, lang === 'de' ? '' : '&specialRights'));
         const shell = page.getByRole('region', { name: region });
-        await expect(shell.getByRole('tab')).toHaveText(tabs.map(tab => new RegExp(`^${tab}`, 'u')));
+        await expect(shell.getByRole('tab').locator('.sm-lb')).toHaveText(tabs);
         if (lang !== 'de') {
             // The second response button presses the game's switch once.
             await shell.locator('.sm-seg button').nth(1).click();
