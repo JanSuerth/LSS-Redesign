@@ -199,7 +199,9 @@ Players choose A (removable chips), B (compact vehicle rows), C (extended table)
 
 **Proposed interaction** — During play, let players drag a vehicle from panel 6 onto the selection, including an empty selection. A valid drop selects one vehicle through its native checkbox and never dispatches. Recheck availability on drop. Ignore cancelled drops, disabled vehicles and vehicles already selected. Keep ordinary selection, keyboard access and touch scrolling available. Disable vehicle dragging during layout editing.
 
-**Open** — Decide whether to show estimated gaps here or only in panel 4. The first comparison illustrates the four views inside Vehicles. The second study tests dragging a vehicle onto the selection. In the study, use “Layout bearbeiten” to compare a full-width row above the footer, a row below the header and placement inside Vehicles. Save applies only for the current session.
+**Danach fehlt** — Players can show the estimated remaining requirements below the current selection in any view. Save this option per layout and enable it by default in the bundled SimModus layout. Use the same estimate as panel 4, view C, even when panel 4 is hidden or uses another view. Update the estimate on selection changes, keep uncertain coverage marked as unknown and preserve the original game request.
+
+The first comparison illustrates the four views inside Vehicles. The second study tests dragging a vehicle onto the selection. In the study, use “Layout bearbeiten” to compare a full-width row above the footer, a row below the header and placement inside Vehicles. Save applies only for the current session.
 
 [Drag and docking preview](studies/auswahl-ziehen.png) · [Interactive HTML](studies/auswahl-ziehen.html)
 
