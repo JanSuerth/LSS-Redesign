@@ -195,7 +195,7 @@ For all three groups, offer A (game-like), B (compact) and C (extended). Choose 
 
 Players choose A (removable chips), B (compact vehicle rows), C (extended table) or D (expandable groups by vehicle type) per layout. The bundled SimModus layout defaults to B. Keep individual removal available in all four views. Manual selection, AAO and optional features share the native checkboxes and count.
 
-**Proposed placement** — Support a full-width row directly above the footer as an alternative to placement inside Vehicles. Dock it below the entire column group so it spans both the mission information and vehicle columns. Only change the panel position in layout editing mode. Keep the footer accessible with a long selection.
+**Placement** — In layout editing mode, players choose and save one of three positions per layout. The bundled SimModus layout follows v1 with the selection in the Vehicles tab directly below the AAO and above outstanding needs, filters and the vehicle list. The other positions span the full window width directly below the header or directly above the footer. Preserve the current selection when moving the panel and keep the footer accessible with a long selection.
 
 **Proposed interaction** — During play, let players drag a vehicle from panel 6 onto the selection, including an empty selection. A valid drop selects one vehicle through its native checkbox and never dispatches. Recheck availability on drop. Ignore cancelled drops, disabled vehicles and vehicles already selected. Keep ordinary selection, keyboard access and touch scrolling available. Disable vehicle dragging during layout editing.
 
