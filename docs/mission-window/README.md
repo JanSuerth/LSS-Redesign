@@ -35,9 +35,11 @@ During layout editing, dragging a panel previews its final position and size. Dr
 
 Allow at most two levels of tabs, counting the outer group as level one. For example, the Vehicles tab can contain a second group for AAO and Mission help while the vehicle list remains visible. Do not offer drops that would create a third tab level. Side-by-side and vertical splits do not count as tab levels.
 
-**Tab management** — In layout editing mode, players can create, name, rename, delete and drag tabs into a new order. They can choose each tab’s icon, arrange tab groups horizontally or vertically and place the tab bar on any of the four sides. Hide empty tabs automatically and preserve their saved positions.
+**Tab management** — In layout editing mode, players can create, name, rename, delete and drag tabs into a new order. They can choose each tab’s icon, arrange tab groups horizontally or vertically and place the tab bar on any of the four sides. Keep configured tabs visible and selectable even when all their panels are empty.
 
-When switching missions, keep the last active tab if it is available in the new mission. Otherwise, open the first visible tab in the group’s configured order. This applies to every layout, including SimModus. Do not switch tabs automatically when mission data changes.
+**Stable layout** — Missing or returning mission data must never hide, collapse, resize or move a configured panel or redistribute its space. Show the localized panel name with “N/A” in place of missing content, for example “Patienten N/A”. Restore live content in the same space when it becomes available.
+
+When switching missions, keep the last active tab even if it is empty. Open the first visible tab in the group’s configured order only if the previous tab no longer exists in the current layout. This applies to every layout, including SimModus. Do not switch tabs automatically when mission data changes.
 
 Offer icons only (A), labels only (B), icons and labels (C) or individual settings per tab (D). The bundled SimModus layout uses D with the v1 presentation. Show icons and labels at window widths of 1200 px and above. Below 1200 px, show icons with tooltips and keep accessible names. Use the v1 people icon for the combined “Personen” tab.
 
@@ -55,7 +57,7 @@ Players arrange mission panels as they do on the desktop. A skin change preserve
 
 Players must be able to recreate the v1 SimModus arrangement with v2 panels. Check every new panel against this layout. A tab must accommodate multiple panels together. Keep the mission column on the left and tabs for assigned vehicles, vehicles, “Personen”, actions and log on the right. In Vehicles, keep the combined dispatch bar above the scrollable AAO, selection, outstanding needs, filters and vehicle list. Verify that changing tabs preserves the selection.
 
-The bundled SimModus layout groups Patients (#230), People requiring care (#244) and Prisoners (#231) in that order in the “Personen” tab. Hide each empty panel and hide the tab when all three are empty. Preserve each panel’s saved position so players can move them independently.
+The bundled SimModus layout groups Patients (#230), People requiring care (#244) and Prisoners (#231) in that order in the “Personen” tab. Keep the tab and all three panels in place even when all are empty. Show the localized panel name with “N/A” for each empty panel, for example “Patienten N/A”. Preserve each panel’s saved position so players can move them independently.
 
 Every mission opens with layout editing off. Moving, resizing, docking and rearranging tabs are available only while editing. Hide handles and drop targets during play. Switching tabs and using game controls remain available. Proposed entry point is a pencil icon in the title bar with the tooltip and accessible name “Edit layout” (“Layout bearbeiten”). Offer Save and Cancel while editing. Keep the edit state out of saved layouts.
 
@@ -123,17 +125,13 @@ Provide a separate movable panel for the conditions required for this mission ty
 
 [Issue #225](https://github.com/JanSuerth/LSS-Redesign/issues/225) · Fehlende Anforderungen
 
-Players choose how to display outstanding requirements per mission layout, independently of the empty panel behavior.
+Players choose how to display outstanding requirements per mission layout.
 
 - A — Native game message styled with the selected skin.
 - B — Compact list grouped by requirement with quantities.
 - C — Table with the original requested amount, coverage from selected vehicles and estimated remaining need. Update the preview as selection changes. Preserve the actual game request until the game updates it. Show unknown coverage when crew or qualification data is unreliable.
 
-When the game reports no outstanding requirements, players choose the panel behavior per mission layout. Preserve the saved panel position across changes in demand.
-
-- A — Hide the panel and release its space.
-- B — Collapse the panel to a slim header.
-- C — Keep the panel visible with a localized “Keine offenen Anforderungen” message.
+Keep the panel at its configured size and position when there are no outstanding requirements. Show “Fehlende Anforderungen N/A” in German and restore requests in place when they return.
 
 [nachforderungen preview](studies/nachforderungen.png) · [HTML](studies/nachforderungen.html)
 
