@@ -19,11 +19,11 @@ This is the working design for [SimModus #156](https://github.com/JanSuerth/LSS-
 | [10 · Prisoners](https://github.com/JanSuerth/LSS-Redesign/issues/231) | Gefangene | Partly decided | [gefangene](studies/gefangene.png) |
 | [11 · Mission log and replies](https://github.com/JanSuerth/LSS-Redesign/issues/232) | Rückmeldungen | Partly decided | [Templates A–C](studies/textvorlagen-vergleich.png) · [A–C](studies/rueckmeldungen-vergleich.png) · [rueckmeldungen](studies/rueckmeldungen.png) |
 | [12 · Mission actions](https://github.com/JanSuerth/LSS-Redesign/issues/233) | Einsatzaktionen | Direction agreed | [Shortcuts](studies/schnellzugriff-vergleich.png) · [A–C](studies/aktionen-vergleich.png) · [aktionen](studies/aktionen.png) |
-| [13 · Combined dispatch bar](https://github.com/JanSuerth/LSS-Redesign/issues/234) | Alarmierungsleiste | Partly decided | [alarmierung](studies/alarmierung.png) · [werkzeugleiste](studies/werkzeugleiste.png) · [einsatzfenster](studies/einsatzfenster.png) |
+| [13 · Combined dispatch bar](https://github.com/JanSuerth/LSS-Redesign/issues/234) | Alarmierungsleiste | Partly decided | [A–C](studies/alarmierungsleiste-vergleich.png) · [alarmierung](studies/alarmierung.png) · [werkzeugleiste](studies/werkzeugleiste.png) · [einsatzfenster](studies/einsatzfenster.png) |
 
 ## Reading the studies
 
-Each section links to a preview and a standalone HTML file. On GitHub, use **Download raw file** on the HTML page, then open the saved file in a browser. The studies are in German and use synthetic data without a game connection. The fourteen interactive comparisons preserve the alternatives considered. The eight static discussion sketches illustrate possible groupings. The decisions below take precedence over earlier graphics.
+Each section links to a preview and a standalone HTML file. On GitHub, use **Download raw file** on the HTML page, then open the saved file in a browser. The studies are in German and use synthetic data without a game connection. The fifteen interactive comparisons preserve the alternatives considered. The eight static discussion sketches illustrate possible groupings. The decisions below take precedence over earlier graphics.
 
 For example, the original toolbar study allowed detached actions. The agreed dispatch bar moves as one unit. The original personnel mockup used a large block. The agreed design uses a compact row. The vehicle mockup predates the full-height square status option.
 
@@ -356,6 +356,10 @@ Keep the native dispatch controls together with enabled First Responder, vehicle
 Players can reorder all buttons within the combined dispatch bar only while editing the layout. Save the order per layout. The bundled SimModus layout follows v1 with the selected vehicle count first, followed by resource suggestion, clear selection, dispatch, dispatch and next, dispatch and share with the alliance, then First Responder. Show only enabled features and available native actions.
 
 **Open** — Decide how the bar wraps in narrow windows and how a suggestion handles existing manual choices. Keep suggestion and clearing independent of dispatch.
+
+[Compare dispatch button styles](studies/alarmierungsleiste-vergleich.html) · [Preview](studies/alarmierungsleiste-vergleich.png)
+
+The study compares icons only, icons with full labels and a per-button mix using the same six actions and vehicle count. Adjust the available width to test wrapping. In C, choose an icon, text or both for each button. C illustrates a proposed SimModus preset. The preview has no game connection and cannot dispatch.
 
 [alarmierung preview](studies/alarmierung.png) · [HTML](studies/alarmierung.html)
 
