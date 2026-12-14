@@ -31,7 +31,9 @@ For example, the original toolbar study allowed detached actions. The agreed dis
 
 Players arrange mission panels as they do on the desktop. A skin change preserves the layout, enabled features and current selection. Each feature owns its behavior and settings. Skins control its appearance through shared components and tokens in light and dark mode.
 
-Players must be able to recreate the v1 SimModus arrangement with v2 panels. Check every new panel against this layout. A tab must accommodate multiple panels together. Keep the mission column on the left and tabs for assigned vehicles, vehicles, patients, actions and log on the right. In Vehicles, keep the combined dispatch bar above the scrollable AAO, selection, outstanding needs, filters and vehicle list. Verify that changing tabs preserves the selection.
+Players must be able to recreate the v1 SimModus arrangement with v2 panels. Check every new panel against this layout. A tab must accommodate multiple panels together. Keep the mission column on the left and tabs for assigned vehicles, vehicles, “Personen”, actions and log on the right. In Vehicles, keep the combined dispatch bar above the scrollable AAO, selection, outstanding needs, filters and vehicle list. Verify that changing tabs preserves the selection.
+
+The bundled SimModus layout groups Patients (#230), People requiring care (#244) and Prisoners (#231) in that order in the “Personen” tab. Hide each empty panel and hide the tab when all three are empty. Preserve each panel’s saved position so players can move them independently.
 
 Every mission opens with layout editing off. Moving, resizing, docking and rearranging tabs are available only while editing. Hide handles and drop targets during play. Switching tabs and using game controls remain available. Proposed entry point is a pencil icon in the title bar with the tooltip and accessible name “Edit layout” (“Layout bearbeiten”). Offer Save and Cancel while editing. Keep the edit state out of saved layouts.
 
@@ -216,7 +218,7 @@ The first comparison illustrates the four views inside Vehicles. The second stud
 
 [Issue #230](https://github.com/JanSuerth/LSS-Redesign/issues/230) · Patienten
 
-Players place Patients and People requiring care (#244) independently in each layout. Both panels can share the Patients tab to recreate v1 SimModus.
+Players place Patients and People requiring care (#244) independently in each layout. In SimModus, Patients appears first in “Personen”.
 
 Players choose a patient view per layout. A uses the native presentation in the selected skin. B uses compact rows based on v1 SimModus and is the default in the bundled SimModus layout. C offers a configurable table with treatment progress, required rescue vehicles and transport status where the game provides these values.
 
@@ -248,7 +250,7 @@ Players choose the order and visibility of each item per layout. Include counts 
 
 Offer three views per layout. A uses the native presentation in the selected skin. B shows the three counts above compact requirement bars with current and required values. C aligns the available counts in columns for required units, units on scene, units en route and missing units.
 
-The bundled SimModus layout uses B and places this panel below Patients in the same tab, as in v1.
+The bundled SimModus layout uses B and places this panel below Patients in “Personen”.
 
 Players can request vehicle suggestions for one outstanding care requirement or all outstanding care requirements. Both actions require “Ressourcen-Vorschlag” (#240). Players can enable each action separately per layout. The bundled SimModus layout enables both options by default. Suggestions use the shared planner, account for vehicles already selected and never dispatch.
 
@@ -258,7 +260,9 @@ Players can request vehicle suggestions for one outstanding care requirement or 
 
 Players choose one of three prisoner views per layout. A uses the native presentation in the selected skin. B provides a compact summary. C presents available details in a table with configurable columns. Use only information the game provides.
 
-**Open** — Identify native prisoner details and transport actions across supported editions. Decide the empty state, placement and default view for SimModus. Review an example with multiple people. Keep possible counts in mission help separate from actual cases.
+The bundled SimModus layout defaults to B (compact) for Prisoners. This panel appears third in “Personen”.
+
+**Open** — Identify native prisoner details and transport actions across supported editions. Review an example with multiple people. Keep possible counts in mission help separate from actual cases.
 
 [gefangene preview](studies/gefangene.png) · [HTML](studies/gefangene.html)
 
