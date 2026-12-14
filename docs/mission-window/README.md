@@ -327,11 +327,15 @@ The study compares a game-style list, compact messages and chat bubbles. Change 
 
 Players choose per layout which actions appear in the central overview, including actions also available in other panels. The bundled SimModus layout includes the full v1 Actions overview by default. Each shortcut uses the same underlying action and availability rules as its original control. Preserve native confirmations and keep the combined dispatch bar intact.
 
+Players choose a view per layout. A groups compact buttons with icons and labels by category. B lists each action with its icon, name, description, current status and action button. C displays individually arranged tiles. The bundled SimModus layout defaults to B.
+
+In all three views, players can reorder categories and actions in layout editing mode, expand or collapse categories, mark favorites and filter by favorites. They can show or hide the search field, search actions, hide unavailable actions or show them disabled, and choose whether to show completed actions. Save these preferences per layout.
+
 **Open** — Inventory the native controls available for owned and alliance missions. Decide placement relative to the header and dispatch bar. Verify unavailable actions stay unavailable. Verify that each activation triggers the action at most once.
 
 [Compare mission action views](studies/aktionen-vergleich.html) · [Preview](studies/aktionen-vergleich.png)
 
-Compare grouped buttons, a detailed list and tiles using the same six synthetic actions. Search, toggle favorites, filter by availability or completion, collapse groups and reorder categories or actions. Changes stay in the study. The detailed list is a proposed SimModus default.
+Compare grouped buttons, a detailed list and tiles using the same six synthetic actions. Search, toggle favorites, filter by availability or completion, collapse groups and reorder categories or actions. Changes stay in the study.
 
 [aktionen preview](studies/aktionen.png) · [HTML](studies/aktionen.html)
 
