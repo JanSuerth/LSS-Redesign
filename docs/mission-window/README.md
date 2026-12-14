@@ -17,7 +17,7 @@ This is the working design for [SimModus #156](https://github.com/JanSuerth/LSS-
 | [09 · Patients](https://github.com/JanSuerth/LSS-Redesign/issues/230) | Patienten | Partly decided | [patienten](studies/patienten.png) |
 | [09b · People requiring care](https://github.com/JanSuerth/LSS-Redesign/issues/244) | Zu betreuende Personen | Direction agreed | — |
 | [10 · Prisoners](https://github.com/JanSuerth/LSS-Redesign/issues/231) | Gefangene | Partly decided | [gefangene](studies/gefangene.png) |
-| [11 · Mission log and replies](https://github.com/JanSuerth/LSS-Redesign/issues/232) | Rückmeldungen | Design open | [rueckmeldungen](studies/rueckmeldungen.png) |
+| [11 · Mission log and replies](https://github.com/JanSuerth/LSS-Redesign/issues/232) | Rückmeldungen | Partly decided | [rueckmeldungen](studies/rueckmeldungen.png) |
 | [12 · Mission actions](https://github.com/JanSuerth/LSS-Redesign/issues/233) | Einsatzaktionen | Design open | [aktionen](studies/aktionen.png) |
 | [13 · Combined dispatch bar](https://github.com/JanSuerth/LSS-Redesign/issues/234) | Alarmierungsleiste | Partly decided | [alarmierung](studies/alarmierung.png) · [werkzeugleiste](studies/werkzeugleiste.png) · [einsatzfenster](studies/einsatzfenster.png) |
 
@@ -270,7 +270,9 @@ The bundled SimModus layout defaults to B (compact) for Prisoners. This panel ap
 
 [Issue #232](https://github.com/JanSuerth/LSS-Redesign/issues/232) · Rückmeldungen
 
-**Open** — Decide how the log, reply field and optional templates fit together. Preserve the native reply field, draft and handlers across tab changes. Confirm that editing a layout never submits a reply.
+The mission log and native reply field move together as one panel. Players can place the field above or below the log and choose whether to show templates and other optional controls. Save these choices per layout. The bundled SimModus layout places the field below the log, as in v1.
+
+**Verification** — Preserve the native reply field, draft and handlers across tab changes. Confirm that editing a layout never submits a reply.
 
 [rueckmeldungen preview](studies/rueckmeldungen.png) · [HTML](studies/rueckmeldungen.html)
 
