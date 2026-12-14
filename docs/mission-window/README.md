@@ -15,7 +15,7 @@ This is the working design for [SimModus #156](https://github.com/JanSuerth/LSS-
 | [07 · Assigned vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/228) | Alarmierte Fahrzeuge | Direction agreed | [im-einsatz](studies/im-einsatz.png) |
 | [08 · Selected vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/229) | Fahrzeugauswahl | Partly decided | [Docking](studies/auswahl-ziehen.png) · [A–D](studies/auswahl-vergleich.png) · [auswahl](studies/auswahl.png) · [fahrzeugliste](studies/fahrzeugliste.png) |
 | [09 · Patients](https://github.com/JanSuerth/LSS-Redesign/issues/230) | Patienten | Partly decided | [patienten](studies/patienten.png) |
-| [09b · People requiring care](https://github.com/JanSuerth/LSS-Redesign/issues/244) | Zu betreuende Personen | Partly decided | — |
+| [09b · People requiring care](https://github.com/JanSuerth/LSS-Redesign/issues/244) | Zu betreuende Personen | Direction agreed | — |
 | [10 · Prisoners](https://github.com/JanSuerth/LSS-Redesign/issues/231) | Gefangene | Design open | [gefangene](studies/gefangene.png) |
 | [11 · Mission log and replies](https://github.com/JanSuerth/LSS-Redesign/issues/232) | Rückmeldungen | Design open | [rueckmeldungen](studies/rueckmeldungen.png) |
 | [12 · Mission actions](https://github.com/JanSuerth/LSS-Redesign/issues/233) | Einsatzaktionen | Design open | [aktionen](studies/aktionen.png) |
@@ -37,7 +37,7 @@ Every mission opens with layout editing off. Moving, resizing, docking and rearr
 
 In layout editing mode, players can reorder the information fields within each configurable panel. Save field order and visibility independently for each panel in each mission layout. Preserve positions when a field is hidden or unavailable, and apply the chosen order within visible and collapsed content. For each field in mission information, mission help and generation prerequisites, players can choose always visible, initially collapsed or hidden. During layout editing, include hidden fields so players can restore them. During play, let players expand details without changing their saved preferences. Omit unavailable values.
 
-Plan First Responder, vehicle suggestions and clearing the selection separately. Each can be enabled on its own. Switching skins must never invoke an action. Save dispatch bar placement with the mission layout. Keep each general action available only once in the dispatch bar. The Patients panel can request suggestions for a specific set of patients.
+Plan First Responder, vehicle suggestions and clearing the selection separately. Each can be enabled on its own. Switching skins must never invoke an action. Save dispatch bar placement with the mission layout. Keep each general action available only once in the dispatch bar. All five suggestion actions in Patients (#230) and People requiring care (#244) require the shared “Ressourcen-Vorschlag” feature (#240). When it is off, none of these actions is available, even in SimModus. When it is on, each action follows its layout setting.
 
 Mission layouts have their own named presets, reset and backup state per game edition. Restoring one must leave the overview desktop unchanged. Preserve slots for panels that a mission lacks. Allow a player to return to the saved arrangement after cancelling an edit. Keep the existing game controls accessible when a panel cannot be mounted.
 
@@ -230,7 +230,7 @@ Players can reorder patient fields and set each to visible, collapsed or hidden 
 
 For treatment progress, offer A (bar only), B (bar with percentage) and C (percentage only). Save the choice per layout. The bundled SimModus layout defaults to B.
 
-Players can request vehicle suggestions for one patient, one patient group or all patients with outstanding needs. Each option can be enabled independently per layout. The bundled SimModus layout enables all three. These actions reuse the dispatch bar’s suggestion logic and account for vehicles already selected. They only update the selection. Dispatch requires a separate player action.
+Players can request vehicle suggestions for one patient, one patient group or all patients with outstanding needs. Each option can be enabled independently per layout. The bundled SimModus layout enables all three options by default. All three patient suggestions require “Ressourcen-Vorschlag” (#240) to be enabled. These actions reuse the dispatch bar’s suggestion logic and account for vehicles already selected. They only update the selection. Dispatch requires a separate player action.
 
 Save the transport action per layout. A shows the transport status only. B takes the player to the corresponding radio request in Assigned vehicles (#228). C opens that request directly from the patient list and is the default in the bundled SimModus layout. For B and C, show only the status if the game does not uniquely link the patient to a request.
 
@@ -250,7 +250,7 @@ Offer three views per layout. A uses the native presentation in the selected ski
 
 The bundled SimModus layout uses B and places this panel below Patients in the same tab, as in v1.
 
-**Open** — Decide which care actions to offer.
+Players can request vehicle suggestions for one outstanding care requirement or all outstanding care requirements. Both actions require “Ressourcen-Vorschlag” (#240). Players can enable each action separately per layout. The bundled SimModus layout enables both options by default. Suggestions use the shared planner, account for vehicles already selected and never dispatch.
 
 ## 10 · Prisoners
 
