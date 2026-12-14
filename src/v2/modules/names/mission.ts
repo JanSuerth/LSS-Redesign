@@ -10,6 +10,11 @@ export function startMissionNames(doc: Document): () => void {
     const t = wordsFor(doc, 'names');
     const states = { rot: t('unattended'), gelb: t('attended'), gruen: t('met') };
     return keepNames(doc, want => {
+        const reply = doc.querySelector<HTMLInputElement | HTMLTextAreaElement>('#new_mission_reply #mission_reply_content');
+        const heading = doc.querySelector('#new_mission_reply #h2_write_feedback');
+        if (reply && heading?.textContent?.trim() && !reply.labels?.length && !reply.matches('[aria-label], [title]:not([title=""])')) {
+            want(reply, 'aria-labelledby', heading.id);
+        }
         const bar = doc.querySelector<HTMLElement>('#mission_progress_info .progress > .progress-bar[role="progressbar"]');
         if (bar) {
             if (!bar.matches('[aria-labelledby], [title]:not([title=""])')) want(bar, 'aria-label', t('progress'));
@@ -42,6 +47,8 @@ export function startMissionNames(doc: Document): () => void {
         observe(doc.getElementById('mission_general_info'));
         observe(doc.getElementById('mission_progress_info'));
         observe(doc.getElementById('mission-form'));
+        observe(doc.getElementById('new_mission_reply'));
+        observe(doc.getElementById('col_right'), false);
         // The game builds parts of the window late.
         observe(doc.body, false);
     });

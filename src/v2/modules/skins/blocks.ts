@@ -186,7 +186,10 @@ ${typeRow} > :not(.mission_selection) { align-self: center; margin-block: -4px 0
 ${typeRow} > .filters-display-control { margin-inline-start: auto; }
 `;
 
-const assigned = 'html[data-lssr-v2="mission"] body[data-lssr-skin="sim"] :is(#mission_vehicle_driving, #mission_vehicle_at_mission)';
+const simMission = 'html[data-lssr-v2="mission"] body[data-lssr-skin="sim"]';
+const assigned = `${simMission} :is(#mission_vehicle_driving, #mission_vehicle_at_mission)`;
+const replyForm = `${simMission} #new_mission_reply`;
+const replies = `${simMission} #mission_replies`;
 
 /**
  * The mission window's own areas (#182): its head (address, progress, people on site) and the alarm bar at the bottom
@@ -195,6 +198,46 @@ const assigned = 'html[data-lssr-v2="mission"] body[data-lssr-skin="sim"] :is(#m
  * mission head's id, as the game's own rules are).
  */
 export const missionCss = `
+/* Mission log (#156). Keep the native form, its chat switch and each incoming reply in document order. */
+${replyForm}, ${replies} {
+    font: 13px/1.45 var(--lssr-font); color: var(--lssr-text); background: var(--lssr-surface);
+    overflow-wrap: anywhere;
+}
+${replyForm} {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+    padding: 6px 8px 8px; margin: 0; background: var(--lssr-surface-2);
+}
+${replyForm} > #h2_write_feedback { flex: 1 1 auto; margin: 0; font: 600 14px/1.4 var(--lssr-font); }
+${replyForm} > .form-group { margin: 0; min-width: 0; max-width: 100%; }
+${replyForm} > .clearfix { display: none; }
+${replyForm} .checkbox { margin: 0; }
+${replyForm} .checkbox label {
+    display: inline-flex; align-items: center; min-height: var(--lssr-size-control-sm);
+    gap: 6px; margin: 0; padding: 0; cursor: pointer;
+}
+${replyForm} .checkbox input[type="checkbox"] { position: static; flex: none; margin: 0; }
+${replyForm} > .mission_reply_content { display: flex; flex: 1 0 100%; min-width: 0; margin: 0; padding: 0; }
+${replyForm} #mission_reply_content {
+    flex: 1; min-width: 0; height: var(--lssr-size-field); padding: 4px 8px;
+    border: 1px solid var(--lssr-field); border-radius: var(--lssr-radius) 0 0 var(--lssr-radius);
+    background: var(--lssr-surface); color: var(--lssr-text); font: inherit; box-shadow: none;
+}
+/* The game paints a gradient inline on the wrapper and makes the submit button transparent. */
+${replyForm} .mission_reply_content > .input-group-addon {
+    display: flex; flex: none; width: auto; padding: 0; border: 0;
+    border-radius: 0 var(--lssr-radius) var(--lssr-radius) 0; background: var(--lssr-primary) !important;
+}
+${replyForm} .input-group-addon > .btn {
+    min-height: var(--lssr-size-control); padding: 4px 12px; color: var(--lssr-on-primary);
+    font: 600 13px/1.4 var(--lssr-font); text-shadow: none;
+}
+${replyForm} :focus-visible, ${replies} a:focus-visible {
+    position: relative; z-index: 3; outline: 2px solid var(--lssr-info-text); outline-offset: 1px;
+}
+${replies} { list-style: none; margin: 0 0 10px; padding: 0; font-variant-numeric: tabular-nums; }
+${replies} > li { padding: 5px 8px; border-bottom: 1px solid var(--lssr-line); }
+${replies} a:not(.btn) { color: var(--lssr-info-text); text-decoration: underline; }
+
 /* SimModus assigned vehicles (#156). Keep the native sortable columns, live times and status digits. */
 ${assigned} {
     width: 100%; border-collapse: collapse; background: var(--lssr-surface);

@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["SimModus: Shared missions now show a compact reply form and a readable log. Long messages wrap, and screen readers can use the game's heading to identify the reply field (#156)."]
+}
