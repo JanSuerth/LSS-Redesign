@@ -1,6 +1,7 @@
 // #243 — original, local interpretations of the DRK design elements for panel and window headers.
 // See styleguide.drk.de/{deutsches-rotes-kreuz,wasserwacht}/basiselemente/gestaltungssprache,
 // bereitschaften/farben and bergwacht/basiselemente/gestaltungsprinzip.
+import { pictograms } from './pictograms.ts';
 import { darkBody, skins } from './tokens.ts';
 
 // The paths meet the opposite edge at the same height so the pattern tiles across wide headers.
@@ -38,9 +39,9 @@ const colours = skins.map(({ id, identity }) => identity ? `body[data-lssr-skin=
     --lssr-heading: var(--lssr-band); --lssr-heading-ink: white; --lssr-title-size: 16px; --lssr-edge: var(--lssr-accent);
 }` : '').join('\n');
 
-// Solid controls interrupt the maritime stripes. Bergwacht lets its faint contours run
+// Solid controls interrupt the maritime stripes. The other two patterns run
 // underneath the entire navigation without changing the opacity of text or icons.
-const overview = 'html[data-lssr-v2="overview"] body:is([data-lssr-skin="wasserwacht"], [data-lssr-skin="bergwacht"])';
+const overview = 'html[data-lssr-v2="overview"] body:is([data-lssr-skin="bereitschaften"], [data-lssr-skin="wasserwacht"], [data-lssr-skin="bergwacht"])';
 const nav = `${overview} #col_navbar_holder`;
 const gameHeader = `
 ${nav} {
@@ -50,9 +51,22 @@ ${nav} {
     --lssr-nav-pattern: repeating-linear-gradient(var(--lssr-nav-stripe) 0 3px, transparent 3px 6px) center / 100% 27px no-repeat;
     background: var(--lssr-nav-base);
 }
-${overview}${darkBody} #col_navbar_holder {
+${overview}:where(${darkBody}) #col_navbar_holder {
     --lssr-nav-base: var(--lssr-band); --lssr-nav-ink: white;
     --lssr-nav-stripe: white; --lssr-nav-hint: #b4d7eb;
+}
+${overview}[data-lssr-skin="bereitschaften"] #col_navbar_holder {
+    --lssr-nav-base: var(--lssr-surface-2); --lssr-nav-ink: var(--lssr-text);
+    --lssr-nav-control: transparent;
+    --lssr-nav-hint: var(--lssr-muted); --lssr-nav-hover: rgb(124 124 124 / 16%); --lssr-nav-hover-ink: var(--lssr-text);
+    --lssr-pictograms: ${pictograms('#e60005')};
+    --lssr-nav-pattern: var(--lssr-pictograms) left center / auto 100% repeat-x;
+}
+${overview}[data-lssr-skin="bereitschaften"] #main_navbar {
+    box-shadow: 0 2px var(--lssr-accent);
+}
+${overview}[data-lssr-skin="bereitschaften"]${darkBody} #col_navbar_holder {
+    --lssr-pictograms: ${pictograms('#ffffff')};
 }
 ${overview}[data-lssr-skin="bergwacht"] #col_navbar_holder {
     --lssr-nav-control: transparent;

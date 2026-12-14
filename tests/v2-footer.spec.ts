@@ -64,6 +64,25 @@ test.beforeEach(async ({ context }) => {
 });
 
 for (const theme of ['light', 'dark']) {
+    test(`Bereitschaften tiles pictograms across the header and removes them on switching to DRK in ${theme} mode`, async ({ page }) => {
+        await page.goto(`https://game.test/?lang=en&theme=${theme}`);
+        await page.getByRole('button', { name: 'LSSR' }).click();
+        await page.getByRole('tab', { name: 'Redesign' }).click();
+        const navbar = page.locator('#main_navbar');
+        await page.locator('#lssr-skin-bereitschaften').check();
+        await expect(navbar).toHaveCSS('background-repeat', /repeat-x/u);
+        const image = await navbar.evaluate(node => decodeURIComponent(getComputedStyle(node).backgroundImage));
+        expect(image).toContain('data:image/svg+xml,');
+        expect(image.match(/<path\b/gu)?.length).toBeGreaterThan(1);
+        expect(image).toContain(theme === 'dark' ? '#ffffff' : '#e60005');
+        expect(image).toContain('fill-opacity="0.18"');
+        for (const selector of ['#help_menu', '#help_menu > .dropdown-toggle', '#lssr-menu-item']) {
+            await expect(page.locator(selector)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        }
+        await page.locator('#lssr-skin-drk').check();
+        await expect(navbar).not.toHaveCSS('background-image', /data:image\/svg/u);
+    });
+
     test(`Bergwacht keeps its contours on the game header in ${theme} mode`, async ({ page }) => {
         await page.goto(`https://game.test/?lang=en&theme=${theme}`);
         await page.getByRole('button', { name: 'LSSR' }).click();
