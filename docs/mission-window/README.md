@@ -220,7 +220,9 @@ Players place Patients and People requiring care (#244) independently in each la
 
 Players choose a patient view per layout. A uses the native presentation in the selected skin. B uses compact rows based on v1 SimModus and is the default in the bundled SimModus layout. C offers a configurable table with treatment progress, required rescue vehicles and transport status where the game provides these values.
 
-**Open** — Decide how grouping, search and the summary work, and which additional live patient details and treatment or transport actions appear here. Keep general probabilities in mission help. Review zero, one and 16 patients, including access to the AAO (#100). Preserve native controls and live values.
+Each layout stores a grouping mode (individual, grouped or automatic) and a configurable patient count threshold. Automatic mode shows individual patients below the threshold and groups them at or above it. The bundled SimModus layout defaults to automatic grouping from 31 patients. Group patients by treatment status and required rescue vehicles. Players can expand each group and switch between individual and grouped views at any time during a mission.
+
+**Open** — Decide how search and the summary work, and which additional live patient details and treatment or transport actions appear here. Keep general probabilities in mission help. Review zero, one and 16 patients, including access to the AAO (#100). Preserve native controls and live values.
 
 [patienten preview](studies/patienten.png) · [HTML](studies/patienten.html)
 
