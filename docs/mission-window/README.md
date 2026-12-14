@@ -45,7 +45,7 @@ Offer icons only (A), labels only (B), icons and labels (C) or individual settin
 
 Support live tab indicators for open radio requests, patient counts and unread mission replies. The v1 log badge counted all replies. Verify unread tracking separately.
 
-**Panel sizing** — Players choose width and height independently for each panel. Each dimension can use a percentage of available space, a fixed pixel value or automatic sizing based on content. Save the mode, any explicit value and the optional maximum for each dimension with the mission layout.
+**Panel sizing** — Players choose width and height independently for each panel. Each dimension can use a percentage of available space, a fixed pixel value or automatic sizing. Measure automatic dimensions only in layout editing mode using synthetic sample content. Save each dimension’s mode, explicit or measured value and optional maximum with the layout. During play, keep the saved dimensions as mission data changes. Scroll overflowing content inside the panel and keep the same space for an empty panel showing “N/A”.
 
 Only layout editing allows players to drag dividers, enter percentages or pixel values directly, or double-click a divider to split the space equally between adjacent areas. Respect panel minimum sizes and player-defined maximums. Show scrollbars automatically when content overflows.
 
