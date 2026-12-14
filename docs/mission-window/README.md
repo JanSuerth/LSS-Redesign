@@ -272,11 +272,13 @@ The bundled SimModus layout defaults to B (compact) for Prisoners. This panel ap
 
 The mission log and native reply field move together as one panel. Players can place the field above or below the log and choose whether to show templates and other optional controls. Save these choices per layout. The bundled SimModus layout places the field below the log, as in v1.
 
+Players choose a log view per layout. A uses the native presentation in the selected skin. B shows compact message blocks and is the default in the bundled SimModus layout. C uses chat bubbles with the player’s own messages on the right and other players’ messages on the left.
+
 **Verification** — Preserve the native reply field, draft and handlers across tab changes. Confirm that editing a layout never submits a reply.
 
 [Compare three log views](studies/rueckmeldungen-vergleich.html) · [Preview](studies/rueckmeldungen-vergleich.png)
 
-The study compares a game-style list, compact messages and chat bubbles. Change the field position, timestamps, highlighting, reply buttons and sort order across all three views. Sending a sample reply updates only the local preview. The compact view is a proposed SimModus default.
+The study compares a game-style list, compact messages and chat bubbles. Change the field position, timestamps, highlighting, reply buttons and sort order across all three views. Sending a sample reply updates only the local preview.
 
 [rueckmeldungen preview](studies/rueckmeldungen.png) · [HTML](studies/rueckmeldungen.html)
 
