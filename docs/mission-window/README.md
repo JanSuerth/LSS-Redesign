@@ -29,9 +29,11 @@ For example, the original toolbar study allowed detached actions. The agreed dis
 
 ## Layout and interaction
 
+Use extended desktop docking (C) throughout the mission window. In layout editing mode, players can dock and resize multiple panels side by side or above one another within a single tab. Support full-width docking below the header and above the footer for eligible panels. For example, the vehicle selection can stay inside Vehicles or remain visible across tab changes when docked outside it.
+
 [Compare three layout systems](studies/layoutsysteme.html) · [Preview](studies/layoutsysteme.png) · [Prototype issue #236](https://github.com/JanSuerth/LSS-Redesign/issues/236)
 
-The study compares desktop docking (A), a free grid (B) and extended docking with several panels inside a tab (C). Move the vehicle selection to the highlighted targets by dragging or choosing a destination. Switch tabs to compare which panels remain visible. Save and Cancel affect only the current preview. The study starts in editing mode and limits movement to example positions. The layout system is still under discussion.
+The study compares desktop docking (A), a free grid (B) and extended docking with several panels inside a tab (C). Move the vehicle selection to the highlighted targets by dragging or choosing a destination. Switch tabs to compare which panels remain visible. Save and Cancel affect only the current preview. The study starts in editing mode and limits movement to example positions.
 
 Players arrange mission panels as they do on the desktop. A skin change preserves the layout, enabled features and current selection. Each feature owns its behavior and settings. Skins control its appearance through shared components and tokens in light and dark mode.
 
