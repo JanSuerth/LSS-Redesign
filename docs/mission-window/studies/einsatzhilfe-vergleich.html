@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Einsatzhilfe · LSS-Redesign</title>
+<style>:root{color-scheme:light dark;--foreground:light-dark(#182c41,#f0f5ff);--primary:light-dark(#145bbe,#225bb1);--primary-foreground:white}body{max-width:900px;margin:20px auto;padding:0 12px;font:14px/1.5 system-ui}footer.study{margin:16px 0;font-size:13px;border-top:1px solid #8895a4;padding-top:8px}</style>
+<body>
+<div id="hilfeDemo" lang="de">
+<style>
+#hilfeDemo{font:14px/1.4 system-ui;color:var(--foreground);--ink:light-dark(#183448,#e1edf6);--paper:light-dark(#fff,#203243);--line:light-dark(#cad7e1,#405568);--label:light-dark(#455c70,#bdd0df);--wash:light-dark(#edf3f7,#293e52);--hot:light-dark(#9e361d,#ffb399);--ok:light-dark(#086959,#86deca);font-variant-numeric:tabular-nums}
+#hilfeDemo *{box-sizing:border-box}
+#hilfeDemo .row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#hilfeDemo button,#hilfeDemo select{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:5px;padding:7px;cursor:pointer}
+#hilfeDemo button:hover:enabled{box-shadow:inset 0 0 0 1px currentColor}
+#hilfeDemo nav{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:6px;margin-bottom:12px}
+#hilfeDemo nav button{font-weight:600}
+#hilfeDemo nav button[aria-pressed=true]{background:var(--primary);color:var(--primary-foreground);border-color:transparent}
+#hilfeDemo article{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:13px}
+#hilfeDemo header{background:#19354b;color:#f5fbff;padding:10px 12px}
+#hilfeDemo header b{font-size:15px}
+#hilfeDemo header span{color:#c5d9ea}
+#hilfeDemo h3{margin:0;font:650 13px/1.4 system-ui;background:var(--wash);padding:6px 12px;border-block:1px solid var(--line)}
+#hilfeDemo table{border-collapse:collapse;width:100%;font-size:13px;text-align:right}
+#hilfeDemo th,#hilfeDemo td{padding:5px 12px;border-bottom:1px solid var(--line)}
+#hilfeDemo th{font-weight:500;font-size:12px;color:var(--label)}
+#hilfeDemo th:first-child,#hilfeDemo td:first-child{text-align:left}
+#hilfeDemo tr:last-child td{border-bottom:0}
+#hilfeDemo .bad{color:var(--hot);font-weight:650}
+#hilfeDemo .yes{color:var(--ok);font-weight:600}
+#hilfeDemo .inline{display:flex;flex-wrap:wrap;gap:4px 0;padding:9px 12px}
+#hilfeDemo .inline span:not(:last-child):after{content:"·";padding:0 8px;color:var(--label)}
+#hilfeDemo summary{cursor:pointer;font-weight:600;padding:9px 12px}
+#hilfeDemo #more{border-top:1px solid var(--line)}
+#hilfeDemo #prefs{margin-top:8px;font-size:13px}
+#hilfeDemo #prefs summary{padding-left:0}
+#hilfeDemo .setting{display:grid;grid-template-columns:1fr auto auto auto;gap:6px;align-items:center;padding:4px 0}
+#hilfeDemo select{background:var(--paper);color:var(--ink);padding:5px}
+#hilfeDemo .setting button{padding:5px 10px}
+#hilfeDemo button:disabled{opacity:.35;cursor:default}
+#hilfeDemo .hint{font-size:12px;color:var(--label);padding:7px 12px;border-top:1px solid var(--line)}
+#hilfeDemo .empty{padding:12px}
+@media(max-width:540px){#hilfeDemo nav button{font-size:12px;padding:6px 2px}#hilfeDemo td,#hilfeDemo th{padding:5px 4px;font-size:12px}#hilfeDemo .setting{gap:3px}#hilfeDemo .setting button{padding:6px}#hilfeDemo .setting select{max-width:118px}}
+</style>
+<nav aria-label="Ansicht der Einsatzhilfe"><button>A · Kompakt</button><button>B · Tabelle</button><button>C · Soll-Ist-Vergleich</button></nav>
+<article>
+<header class="row"><b>Einsatzhilfe</b><span>Unfall nach Verfolgungsfahrt · Beispieldaten</span></header>
+<div id="normal"></div>
+<details id="more"><summary>Weitere Informationen</summary><div id="folded"></div></details>
+<div class="hint" id="legend"></div>
+</article>
+<details id="prefs"><summary>Layout bearbeiten · Sichtbarkeit und Reihenfolge</summary><div id="settings"></div></details>
+<script>
+(()=>{
+const root=document.getElementById('hilfeDemo'),q=s=>root.querySelector(s),buttons=[...root.querySelectorAll('nav button')];
+const groups=[
+{name:'Fahrzeuge',rows:[['Löschfahrzeug','LF',2,100,1,1,'Gedeckt'],['Funkstreifenwagen','FuStW',3,100,2,0,'1 fehlt'],['Rüstwagen','RW',1,30,0,0,'Unbestätigt']]},
+{name:'Personal',rows:[['Feuerwehr','Feuerwehr',12,100,6,6,'Gedeckt'],['Polizei','Polizei',6,100,4,0,'2 fehlen']]},
+{name:'Patienten',facts:[['Mögliche Patienten','1–4'],['Transportwahrscheinlichkeit','80 %'],['Notarzteinsatzfahrzeug','40 %'],['Rettungshubschrauber','10 %'],['Fachabteilung','Unfallchirurgie']],short:['1–4 Patienten','Transport 80 %','NEF 40 %','RTH 10 %','Unfallchirurgie']},
+{name:'Gefangene',facts:[['Mögliche Gefangene','0–2'],['Transport bei Bedarf','Funkstreifenwagen']],short:['0–2 Gefangene','Transport mit FuStW']}
+];
+let mode=0;
+groups.forEach(g=>g.visibility=0);
+function table(name,head,rows){
+return '<table aria-label="'+name+'">'+(head.length?'<thead><tr>'+head.map(t=>'<th scope="col">'+t+'</th>').join('')+'</tr></thead>':'')+'<tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td class="'+(v==='Gedeckt'?'yes':String(v).includes('fehl')?'bad':'')+'">'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+function panel(g){
+let html='<section><h3>'+g.name+'</h3>';
+if(mode===0){
+const items=g.short||g.rows.map(r=>r[2]+' × '+r[1]+(r[3]<100?' ('+r[3]+' %)':''));
+html+='<div class="inline">'+items.map(v=>'<span>'+v+'</span>').join('')+'</div>';
+}else if(g.facts)html+=table(g.name,[],g.facts);
+else if(mode===1)html+=table(g.name,[g===vehicles?'Fahrzeugtyp':'Organisation','Anzahl','Chance'],g.rows.map(r=>[r[0],r[2],r[3]+' %']));
+else html+=table(g.name,['Typ','Soll','Chance','Vor Ort','Anfahrt','Status'],g.rows.map(r=>[r[1],r[2],r[3]+' %',r[4],r[5],r[6]]));
+return html+'</section>';
+}
+const vehicles=groups[0];
+function draw(){
+buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)));
+const active=groups.filter(g=>g.visibility===0),folded=groups.filter(g=>g.visibility===1);
+q('#normal').innerHTML=active.map(panel).join('')+(!active.length&&!folded.length?'<div class="empty">Alle Gruppen sind ausgeblendet.</div>':'');
+q('#folded').innerHTML=folded.map(panel).join('');
+q('#more').hidden=!folded.length;
+q('#legend').hidden=mode!==2||vehicles.visibility!==0;
+q('#legend').textContent='RW · 30 % Wahrscheinlichkeit. Das Spiel hat noch keinen Rüstwagen nachgefordert.';
+}
+function settings(){
+const container=q('#settings');container.replaceChildren();
+groups.forEach((g,i)=>{
+const row=document.createElement('div');row.className='setting';
+row.innerHTML='<label for="view'+i+'">'+g.name+'</label><select id="view'+i+'"><option>Immer sichtbar</option><option>Eingeklappt</option><option>Ausgeblendet</option></select>';
+const s=row.querySelector('select');s.selectedIndex=g.visibility;s.onchange=()=>{g.visibility=s.selectedIndex;draw()};
+[-1,1].forEach(d=>{const b=document.createElement('button');b.textContent=d<0?'↑':'↓';b.setAttribute('aria-label',g.name+(d<0?' nach oben':' nach unten'));b.disabled=!groups[i+d];b.onclick=()=>{groups.splice(i,1);groups.splice(i+d,0,g);settings();draw();container.children[i+d].querySelector('select').focus()};row.append(b)});
+container.append(row);
+});
+}
+buttons.forEach((b,i)=>b.onclick=()=>{mode=i;draw()});settings();draw();
+})();
+</script>
+</div>
+
+<footer class="study">Layoutstudie · synthetische Daten · keine Spielverbindung. Die endgültige Tabelle verwendet ein gemeinsames Spaltenraster.</footer></body></html>

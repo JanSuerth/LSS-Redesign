@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Layoutvarianten · LSS-Redesign</title>
+<style>:root{color-scheme:light dark;--foreground:light-dark(#182c41,#f0f5ff);--primary:light-dark(#145bbe,#225bb1);--primary-foreground:white}body{max-width:900px;margin:20px auto;padding:0 12px;font:14px/1.5 system-ui}footer.study{margin:16px 0;font-size:13px;border-top:1px solid #8895a4;padding-top:8px}</style>
+<body>
+<div id="ew">
+<style>
+#ew{font:14px/1.4 system-ui;color:var(--foreground);--ink:light-dark(#20374a,#e4edf5);--box:light-dark(#fff,#203041);--line:light-dark(#c3d0db,#455a6b);--fog:light-dark(#eaf0f6,#182430);--blue:light-dark(#006a93,#76d5ff);--red:light-dark(#a93423,#ffaca1)}
+#ew *{box-sizing:border-box}
+#ew button{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:5px;padding:7px;cursor:pointer}
+#ew button:hover{border-color:var(--blue)}
+#ew nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#ew nav button{font-weight:600}
+#ew button[aria-pressed=true]{background:var(--primary);color:var(--primary-foreground)}
+#ew .row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#ew .spread{justify-content:space-between}
+#ew .demo{margin:12px 0}
+#ew .demo span{flex:1;min-width:190px}
+#ew .window{background:var(--fog);color:var(--ink);border:1px solid var(--line);border-radius:7px;overflow:hidden;font-size:13px}
+#ew .head,#ew .foot{background:#19354b;color:#f5fbff;padding:11px}
+#ew .head strong{font-size:16px}
+#ew .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:7px}
+#ew article{background:var(--box);border:1px solid var(--line);border-radius:4px}
+#ew header{background:var(--fog);font-weight:600;padding:7px 9px;border-bottom:1px solid var(--line)}
+#ew .data{padding:9px}
+#ew .data div+div{margin-top:5px}
+#ew .need{color:var(--red);font-weight:600}
+#ew .grip{color:var(--blue);font-weight:700;font-size:16px;line-height:1}
+#ew .head .grip,#ew .foot .grip{color:#8edfff}
+#ew .tag{font-size:12px;letter-spacing:.04em;color:#d4dfeb}
+#ew .key{background:var(--box);border:1px solid var(--line);border-radius:4px;padding:5px 8px;display:inline-flex;align-items:center;gap:5px;color:var(--ink);font-weight:550}
+#ew .alarm{background:#18724e;color:white;border-color:#339369}
+#ew .bar{background:var(--box);padding:8px;border-block:1px solid var(--line)}
+#ew .tools{outline:2px dashed var(--blue);outline-offset:-2px;background:var(--box);padding:9px;color:var(--ink)}
+#ew .note{font-size:13px;margin:10px 0}
+#ew .help{margin-top:7px;border-top:1px solid var(--line);padding-top:7px}
+#ew summary{cursor:pointer;color:var(--blue);font-weight:600}
+#ew .times{font-variant-numeric:tabular-nums}
+#ew .fixed{color:#c6d6e5;font-size:12px}
+@media(max-width:520px){#ew .grid{grid-template-columns:1fr}#ew nav button{padding:5px;font-size:13px}}
+</style>
+<nav aria-label="Layout wählen"><button>A · Frei</button><button>B · Fester Rahmen</button><button>C · Leisten</button></nav>
+<div class="row spread demo"><span id="desc"></span><button id="move"></button></div>
+<div class="window" id="scene"></div>
+<div class="row note"><span class="grip">⠿</span> verschiebbar <span style="margin-left:auto">Layoutentwurf · Beispieldaten</span></div>
+</div>
+<script>
+(()=>{
+const root=document.getElementById('ew'),scene=root.querySelector('#scene'),move=root.querySelector('#move'),tabs=[...root.querySelectorAll('nav button')];
+let mode=0,changed=[false,false,false],open=true;
+const grip='<span class="grip">⠿</span>',lock='<span class="fixed">Fest</span>';
+function draw(){
+const a=mode===0,b=mode===1,c=mode===2,x=changed[mode];
+tabs.forEach((v,i)=>v.setAttribute('aria-pressed',String(i===mode)));
+root.querySelector('#desc').textContent=['Jeden Knopf einzeln platzieren, auch die Alarmierung.','Kopf und Alarmleiste bleiben stehen. Nur die Inhalte wechseln den Platz.','Knöpfe zu einer Leiste zusammenstellen und gemeinsam verschieben.'][mode];
+move.textContent=x?'Zurück zum Ausgangslayout':['Vorschlag zu Fahrzeugen ↓','AAO und Fahrzeuge tauschen','Leiste nach oben ↑'][mode];
+const key=(t,free=a)=>'<span class="key">'+(free?grip:'')+t+'</span>';
+const head='<div class="row spread head"><div class="row">'+(a?grip:lock)+'<strong>Wohnungsbrand</strong></div><span class="tag">2 Fahrzeuge vor Ort</span></div>';
+const panel=(t,html)=>'<article><header class="row">'+grip+t+'</header><div class="data">'+html+'</div></article>';
+const help=panel('Einsatzinformationen','<div class="need">Aktuell fehlt 1 × DLK</div><details class="help" '+(open?'open':'')+'><summary>Hilfe zum Einsatz</summary><div style="margin-top:6px">Anforderungen des Einsatztyps</div><div>2 × Löschfahrzeug · 1 × DLK</div></details>');
+const assigned=panel('Alarmierte Fahrzeuge','<div class="row spread">LF 20 · Nord <span>Vor Ort</span></div><div class="row spread">LF 10 · Süd <span>Vor Ort</span></div>');
+const list=panel('Verfügbare Fahrzeuge','<div class="row spread times">DLK 23/12 · Mitte <span>02:15</span></div><div class="row spread times">HLF 20 · West <span>03:40</span></div>'+(a&&x?'<div>'+key('Vorschlag')+'</div>':''));
+const rules=panel('AAO','<div class="row">'+['Brand 1','Brand 2','Drehleiter'].map(t=>key(t,false)).join('')+'</div>');
+const tools=key('FR')+((a&&x)?'':key('Vorschlag'))+key('Auswahl löschen');
+const bar='<div class="row '+(c?'tools':'bar')+'">'+(c?grip+'<strong>Werkzeuge</strong>':'')+tools+'</div>';
+const grid='<div class="grid">'+help+(b&&x?rules:list)+(b&&x?list:rules)+assigned+'</div>';
+const foot='<div class="row foot">'+(a||c?grip:lock)+'<span style="margin-right:auto">0 ausgewählt</span>'+(b?tools:'')+'<span class="key alarm">'+(a?grip:'')+'Alarmieren</span></div>';
+scene.innerHTML=head+(a||c&&x?bar:'')+grid+(c&&!x?bar:'')+foot;
+const d=scene.querySelector('details');d.ontoggle=()=>{if(d.isConnected)open=d.open};
+}
+tabs.forEach((v,i)=>v.onclick=()=>{mode=i;draw()});move.onclick=()=>{changed[mode]=!changed[mode];draw()};draw();
+})();
+</script>
+
+<footer class="study">Layoutstudie · synthetische Daten · keine Spielverbindung. Früher Entwurf. Die Alarmierungsleiste bewegt sich heute im Konzept als Einheit.</footer></body></html>

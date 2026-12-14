@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Werkzeugleiste · LSS-Redesign</title>
+<style>:root{color-scheme:light dark;--foreground:light-dark(#182c41,#f0f5ff);--primary:light-dark(#145bbe,#225bb1);--primary-foreground:white}body{max-width:900px;margin:20px auto;padding:0 12px;font:14px/1.5 system-ui}footer.study{margin:16px 0;font-size:13px;border-top:1px solid #8895a4;padding-top:8px}</style>
+<body>
+<div id="dockdemo" lang="de">
+<style>
+#dockdemo{font:14px/1.4 system-ui;color:var(--foreground);--ink:light-dark(#183448,#e2edf6);--paper:light-dark(#fff,#203243);--pane:light-dark(#eef3f8,#192939);--line:light-dark(#c6d3de,#41576a);--mut:light-dark(#496073,#b0c2d0);--teal:light-dark(#006c72,#81e8db);--tint:light-dark(#dbf6f1,#103e42);--urgent:light-dark(#a02e24,#ffab9d)}
+#dockdemo *{box-sizing:border-box}
+#dockdemo [hidden]{display:none!important}
+#dockdemo button{font:inherit;color:inherit;cursor:pointer;background:transparent;border:1px solid var(--line);border-radius:5px;padding:7px 10px}
+#dockdemo button:enabled:hover{box-shadow:inset 0 0 0 1px currentColor}
+#dockdemo button:disabled{opacity:.55;cursor:default}
+#dockdemo .row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#dockdemo .spread{justify-content:space-between}
+#dockdemo nav{margin:8px 0 14px}
+#dockdemo nav button{flex:auto;font-weight:550;padding:8px 6px}
+#dockdemo button[aria-pressed=true]{background:var(--primary);color:var(--primary-foreground);border-color:transparent}
+#dockdemo .window{background:var(--pane);border:1px solid var(--line);border-radius:7px;overflow:hidden;font-size:13px;color:var(--ink)}
+#dockdemo .rail{background:#19354b;color:#f5fbff;padding:10px;gap:9px}
+#dockdemo .title{font-size:16px;font-weight:650}
+#dockdemo .subtitle{font-size:12px;color:#c5d8e6;margin-top:2px}
+#dockdemo .workspace{display:grid;grid-template-columns: minmax(0, .88fr) minmax(0,1.22fr);gap:8px;padding:8px}
+#dockdemo .column{display:flex;flex-direction:column;gap:8px;min-width:0}
+#dockdemo article{border:1px solid var(--line);border-radius:4px;background:var(--paper)}
+#dockdemo header{padding:7px 10px;font-weight:650;border-bottom:1px solid var(--line);background:var(--pane)}
+#dockdemo .pad{padding:10px}
+#dockdemo .soft{color:var(--mut);font-weight:400;font-size:12px}
+#dockdemo details{margin-top:9px;border-top:1px solid var(--line);padding-top:8px}
+#dockdemo summary{color:var(--teal);font-weight:600;cursor:pointer;margin-bottom:5px}
+#dockdemo .need{color:var(--urgent);font-weight:600}
+#dockdemo .toolbar{display:flex;align-items:center;gap:4px;flex-wrap:wrap;background:var(--tint);color:var(--teal);border:1px solid var(--teal);padding:4px 6px;border-radius:5px}
+#dockdemo .toolbar button{font-weight:600;padding:5px 7px;border-color:color-mix(in srgb,var(--teal) 40%,transparent);background:var(--paper)}
+#dockdemo .grip{font-size:18px}
+#dockdemo .slot:empty{display:none}
+#dockdemo .slot{max-width:100%}
+#dockdemo article .slot{padding:6px}
+#dockdemo #independent{padding:8px 8px 0}
+#dockdemo #independent .toolbar{width:fit-content;margin:auto}
+#dockdemo .vehicle{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:7px;padding:9px;border-bottom:1px solid var(--line);cursor:pointer;font-variant-numeric:tabular-nums}
+#dockdemo .vehicle:has(:checked){background:var(--tint)}
+#dockdemo input{accent-color:var(--teal);width:16px;height:16px;margin:0}
+#dockdemo .dispatch{background:#16714a;border:1px solid #65b992;color:white;font-weight:600;padding:7px 12px;border-radius:4px}
+#dockdemo .edit{padding:10px 0}
+#dockdemo .edit button{font-size:13px}
+#dockdemo .edit label{display:flex;align-items:center;gap:6px}
+#dockdemo .info{margin:8px 0;font-size:13px}
+#dockdemo .aao span{padding:5px 8px;background:var(--pane);border:1px solid var(--line);border-radius:3px}
+@media(max-width:610px){#dockdemo .workspace{grid-template-columns:1fr}#dockdemo .column:last-child{grid-row:1}#dockdemo .rail .slot{order:3}#dockdemo .toolbar button{padding:5px}#dockdemo nav button{font-size:13px}}
+</style>
+<div class="row spread"><strong>Werkzeugleiste platzieren</strong><button id="editbtn" aria-expanded="false">Leiste anpassen</button></div>
+<div class="edit row" hidden></div>
+<nav class="row" aria-label="Position der Werkzeugleiste">
+<button data-place="bottom">Fußleiste</button><button data-place="above">Über Fahrzeugen · v1</button><button data-place="below">Unter Fahrzeugen</button><button data-place="top">Kopfzeile</button><button data-place="independent">Eigenständig</button>
+</nav>
+<div class="window">
+<div class="rail row spread"><div><div class="title">Wohnungsbrand</div><div class="subtitle">2 Fahrzeuge vor Ort</div></div><div class="slot" id="top"></div><span>‹ &nbsp; Einsatz &nbsp; ›</span></div>
+<div class="slot" id="independent"></div>
+<div class="workspace">
+<div class="column">
+<article><header>Einsatzinformationen</header><div class="pad">
+<div class="need">Aktuell fehlt 1 × DLK</div>
+<details open><summary>Hilfe zum Einsatz</summary>
+<div class="soft">Anforderungen des Einsatztyps</div>
+<div class="row spread">Löschfahrzeuge <strong>2</strong></div><div class="row spread">Drehleiter <strong>1</strong></div>
+</details></div></article>
+<article><header>AAO</header><div class="row aao pad"><span>Brand 1</span><span>Brand 2</span><span>DLK</span></div></article>
+<article><header>Alarmierte Fahrzeuge</header><div class="pad"><div class="row spread">LF 20 · Nord <span class="soft">Vor Ort</span></div><div class="row spread">LF 10 · Süd <span class="soft">Vor Ort</span></div></div></article>
+</div>
+<div class="column">
+<article><header class="row spread">Verfügbare Fahrzeuge <span class="soft">Anfahrt</span></header>
+<div id="above" class="slot"></div>
+<div id="vehicles"></div>
+<div id="below" class="slot"></div></article>
+<article><header>Einsatzprotokoll</header><div class="pad"><div class="row"><span class="soft">14:08</span> Drehleiter nachgefordert</div><div class="row"><span class="soft">14:06</span> Erste Rückmeldung</div></div></article>
+</div></div>
+<div class="rail row spread"><strong id="count" aria-live="polite"></strong><div class="slot" id="bottom"></div><div class="row"><span class="dispatch">Alarmieren</span><span class="dispatch">Alarmieren & weiter</span></div></div>
+</div>
+<div class="info row spread"><span aria-live="polite" id="hint"></span><span>Simulation · keine Alarmierung</span></div>
+</div>
+<script>
+(()=>{
+const root=document.getElementById('dockdemo'),q=s=>root.querySelector(s),all=s=>Array.from(root.querySelectorAll(s));
+const bar=document.createElement('div');bar.className='toolbar';bar.innerHTML='<span class="grip" aria-hidden="true">⠿</span>';
+const hint=q('#hint'),edit=q('.edit'),toggle=q('#editbtn');
+const fleet=['DLK 23/12 · Mitte','HLF 20 · West','LF 20 · Ost','RTW · Nord','DLK 23/12 · Süd'];
+fleet.forEach((v,i)=>{let l=document.createElement('label');l.className='vehicle';l.innerHTML='<input type="checkbox" '+(i===0?'checked':'')+'><span>'+v+'</span><span>'+['02:15','03:40','04:05','04:32','05:19'][i]+'</span>';q('#vehicles').append(l)});
+const boxes=all('.vehicle input');
+function update(){const n=boxes.filter(v=>v.checked).length;q('#count').textContent=n+' ausgewählt';bar.querySelectorAll('button')[2].disabled=!n}
+const names=['FR','Vorschlag','Auswahl löschen'];
+names.forEach((name,i)=>{
+const b=document.createElement('button');b.textContent=name;bar.append(b);
+b.onclick=()=>{if(i===0){hint.textContent='First Responder · hier nur als Platzhalter';return}if(i===1)boxes[0].checked=true;else boxes.forEach(v=>v.checked=false);update();hint.textContent=i===1?'Nächste Drehleiter ausgewählt':'Auswahl gelöscht'};
+const l=document.createElement('label');l.innerHTML='<input type="checkbox" checked>'+name;edit.append(l);
+l.firstChild.onchange=()=>{b.hidden=!l.firstChild.checked;bar.hidden=!bar.querySelector('button:not([hidden])')};
+});
+boxes.forEach(v=>v.onchange=()=>{update();hint.textContent='Fahrzeugauswahl geändert'});
+toggle.onclick=()=>{edit.hidden=!edit.hidden;toggle.setAttribute('aria-expanded',String(!edit.hidden));toggle.textContent=edit.hidden?'Leiste anpassen':'Fertig'};
+const tips=['In der Fußleiste neben den Alarmierungsbuttons','Über der Fahrzeugliste wie im v1-SimModus','Direkt nach dem letzten Fahrzeug','In der Kopfzeile neben dem Einsatznamen','Eigene Zeile außerhalb der Segmente'];
+const buttons=all('nav button');
+buttons.forEach((b,i)=>b.onclick=()=>{q('#'+b.dataset.place).append(bar);buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));hint.textContent=tips[i]});
+buttons[0].click();update();
+})();
+</script>
+
+<footer class="study">Layoutstudie · synthetische Daten · keine Spielverbindung. Früher Entwurf. Die Zusatzfunktionen bleiben inzwischen an die Alarmierung gekoppelt.</footer></body></html>
