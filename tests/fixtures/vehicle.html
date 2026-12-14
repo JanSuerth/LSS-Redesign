@@ -56,35 +56,4 @@
         </div>
     </div>
 </main>
-<script>
-    // Like the game: a tab click or a distance click fetches the pane again and replaces its contents.
-    const distances = [1, 5, 10, 20, 50];
-    let distance = 10;
-    function render(pane) {
-        pane.innerHTML = `
-            <div class="btn-group btn-group-xs" role="group" id="group_max_distance" style="margin-bottom: 10px;">
-                <h4>Maximum distance from vehicle:</h4>
-                ${distances.map(value => `<a distance="${value}" class="btn-distance-filter btn ${value === distance ? 'btn-success' : 'btn-default'}" href="#distance-${value}">${value} km</a>`).join(' ')}
-            </div>
-            <table class="table"><thead><tr><th scope="col">Mission</th><th scope="col">Distance</th><th scope="col"></th></tr></thead>
-            <tbody><tr><td><a href="#mission">Training fire</a></td><td>${distance / 2} km</td>
-            <td><form><input type="submit" value="Dispatch" class="btn btn-success" data-native-action></form></td></tr></tbody></table>`;
-    }
-    const container = document.getElementById('iframe-inside-container');
-    container.addEventListener('click', event => {
-        const filter = event.target.closest('.btn-distance-filter');
-        const tab = event.target.closest('#nav_container a');
-        if (event.target.closest('form')) event.preventDefault();
-        if (!filter && !tab) return;
-        event.preventDefault();
-        if (filter) distance = Number(filter.getAttribute('distance'));
-        if (tab) {
-            for (const item of container.querySelectorAll('#nav_container li')) item.classList.toggle('active', item.contains(tab));
-            for (const link of container.querySelectorAll('#nav_container a')) link.setAttribute('aria-expanded', String(link === tab));
-            for (const pane of container.querySelectorAll('.tab-pane')) pane.classList.toggle('active', pane.id === tab.dataset.targetTab);
-        }
-        render(container.querySelector('.tab-pane.active'));
-    });
-    render(container.querySelector('.tab-pane.active'));
-</script>
 </body>

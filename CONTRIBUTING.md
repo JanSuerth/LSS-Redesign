@@ -10,14 +10,16 @@ Player reports, translations, documentation, and code are welcome. Use the langu
 
 ## Develop locally
 
-Use Git with full history and Node.js 24 LTS. Start at [src/v2/main.js](src/v2/main.js) and put each module in its own folder under [src/v2/modules/](src/v2/modules/). The v1 sources and published artifacts are frozen.
+Use Git with full history and Node.js 24 LTS. Start at [src/v2/main.ts](src/v2/main.ts) and put each module in its own folder under [src/v2/modules/](src/v2/modules/). The v1 sources and published artifacts are frozen.
 
 ```sh
 npm ci
-node scripts/check.mjs
+node scripts/check.mts
 npm run typecheck
-node scripts/build-v2.mjs
+node scripts/build-v2.mts
 ```
+
+The v2 runtime, Node tools and Playwright tests use TypeScript. `npm run typecheck` also runs the existing check of the frozen v1 JavaScript. See the [v2 runtime notes](docs/architecture.md#v2-runtime) for source imports and the build.
 
 Open `.local/lss-redesign-v2.dev.user.js` in Tampermonkey or paste it into a new userscript. Enable it in a test profile or temporarily pause the production script in that profile to avoid applying both layouts. The development build has a separate Tampermonkey namespace and uses the working copy directly. Rebuild and reinstall the dev script after editing. [Architecture and test scenarios](docs/architecture.md)
 
@@ -31,7 +33,7 @@ v2's texts live in one file per language in [locales/](locales/): [en.yml](local
 
 1. Open the file for your language on GitHub and click **Edit** (the pencil).
 2. Change only the text after the colon. Keep every key (the word before the colon), the indentation and every `{placeholder}` such as `{name}` or `{count}` exactly as they are. Lists (lines starting with `-`) keep their number of items. Put a text in quotes if it starts with `{` or contains `: `.
-3. Propose the change as a pull request. The check reports a missing or extra key, a changed placeholder or a YAML mistake with the file and line; `node scripts/check-locales.mjs` runs the same check locally.
+3. Propose the change as a pull request. The check reports a missing or extra key, a changed placeholder or a YAML mistake with the file and line; `node scripts/check-locales.mts` runs the same check locally.
 
 A new language is a new file named after the game's language code (for example `fr.yml`) with the same keys as `en.yml`. A key that a file lacks shows the English text.
 

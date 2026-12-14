@@ -36,4 +36,4 @@ jobs:
       - name: Post or update the score comment
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/pr-score-comment.mjs
+        run: node scripts/pr-score-comment.mts

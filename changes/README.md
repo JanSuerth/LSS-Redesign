@@ -17,4 +17,4 @@ A pull request never chooses a version number. Describe a player-visible change 
 | `readme` | Optional legacy v1 field. Unused by v2. |
 | `notes` | Optional legacy v1 layout field. Unused by v2. |
 
-Each entry is a single line of text. `node scripts/check.mjs` validates the files.
+Each entry is a single line of text. `node scripts/check.mts` validates the files.
