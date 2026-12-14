@@ -1,6 +1,11 @@
 ## Change
 
-<!-- Link the issue and summarize the change. Any language is welcome. An English summary helps when feasible. -->
+<!-- Summarize the change in any language. An English summary helps when feasible. -->
+<!-- Use Closes #123 for full resolution or Refs #123 for partial work. Replace the example with the real issue number outside this comment. -->
+
+Related issue and scope:
+
+Remaining work or follow-up issues (if any):
 
 ## Verification
 

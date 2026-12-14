@@ -8,6 +8,22 @@ Player reports, translations, documentation, and code are welcome. Use the langu
 2. For a larger change, add the use case and approach to the relevant issue so others can coordinate there.
 3. Fork the repository, create a branch, and open a pull request against `main`. Link the issue, describe what changed, and include what you actually tested.
 
+## Track work
+
+For questions, use [Q&A](https://github.com/JanSuerth/LSS-Redesign/discussions/categories/q-a). Discuss early proposals in [Ideas](https://github.com/JanSuerth/LSS-Redesign/discussions/categories/ideas) and share player feedback in [General](https://github.com/JanSuerth/LSS-Redesign/discussions/categories/general). Keep actionable reports and decisions in issues. Follow [SECURITY.md](SECURITY.md) for private reports.
+
+Maintainers use the native issue status as the source of truth. Contributors without write access can leave a short comment to claim work or request a status update.
+
+1. **Backlog** — Search first. Open an issue for untracked work. Check for duplicates, choose the native Bug, Feature or Task type and an area label, choose a milestone for a shared goal and remove `status: needs triage`. Use `status: needs reproduction` for missing evidence.
+2. **Todo** — Mark agreed work ready. Add separately deliverable tasks as native sub-issues. Use **Blocked by** for actual prerequisites. Mark blocked work with `status: blocked` so it appears in the Blocked view. Remove the blocker when resolved.
+3. **In progress** — Assign the person doing the work and set this status at the start. Assignment alone can leave it at Todo. If work pauses, record the next step and return unclaimed, ready work to Todo.
+4. **In review** — Link a ready PR with `Closes #123` only for full resolution. Use `Refs #123` for partial work, explain what remains and keep the parent in progress. Check the linked issue after changing draft or review state.
+5. **Done** — Verify that merging into the default branch closed the resolved issue. Check remaining children before closing an epic. Use the appropriate closing reason for duplicates and declined work.
+
+Maintainers use the [LSS-Redesign project](https://github.com/users/JanSuerth/projects/1) to plan work. Check that each issue appears once. Set Priority (P0 urgent through P3 optional), Size (XS through XL) and Area during triage. Review cycle time and backlog growth in Insights when enough history exists.
+
+Quick filters for maintainers include [unassigned](https://github.com/JanSuerth/LSS-Redesign/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee), [blocked](https://github.com/JanSuerth/LSS-Redesign/issues?q=is%3Aissue+is%3Aopen+%28is%3Ablocked+OR+label%3A%22status%3A+blocked%22%29) and [active](https://github.com/JanSuerth/LSS-Redesign/issues?q=is%3Aissue+is%3Aopen+status%3A%22In+progress%22).
+
 ## Develop locally
 
 Use Git with full history and Node.js 24 LTS. Start at [src/v2/main.ts](src/v2/main.ts) and put each module in its own folder under [src/v2/modules/](src/v2/modules/). The v1 sources and published artifacts are frozen.

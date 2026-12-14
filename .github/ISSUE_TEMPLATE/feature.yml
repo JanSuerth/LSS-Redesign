@@ -1,7 +1,12 @@
 name: Feature suggestion
 description: Suggest an improvement in any language.
-labels: [enhancement]
+type: Feature
+projects: ["JanSuerth/1"]
+labels: ['status: needs triage']
 body:
+  - type: markdown
+    attributes:
+      value: "Please search existing issues first. Link related reports if known. Use sample data and remove account details, player names, locations, identifiers and credentials."
   - type: textarea
     id: goal
     attributes:

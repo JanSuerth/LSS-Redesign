@@ -4,6 +4,12 @@ Start with the linked issue, [CONTRIBUTING.md](CONTRIBUTING.md), and [docs/archi
 
 **v2 rules apply** ([docs/RULES.md](docs/RULES.md), epic #165). The audience is desktop and laptop browser players, including touch on 2-in-1 laptops and large tablets. Phone players use the game's app, so do not add phone-specific work. Keep changes small and the process light. Project documentation is in English.
 
+## Track work on GitHub
+
+Codex and Claude follow [the issue workflow](CONTRIBUTING.md#track-work) for implementation work. Check for an existing owner and active PR before starting. Use the authorized maintainer account for your own work and set the native issue status to `In progress` before editing, even if a draft PR will follow. For example, run `gh issue edit NUMBER --add-assignee @me` and `gh api -X PATCH repos/{owner}/{repo}/issues/NUMBER -f status='In progress' --jq .status.name` with the actual number.
+
+Verify the status and project membership after each handoff. If missing, add the issue with `gh project item-add 1 --owner JanSuerth --url ISSUE_URL`. Keep an active parent open when only a child ships. On interruption, record remaining scope and release your assignment if handing off. Report missing permissions or failed updates explicitly. Never expose credentials or assume another contributor's work is yours.
+
 ## Where to work
 
 | Area | Source |

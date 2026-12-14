@@ -1,7 +1,12 @@
 name: Translation or regional edition
 description: Suggest wording or report an edition-specific difference in any language.
-labels: ['type: translation', 'area: i18n']
+type: Task
+projects: ["JanSuerth/1"]
+labels: ['area: i18n', 'status: needs triage']
 body:
+  - type: markdown
+    attributes:
+      value: "Please search existing issues first. Link related reports if known. Use sample data and remove account details, player names, locations, identifiers and credentials."
   - type: markdown
     attributes:
       value: You can also change a translation directly in `locales/`; see [Translating](https://github.com/JanSuerth/LSS-Redesign/blob/main/CONTRIBUTING.md#translating).
