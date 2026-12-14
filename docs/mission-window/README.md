@@ -35,6 +35,10 @@ During layout editing, dragging a panel previews its final position and size. Dr
 
 Allow at most two levels of tabs, counting the outer group as level one. For example, the Vehicles tab can contain a second group for AAO and Mission help while the vehicle list remains visible. Do not offer drops that would create a third tab level. Side-by-side and vertical splits do not count as tab levels.
 
+**Panel sizing** — Players choose width and height independently for each panel. Each dimension can use a percentage of available space, a fixed pixel value or automatic sizing based on content. Save the mode, any explicit value and the optional maximum for each dimension with the mission layout.
+
+Only layout editing allows players to drag dividers, enter percentages or pixel values directly, or double-click a divider to split the space equally between adjacent areas. Respect panel minimum sizes and player-defined maximums. Show scrollbars automatically when content overflows.
+
 [Compare three layout systems](studies/layoutsysteme.html) · [Preview](studies/layoutsysteme.png) · [Prototype issue #236](https://github.com/JanSuerth/LSS-Redesign/issues/236)
 
 The study compares desktop docking (A), a free grid (B) and extended docking with several panels inside a tab (C). Move the vehicle selection to the highlighted targets by dragging or choosing a destination. Switch tabs to compare which panels remain visible. Save and Cancel affect only the current preview. The study starts in editing mode and limits movement to example positions.
