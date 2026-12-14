@@ -23,7 +23,7 @@ This is the working design for [SimModus #156](https://github.com/JanSuerth/LSS-
 
 ## Reading the studies
 
-Each section links to a preview and a standalone HTML file. On GitHub, use **Download raw file** on the HTML page, then open the saved file in a browser. The studies are in German and use synthetic data without a game connection. The sixteen interactive comparisons preserve the alternatives considered. The eight static discussion sketches illustrate possible groupings. The decisions below take precedence over earlier graphics.
+Each section links to a preview and a standalone HTML file. On GitHub, use **Download raw file** on the HTML page, then open the saved file in a browser. The studies are in German and use synthetic data without a game connection. The seventeen interactive comparisons preserve the alternatives considered. The eight static discussion sketches illustrate possible groupings. The decisions below take precedence over earlier graphics.
 
 For example, the original toolbar study allowed detached actions. The agreed dispatch bar moves as one unit. The original personnel mockup used a large block. The agreed design uses a compact row. The vehicle mockup predates the full-height square status option.
 
@@ -64,6 +64,10 @@ Players arrange mission panels as they do on the desktop. A skin change preserve
 Players must be able to recreate the v1 SimModus arrangement with v2 panels. Check every new panel against this layout. A tab must accommodate multiple panels together. Keep the mission column on the left and tabs for assigned vehicles, vehicles, “Personen”, actions and log on the right. In Vehicles, keep the combined dispatch bar above the scrollable AAO, selection, outstanding needs, filters and vehicle list. Verify that changing tabs preserves the selection.
 
 The bundled SimModus layout groups Patients (#230), People requiring care (#244) and Prisoners (#231) in that order in the “Personen” tab. Keep the tab and all three panels in place even when all are empty. Show the localized panel name with “N/A” for each empty panel, for example “Patienten N/A”. Preserve each panel’s saved position so players can move them independently.
+
+[Compare three layout editors](studies/layout-editor.html) · [Preview](studies/layout-editor.png) · [Editor issue #242](https://github.com/JanSuerth/LSS-Redesign/issues/242)
+
+The study compares a sidebar (A), controls on each panel with a settings popup (B) and a collapsible sidebar with panel controls (C). All three share the same synthetic draft. Try changing the selected vehicle view, adding a panel or duplicating Mission help. Save and Cancel affect only the preview. The editor design remains open.
 
 Every mission opens with layout editing off. Moving, resizing, docking and rearranging tabs are available only while editing. Hide handles and drop targets during play. Switching tabs and using game controls remain available. Place a fixed pencil button in the mission header immediately beside Close, independent of the configurable shortcut bar. Give it the localized tooltip and accessible name “Edit layout” (“Layout bearbeiten”).
 

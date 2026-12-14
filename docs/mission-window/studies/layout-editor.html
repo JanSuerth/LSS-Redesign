@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layout-Editor · Drei Bedienvarianten</title>
+<style>:root{color-scheme:light dark}body{margin:0 auto;max-width:1100px}</style></head><body>
+<div id="editStudy" lang="de">
+<style>
+#editStudy{--ink:light-dark(#183348,#e8f3fc);--sub:light-dark(#486075,#bacedd);--sheet:light-dark(#fff,#192b3a);--bg:light-dark(#edf2f7,#24394c);--line:light-dark(#c1ced9,#445e74);--good:light-dark(#056958,#83e6cf);--mint:light-dark(#ddf5ed,#16403d);--red:light-dark(#a53824,#ffb5a3);--rose:light-dark(#fff2ea,#482f2f);font:14px/1.4 system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+#editStudy *{box-sizing:border-box;min-width:0}
+#editStudy [hidden]{display:none!important}
+#editStudy button,#editStudy select{font:inherit;color:inherit;background:var(--sheet);border:1px solid var(--line);border-radius:4px;padding:5px 8px;min-height:31px;max-width:100%;cursor:pointer;overflow-wrap:anywhere}
+#editStudy button:hover:enabled{color:var(--good);border-color:var(--good);background:var(--mint)}
+#editStudy button:disabled{opacity:.48;cursor:default}
+#editStudy :focus-visible{outline:2px solid #3092ee;outline-offset:1px}
+#editStudy nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#editStudy nav button{min-height:40px;font-weight:600}
+#editStudy button[aria-pressed=true],#editStudy .primary{background:#126656;color:white;border-color:#126656}
+#editStudy .hint{margin:9px 0 12px;color:var(--sub)}
+#editStudy .window{background:var(--bg);border-radius:8px;overflow:hidden;border:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}
+#editStudy .row,#editStudy header,#editStudy .bar,#editStudy .actions,#editStudy .panelTop,#editStudy footer,#editStudy .tools{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#editStudy .between,#editStudy .bar,#editStudy header,#editStudy .panelTop,#editStudy footer{justify-content:space-between}
+#editStudy header{background:#19364c;color:white;padding:10px 12px;gap:12px}
+#editStudy .mission{flex:1 1 240px}
+#editStudy .mission strong{font-size:16px}
+#editStudy .track{height:6px;flex:1;border-radius:4px;background:#48647a;overflow:hidden}
+#editStudy .track i{display:block;width:64%;height:100%;background:#66d7bf}
+#editStudy .short{font-size:18px;word-spacing:7px}
+#editStudy .bar,#editStudy footer{padding:7px 9px;background:var(--sheet);border-block:1px solid var(--line)}
+#editStudy .bar strong{color:var(--good)}
+#editStudy .bar button{font-weight:550}
+#editStudy .content{display:grid;grid-template-columns:minmax(0,1fr) 212px;position:relative}
+#editStudy .wide{grid-template-columns:minmax(0,1fr)}
+#editStudy .canvas{padding:8px;display:flex;gap:7px;flex-direction:column;min-height:355px}
+#editStudy .tabs{color:var(--sub);gap:11px;padding:1px 5px}
+#editStudy .tabs b{color:var(--good);border-bottom:2px solid;padding-bottom:3px}
+#editStudy .actions{background:var(--sheet);padding:7px;gap:4px;border:1px solid var(--line);border-radius:4px}
+#editStudy .actions span,#editStudy .chip{display:inline-flex;gap:3px;align-items:center;border:1px solid var(--line);border-radius:4px;padding:4px 6px;font-weight:550;background:var(--sheet)}
+#editStudy .actions .alarm{background:#f8bf51;color:#342504;border-color:#e1a739}
+#editStudy .actions .next{color:white;background:#1864ab}
+#editStudy .actions .share{background:#13765a;color:white}
+#editStudy .actions b{margin-right:auto}
+#editStudy .panel{border:1px solid var(--line);background:var(--sheet);border-radius:5px}
+#editStudy .active{border-color:var(--good);box-shadow:0 0 0 1px var(--good)}
+#editStudy .active .panelTop{background:var(--mint);color:var(--good)}
+#editStudy .panelTop{padding:4px 7px;border-radius:4px 4px 0 0;border-bottom:1px solid var(--line)}
+#editStudy .panelTop .name{display:flex;align-items:center;gap:6px;font-weight:650;flex:1;text-align:left;background:transparent;border:0;padding:2px;min-width:105px}
+#editStudy .panelTop button,#editStudy .tools button{background:transparent;min-height:27px}
+#editStudy .grip{cursor:grab;font-size:17px}
+#editStudy .tools{gap:3px}
+#editStudy .tools button{padding:2px 6px;min-width:28px;font-size:16px;line-height:1}
+#editStudy .tools .remove{color:var(--red)}
+#editStudy .inner{padding:7px 9px}
+#editStudy .muted,#editStudy footer,#editStudy .notice{color:var(--sub);font-size:12px}
+#editStudy .notice{margin:8px 0}
+#editStudy .good{color:var(--good)}
+#editStudy .alert{color:var(--red)}
+#editStudy .vehicle{display:grid;grid-template-columns:25px 1fr 26% 52px;align-items:center;gap:7px;border-bottom:1px solid var(--line);padding-right:7px}
+#editStudy .vehicle:last-child{border-bottom:0}
+#editStudy .vehicle b{display:grid;place-items:center;aspect-ratio:1;background:#187352;color:white}
+#editStudy .vehicle span:last-child{text-align:right}
+#editStudy .dense{padding:4px 8px;border-bottom:1px solid var(--line)}
+#editStudy .sidebar{background:var(--sheet);border-left:1px solid var(--line);padding:9px}
+#editStudy .popup{position:absolute;z-index:2;right:10px;top:10px;width:min(295px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;border:1px solid var(--line);border-radius:7px;box-shadow:0 8px 24px #081d3544}
+#editStudy .sidebar h3{margin:9px 0 6px;font-size:14px}
+#editStudy .sidebar label{display:block;margin:10px 0}
+#editStudy .sidebar select{width:100%;margin-top:4px}
+#editStudy .sidebar input{accent-color:var(--good);vertical-align:middle}
+#editStudy .sideHead{padding-bottom:7px;border-bottom:1px solid var(--line);color:var(--good)}
+#editStudy .sideHead button{padding:3px 6px}
+#editStudy .library{width:100%;text-align:left;margin-top:6px;display:flex;justify-content:space-between;align-items:center}
+#editStudy .library:enabled{cursor:grab}
+#editStudy .subhead{margin:12px 0 3px;color:var(--sub);font-size:12px;font-weight:600}
+#editStudy .drop{outline:2px dashed #d38c18;outline-offset:1px}
+#editStudy .add{border:1px dashed var(--sub);background:transparent;color:var(--sub);padding:5px}
+#editStudy .activeTitle{font-weight:650;padding:7px}
+#editStudy .reset{margin-left:auto}
+@media(max-width:620px){
+#editStudy .content{grid-template-columns:1fr}
+#editStudy .sidebar:not(.popup){border-left:0;border-bottom:1px solid var(--line);grid-row:1}
+#editStudy nav button{padding:4px 2px;font-size:12px}
+#editStudy .bar{gap:7px}
+#editStudy .tabs{gap:7px}
+}
+@media(pointer:coarse){#editStudy button,#editStudy .panelTop button,#editStudy .tools button,#editStudy select{min-height:44px}#editStudy .tools button{min-width:40px}}
+</style>
+<nav aria-label="Editorvarianten"><button>A · Seitenleiste</button><button>B · Direkt</button><button>C · Kombination</button></nav>
+<div class="hint"></div>
+<div class="window">
+<header><div class="mission"><div class="row between"><strong>Wohnungsbrand</strong><span>Parkstraße 12</span></div><div class="row"><div class="track"><i></i></div><b>06:24</b></div></div><span class="short" aria-label="Schnellzugriffe">↻ ? 📢 ↩</span></header>
+<div class="bar"></div>
+<div class="content"><div class="canvas"></div><aside class="sidebar"></aside></div>
+<footer><span class="status" role="status">Beispieleinsatz · Keine Spielverbindung</span><button class="reset">Beispiel zurücksetzen</button></footer>
+</div>
+<div class="notice">Die drei Ansichten teilen sich einen Entwurf. Speichern gilt nur in dieser Vorschau. Spielaktionen sind inaktiv.</div>
+<script>
+(()=>{
+const root=document.getElementById('editStudy')
+const get=q=>root.querySelector(q)
+const canvas=get('.canvas'),side=get('aside'),bar=get('.bar')
+const names={aao:'AAO',pick:'Fahrzeugauswahl',fleet:'Fahrzeugliste',help:'Einsatzhilfe',needs:'Fehlende Anforderungen',info:'Einsatzinformationen',people:'Patienten'}
+const contents={
+ aao:'<div class="inner row"><span class="chip">Brand 1</span><span class="chip">Brand 2</span><span class="chip">TH 1</span><span class="chip">Rettung</span></div>',
+ fleet:'<div class="dense row"><b class="good">Alle</b> · Feuerwehr · Rettungsdienst</div>'+['LF 10|Nord|01:35','HLF 20|West|02:10','RTW 3|West|03:12'].map(line=>'<div class="vehicle"><b>2</b>'+line.split('|').map(v=>'<span>'+v+'</span>').join('')+'</div>').join(''),
+ info:'<div class="inner">Parkstraße 12 · Musterstadt · 2.450 Credits</div>',
+ help:'<div class="inner">2 × LF · 1 × DLK · 1 × RTW</div>',
+ needs:'<div class="inner alert">1 × DLK · 1 × RTW</div>',
+ people:'<div class="inner">Patient A · Wartet auf RTW</div>'
+}
+const hints=['Wähle ein Segment im Fenster aus. In der Seitenleiste kannst du es anpassen oder über „Segmente“ weitere Bausteine hinzufügen.','Öffne die Einstellungen mit ⚙ am Segment. „+ Segment“ öffnet die Auswahl direkt im Einsatzfenster.','Nutze die Werkzeuge am Segment und die Seitenleiste für Details. Mit „Ausblenden“ gewinnst du Platz für die Vorschau.']
+const repeat=['info','help','needs']
+let seq=0,mode=2,editing=true,pane='settings',selected,items,saved,past=[],future=[],drag=null
+const fresh=kind=>({id:++seq,kind,style:1,after:true,title:true})
+function el(parent,tag,cls,text){
+ const v=document.createElement(tag)
+ v.className=cls
+ if(text!==undefined)v.textContent=text
+ parent.append(v)
+ return v
+}
+function btn(parent,label,fn,cls='',desc=label){
+ const b=el(parent,'button',cls,label)
+ b.onclick=fn
+ b.title=desc
+ b.setAttribute('aria-label',desc)
+ return b
+}
+const current=()=>items.find(v=>v.id===selected)
+const say=text=>get('.status').textContent=text
+function reset(){
+ items=['aao','pick','fleet','help'].map(fresh)
+ saved=structuredClone(items)
+ selected=items[1].id
+ editing=true
+ pane=mode===1?'':'settings'
+ past=[];future=[]
+ draw()
+ say('Beispieleinsatz · Keine Spielverbindung')
+}
+function change(fn,message){
+ past.push(structuredClone(items))
+ future=[]
+ fn()
+ draw()
+ say(message)
+}
+function historyStep(from,to){
+ if(!from.length)return
+ to.push(items)
+ items=from.pop()
+ if(!current())selected=items[0]?.id
+ draw()
+ say(from===past?'Änderung rückgängig gemacht':'Änderung wiederholt')
+}
+function open(which,id=selected){
+ selected=id
+ pane=which
+ draw()
+ if(which&&mode===1)side.querySelector('button')?.focus()
+ if(which&&root.clientWidth<600)side.scrollIntoView({block:'nearest'})
+}
+function add(kind,index=items.length){
+ if(!repeat.includes(kind)&&items.some(v=>v.kind===kind))return
+ change(()=>{
+  const v=fresh(kind)
+  items.splice(index,0,v)
+  selected=v.id
+  pane=mode===1?'':'settings'
+ },names[kind]+' hinzugefügt')
+}
+function move(id,index){
+ const from=items.findIndex(v=>v.id===id)
+ if(from<0||index<0||index>=items.length||from===index)return
+ change(()=>{items.splice(index,0,items.splice(from,1)[0]);selected=id},'Reihenfolge geändert')
+}
+function dragSource(node,value){
+ node.draggable=true
+ node.ondragstart=e=>{drag=value;e.dataTransfer.setData('text/plain','Segment');e.dataTransfer.effectAllowed='move'}
+ node.ondragend=()=>{drag=null}
+}
+function target(node,index){
+ node.ondragover=e=>{if(drag){e.preventDefault();node.classList.add('drop')}}
+ node.ondragleave=()=>node.classList.remove('drop')
+ node.ondrop=e=>{
+  e.preventDefault()
+  node.classList.remove('drop')
+  if(!drag)return
+  if(drag.kind)add(drag.kind,index)
+  else move(drag.id,Math.min(index,items.length-1))
+  drag=null
+ }
+}
+function controls(parent,v,inline){
+ const tools=el(parent,'div','tools')
+ const i=items.indexOf(v)
+ const title=names[v.kind]
+ if(inline)btn(tools,'⚙',()=>open('settings',v.id),'','Einstellungen · '+title)
+ else el(tools,'span','muted','Position')
+ btn(tools,'↑',()=>move(v.id,i-1),'',title+' nach oben').disabled=i===0
+ btn(tools,'↓',()=>move(v.id,i+1),'',title+' nach unten').disabled=i===items.length-1
+ if(repeat.includes(v.kind))btn(tools,'⧉',()=>change(()=>{
+  const copy={...v,id:++seq}
+  items.splice(i+1,0,copy)
+  selected=copy.id
+ },title+' dupliziert'),'',title+' duplizieren')
+ btn(tools,'×',()=>change(()=>{
+  items.splice(i,1)
+  if(selected===v.id){selected=items[0]?.id;pane=mode===1?'':'library'}
+ },title+' entfernt'),'remove',title+' entfernen')
+}
+function renderPanel(v,i){
+ const panel=el(canvas,'div','panel'+(editing&&selected===v.id&&pane==='settings'?' active':''))
+ const name=names[v.kind]
+ if(editing){
+  const top=el(panel,'div','panelTop')
+  const label=btn(top,'',()=>open('settings',v.id),'name',name+' konfigurieren')
+  el(label,'span','grip','⠿')
+  el(label,'span','',name)
+  dragSource(label,{id:v.id})
+  target(panel,i)
+  if(mode!==0)controls(top,v,true)
+  if(mode===0)panel.onclick=e=>{if(!e.target.closest('button'))open('settings',v.id)}
+ }else if(v.title)el(panel,'div','activeTitle',name)
+ const body=el(panel,'div','body')
+ if(v.kind!=='pick')body.innerHTML=contents[v.kind]
+ else{
+  const variants=['<div class="inner row"><span class="chip">DLK 23</span><span class="chip">RTW 1</span></div>','<div class="dense row between"><b>DLK 23</b><span>Nord · 02:48</span></div><div class="dense row between"><b>RTW 1</b><span>West · 03:10</span></div>','<div class="dense row between muted">Fahrzeug <span>Wache</span><span>Anfahrt</span></div><div class="dense row between">DLK 23 <span>Nord</span><span>02:48</span></div><div class="dense row between">RTW 1 <span>West</span><span>03:10</span></div>','<div class="dense">▸ Feuerwehr · 1</div><div class="dense">▸ Rettungsdienst · 1</div>']
+  body.innerHTML=variants[v.style]
+  if(v.after)el(body,'div','inner good','Danach fehlt nichts')
+ }
+
+}
+function sidebar(){
+ side.replaceChildren()
+ const visible=editing&&!!pane
+ side.hidden=!visible
+ side.className='sidebar'+(mode===1?' popup':'')
+ get('.content').classList.toggle('wide',!visible||mode===1)
+ if(!visible)return
+ const head=el(side,'div','row between sideHead')
+ if(pane==='settings')btn(head,'‹ Segmente',()=>open('library'))
+ else el(head,'strong','','Segmente')
+ if(mode!==0)btn(head,mode===1?'Schließen':'Ausblenden',()=>open(''))
+ if(pane==='library'||!current()){
+  el(side,'div','subhead',mode===1?'Zum Hinzufügen anklicken':'Anklicken oder ins Layout ziehen')
+  for(const [kind,title] of Object.entries(names)){
+   const existing=items.some(v=>v.kind===kind)&&!repeat.includes(kind)
+   const b=btn(side,title,()=>add(kind),'library',title+(existing?' bereits platziert':' hinzufügen'))
+   el(b,'b','',existing?'✓':'+')
+   b.disabled=existing
+   if(!existing&&mode!==1)dragSource(b,{kind})
+  }
+  return
+ }
+ const v=current()
+ el(side,'h3','',names[v.kind])
+ if(v.kind==='pick'){
+  const label=el(side,'label','','Darstellung')
+  const select=el(label,'select','')
+  for(const t of ['A · Chips','B · Kompakte Zeilen','C · Tabelle','D · Gruppen'])select.add(new Option(t))
+  select.selectedIndex=v.style
+  select.onchange=()=>{change(()=>v.style=select.selectedIndex,'Darstellung geändert');side.querySelector('select').focus()}
+ }
+ function check(key,title){
+  const label=el(side,'label','')
+  const box=el(label,'input','')
+  box.type='checkbox'
+  box.checked=v[key]
+  box.onchange=()=>{change(()=>v[key]=box.checked,title+' geändert');side.querySelector('[data-key="'+key+'"]').focus()}
+  box.dataset.key=key
+  label.append(' '+title)
+ }
+ if(v.kind==='pick')check('after','„Danach fehlt“ anzeigen')
+ check('title','Titel im Spiel anzeigen')
+ if(mode===0)controls(side,v,false)
+ el(side,'div','subhead','Position im Tab „Fahrzeuge“')
+ el(side,'div','muted','Segment '+(items.indexOf(v)+1)+' von '+items.length)
+ if(mode===1)btn(side,'Fertig',()=>open(''),'primary')
+}
+function draw(){
+ root.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)))
+ get('.hint').textContent=hints[mode]
+ bar.replaceChildren()
+ if(editing){
+  if(mode===0)el(bar,'strong','','Layout bearbeiten')
+  else btn(bar,mode===1?'+ Segment':pane?'＋ Segmente':'Seitenleiste öffnen',()=>open('library'))
+  const group=el(bar,'div','row')
+  btn(group,'↶',()=>historyStep(past,future),'','Rückgängig').disabled=!past.length
+  btn(group,'↷',()=>historyStep(future,past),'','Wiederholen').disabled=!future.length
+  btn(group,'Abbrechen',()=>{items=structuredClone(saved);editing=false;draw();say('Änderungen verworfen')})
+  btn(group,'Speichern',()=>{saved=structuredClone(items);editing=false;draw();say('In der Vorschau gespeichert')},'primary')
+ }else{
+  el(bar,'strong','','Spielansicht')
+  btn(bar,'✎ Layout bearbeiten',()=>{editing=true;past=[];future=[];pane=mode===1?'':'settings';selected=items.find(v=>v.kind==='pick')?.id??items[0]?.id;draw()})
+ }
+ canvas.replaceChildren()
+ el(canvas,'div','row tabs').innerHTML='Im Einsatz <b>Fahrzeuge</b> Personen · Aktionen · Log'
+ el(canvas,'div','actions').innerHTML='<b>Auswahl · 2</b><span>Vorschlag</span><span>⌫</span><span class="alarm">Alarmieren</span><span class="next">→</span><span class="share" title="Alarmieren und freigeben">📢</span><span>FR</span><span>FR 📢</span>'
+ items.forEach(renderPanel)
+ if(editing){
+  const end=mode===1?el(canvas,'div','muted',''):btn(canvas,'＋ Segment hinzufügen',()=>open('library'),'add')
+  target(end,items.length)
+ }
+ sidebar()
+}
+root.querySelectorAll('nav button').forEach((button,i)=>button.onclick=()=>{
+ if(!editing){past=[];future=[]}
+ mode=i;editing=true;pane=mode===1?'':'settings'
+ if(!current())selected=items[0]?.id
+ draw()
+})
+get('.reset').onclick=reset
+root.onkeydown=e=>{
+ if(!editing)return
+ if(e.key==='Escape'&&mode!==0&&pane){open('');return}
+ if(!e.ctrlKey||e.target.matches('input,select,textarea'))return
+ if(['z','y'].includes(e.key.toLowerCase())){
+ e.preventDefault()
+ if(e.key.toLowerCase()==='z')historyStep(past,future)
+ else historyStep(future,past)
+ }
+}
+reset()
+})()
+</script>
+</div>
+</body></html>
