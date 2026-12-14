@@ -17,13 +17,13 @@ This is the working design for [SimModus #156](https://github.com/JanSuerth/LSS-
 | [09 · Patients](https://github.com/JanSuerth/LSS-Redesign/issues/230) | Patienten | Partly decided | [patienten](studies/patienten.png) |
 | [09b · People requiring care](https://github.com/JanSuerth/LSS-Redesign/issues/244) | Zu betreuende Personen | Direction agreed | — |
 | [10 · Prisoners](https://github.com/JanSuerth/LSS-Redesign/issues/231) | Gefangene | Partly decided | [gefangene](studies/gefangene.png) |
-| [11 · Mission log and replies](https://github.com/JanSuerth/LSS-Redesign/issues/232) | Rückmeldungen | Partly decided | [A–C](studies/rueckmeldungen-vergleich.png) · [rueckmeldungen](studies/rueckmeldungen.png) |
+| [11 · Mission log and replies](https://github.com/JanSuerth/LSS-Redesign/issues/232) | Rückmeldungen | Partly decided | [Templates A–C](studies/textvorlagen-vergleich.png) · [A–C](studies/rueckmeldungen-vergleich.png) · [rueckmeldungen](studies/rueckmeldungen.png) |
 | [12 · Mission actions](https://github.com/JanSuerth/LSS-Redesign/issues/233) | Einsatzaktionen | Design open | [aktionen](studies/aktionen.png) |
 | [13 · Combined dispatch bar](https://github.com/JanSuerth/LSS-Redesign/issues/234) | Alarmierungsleiste | Partly decided | [alarmierung](studies/alarmierung.png) · [werkzeugleiste](studies/werkzeugleiste.png) · [einsatzfenster](studies/einsatzfenster.png) |
 
 ## Reading the studies
 
-Each section links to a preview and a standalone HTML file. On GitHub, use **Download raw file** on the HTML page, then open the saved file in a browser. The studies are in German and use synthetic data without a game connection. The eleven interactive comparisons preserve the alternatives considered. The eight static discussion sketches illustrate possible groupings. The decisions below take precedence over earlier graphics.
+Each section links to a preview and a standalone HTML file. On GitHub, use **Download raw file** on the HTML page, then open the saved file in a browser. The studies are in German and use synthetic data without a game connection. The twelve interactive comparisons preserve the alternatives considered. The eight static discussion sketches illustrate possible groupings. The decisions below take precedence over earlier graphics.
 
 For example, the original toolbar study allowed detached actions. The agreed dispatch bar moves as one unit. The original personnel mockup used a large block. The agreed design uses a compact row. The vehicle mockup predates the full-height square status option.
 
@@ -276,7 +276,9 @@ Players choose a log view per layout. A uses the native presentation in the sele
 
 All layouts use the same keyboard controls in the reply field. Enter sends the message and Shift + Enter inserts a line break. Do not offer alternative send modes. Keep the send button available and its label unchanged (“Senden” in German), even when alliance chat is enabled.
 
-[Reply templates (#245)](https://github.com/JanSuerth/LSS-Redesign/issues/245)
+[Reply templates (#245)](https://github.com/JanSuerth/LSS-Redesign/issues/245) · [Compare template controls](studies/textvorlagen-vergleich.html) · [Preview](studies/textvorlagen-vergleich.png)
+
+The study compares a dropdown, an expandable menu with live previews and a shortcut bar above or below the field. Switch between two synthetic missions to see how values change. Each view keeps its own editable draft. Sending only updates the study. The menu is a proposed SimModus default.
 
 Reply templates are an optional feature in the mission log (#232). Players create named templates in one library shared across layouts. Each layout controls how and where templates appear. Selecting a template fills its placeholders with current mission data and inserts an editable draft into the native reply field. Only a separate player action sends the reply.
 
