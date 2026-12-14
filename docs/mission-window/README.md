@@ -163,6 +163,8 @@ Players can place three groups independently or combine them into one view per m
 
 Each mission layout has one shared column configuration for all three groups. Changing column visibility or order applies to all three, even when placed separately. Reordering the groups leaves their columns unchanged.
 
+Players choose per layout whether a new radio request (FMS 5) automatically expands the collapsed requests group. With the option off, the group stays collapsed. Refreshing an existing request must respect a manual collapse.
+
 **Open** — Choose the vehicle row modes, status treatment, available columns, recall controls and indicators for arrival before or after a scheduled start. The three available-vehicle views are a proposal here.
 
 [im-einsatz preview](studies/im-einsatz.png) · [HTML](studies/im-einsatz.html)
