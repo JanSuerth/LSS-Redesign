@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fahrzeugauswahl · LSS-Redesign</title>
+<style>:root{color-scheme:light dark;--foreground:light-dark(#182c41,#f0f5ff);--primary:light-dark(#145bbe,#225bb1);--primary-foreground:white}body{max-width:900px;margin:20px auto;padding:0 12px;font:14px/1.5 system-ui}footer.study{margin:16px 0;font-size:13px;border-top:1px solid #8895a4;padding-top:8px}</style>
+<body>
+<div id="pickDemo" lang="de">
+<style>
+#pickDemo{font:14px/1.4 system-ui;color:var(--foreground);--ink:light-dark(#183448,#e1edf6);--paper:light-dark(#fff,#203243);--line:light-dark(#cbd7e1,#405568);--mut:light-dark(#455c70,#bdd0df);--wash:light-dark(#edf3f7,#293e52);--hot:light-dark(#9e321f,#ffb5a1);--warn:light-dark(#fff1eb,#412a2a);--ok:light-dark(#086959,#86deca);--tint:light-dark(#ddf5f2,#153d42);font-variant-numeric:tabular-nums}
+#pickDemo *{box-sizing:border-box}
+#pickDemo [hidden]{display:none!important}
+#pickDemo button,#pickDemo input,#pickDemo select{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:3px;padding:4px 6px;min-height:26px;cursor:pointer}
+#pickDemo button:hover{box-shadow:inset 0 0 0 1px currentColor}
+#pickDemo nav{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin-bottom:10px}
+#pickDemo nav button{font-weight:600;padding:8px 3px;border-radius:5px}
+#pickDemo nav button[aria-pressed=true]{background:var(--primary);color:var(--primary-foreground);border-color:transparent}
+#pickDemo .row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#pickDemo .between{justify-content:space-between}
+#pickDemo .window{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:5px;overflow:hidden;font-size:12px}
+#pickDemo .head{padding:9px 10px;background:#19354b;color:#f5fbff;gap:10px}
+#pickDemo .meter{flex:1;min-width:42px;height:6px;background:#47617b}
+#pickDemo .meter div{height:100%;width:68%;background:#ffbc5f}
+#pickDemo .grid{display:grid;grid-template-columns:27% minmax(0,1fr)}
+#pickDemo aside{background:var(--wash);border-right:1px solid var(--line)}
+#pickDemo aside section{padding:10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#pickDemo h3{margin:0 0 6px;font:650 13px/1.35 system-ui}
+#pickDemo .muted{color:var(--mut)}
+#pickDemo .fact{margin-top:5px}
+#pickDemo .tabs{gap:0;border-bottom:1px solid var(--line);padding:0 3px}
+#pickDemo .tabs button,#pickDemo .cats button{border:0;border-radius:0;color:var(--mut);padding:6px}
+#pickDemo .tabs button[aria-pressed=true],#pickDemo .cats button[aria-pressed=true]{box-shadow:inset 0 -2px var(--ok);font-weight:bold;color:var(--ok)}
+#pickDemo .dispatch{background:var(--wash);padding:7px;gap:4px;border-bottom:1px solid var(--line)}
+#pickDemo .dispatch button{background:var(--paper)}
+#pickDemo .dispatch b{margin-right:auto}
+#pickDemo .dispatch span{padding:5px 6px;background:#14694d;color:white;border-radius:3px}
+#pickDemo .aao{border-bottom:1px solid var(--line);background:var(--wash)}
+#pickDemo .filters{padding:4px 7px;border-bottom:1px solid var(--line)}
+#pickDemo .cats{gap:0}
+#pickDemo .cats button{padding:4px}
+#pickDemo input[type=search]{background:var(--paper);cursor:text;width:99px;margin-left:auto}
+#pickDemo .rules{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:5px;padding:8px}
+#pickDemo .rules button{border:none;background:var(--chip,#445b72);color:white;min-height:34px;overflow-wrap:anywhere;font-weight:550}
+#pickDemo .rules.compact{display:flex;flex-wrap:wrap;gap:5px;padding:7px}
+#pickDemo .rules.compact button{min-height:26px;padding:3px 7px;white-space:nowrap}
+#pickDemo .rules button.more{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+#pickDemo .rules button[aria-pressed=true]{outline:2px solid var(--ok);outline-offset:1px}
+#pickDemo .config{margin-top:7px;color:var(--ink);font-size:13px;background:var(--tint);padding:5px 8px;gap:12px}
+#pickDemo select{background:var(--paper)}
+#pickDemo .picked,#pickDemo .missing,#pickDemo .listhead{padding:6px 9px;border-bottom:1px solid var(--line)}
+#pickDemo .picked{color:var(--ok)}
+#pickDemo .missing{background:var(--warn);color:var(--hot)}
+#pickDemo .listhead{background:var(--wash)}
+#pickDemo .vehicle{display:grid;grid-template-columns:auto 1fr 25% 52px;align-items:center;gap:7px;padding:6px 9px;border-bottom:1px solid var(--line);cursor:pointer}
+#pickDemo .vehicle:has(:checked){background:var(--tint)}
+#pickDemo input[type=checkbox]{accent-color:light-dark(#097267,#69dfce);min-height:0;width:15px;height:15px;margin:0}
+#pickDemo .vehicle span:last-child{text-align:right}
+#pickDemo .other{padding:12px}
+#pickDemo .legend{font-size:13px;margin:9px 0}
+#pickDemo .sub{font-size:12px;opacity:.85}
+@media(max-width:620px){#pickDemo .grid{grid-template-columns:1fr}#pickDemo aside{display:flex;flex-wrap:wrap;border-right:none}#pickDemo aside section{flex:1;min-width:138px;padding:7px}#pickDemo aside section:nth-child(n+3){display:none}#pickDemo nav button{font-size:12px}#pickDemo .head{gap:5px}#pickDemo .dispatch b{width:100%}}
+#pickDemo .fleet{max-height:252px;overflow:auto;scrollbar-gutter:stable;scrollbar-width:thin}
+#pickDemo .fleet label,#pickDemo .columns{display:grid;align-items:center;gap:5px;padding:0 7px;border-bottom:1px solid var(--line);grid-template-columns:var(--tracks);overflow-wrap:anywhere}
+#pickDemo .fleet label{min-height:var(--height);cursor:pointer}
+#pickDemo .fleet label:hover{background:var(--wash)}
+#pickDemo .fleet label:has(:checked){background:var(--tint)}
+#pickDemo .columns{min-height:27px;font-weight:600;background:var(--wash);color:var(--mut);padding-right:14px}
+#pickDemo .fleet small{display:block;font-size:11px;color:var(--mut)}
+#pickDemo .fms{background:#187354;color:white;border-radius:3px;padding:2px;text-align:center;width:22px;font-weight:bold}
+#pickDemo .plus{display:grid;place-items:center;position:relative}
+#pickDemo .plus input{position:absolute;opacity:0}
+#pickDemo .plus i{font:18px/21px system-ui;color:var(--ok);border:1px solid;border-radius:50%;width:23px;text-align:center}
+#pickDemo .plus input:focus-visible+i{outline:2px solid currentColor;outline-offset:2px}
+#pickDemo .plus input:checked+i{background:var(--ok);color:var(--paper)}
+#pickDemo .listhead input{width:125px;background:var(--paper)}
+#pickDemo .listhead button[aria-pressed=true]{color:var(--ok);background:var(--tint);border-color:var(--ok)}
+#pickDemo .options{font-size:13px;margin:9px 0}
+#pickDemo .options label{display:flex;align-items:center;gap:4px;padding:4px}
+#pickDemo .fleet .qual{color:var(--ok)}
+#pickDemo .fleet .eta{font-variant-numeric:tabular-nums}
+#pickDemo .footrow{padding:5px 8px;color:var(--mut);background:var(--wash)}
+#pickDemo .work{min-width:0}
+@media(max-width:480px){#pickDemo .columns,#pickDemo .fleet label{gap:3px;font-size:11px;padding-inline:4px}#pickDemo .fms{width:18px}#pickDemo .plus i{width:20px;line-height:18px}}
+#pickDemo .picked{background:var(--tint);padding:0;border-left:3px solid var(--ok)}
+#pickDemo .chosenHead{padding:5px 8px}
+#pickDemo .chosen{max-height:202px;overflow:auto}
+#pickDemo .chips{display:flex;flex-wrap:wrap;gap:5px;padding:0 7px 7px}
+#pickDemo .chips button{background:var(--paper);color:var(--ink);border-color:var(--ok);font-weight:550}
+#pickDemo .picked .part{display:grid;grid-template-columns:var(--sel);align-items:center;gap:6px;padding-right:6px;color:var(--ink);background:var(--paper);border-top:1px solid var(--line);overflow-wrap:anywhere;min-height:34px}
+#pickDemo .part small{display:block;color:var(--mut);font-size:11px}
+#pickDemo .picked .part.cap{min-height:24px;color:var(--mut);background:var(--wash);font-size:11px}
+#pickDemo .part button{color:var(--hot);font-size:17px;padding:0;line-height:1}
+#pickDemo .picked summary{cursor:pointer;padding:5px 9px;border-top:1px solid var(--line);font-weight:650}
+#pickDemo .picked details .chips{padding-top:2px}
+#pickDemo .fleet label,#pickDemo .columns{padding-left:0}
+#pickDemo .fms{width:42px;height:42px;display:grid;place-items:center;font-size:17px;border-radius:0}
+#pickDemo .fms.one{background:#17649a}
+#pickDemo .columns span:first-child,#pickDemo .part.cap span:first-child{text-align:center}
+#pickDemo .fleet{max-height:unset;overflow-y:auto}
+#pickDemo .fleet label{border-bottom:0;box-shadow:inset 0 -1px var(--line)}
+#pickDemo .chosenHead span{font-size:11px}
+@media(max-width:520px){#pickDemo nav{grid-template-columns:1fr 1fr}#pickDemo .picked .part{gap:3px;font-size:11px}#pickDemo .picked .part .fms{width:30px;height:30px}}
+</style>
+<nav aria-label="Fahrzeugauswahl"><button>A · Chips</button><button>B · Kompakt</button><button>C · Tabelle</button><button>D · Gruppiert</button></nav>
+<div class="window">
+<div class="head row"><span>‹ &nbsp; Zurück</span><span>Weiter &nbsp; ›</span><div class="meter" role="meter" aria-label="Verbleibende Arbeit" aria-valuenow="68" aria-valuemin="0" aria-valuemax="100"><div></div></div><b>Restzeit 06:18</b><span>·</span><span>Nachforderung</span></div>
+<div class="grid">
+<aside>
+<section><h3>Wohnungsbrand</h3>Musterstraße 12<br>Musterstadt<div class="fact muted">Eigener Einsatz · 14:32</div><div class="fact">Ø 3.500 Credits</div></section>
+<section><h3>Einsatzhilfe</h3>3 LF · 1 DLK · 1 ELW 1<div class="fact">RW (30 %) · 1–3 Patienten</div><div class="fact muted">Transport 80 % · NEF 30 %</div></section>
+<section><h3>Lage vor Ort</h3><div class="row between">Löschfahrzeuge <b>1</b></div><div class="row between">ELW 1 <b>1</b></div><div class="fact muted">FW 11 · RD 2</div></section>
+<section><h3>Rückmeldungen</h3><span class="muted">14:38</span><br>Weitere Kräfte benötigt.</section>
+</aside>
+<div>
+<div class="tabs row" aria-label="Einsatzbereiche"><button>Im Einsatz</button><button>Fahrzeuge</button><button>Patienten</button><button>Maßnahmen</button><button>Dokumentation</button></div>
+<div class="other" hidden></div>
+<div class="work">
+<div class="dispatch row"><b id="count"></b><button id="suggest">Vorschlag</button><button id="clear">Leeren</button><span>Alarmieren</span><span>Alarmieren & weiter</span><button id="fr" title="Nur Darstellung" disabled>FR</button></div>
+<div class="aao">
+
+<div class="row filters"><b>AAO</b><div class="cats row"></div><input type="search" aria-label="AAO filtern" placeholder="AAO filtern"><button id="fold" aria-label="AAO einklappen">▴</button></div>
+<div class="rules"></div>
+</div>
+<div class="picked"><div class="chosenHead row between"><b aria-live="polite"></b><span></span></div><div class="chosen"></div></div>
+<div class="missing"><b>Nachforderung</b> &nbsp; 2 LF · 1 DLK</div>
+<div class="listhead row"><b>Fahrzeuge</b><button>Alle</button><button>Passend</button><button>Ausgewählt</button><input type="search" aria-label="Fahrzeuge suchen" placeholder="Fahrzeug, Wache"></div>
+<div class="columns"></div>
+<div class="fleet"></div>
+<div class="footrow row between"><span></span><span></span></div>
+</div>
+</div>
+</div>
+</div>
+<div class="options row" hidden><b>Spalten der Auswahl</b><label><input type="checkbox" checked>Wache</label><label><input type="checkbox" checked>Besatzung</label><label><input type="checkbox" checked>Qualifikationen</label><label><input type="checkbox" checked>Entfernung</label></div>
+<div class="legend" aria-live="polite"></div>
+<div class="sub">Layoutstudie mit Beispieldaten · Besatzung und Qualifikationen sind simuliert. Keine Alarmierung.</div>
+</div>
+<script>
+(()=>{
+const root=document.getElementById('pickDemo'),q=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)];
+const fleet=[['LF 20','Nord','01:12'],['DLK 23/12','Mitte','01:55'],['LF 10','West','02:36'],['HLF 20','Süd','03:02'],['RW','Ost','03:15'],['RTW','Mitte','03:29'],['NEF','Nord','04:05'],['ELW 1','West','04:22']];
+const data=[['Brand 1',0,[0]],['Brand 2',0,[0,1,2]],['Brand 3',0,[0,1,2,3,7]],['Drehleiter',0,[1]],['Löschzug',0,[0,1,2,7]],['ELW 1',0,[7]],['TH klein',1,[3]],['TH groß',1,[3,4]],['Rüstwagen',1,[4]],['RTW',2,[5]],['Notarzt',2,[6]],['RTW + NEF',2,[5,6]]];
+const cats=['Brand','Hilfe','Rettung'],colors=['#a43d36','#326694','#14715d'];
+let mode=1,cat=-1,expanded=false,folded=false;
+const rules=q('.rules'),filter=q('input[type=search]');
+fleet.push(['LF 20','Ost','04:32'],['DLK 23/12','Süd','05:12'],['RTW','West','05:50'],['HLF 20','Mitte','06:14']);
+const crew=[9,3,6,9,3,2,2,4,9,3,2,6],skill=['4 AGT','1 DLK-MA','2 AGT','4 AGT','1 MA','1 NotSan','1 NA','1 Zugführer','4 AGT','1 DLK-MA','1 NotSan','2 AGT'];
+const checks=fleet.map(([type,station])=>{const box=document.createElement('input');box.type='checkbox';box.setAttribute('aria-label',type+' '+station+' auswählen');box.onchange=sync;return box});
+const modes=all('nav button'),filters=all('.listhead button'),search=q('.listhead input'),options=all('.options input'),listBox=q('.fleet');
+let which=0,style=0;
+const fits=i=>[0,1,2,3,8,9,11].includes(i);
+const openTypes=new Set(['LF 20']);
+function renderPicks(){
+const area=q('.chosen'),prev=area.scrollTop;
+const ids=checks.flatMap((c,i)=>c.checked?[i]:[]);
+const groups=new Map();
+for(const i of ids){const type=fleet[i][0];if(!groups.has(type))groups.set(type,[]);groups.get(type).push(i)}
+q('.chosenHead b').textContent='Fahrzeugauswahl · '+ids.length;
+q('.chosenHead span').textContent=ids.length?['Einzeln entfernen','Status und Anfahrt','Besatzung und Anfahrt','Nach Fahrzeugtyp'][style]:'Keine Fahrzeuge vorgemerkt';
+area.replaceChildren();
+const [station,people,qual,km]=options.map(c=>c.checked);
+function removeButton(i,text){
+const b=document.createElement('button');b.textContent=text+' ×';b.setAttribute('aria-label',fleet[i].slice(0,2).join(' ')+' entfernen');
+b.onclick=()=>{checks[i].checked=false;sync()};return b
+}
+function chips(node,keys,short){
+const box=document.createElement('div');box.className='chips';
+keys.forEach(i=>box.append(removeButton(i,short?fleet[i][1]+' · '+fleet[i][2]:fleet[i][0]+' '+fleet[i][1])));
+node.append(box)
+}
+if(style===0&&ids.length)chips(area,ids,false);
+if(style===3)for(const [type,keys] of groups){
+const d=document.createElement('details');d.open=openTypes.has(type);
+const s=document.createElement('summary');s.textContent=keys.length+' × '+type;d.append(s);chips(d,keys,true);
+d.ontoggle=()=>{if(d.isConnected){if(d.open)openTypes.add(type);else openTypes.delete(type);sizeList()}};area.append(d)
+}
+if((style===1||style===2)&&ids.length){
+const detailed=style===2,fields=[['FMS','42px'],['Fahrzeug','1.35fr']];
+if(!detailed||station)fields.push(['Wache','1fr']);
+if(detailed&&people)fields.push(['Pers.','.65fr']);
+if(detailed&&qual)fields.push(['Qualif.','1fr']);
+fields.push(['Anfahrt','1fr'],['','26px']);
+area.style.setProperty('--sel',fields.map(f=>f[1]).join(' '));
+const h=document.createElement('div');h.className='part cap';h.innerHTML=fields.map(f=>'<span>'+f[0]+'</span>').join('');area.append(h);
+ids.forEach(i=>{
+const [type,base,eta]=fleet[i],one=i===2||i===6;
+const row=document.createElement('div');row.className='part';
+row.innerHTML='<span class="fms '+(one?'one':'')+'">'+(one?1:2)+'</span><span><b>'+([5,6,10].includes(i)?'Rotkreuz ':'Florian ')+base+'</b><small>'+type+'</small></span>'+(!detailed||station?'<span>'+base+'</span>':'')+(detailed&&people?'<span>'+crew[i]+'</span>':'')+(detailed&&qual?'<span>'+skill[i]+'</span>':'')+'<span><b>'+eta+'</b>'+(!detailed||km?'<small>'+(0.7+i*.47).toFixed(1).replace('.',',')+' km</small>':'')+'</span>';
+row.append(removeButton(i,''));area.append(row)
+})
+}
+area.scrollTop=prev;sizeList();
+q('.legend').textContent=['A · Ein Klick auf einen Chip entfernt das Fahrzeug.','B · Die Auswahl nutzt die kompakte Fahrzeugzeile mit quadratischem Statusfeld.','C · Wähle die sichtbaren Spalten unter dem Einsatzfenster.','D · Öffne einen Fahrzeugtyp, um einzelne Fahrzeuge zu entfernen.'][style];
+}
+function sizeList(){
+listBox.style.height=Math.max(126,382-q('.picked').offsetHeight)+'px';
+updateCount()
+}
+function renderList(){
+renderPicks();
+const focused=checks.indexOf(document.activeElement),scroll=listBox.scrollTop;
+modes.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===style)));
+filters.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===which)));
+q('.options').hidden=style!==2;
+const cols=['FMS','Fahrzeug','Wache','Anfahrt',''];
+const tracks='42px 1.35fr 1fr 1fr 26px';
+q('.work').style.setProperty('--tracks',tracks);q('.work').style.setProperty('--height','42px');
+q('.columns').innerHTML=cols.map(v=>'<span>'+v+'</span>').join('');
+listBox.replaceChildren();
+fleet.forEach(([type,base,eta],i)=>{
+const call=['Florian','Florian','Florian','Florian','Florian','Rotkreuz','Rotkreuz','Florian','Florian','Florian','Rotkreuz','Florian'][i]+' '+base;
+if((which===1&&!fits(i))||(which===2&&!checks[i].checked)||!(type+' '+call).toLowerCase().includes(search.value.toLowerCase().trim()))return;
+const l=document.createElement('label'),dist=(0.7+i*.47).toFixed(1).replace('.',',')+' km';
+const name='<span><b>'+call+'</b><small>'+type+'</small></span>',fms='<span class="fms">'+(i===2||i===6?1:2)+'</span>',w='<span>'+base+'</span>',time='<span class="eta"><b>'+eta+'</b>'+'<small>'+dist+'</small>'+'</span>';
+l.innerHTML=fms+name+w+time+'<span class="check plus"><i aria-hidden="true">'+(checks[i].checked?'−':'+')+'</i></span>';
+l.querySelector('.fms').classList.toggle('one',i===2||i===6);
+l.querySelector('.check').prepend(checks[i]);listBox.append(l)
+});
+if(!listBox.children.length)listBox.textContent='Keine Fahrzeuge für diesen Filter.';
+listBox.scrollTop=scroll;if(focused>=0)(checks[focused].isConnected?checks[focused]:filters[which]).focus({preventScroll:true});
+q('.footrow span').textContent=listBox.children.length+' von '+fleet.length+' Fahrzeugen';
+updateCount();
+}
+function updateCount(){
+const box=listBox.getBoundingClientRect();
+q('.footrow span:last-child').textContent=all('.fleet label').filter(l=>{const r=l.getBoundingClientRect();return r.top>=box.top-.5&&r.bottom<=box.bottom+.5}).length+' vollständig sichtbar';
+}
+listBox.onscroll=updateCount;
+filters.forEach((b,i)=>b.onclick=()=>{which=i;listBox.scrollTop=0;renderList()});
+search.oninput=()=>{listBox.scrollTop=0;renderList()};
+options.forEach(c=>c.onchange=renderList);
+modes.forEach((b,i)=>b.onclick=()=>{style=i;openTab(1)});
+function sync(){
+const names=fleet.filter((v,i)=>checks[i].checked).map(v=>v[0]);
+q('#count').textContent=names.length+' vorgemerkt';
+renderList();
+}
+function pick(ids){checks.forEach((v,i)=>v.checked=ids.includes(i));sync()}
+q('#clear').onclick=()=>pick([]);q('#suggest').onclick=()=>pick([0,1,2]);
+function draw(){
+const grouped=false;
+q('.cats').hidden=grouped;
+q('.cats').replaceChildren();
+const labels=mode===1?['Passend',...cats,'Alle']:[...cats,'Alle'];
+labels.forEach(name=>{const id=name==='Passend'?-2:cats.indexOf(name);const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',String(cat===id));b.onclick=()=>{cat=id;expanded=false;folded=false;draw()};q('.cats').append(b)});
+rules.className='rules'+(mode===1?' compact':'');
+rules.style.setProperty('--cols',3);
+rules.hidden=folded;q('#fold').textContent=folded?'▾':'▴';q('#fold').setAttribute('aria-expanded',String(!folded));q('#fold').setAttribute('aria-label',folded?'AAO einblenden':'AAO einklappen');
+rules.replaceChildren();if(folded)return;
+const list=data.filter(([name,c,ids])=>(grouped||cat===-1||cat===c||cat===-2&&ids.every(i=>!checks[i].disabled))&&name.toLowerCase().includes(filter.value.trim().toLowerCase()));
+let group=-1;
+for(const [name,c,ids] of list){
+if(grouped&&group!==c){group=c;const h=document.createElement('b');h.style.gridColumn='1/-1';h.textContent=cats[c];rules.append(h)}
+const b=document.createElement('button');b.textContent=name;b.style.setProperty('--chip',colors[c]);b.onclick=()=>pick(ids);rules.append(b)}
+if(!list.length){const empty=document.createElement('span');empty.style.gridColumn='1/-1';empty.textContent='Keine passende AAO';rules.append(empty);return}
+if(mode===1&&!filter.value.trim()){
+const chips=[...rules.children],first=chips[0].offsetTop;
+if(chips.some(v=>v.offsetTop>first)){
+const more=document.createElement('button');more.className='more';more.textContent='Weniger zeigen';more.onclick=()=>{expanded=!expanded;draw()};rules.append(more);
+if(!expanded){let n=0;while(more.offsetTop>first&&chips.length){chips.pop().remove();more.textContent=(++n)+' weitere ▾'}}
+}}
+}
+filter.oninput=()=>{folded=false;draw()};q('#fold').onclick=()=>{folded=!folded;draw()};
+function openTab(i){
+all('.tabs button').forEach((v,k)=>v.setAttribute('aria-pressed',String(k===i)));
+q('.work').hidden=i!==1;q('.other').hidden=i===1;
+q('.other').textContent=['Vor Ort · LF 20 und ELW 1','','1 Patient in Behandlung','Einsatzfreigabe und weitere Aktionen','14:38 · Weitere Kräfte benötigt.'][i];
+if(i===1){draw();renderList()}
+}
+all('.tabs button').forEach((b,i)=>b.onclick=()=>openTab(i));
+window.addEventListener('resize',()=>{if(!q('.work').hidden){draw();renderList()}});
+pick([0,1,7,8]);cat=-2;openTab(1);
+})();
+</script>
+</div>
+</body></html>

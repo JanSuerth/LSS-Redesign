@@ -13,7 +13,7 @@ This is the working design for [SimModus #156](https://github.com/JanSuerth/LSS-
 | [05 · Dispatch rules (AAO)](https://github.com/JanSuerth/LSS-Redesign/issues/226) | AAO | Direction agreed | [aao-vergleich](studies/aao-vergleich.png) |
 | [06 · Available vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/227) | Verfügbare Fahrzeuge | Direction agreed | [fahrzeugliste](studies/fahrzeugliste.png) |
 | [07 · Assigned vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/228) | Alarmierte Fahrzeuge | Direction agreed | [im-einsatz](studies/im-einsatz.png) |
-| [08 · Selected vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/229) | Fahrzeugauswahl | Design open | [auswahl](studies/auswahl.png) · [fahrzeugliste](studies/fahrzeugliste.png) |
+| [08 · Selected vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/229) | Fahrzeugauswahl | Design open | [A–D](studies/auswahl-vergleich.png) · [auswahl](studies/auswahl.png) · [fahrzeugliste](studies/fahrzeugliste.png) |
 | [09 · Patients](https://github.com/JanSuerth/LSS-Redesign/issues/230) | Patienten | Design open | [patienten](studies/patienten.png) |
 | [10 · Prisoners](https://github.com/JanSuerth/LSS-Redesign/issues/231) | Gefangene | Design open | [gefangene](studies/gefangene.png) |
 | [11 · Mission log and replies](https://github.com/JanSuerth/LSS-Redesign/issues/232) | Rückmeldungen | Design open | [rueckmeldungen](studies/rueckmeldungen.png) |
@@ -22,7 +22,7 @@ This is the working design for [SimModus #156](https://github.com/JanSuerth/LSS-
 
 ## Reading the studies
 
-Each section links to a preview and a standalone HTML file. On GitHub, use **Download raw file** on the HTML page, then open the saved file in a browser. The studies are in German and use synthetic data without a game connection. The eight interactive comparisons preserve the alternatives considered. The eight static discussion sketches illustrate possible groupings. The decisions below take precedence over earlier graphics.
+Each section links to a preview and a standalone HTML file. On GitHub, use **Download raw file** on the HTML page, then open the saved file in a browser. The studies are in German and use synthetic data without a game connection. The nine interactive comparisons preserve the alternatives considered. The eight static discussion sketches illustrate possible groupings. The decisions below take precedence over earlier graphics.
 
 For example, the original toolbar study allowed detached actions. The agreed dispatch bar moves as one unit. The original personnel mockup used a large block. The agreed design uses a compact row. The vehicle mockup predates the full-height square status option.
 
@@ -194,6 +194,10 @@ For all three groups, offer A (game-like), B (compact) and C (extended). Choose 
 [Issue #229](https://github.com/JanSuerth/LSS-Redesign/issues/229) · Fahrzeugauswahl
 
 **Open** — Decide how to present the current selection and remove individual vehicles. Check that manual, AAO and optional feature selections use the same native state and count. Decide whether to show estimated gaps here or only in panel 4.
+
+Compare chips, compact rows, an extended table and groups by vehicle type. The study keeps the same selection when switching views. No default has been chosen.
+
+[Selection comparison preview](studies/auswahl-vergleich.png) · [Interactive HTML](studies/auswahl-vergleich.html)
 
 [auswahl preview](studies/auswahl.png) · [HTML](studies/auswahl.html)
 
