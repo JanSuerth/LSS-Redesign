@@ -286,6 +286,8 @@ Players choose a template control per layout. A is a dropdown beside the reply f
 
 Manage templates and favorites exclusively in Settings under “Textvorlagen”. The mission window offers template selection and insertion without an editor or a shortcut to template management. Editing an inserted draft leaves the saved template unchanged.
 
+In Settings, players can browse a library of bundled templates and copy individual entries into their own collection. Translate the bundled message text for each supported game language while keeping the English placeholder names unchanged.
+
 Use the same English placeholder names across all supported game editions and interface languages. Localize the descriptions and displayed values. Use `{my_vehicles_en_route}` for the player’s own vehicles on their way to the mission. Verify the same template in German, English and Dutch, including missions where a value is unavailable.
 
 | Placeholder | Value |
