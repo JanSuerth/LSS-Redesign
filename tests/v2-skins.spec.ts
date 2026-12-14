@@ -48,6 +48,62 @@ test('every skin supplies every token in light and dark, and unknown ids fall ba
     expect(skinOf(undefined)).toBe('sim');
 });
 
+test('SimModus state shapes follow the native mission class even in forced colours', async ({ page }) => {
+    await page.setViewportSize({ width: 960, height: 800 });
+    for (const theme of ['light', 'dark']) {
+        await page.goto('https://game.test/?lang=en&theme=' + theme);
+        const row = page.locator('.missionSideBarEntry > .panel').first();
+        await expect(row).toHaveCSS('display', 'grid');
+        for (const forcedColors of ['none', 'active'] as const) {
+            await page.emulateMedia({ forcedColors });
+            const shapes = await row.evaluate(node => {
+                let previous = 'red';
+                return ['yellow', 'green', 'unknown', 'red'].map(state => {
+                    node.classList.replace('mission_panel_' + previous, 'mission_panel_' + state);
+                    previous = state;
+                    const style = getComputedStyle(node, '::before');
+                    return [style.content, style.borderLeftWidth, style.clipPath, style.borderRadius];
+                });
+            });
+            expect(shapes).toEqual([
+                ['""', '5px', 'none', '0px'],
+                ['""', '5px', 'none', '50%'],
+                ['none', '0px', 'none', '0px'],
+                ['""', '5px', expect.stringMatching(/^polygon/u), '0px'],
+            ]);
+        }
+    }
+});
+
+test('forced colours keep the alarm icon visible and the native name available on focus', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('https://game.test/?lang=en');
+    await page.locator('.missionSideBarEntry .panel-heading').first().evaluate(head => {
+        head.innerHTML = '<a class="mission-alarm-button" href="#">Alarm</a>';
+    });
+    const alarm = page.getByRole('link', { name: 'Alarm', exact: true });
+    await alarm.focus();
+    await expect(alarm).toHaveCSS('font-size', '0px');
+    expect(await alarm.evaluate(node => getComputedStyle(node, '::before').backgroundColor))
+        .toBe(await alarm.evaluate(node => getComputedStyle(node.parentElement!).color));
+});
+
+test('native FMS digits remain visible when vehicle status changes in forced colours', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('https://game.test/?lang=en&stations&radioMessages');
+    await expect(page.locator('body')).toHaveAttribute('data-lssr-skin', 'sim');
+    for (const selector of ['#building_list_11', '#radio_messages']) {
+        const digit = page.locator(selector + ' .building_list_fms').first();
+        await expect(digit).toBeVisible();
+        await digit.evaluate(node => {
+            node.setAttribute('class', 'building_list_fms building_list_fms_4');
+            node.textContent = '4';
+        });
+        await expect(digit).toHaveText('4');
+        await expect(digit).toBeVisible();
+    }
+});
+
 test('SimModus is the default and brings the SimModus list; the game skin restores the game\'s list', async ({ page }) => {
     await page.goto('https://game.test/?lang=en');
     const body = page.locator('body');

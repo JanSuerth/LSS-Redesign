@@ -206,7 +206,7 @@ ${row} {
     column-gap: 8px;
     min-height: 46px;
     margin: 0;
-    padding: 5px 10px 11px 12px;
+    padding: 5px 10px 11px 22px;
     border: 0;
     border-block-end: 1px solid var(--lssr-line);
     border-radius: 0;
@@ -218,6 +218,17 @@ ${row} {
 ${row}.mission_panel_red { --lssr-row-state: var(--lssr-error); }
 ${row}.mission_panel_yellow { --lssr-row-state: var(--lssr-warning); }
 ${row}.mission_panel_green { --lssr-row-state: var(--lssr-success); }
+/* Pair the stripe with a shape in the text colour. Borders stay visible in forced colours (#19). */
+${row}:is(.mission_panel_red, .mission_panel_yellow, .mission_panel_green)::before {
+    content: "";
+    position: absolute;
+    top: 14px;
+    left: 8px;
+    border: 5px solid currentColor;
+    pointer-events: none;
+}
+${row}.mission_panel_red::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+${row}.mission_panel_green::before { border-radius: 50%; }
 ${row} > :is(.panel-heading, .panel-body), ${row} > .panel-body > .row, ${row} > .panel-body > .row > [class*="col-"] {
     display: contents;
 }
@@ -251,7 +262,12 @@ ${row} .mission-alarm-button::before {
     mask: var(--lssr-siren) center / contain no-repeat;
 }
 ${row} .mission-alarm-button:is(:hover, :focus-visible) { border-color: var(--lssr-primary); background: var(--lssr-primary); }
-${row} .mission-alarm-button:is(:hover, :focus-visible)::before { background: var(--lssr-on-primary); }
+${row} .mission-alarm-button:where(:hover, :focus-visible)::before { background: var(--lssr-on-primary); }
+@media (forced-colors: active) {
+    /* The system otherwise paints the transparent label through the siren. */
+    ${row} .mission-alarm-button { font-size: 0; }
+    ${row} .mission-alarm-button::before { forced-color-adjust: none; background: ButtonText; }
+}
 ${row} > .panel-heading > .glyphicon { grid-area: flag; color: var(--lssr-success); font-size: 11px; }
 ${row} > .panel-heading > .glyphicon.hidden { display: none; }
 ${row} .map_position_mover {
