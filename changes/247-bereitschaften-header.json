@@ -1,0 +1,5 @@
+{
+  "component": "layout",
+  "bump": "patch",
+  "changelog": ["The Bereitschaften skin now shows DRK pictograms across the game header in both light and dark modes (#247)."]
+}
