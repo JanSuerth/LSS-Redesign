@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["Screen readers now announce when a mission status icon is unrecognised in the list or mission window. Labels supplied by the game take priority (#182)."]
+}

@@ -165,6 +165,48 @@ test('mission cards: the progress bar and the state picture have names that foll
     expect(results.violations.flatMap(violation => violation.nodes.map(node => `${violation.id}: ${node.target.join(' ')}`))).toEqual([]);
 });
 
+for (const view of ['list', 'mission', 'frame']) {
+    test(`status images respect native names and describe unknown states in the ${view}`, async ({ page }) => {
+        const path = '/missions/1?kind=own&vehicleTable&lang=de&theme=dark';
+        if (view === 'frame') {
+            await page.route(origin + '/host', route => route.fulfill({
+                contentType: 'text/html', body: `<iframe width="580" height="800" src="${path}"></iframe>`,
+            }));
+        }
+        await page.goto(origin + (view === 'frame' ? '/host' : view === 'list' ? '/?lang=de' : path));
+        const root = view === 'frame' ? page.frameLocator('iframe') : page;
+        const icon = root.locator(view === 'list' ? '.mission_vehicle_state' : '#mission_general_info img').first();
+        const source = (src: string) => icon.evaluate((node, value) => node.setAttribute('src', value), src);
+        await source('/images/unknown.svg');
+        await expect(icon).toHaveAccessibleName('Einsatzstatus unbekannt');
+        await source('/images/fire_rot.svg#icon');
+        await expect(icon).toHaveAccessibleName('Unbearbeitet');
+        await source('/images/unknown.svg');
+        await expect(icon).toHaveAccessibleName('Einsatzstatus unbekannt');
+
+        await icon.evaluate(node => {
+            const label = node.ownerDocument.createElement('span');
+            label.id = 'native-state';
+            label.textContent = 'Native';
+            node.ownerDocument.body.append(label);
+        });
+        for (const attr of ['title', 'aria-label', 'aria-labelledby']) {
+            await icon.evaluate((node, name) => node.setAttribute(name, name === 'aria-labelledby' ? 'native-state' : 'Native'), attr);
+            await expect(icon).not.toHaveAttribute('alt');
+            await expect(icon).toHaveAccessibleName('Native');
+            await icon.evaluate((node, name) => node.removeAttribute(name), attr);
+            await expect(icon).toHaveAttribute('alt', 'Einsatzstatus unbekannt');
+        }
+        await icon.evaluate(node => node.setAttribute('role', 'presentation'));
+        await expect(icon).not.toHaveAttribute('alt');
+        await icon.evaluate(node => node.removeAttribute('role'));
+        await expect(icon).toHaveAttribute('alt', 'Einsatzstatus unbekannt');
+        await icon.evaluate(node => node.setAttribute('alt', 'Native'));
+        await source('/images/fire_gruen.png');
+        await expect(icon).toHaveAccessibleName('Native');
+    });
+}
+
 test('mission window: the progress, the state picture and the icons have names; the game\'s own stay', async ({ page }) => {
     await page.goto(`${origin}/missions/1?kind=own&vehicleTable&lang=en`);
     const bar = page.locator('#mission_progress_info .progress-bar');
@@ -174,6 +216,12 @@ test('mission window: the progress, the state picture and the icons have names; 
     await bar.evaluate(node => { node.style.width = '40%'; });
     await expect(bar).toHaveAttribute('aria-valuenow', '60');
     const state = page.locator('#mission_general_info img');
+    await expect(state).toHaveAccessibleName('Mission status unknown');
+    const headers = page.locator('#vehicle_show_table_all thead th');
+    await expect(headers.nth(0)).toHaveAccessibleName('Select');
+    await expect(headers.nth(1)).toHaveAccessibleName('Status');
+    const audit = await new AxeBuilder({ page }).withRules(['image-alt']).analyze();
+    expect(audit.violations).toEqual([]);
     await state.evaluate(node => node.setAttribute('src', '/images/fire_gelb.png'));
     await expect(state).toHaveAttribute('alt', 'Attended, not all requirements met');
     await page.locator('#mission-form').evaluate(form => form.insertAdjacentHTML('beforeend', `

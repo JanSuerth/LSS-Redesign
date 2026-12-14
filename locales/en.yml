@@ -167,6 +167,7 @@ names:
   credits: Credits
   coins: Coins
   progress: Mission progress
+  unknownState: Mission status unknown
   unattended: Unattended
   attended: Attended, not all requirements met
   met: In progress, all requirements met

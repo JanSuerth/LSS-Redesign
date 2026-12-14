@@ -11,9 +11,16 @@ const iconSelector = 'img.mission_vehicle_state';
 const both = `${barSelector}, ${iconSelector}`;
 const written = ['alt', 'aria-label', 'aria-valuenow'];
 
-/** The state a card's picture shows, from the game's file name. */
-export function stateOf(source: string | null): MissionState | '' {
-    return (/_(rot|gelb|gruen)\.(?:png|svg|gif)(?:\?.*)?$/u.exec(source ?? '')?.[1] as MissionState | undefined) ?? '';
+/** One description for the list and the mission window. The ownership helpers handle native alt attributes. */
+export function stateDescription(t: ReturnType<typeof wordsFor>) {
+    const states = { rot: t('unattended'), gelb: t('attended'), gruen: t('met') };
+    const unknown = t('unknownState');
+    return (image: Element) => {
+        if (image.matches('[role="none"], [role="presentation"]') || image.getAttribute('aria-label')?.trim()
+            || image.getAttribute('aria-labelledby')?.trim() || image.getAttribute('title')?.trim()) return undefined;
+        const key = /_(rot|gelb|gruen)\.(?:png|svg|gif)(?:[?#].*)?$/u.exec(image.getAttribute('src') ?? '')?.[1] as MissionState | undefined;
+        return key ? states[key] : unknown;
+    };
 }
 
 /** The progress made, from a bar that draws the work still left as its width in per cent; unknown otherwise. */
@@ -24,7 +31,7 @@ export function progressOf(bar: HTMLElement) {
 
 /** Names the mission list's cards and returns a function that removes the names this module wrote. */
 export function startCardNames(root: Element, t: ReturnType<typeof wordsFor>): () => void {
-    const states = { rot: t('unattended'), gelb: t('attended'), gruen: t('met') };
+    const describeState = stateDescription(t);
     const owned = new Map<Element, Map<string, string>>();
     // Attributes someone else changed after the module wrote them.
     const foreign = new WeakMap<Element, Set<string>>();
@@ -64,8 +71,7 @@ export function startCardNames(root: Element, t: ReturnType<typeof wordsFor>): (
             const done = !native && scale ? progressOf(element as HTMLElement) : undefined;
             set(element, 'aria-valuenow', done === undefined ? undefined : String(done));
         } else if (element.matches(iconSelector)) {
-            const state = stateOf(element.getAttribute('src'));
-            set(element, 'alt', state ? states[state] : undefined);
+            set(element, 'alt', describeState(element));
         } else {
             for (const attribute of written) set(element, attribute, undefined);
         }
