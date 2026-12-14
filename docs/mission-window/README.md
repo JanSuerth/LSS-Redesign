@@ -51,6 +51,8 @@ Support live tab indicators for open radio requests, patient counts and unread m
 
 **Multiple placements** — Allow multiple placements of selected information panels within a mission layout, including Mission information (#223), Mission help (#224) and Missing requirements (#225). All views use the same live mission data. Panels with interactive game actions, including the vehicle list (#227), AAO (#226) and combined dispatch bar (#234), can appear only once per layout. Never duplicate native controls.
 
+Duplicating an information panel copies its current settings once. From then on, each instance has independent settings, including display style, field order and visibility. Changes to one instance leave all others unchanged. All instances continue to show the same live mission data. Preserve each instance’s settings when saving a layout or restoring a backup.
+
 Only layout editing allows players to drag dividers, enter percentages or pixel values directly, or double-click a divider to split the space equally between adjacent areas. Respect panel minimum sizes and player-defined maximums. Show scrollbars automatically when content overflows.
 
 [Compare three layout systems](studies/layoutsysteme.html) · [Preview](studies/layoutsysteme.png) · [Prototype issue #236](https://github.com/JanSuerth/LSS-Redesign/issues/236)
