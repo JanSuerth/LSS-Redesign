@@ -12,7 +12,7 @@ This is the working design for [SimModus #156](https://github.com/JanSuerth/LSS-
 | [04 · Missing requirements](https://github.com/JanSuerth/LSS-Redesign/issues/225) | Fehlende Anforderungen | Direction agreed | [nachforderungen](studies/nachforderungen.png) |
 | [05 · Dispatch rules (AAO)](https://github.com/JanSuerth/LSS-Redesign/issues/226) | AAO | Direction agreed | [aao-vergleich](studies/aao-vergleich.png) |
 | [06 · Available vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/227) | Verfügbare Fahrzeuge | Direction agreed | [fahrzeugliste](studies/fahrzeugliste.png) |
-| [07 · Assigned vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/228) | Alarmierte Fahrzeuge | Partly decided | [im-einsatz](studies/im-einsatz.png) |
+| [07 · Assigned vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/228) | Alarmierte Fahrzeuge | Direction agreed | [im-einsatz](studies/im-einsatz.png) |
 | [08 · Selected vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/229) | Fahrzeugauswahl | Design open | [auswahl](studies/auswahl.png) · [fahrzeugliste](studies/fahrzeugliste.png) |
 | [09 · Patients](https://github.com/JanSuerth/LSS-Redesign/issues/230) | Patienten | Design open | [patienten](studies/patienten.png) |
 | [10 · Prisoners](https://github.com/JanSuerth/LSS-Redesign/issues/231) | Gefangene | Design open | [gefangene](studies/gefangene.png) |
@@ -183,7 +183,9 @@ Offer individual recall and bulk recall for all vehicles, vehicles en route or v
 
 Use the [shared arrival forecast](#arrival-forecast) for vehicles en route, based on their remaining travel time.
 
-**Open** — Choose the vehicle row modes, status treatment and available columns. The three available-vehicle views are a proposal here.
+For all three groups, offer A (game-like), B (compact) and C (extended). Choose the FMS display independently of the row view. Use either the native game status or the SimDispatcher square that fills the row height and centers the status digit. The bundled SimModus layout defaults to B with the SimDispatcher square.
+
+**Open** — Verify which columns the game can supply and finalize the field list.
 
 [im-einsatz preview](studies/im-einsatz.png) · [HTML](studies/im-einsatz.html)
 
