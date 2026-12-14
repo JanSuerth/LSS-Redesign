@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["SimModus: The mission window highlights requests to speak and aligns live arrival times in the tables of vehicles en route and on scene (#156)."]
+}

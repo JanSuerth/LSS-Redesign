@@ -118,7 +118,9 @@ test('SimModus is the default and brings the SimModus list; the game skin restor
     await expect(list.locator('.lssr-list-foot')).toContainText('1 mission');
     const row = list.locator('.missionSideBarEntry > .panel').first();
     expect(await row.evaluate(node => getComputedStyle(node).display)).toBe('grid');
-    expect(await row.evaluate(node => getComputedStyle(node).boxShadow)).toContain('inset');
+    await page.addStyleTag({ content: '.mission_panel_red { border-left: 5px solid red !important; }' });
+    await expect(row).toHaveCSS('border-left-width', '0px');
+    await expect(row).toHaveCSS('box-shadow', `${await resolved(page, 'error')} 4px 0px 0px 0px inset`);
 
     await page.getByRole('button', { name: 'LSSR' }).click();
     const window = page.getByRole('dialog', { name: 'LSS-Redesign' });
@@ -133,6 +135,7 @@ test('SimModus is the default and brings the SimModus list; the game skin restor
     expect(await sort.evaluate(node => node === document.querySelector('#mission-filters-block #missions-sortable-select'))).toBe(true);
     await expect(list.locator('#missions-sortable-select')).toHaveValue('Newest');
     expect(await row.evaluate(node => getComputedStyle(node).display)).toBe('block');
+    await expect(row).toHaveCSS('border-left-width', '5px');
     // Our own parts follow the game skin's tokens.
     expect(await background(page, '#lssr-window')).toBe('rgb(255, 255, 255)');
 

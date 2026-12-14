@@ -212,6 +212,8 @@ ${row} {
     border-radius: 0;
     background: var(--lssr-surface);
     background-image: none;
+    /* Keep a native state border from showing beside the inset stripe. */
+    border-left: 0 !important;
     box-shadow: inset 4px 0 var(--lssr-row-state);
     color: var(--lssr-text);
 }
