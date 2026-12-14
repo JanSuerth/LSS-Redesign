@@ -241,7 +241,7 @@ export function createLssrWindow(doc: Document, store: Store, t: Text) {
         /** The control that opened it gets the focus back on close. */
         toggle(from: HTMLElement) {
             opener = from;
-            setOpen(element.hidden);
+            setOpen(Boolean(element.hidden));
         },
         onToggle: (listener: (open: boolean) => void) => listeners.add(listener),
     };
