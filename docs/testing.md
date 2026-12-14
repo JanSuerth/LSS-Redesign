@@ -8,6 +8,12 @@ Run `node scripts/check.mts` with full Git history to verify the joined v1 layou
 
 For pull requests confined to `src/v2/`, `locales/`, `changes/` and `tests/`, CI uses `node scripts/check.mts --v2-only` ([#163](https://github.com/JanSuerth/LSS-Redesign/issues/163)). This skips the frozen v1 sources and historical artifacts. Installer checks, release notes, locale validation, build, type checks and browser suites still run. Any other changed path or an unavailable comparison triggers the full check.
 
+## Required checks on main
+
+The `Protect main` ruleset should require the GitHub Actions jobs `check` (build, type checks and Chromium), `tampermonkey` (v2 smoke tests) and `dependency-review`. Keep the separate CodeQL rule. The PR score stays advisory. Coordinate job renames with the ruleset so a required status can still be reported.
+
+Stable installer updates follow the [installer PR process](releasing.md) and run the same checks. If GitHub cancels `tampermonkey` before a macOS runner starts, rerun the job on the current PR commit. A cancelled job provides no smoke test result.
+
 ## Automated browser checks
 
 Use Node.js 24 LTS:
