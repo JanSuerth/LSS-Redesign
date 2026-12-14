@@ -19,6 +19,8 @@ lssr:
   channelReady: "{name} is klaar. Herlaad de pagina om over te schakelen."
   channelUnavailable: "{name} is niet beschikbaar voor v2 of kon niet worden gecontroleerd. {current} blijft geselecteerd."
   channelMigration: "Je gebruikt de losse bèta. Maak een back-up van je instellingen, schakel ‘LSS-Redesign v2’ uit en installeer het nieuwe script als update van LSS-Redesign."
+  compactMissions: Compacte meldingsregels in SimModus
+  compactHint: Verberg de adresregel zodat er meer meldingen in de lijst passen.
   chatHint: Melding op het chattabblad
   chatHint_mentions: Alleen @vermeldingen en /w tellen
   chatHint_all: Alle nieuwe berichten tellen

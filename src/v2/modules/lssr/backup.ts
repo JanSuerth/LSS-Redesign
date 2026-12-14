@@ -6,6 +6,7 @@ import { use } from '../../core/services.ts';
 import { editionOf, type Store } from '../../core/storage.ts';
 import { languageKey, languages, type wordsFor } from '../../core/words.ts';
 import { readPlaces } from '../windows/geometry.ts';
+import { applyCompact, compactKey } from '../sim/list.ts';
 import { chatHintKey, chatHintOf } from '../desktop/hints.ts';
 import { skinKey } from '../skins/index.ts';
 import { skinOf } from '../skins/tokens.ts';
@@ -108,6 +109,7 @@ export function fillBackup(doc: Document, container: HTMLElement, t: Text, store
             exported: new Date().toISOString(),
             settings: {
                 skin: skinOf(store.get(skinKey)),
+                compactMissions: store.get(compactKey) === true,
                 chatHint: chatHintOf(store.get(chatHintKey)),
                 language: languageChoiceOf(store.get(languageKey)),
                 features: exportFeatures(features, store),
@@ -158,8 +160,12 @@ export function fillBackup(doc: Document, container: HTMLElement, t: Text, store
     restore.addEventListener('click', () => {
         if (!pending) return;
         desktop?.importData({ layout: pending.layout, presets: pending.presets });
-        const { skin, chatHint, language, features: saved } =
+        const { skin, compactMissions, chatHint, language, features: saved } =
             (pending.settings ?? {}) as Record<string, unknown>;
+        if (typeof compactMissions === 'boolean') {
+            store.set(compactKey, compactMissions);
+            applyCompact(doc, compactMissions);
+        }
         if (chatHint !== undefined) store.set(chatHintKey, chatHintOf(chatHint));
         if (language !== undefined) store.set(languageKey, languageChoiceOf(language));
         importFeatures(features, store, saved);

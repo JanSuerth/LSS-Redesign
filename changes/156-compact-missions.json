@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["Enable compact mission rows in LSSR → Layout to fit more missions in SimModus by hiding the address line (#156)."]
+}

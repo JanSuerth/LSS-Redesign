@@ -1,10 +1,17 @@
 // SimModus styles the game's rows in place. The game controls sorting and filtering, including across lists.
 // mount.js adds the tools row and totals. Colours come from skin tokens.
 
+export const compactKey = 'sim.compactMissions';
+
+export function applyCompact(doc: Document, value: unknown) {
+    doc.getElementById('missions_outer')?.toggleAttribute('data-lssr-compact', value === true);
+}
+
 const list = 'body[data-lssr-skin="sim"] #missions_outer';
 const body = `${list} #missions-panel-body`;
 // Two ids, so these rules outrank the game's own and its dark theme rules for the same elements.
 const row = `${body} .missionSideBarEntry > .panel`;
+const compactRow = `${list}[data-lssr-compact] #missions-panel-body .missionSideBarEntry > .panel`;
 const head = `${list} #missions-panel-head`;
 // Three ids, so the tabs outrank the game's own rules for its type filters.
 const types = `${head} #missions-panel-main > .mission_selection`;
@@ -289,6 +296,19 @@ ${row} .map_position_mover small {
     font-size: 12px;
     font-weight: 400;
     text-overflow: ellipsis;
+}
+/* Compact rows keep the native address in the link's accessible name (#156). */
+${compactRow} {
+    min-height: 36px;
+    padding-block: 1px 10px;
+}
+${compactRow}::before { top: 8px; }
+${compactRow} .mission-alarm-button { height: 24px; }
+${compactRow} .map_position_mover small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
 }
 /* The game's vehicle state icon (none, en route, on scene). */
 ${row} .mission_vehicle_state { grid-area: state; width: 20px; max-width: none; height: 20px; object-fit: contain; }
