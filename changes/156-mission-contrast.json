@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["Mission window: Improve dark table link contrast, leave room for sort arrows and outline the reply button in forced colours (#156)."]
+}

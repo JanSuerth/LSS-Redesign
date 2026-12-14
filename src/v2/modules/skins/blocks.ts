@@ -232,6 +232,9 @@ ${replyForm} .input-group-addon > .btn {
     min-height: var(--lssr-size-control); padding: 4px 12px; color: var(--lssr-on-primary);
     font: 600 13px/1.4 var(--lssr-font); text-shadow: none;
 }
+@media (forced-colors: active) {
+    ${replyForm} .input-group-addon > .btn:not(:focus-visible) { outline: 1px solid ButtonText; outline-offset: -1px; }
+}
 ${replyForm} :focus-visible, ${replies} a:focus-visible {
     position: relative; z-index: 3; outline: 2px solid var(--lssr-info-text); outline-offset: 1px;
 }
@@ -248,12 +251,13 @@ ${assigned} > thead > tr > th {
     padding: 4px 6px; background-color: var(--lssr-surface-2); color: var(--lssr-text);
     border-bottom: 1px solid var(--lssr-line); text-align: start;
 }
+${assigned} > thead > tr > th.tablesorter-header:not(.sorter-false) { padding-inline-end: 22px; }
 ${assigned} th .tablesorter-header-inner > img:only-child {
     vertical-align: middle; background: var(--lssr-on-primary); border-radius: var(--lssr-radius);
 }
 ${assigned} > tbody > tr > td {
     padding: 3px 6px; vertical-align: middle; border-bottom: 1px solid var(--lssr-line);
-    overflow-wrap: anywhere;
+    background-color: var(--lssr-surface); overflow-wrap: anywhere;
 }
 ${assigned} .short-name { min-width: 0; white-space: normal; text-wrap: balance; }
 ${assigned} a:not(.btn) { color: var(--lssr-info-text); }

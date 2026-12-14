@@ -61,6 +61,8 @@ test('the reply field follows replacement forms and respects the game’s own na
     const scan = await new AxeBuilder({ page }).include('#new_mission_reply').include('#mission_replies')
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(scan.violations).toEqual([]);
+    await page.emulateMedia({ forcedColors: 'active' });
+    await expect(form.locator('.input-group-addon > .btn')).toHaveCSS('outline-style', 'solid');
     await form.evaluate(node => {
         const copy = node.cloneNode(true) as HTMLElement;
         copy.querySelector('#mission_reply_content')!.removeAttribute('aria-labelledby');
