@@ -67,7 +67,9 @@ The bundled SimModus layout groups Patients (#230), People requiring care (#244)
 
 [Compare three layout editors](studies/layout-editor.html) · [Preview](studies/layout-editor.png) · [Editor issue #242](https://github.com/JanSuerth/LSS-Redesign/issues/242)
 
-The study compares a sidebar (A), controls on each panel with a settings popup (B) and a collapsible sidebar with panel controls (C). All three share the same synthetic draft. Try changing the selected vehicle view, adding a panel or duplicating Mission help. Save and Cancel affect only the preview. The editor design remains open.
+The study compares a sidebar (A), controls on each panel with a settings popup (B) and a collapsible sidebar with panel controls (C). All three share the same synthetic draft. Try changing the selected vehicle view, adding a panel or duplicating Mission help. Save and Cancel affect only the preview.
+
+Use the combined editor (C). In layout editing mode, a collapsible sidebar lists available panels and shows settings for the selected panel. A compact toolbar on each panel lets players move it, open its settings, duplicate it where allowed or remove it. Hide the sidebar and editing tools during play.
 
 Every mission opens with layout editing off. Moving, resizing, docking and rearranging tabs are available only while editing. Hide handles and drop targets during play. Switching tabs and using game controls remain available. Place a fixed pencil button in the mission header immediately beside Close, independent of the configurable shortcut bar. Give it the localized tooltip and accessible name “Edit layout” (“Layout bearbeiten”).
 
