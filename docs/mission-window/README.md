@@ -71,6 +71,12 @@ The study compares a sidebar (A), controls on each panel with a settings popup (
 
 Use the combined editor (C). In layout editing mode, a collapsible sidebar lists available panels and shows settings for the selected panel. A compact toolbar on each panel lets players move it, open its settings, duplicate it where allowed or remove it. Hide the sidebar and editing tools during play.
 
+The editor sidebar opens on the right by default. Players can move it to the left, drag its edge to resize it and collapse or reopen it at any time while editing.
+
+- **Segments** — Search or browse the panel library by category and drag panels into the layout. Mark single-use panels that are already placed. Show the instance count for repeatable panels. Hovering over an entry shows a small preview with synthetic content.
+- **Properties** — Selecting a panel automatically opens its settings for appearance, size and content.
+- **Layout** — Manage tabs, adjust general layout settings and reset the layout.
+
 Every mission opens with layout editing off. Moving, resizing, docking and rearranging tabs are available only while editing. Hide handles and drop targets during play. Switching tabs and using game controls remain available. Place a fixed pencil button in the mission header immediately beside Close, independent of the configurable shortcut bar. Give it the localized tooltip and accessible name “Edit layout” (“Layout bearbeiten”).
 
 Preview layout changes before saving. While editing, show Save, Cancel, Undo (Ctrl+Z) and Redo (Ctrl+Y). Keep layout shortcuts scoped to the editor and preserve native text editing in input fields. Save commits the layout. Cancel restores the previous layout. Both exit editing. Every new mission starts in play mode.
