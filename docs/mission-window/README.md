@@ -218,7 +218,9 @@ The first comparison illustrates the four views inside Vehicles. The second stud
 
 Players place Patients and People requiring care (#244) independently in each layout. Both panels can share the Patients tab to recreate v1 SimModus.
 
-**Open** — Decide which live patient details and treatment or transport actions appear here. Keep general probabilities in mission help. Review zero, one and 16 patients, including access to the AAO (#100). Preserve native controls and live values.
+Players choose a patient view per layout. A uses the native presentation in the selected skin. B uses compact rows based on v1 SimModus and is the default in the bundled SimModus layout. C offers a configurable table with treatment progress, required rescue vehicles and transport status where the game provides these values.
+
+**Open** — Decide how grouping, search and the summary work, and which additional live patient details and treatment or transport actions appear here. Keep general probabilities in mission help. Review zero, one and 16 patients, including access to the AAO (#100). Preserve native controls and live values.
 
 [patienten preview](studies/patienten.png) · [HTML](studies/patienten.html)
 
