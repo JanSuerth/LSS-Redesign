@@ -1,3 +1,4 @@
+import { restyledBody } from '../skins/tokens.ts';
 // SimModus styles the game's rows in place. The game controls sorting and filtering, including across lists.
 // mount.js adds the tools row and totals. Colours come from skin tokens.
 
@@ -17,7 +18,7 @@ export function applyCompact(doc: Document, value: unknown) {
     doc.getElementById('missions_outer')?.toggleAttribute('data-lssr-compact', value === true);
 }
 
-const list = 'body[data-lssr-skin="sim"] #missions_outer';
+const list = `${restyledBody} #missions_outer`;
 const body = `${list} #missions-panel-body`;
 // Two ids, so these rules outrank the game's own and its dark theme rules for the same elements.
 const row = `${body} .missionSideBarEntry > .panel`;

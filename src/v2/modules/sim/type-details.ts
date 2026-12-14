@@ -1,3 +1,4 @@
+import { restyledBody } from '../skins/tokens.ts';
 // Read-only type information on a SimModus mission (#156). Request the public catalog only on opening the disclosure.
 import { languageOf, wordsFor } from '../../core/words.ts';
 import { chanceNames, creditFactor, loadMissionTypes, missionTypeKey } from './types.ts';
@@ -84,7 +85,7 @@ export function startTypeDetails(doc: Document) {
     }
 
     const sync = () => {
-        if (doc.body.dataset.lssrSkin === 'sim' && key()) {
+        if (doc.body.matches(restyledBody) && key()) {
             if (!details.isConnected) header.after(details);
             if (details.open) void render();
         } else {

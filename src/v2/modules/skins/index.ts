@@ -5,6 +5,7 @@ import type { Module } from '../../core/modules.ts';
 import { provide } from '../../core/services.ts';
 import { storeFor } from '../../core/storage.ts';
 import { controlsCss, missionCss, missionTabsCss, panelHeadCss, windowDepthCss } from './blocks.ts';
+import { identityCss } from './identity.ts';
 import { skinOf, skins, tokenCss, type Skin } from './tokens.ts';
 
 /** Storage key of the chosen skin's id. */
@@ -35,7 +36,8 @@ export const skinsModule: Module = {
         style.id = 'lssr-skins-style';
         // A page in a game window gets the shared blocks too (#182); a page in a tab of its own keeps the game's look.
         if (window.frameElement) document.documentElement.setAttribute('data-lssr-frame', '');
-        style.textContent = tokenCss() + controlsCss + missionCss + (overview ? windowDepthCss + panelHeadCss + missionTabsCss : '');
+        style.textContent = tokenCss() + controlsCss + missionCss + (overview ? windowDepthCss + panelHeadCss + missionTabsCss : '')
+            + identityCss;
         document.head.append(style);
 
         let current = skinOf(store.get(skinKey));

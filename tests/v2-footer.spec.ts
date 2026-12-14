@@ -63,6 +63,59 @@ test.beforeEach(async ({ context }) => {
     }, script);
 });
 
+for (const theme of ['light', 'dark']) {
+    test(`Bergwacht keeps its contours on the game header in ${theme} mode`, async ({ page }) => {
+        await page.goto(`https://game.test/?lang=en&theme=${theme}`);
+        await page.getByRole('button', { name: 'LSSR' }).click();
+        await page.getByRole('tab', { name: 'Redesign' }).click();
+        await page.locator('#lssr-skin-bergwacht').check();
+        const navbar = page.locator('#main_navbar');
+        const white = 'rgb(255, 255, 255)', green = 'rgb(0, 120, 75)';
+        await expect(navbar).toHaveCSS('background-color', theme === 'dark' ? green : white);
+        const image = await navbar.evaluate(node => decodeURIComponent(getComputedStyle(node).backgroundImage));
+        expect(image).toMatch(/data:image\/svg\+xml,.*<path\s+[^>]*d="M/su);
+        expect(image).toContain('stroke-opacity="0.15"');
+        expect(image).toContain('rgb(245, 145, 0)');
+        await expect(page.locator('#help_menu > .dropdown-toggle')).toHaveCSS('color', theme === 'dark' ? white : green);
+        await expect(page.locator('#lssr-menu-link')).toHaveCSS('background-color',
+            theme === 'dark' ? 'rgba(0, 0, 0, 0.16)' : 'rgba(0, 120, 75, 0.1)');
+        for (const selector of ['#help_menu', '#help_menu > .dropdown-toggle', '#lssr-menu-item']) {
+            await expect(page.locator(selector)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        }
+        for (const selector of ['#chat_panel_heading', '#chat_panel_body', '#lssr-window .lssr-window-bar', '#lssr-window']) {
+            await expect(page.locator(selector)).toHaveCSS('background-image', 'none');
+        }
+    });
+
+    test(`Wasserwacht styles the game header reversibly and keeps its help links working in ${theme} mode`, async ({ page }) => {
+        await page.goto(`https://game.test/?lang=en&theme=${theme}`);
+        await page.getByRole('button', { name: 'LSSR' }).click();
+        await page.getByRole('tab', { name: 'Redesign' }).click();
+        const navbar = page.locator('#main_navbar');
+        await page.addStyleTag({ content: '#main_navbar { background: #c9302b linear-gradient(90deg, #c9302b, #d04b46); }' });
+        const background = () => navbar.evaluate(node => getComputedStyle(node).background);
+        const original = await background();
+        await page.locator('#lssr-skin-wasserwacht').check();
+        const white = 'rgb(255, 255, 255)', navy = 'rgb(0, 45, 85)';
+        const stripe = theme === 'dark' ? white : 'rgb(0, 140, 205)';
+        await expect(navbar).toHaveCSS('background-color', theme === 'dark' ? navy : white);
+        expect(await navbar.evaluate(node => getComputedStyle(node).backgroundImage))
+            .toContain(`repeating-linear-gradient(${stripe} 0px, ${stripe} 3px`);
+        await expect(page.locator('#help_menu > .dropdown-toggle')).toHaveCSS('color', theme === 'dark' ? white : navy);
+        await page.getByRole('button', { name: 'LSSR' }).click();
+        // The fixture omits Bootstrap's dropdown script. Open its menu and use the game's edition handler.
+        const menu = page.locator('#help_menu > .dropdown-menu');
+        await menu.evaluate(node => { node.style.display = 'block'; });
+        await menu.getByRole('link', { name: 'Other edition' }).click();
+        expect(await page.evaluate(() => window.__switchedTo)).toBe('https://www.other-edition.test/');
+        await menu.evaluate(node => { node.style.display = 'none'; });
+        await page.getByRole('button', { name: 'LSSR' }).click();
+        await page.getByRole('tab', { name: 'Redesign' }).click();
+        await page.locator('#lssr-skin-sim').check();
+        expect(await background()).toBe(original);
+    });
+}
+
 test('the footer links the help menu lacks move into it, and the covered footer is hidden', async ({ page }) => {
     await page.goto('https://game.test/?lang=en');
     await expect(page.locator('html')).toHaveAttribute('data-lssr-desktop', 'tiled');

@@ -1,4 +1,5 @@
-// SimModus on the overview (#157, #156): while the SimModus skin is chosen, the mission list becomes the SimModus
+import { restyledBody } from '../skins/tokens.ts';
+// SimModus on the overview (#157, #156): while a restyled skin is chosen, the mission list becomes the SimModus
 // list and the other panels take the SimDispatcher look. The styles are scoped to the skin on the body, so only the
 // list's own parts are mounted and torn down when the player switches skins.
 import type { Module } from '../../core/modules.ts';
@@ -39,18 +40,18 @@ export const sim: Module = {
             if (list && !list.hasAttribute('aria-label')) list.setAttribute('aria-label', name);
         }
         let teardowns: (() => void)[] | null = null;
-        const follow = (id: string) => {
-            if (id === 'sim' && !teardowns) {
+        const follow = () => {
+            const restyle = document.body.matches(restyledBody);
+            if (restyle && !teardowns) {
                 teardowns = [mountBuildings(document, store, words)];
                 if (missionsOuter) teardowns.push(mountList(document, missionsOuter));
-            } else if (id !== 'sim' && teardowns) {
+            } else if (!restyle && teardowns) {
                 for (const teardown of teardowns) teardown();
                 teardowns = null;
             }
         };
-        use('skins', service => {
-            const skins = service;
-            follow(skins.current());
+        use('skins', skins => {
+            follow();
             skins.subscribe(follow);
         });
     },

@@ -1,3 +1,4 @@
+import { restyledBody } from './tokens.ts';
 // Shared building blocks (#182). Every v2 surface draws these the same way in every skin: a block takes its colours,
 // font and corners from the skin tokens and its height from the shared sizes (tokens.ts), never its own values.
 
@@ -186,7 +187,7 @@ ${typeRow} > :not(.mission_selection) { align-self: center; margin-block: -4px 0
 ${typeRow} > .filters-display-control { margin-inline-start: auto; }
 `;
 
-const simMission = 'html[data-lssr-v2="mission"] body[data-lssr-skin="sim"]';
+const simMission = `html[data-lssr-v2="mission"] ${restyledBody}`;
 const assigned = `${simMission} :is(#mission_vehicle_driving, #mission_vehicle_at_mission)`;
 const replyForm = `${simMission} #new_mission_reply`;
 const replies = `${simMission} #mission_replies`;

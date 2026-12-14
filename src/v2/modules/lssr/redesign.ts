@@ -37,8 +37,9 @@ export function fillRedesign(doc: Document, container: HTMLElement, t: Text, ski
         for (const { skin, input, preview } of inputs) {
             const set = dark ? skin.dark : skin.light;
             input.checked = skin.id === skins.current();
-            preview.style.cssText = `--p-page: ${set.page}; --p-surface: ${set.surface}; --p-head: ${set['surface-2']}; `
-                + `--p-text: ${set.text}; --p-line: ${set.field}; --p-primary: ${set.primary}; --p-success: ${set.success}; `
+            const head = skin.id === 'bereitschaften' ? set['surface-2'] : skin.identity?.band ?? set['surface-2'];
+            preview.style.cssText = `--p-page: ${set.page}; --p-surface: ${set.surface}; --p-head: ${head}; `
+                + `--p-text: ${set.text}; --p-line: ${set.field}; --p-primary: ${skin.identity?.accent ?? set.primary}; --p-success: ${set.success}; `
                 + `--p-error: ${set.error}; --p-warning: ${set.warning};`;
         }
     };
@@ -50,19 +51,19 @@ export function fillRedesign(doc: Document, container: HTMLElement, t: Text, ski
 export const redesignCss = `
 #lssr-window .lssr-skin-list { margin: 0; padding: 0; border: 0; }
 #lssr-window .lssr-skin-list legend { margin: 0 0 8px; padding: 0; border: 0; color: inherit; font-size: 15px; font-weight: 600; }
-#lssr-window .lssr-skin-list label { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding: 8px 10px;
+#lssr-window .lssr-skin-list label { display: flex; align-items: center; gap: 10px; margin: 0 0 5px; padding: 4px 10px;
     border: 1px solid var(--lssr-line, rgba(127, 127, 127, .35)); border-radius: var(--lssr-radius, 4px); font-weight: normal; cursor: pointer; }
 #lssr-window .lssr-skin-list label:has(input:checked) { border-color: var(--lssr-primary, #428bca);
     box-shadow: inset 0 0 0 1px var(--lssr-primary, #428bca); }
-#lssr-window .lssr-skin-list input { flex: none; margin: 0; }
+#lssr-window .lssr-skin-list input { flex: none; margin: 0; accent-color: var(--lssr-primary); }
 #lssr-window .lssr-skin-text { display: flex; flex-direction: column; min-width: 0; }
-#lssr-window .lssr-skin-text span { opacity: .75; font-size: 13px; }
+#lssr-window .lssr-skin-text span { opacity: .85; font-size: 13px; }
 /* A miniature overview: a heading, a row and three state marks, in the skin's own colours. */
 #lssr-window .lssr-skin-preview { position: relative; flex: none; width: 64px; height: 44px; box-sizing: border-box;
     border: 1px solid var(--p-line); border-radius: 3px; background: var(--p-page);
-    background-image: linear-gradient(var(--p-head), var(--p-head)), linear-gradient(var(--p-surface), var(--p-surface)),
-        linear-gradient(var(--p-primary), var(--p-primary)), linear-gradient(var(--p-text), var(--p-text));
-    background-size: 54px 9px, 54px 22px, 14px 6px, 26px 3px; background-position: 4px 4px, 4px 15px, 8px 19px, 8px 29px;
+    background-image: linear-gradient(var(--p-primary), var(--p-primary)), linear-gradient(var(--p-text), var(--p-text)),
+        linear-gradient(var(--p-head), var(--p-head)), linear-gradient(var(--p-surface), var(--p-surface));
+    background-size: 14px 6px, 26px 3px, 54px 9px, 54px 22px; background-position: 8px 19px, 8px 29px, 4px 4px, 4px 15px;
     background-repeat: no-repeat; }
 #lssr-window .lssr-skin-preview::after { content: ""; position: absolute; right: 8px; top: 19px; width: 6px; height: 6px;
     border-radius: 50%; background: var(--p-error); box-shadow: -9px 0 0 var(--p-warning), -18px 0 0 var(--p-success); }

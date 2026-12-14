@@ -35,6 +35,14 @@ lssr:
   skinHint_game: Farben und Schrift des Spiels, nichts wird umgefärbt.
   skin_sim: SimModus
   skinHint_sim: Ruhige SimDispatcher-Farben für die ganze Übersicht.
+  skin_drk: DRK
+  skinHint_drk: Rotes Band und hellblaue Flächen.
+  skin_bereitschaften: Bereitschaften
+  skinHint_bereitschaften: Rote Überschriften auf neutralem Grau.
+  skin_wasserwacht: Wasserwacht
+  skinHint_wasserwacht: Maritime Streifen in Wasserwacht-Blau.
+  skin_bergwacht: Bergwacht
+  skinHint_bergwacht: Höhenlinien im Spielheader und orangefarbene Akzente.
   skinApplied: Skin „{name}“ angewendet.
   language: Sprache
   language_auto: Automatisch (Sprache des Spiels)

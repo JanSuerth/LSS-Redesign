@@ -1,3 +1,4 @@
+import { restyledBody } from '../skins/tokens.ts';
 import type { Module } from '../../core/modules.ts';
 import { wordsFor } from '../../core/words.ts';
 
@@ -140,7 +141,7 @@ export const missionFeedback: Module = {
         const root = doc.getElementById('iframe-inside-container') ?? doc.body;
         const style = doc.createElement('style');
         const container = root === doc.body ? '' : ' #iframe-inside-container';
-        const scope = `body[data-lssr-skin="sim"]${container} :is(#flash_insert_point, #infoBox)`;
+        const scope = `${restyledBody}${container} :is(#flash_insert_point, #infoBox)`;
         style.textContent = `
 ${scope}, ${scope} .alert { position: static !important; }
 ${scope} .alert { white-space: normal; overflow-wrap: anywhere; }
@@ -148,7 +149,7 @@ ${scope} .alert-success[${dismissed}] { display: none !important; }`;
         doc.head.append(style);
         const active = new Map<HTMLElement, () => void>();
         const sync = () => {
-            const current = doc.body.dataset.lssrSkin === 'sim'
+            const current = doc.body.matches(restyledBody)
                 ? slotIds.map(id => doc.getElementById(id)).filter((slot): slot is HTMLElement => slot !== null && root.contains(slot)) : [];
             for (const [slot, stop] of active) {
                 if (current.includes(slot)) continue;

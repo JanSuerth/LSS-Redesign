@@ -27,7 +27,7 @@ const css = `
 #lssr-window[hidden] { display: none; }
 #lssr-window [role="tablist"] { display: flex; flex-wrap: wrap; padding: 0 8px; border-bottom: 1px solid var(--lssr-line, rgba(127, 127, 127, .35)); }
 #lssr-window [role="tab"] { padding: 6px 10px; border: 0; border-bottom: 2px solid transparent; background: none;
-    color: inherit; font: inherit; opacity: .75; cursor: pointer; }
+    color: inherit; font: inherit; opacity: .85; cursor: pointer; }
 #lssr-window [role="tab"]:hover { opacity: 1; }
 #lssr-window [role="tab"][aria-selected="true"] { border-bottom-color: var(--lssr-primary, #428bca); opacity: 1; font-weight: 600; }
 #lssr-window [role="tabpanel"] { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px; }
@@ -36,7 +36,7 @@ const css = `
     margin: 0 0 6px; padding: 0; border: 0; }
 #lssr-window .lssr-panel-list label { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: normal; }
 #lssr-window .lssr-panel-list input { margin: 0; }
-#lssr-window .lssr-hint { margin: 0 0 12px; opacity: .75; font-size: 13px; }
+#lssr-window .lssr-hint { margin: 0 0 12px; opacity: .85; font-size: 13px; }
 #lssr-window .lssr-status { min-height: 20px; margin: 8px 0 0; font-size: 13px; }
 #lssr-window .lssr-layout-list { margin: 0 0 10px; padding: 0; list-style: none; }
 #lssr-window .lssr-layout-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 3px 0;
