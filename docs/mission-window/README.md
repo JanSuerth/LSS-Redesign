@@ -47,6 +47,8 @@ Support live tab indicators for open radio requests, patient counts and unread m
 
 **Panel sizing** — Players choose width and height independently for each panel. Each dimension can use a percentage of available space, a fixed pixel value or automatic sizing. Measure automatic dimensions only in layout editing mode using synthetic sample content. Save each dimension’s mode, explicit or measured value and optional maximum with the layout. During play, keep the saved dimensions as mission data changes. Scroll overflowing content inside the panel and keep the same space for an empty panel showing “N/A”.
 
+**Window resizing** — When the mission window changes size, redistribute the available space among proportional dimensions according to their saved shares, respecting minimums and maximums. Fixed and automatically measured dimensions retain their saved sizes. Allow the mission window to scroll on an axis only when the layout cannot fit without violating these constraints. Resizing the window leaves the saved layout unchanged.
+
 Only layout editing allows players to drag dividers, enter percentages or pixel values directly, or double-click a divider to split the space equally between adjacent areas. Respect panel minimum sizes and player-defined maximums. Show scrollbars automatically when content overflows.
 
 [Compare three layout systems](studies/layoutsysteme.html) · [Preview](studies/layoutsysteme.png) · [Prototype issue #236](https://github.com/JanSuerth/LSS-Redesign/issues/236)
