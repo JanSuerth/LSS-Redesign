@@ -353,7 +353,9 @@ Compare grouped buttons, a detailed list and tiles using the same six synthetic 
 
 Keep the native dispatch controls together with enabled First Responder, vehicle suggestion and clear-selection controls. Only the complete bar can move. Each feature retains its own settings. The SimModus reference places the bar above the AAO in Vehicles. Check footer docking as a second arrangement.
 
-**Open** — Confirm button order, wrapping and how a suggestion handles existing manual choices. Keep suggestion and clearing independent of dispatch.
+Players can reorder all buttons within the combined dispatch bar only while editing the layout. Save the order per layout. The bundled SimModus layout follows v1 with the selected vehicle count first, followed by resource suggestion, clear selection, dispatch, dispatch and next, dispatch and share with the alliance, then First Responder. Show only enabled features and available native actions.
+
+**Open** — Decide how the bar wraps in narrow windows and how a suggestion handles existing manual choices. Keep suggestion and clearing independent of dispatch.
 
 [alarmierung preview](studies/alarmierung.png) · [HTML](studies/alarmierung.html)
 
