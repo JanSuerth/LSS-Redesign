@@ -186,6 +186,8 @@ ${typeRow} > :not(.mission_selection) { align-self: center; margin-block: -4px 0
 ${typeRow} > .filters-display-control { margin-inline-start: auto; }
 `;
 
+const assigned = 'html[data-lssr-v2="mission"] body[data-lssr-skin="sim"] :is(#mission_vehicle_driving, #mission_vehicle_at_mission)';
+
 /**
  * The mission window's own areas (#182): its head (address, progress, people on site) and the alarm bar at the bottom
  * take the skin's surfaces instead of the game's dark grey and red. The progress keeps its meaning: the game's danger,
@@ -193,6 +195,36 @@ ${typeRow} > .filters-display-control { margin-inline-start: auto; }
  * mission head's id, as the game's own rules are).
  */
 export const missionCss = `
+/* SimModus assigned vehicles (#156). Keep the native sortable columns, live times and status digits. */
+${assigned} {
+    width: 100%; border-collapse: collapse; background: var(--lssr-surface);
+    color: var(--lssr-text); font: 13px/1.35 var(--lssr-font); font-variant-numeric: tabular-nums;
+}
+${assigned} > thead > tr > th {
+    padding: 4px 6px; background-color: var(--lssr-surface-2); color: var(--lssr-text);
+    border-bottom: 1px solid var(--lssr-line); text-align: start;
+}
+${assigned} th .tablesorter-header-inner > img:only-child {
+    vertical-align: middle; background: var(--lssr-on-primary); border-radius: var(--lssr-radius);
+}
+${assigned} > tbody > tr > td {
+    padding: 3px 6px; vertical-align: middle; border-bottom: 1px solid var(--lssr-line);
+    overflow-wrap: anywhere;
+}
+${assigned} .short-name { min-width: 0; white-space: normal; text-wrap: balance; }
+${assigned} a:not(.btn) { color: var(--lssr-info-text); }
+${assigned} td[id^="vehicle_drive_"] { white-space: nowrap; text-align: end; font-weight: 600; }
+${assigned} td > .building_list_fms {
+    display: inline-grid; place-items: center; min-width: var(--lssr-size-control-sm);
+    min-height: var(--lssr-size-control-sm); margin: 0; padding: 0; border-radius: var(--lssr-radius);
+    font-weight: 700;
+}
+/* A request to speak follows the game's live FMS change, including in forced colours. */
+${assigned} > tbody > tr:has(> td > .building_list_fms_5) > td {
+    background-color: color-mix(in oklab, var(--lssr-error) 12%, var(--lssr-surface));
+}
+${assigned} td > .building_list_fms_5 { outline: 2px solid var(--lssr-text); outline-offset: 1px; }
+
 html[data-lssr-frame] body[data-lssr-skin] .mission_header_info { border-bottom: 1px solid var(--lssr-line);
     background-color: var(--lssr-surface-2); background-image: none; color: var(--lssr-text); }
 html[data-lssr-frame] body[data-lssr-skin] .mission_header_info :is(small, #amount_of_people) { color: var(--lssr-muted); }
