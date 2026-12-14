@@ -13,7 +13,7 @@ This is the working design for [SimModus #156](https://github.com/JanSuerth/LSS-
 | [05 · Dispatch rules (AAO)](https://github.com/JanSuerth/LSS-Redesign/issues/226) | AAO | Direction agreed | [aao-vergleich](studies/aao-vergleich.png) |
 | [06 · Available vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/227) | Verfügbare Fahrzeuge | Direction agreed | [fahrzeugliste](studies/fahrzeugliste.png) |
 | [07 · Assigned vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/228) | Alarmierte Fahrzeuge | Direction agreed | [im-einsatz](studies/im-einsatz.png) |
-| [08 · Selected vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/229) | Fahrzeugauswahl | Partly decided | [A–D](studies/auswahl-vergleich.png) · [auswahl](studies/auswahl.png) · [fahrzeugliste](studies/fahrzeugliste.png) |
+| [08 · Selected vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/229) | Fahrzeugauswahl | Partly decided | [Docking](studies/auswahl-ziehen.png) · [A–D](studies/auswahl-vergleich.png) · [auswahl](studies/auswahl.png) · [fahrzeugliste](studies/fahrzeugliste.png) |
 | [09 · Patients](https://github.com/JanSuerth/LSS-Redesign/issues/230) | Patienten | Design open | [patienten](studies/patienten.png) |
 | [10 · Prisoners](https://github.com/JanSuerth/LSS-Redesign/issues/231) | Gefangene | Design open | [gefangene](studies/gefangene.png) |
 | [11 · Mission log and replies](https://github.com/JanSuerth/LSS-Redesign/issues/232) | Rückmeldungen | Design open | [rueckmeldungen](studies/rueckmeldungen.png) |
@@ -22,7 +22,7 @@ This is the working design for [SimModus #156](https://github.com/JanSuerth/LSS-
 
 ## Reading the studies
 
-Each section links to a preview and a standalone HTML file. On GitHub, use **Download raw file** on the HTML page, then open the saved file in a browser. The studies are in German and use synthetic data without a game connection. The nine interactive comparisons preserve the alternatives considered. The eight static discussion sketches illustrate possible groupings. The decisions below take precedence over earlier graphics.
+Each section links to a preview and a standalone HTML file. On GitHub, use **Download raw file** on the HTML page, then open the saved file in a browser. The studies are in German and use synthetic data without a game connection. The ten interactive comparisons preserve the alternatives considered. The eight static discussion sketches illustrate possible groupings. The decisions below take precedence over earlier graphics.
 
 For example, the original toolbar study allowed detached actions. The agreed dispatch bar moves as one unit. The original personnel mockup used a large block. The agreed design uses a compact row. The vehicle mockup predates the full-height square status option.
 
@@ -199,7 +199,9 @@ Players choose A (removable chips), B (compact vehicle rows), C (extended table)
 
 **Proposed interaction** — During play, let players drag a vehicle from panel 6 onto the selection, including an empty selection. A valid drop selects one vehicle through its native checkbox and never dispatches. Recheck availability on drop. Ignore cancelled drops, disabled vehicles and vehicles already selected. Keep ordinary selection, keyboard access and touch scrolling available. Disable vehicle dragging during layout editing.
 
-**Open** — Decide whether to show estimated gaps here or only in panel 4. The comparison illustrates the four views in the Vehicles tab. It predates the docking and drag proposals.
+**Open** — Decide whether to show estimated gaps here or only in panel 4. The first comparison illustrates the four views inside Vehicles. The second study tests dragging a vehicle onto the selection. In the study, use “Layout bearbeiten” to compare a full-width row above the footer, a row below the header and placement inside Vehicles. Save applies only for the current session.
+
+[Drag and docking preview](studies/auswahl-ziehen.png) · [Interactive HTML](studies/auswahl-ziehen.html)
 
 [Selection comparison preview](studies/auswahl-vergleich.png) · [Interactive HTML](studies/auswahl-vergleich.html)
 
