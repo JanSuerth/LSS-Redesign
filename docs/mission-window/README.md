@@ -18,12 +18,12 @@ This is the working design for [SimModus #156](https://github.com/JanSuerth/LSS-
 | [09b · People requiring care](https://github.com/JanSuerth/LSS-Redesign/issues/244) | Zu betreuende Personen | Direction agreed | — |
 | [10 · Prisoners](https://github.com/JanSuerth/LSS-Redesign/issues/231) | Gefangene | Partly decided | [gefangene](studies/gefangene.png) |
 | [11 · Mission log and replies](https://github.com/JanSuerth/LSS-Redesign/issues/232) | Rückmeldungen | Partly decided | [Templates A–C](studies/textvorlagen-vergleich.png) · [A–C](studies/rueckmeldungen-vergleich.png) · [rueckmeldungen](studies/rueckmeldungen.png) |
-| [12 · Mission actions](https://github.com/JanSuerth/LSS-Redesign/issues/233) | Einsatzaktionen | Partly decided | [A–C](studies/aktionen-vergleich.png) · [aktionen](studies/aktionen.png) |
+| [12 · Mission actions](https://github.com/JanSuerth/LSS-Redesign/issues/233) | Einsatzaktionen | Partly decided | [Shortcuts](studies/schnellzugriff-vergleich.png) · [A–C](studies/aktionen-vergleich.png) · [aktionen](studies/aktionen.png) |
 | [13 · Combined dispatch bar](https://github.com/JanSuerth/LSS-Redesign/issues/234) | Alarmierungsleiste | Partly decided | [alarmierung](studies/alarmierung.png) · [werkzeugleiste](studies/werkzeugleiste.png) · [einsatzfenster](studies/einsatzfenster.png) |
 
 ## Reading the studies
 
-Each section links to a preview and a standalone HTML file. On GitHub, use **Download raw file** on the HTML page, then open the saved file in a browser. The studies are in German and use synthetic data without a game connection. The thirteen interactive comparisons preserve the alternatives considered. The eight static discussion sketches illustrate possible groupings. The decisions below take precedence over earlier graphics.
+Each section links to a preview and a standalone HTML file. On GitHub, use **Download raw file** on the HTML page, then open the saved file in a browser. The studies are in German and use synthetic data without a game connection. The fourteen interactive comparisons preserve the alternatives considered. The eight static discussion sketches illustrate possible groupings. The decisions below take precedence over earlier graphics.
 
 For example, the original toolbar study allowed detached actions. The agreed dispatch bar moves as one unit. The original personnel mockup used a large block. The agreed design uses a compact row. The vehicle mockup predates the full-height square status option.
 
@@ -334,6 +334,10 @@ In all three views, players can reorder categories and actions in layout editing
 **Quick access** — In layout editing mode, players can place a separate mission action shortcut bar in the header, in the footer or as a standalone panel. Save its position, selected actions and display style per layout. Players choose icons only, labels only or both. Changing favorites in the overview leaves the shortcut selection unchanged and vice versa. Keep the combined dispatch bar (#234) intact and independently positioned.
 
 **Open** — Inventory the native controls available for owned and alliance missions. Choose the default shortcut placement and actions for SimModus. Verify unavailable actions stay unavailable. Verify that each activation triggers the action at most once.
+
+[Compare shortcut positions](studies/schnellzugriff-vergleich.html) · [Preview](studies/schnellzugriff-vergleich.png)
+
+The study places the same four shortcuts in the header, in the footer or in a separate panel in the mission column. Compare icons, labels or both. Gold highlights the shortcuts for comparison. The dispatch bar stays above the AAO. The positions, example actions and highlighting illustrate the options without setting a SimModus default.
 
 [Compare mission action views](studies/aktionen-vergleich.html) · [Preview](studies/aktionen-vergleich.png)
 
