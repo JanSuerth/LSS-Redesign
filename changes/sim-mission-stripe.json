@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["SimModus: Show a single status stripe on the left of each mission when the game adds its own coloured border (#146)."]
+}
