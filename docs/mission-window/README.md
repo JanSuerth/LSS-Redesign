@@ -355,11 +355,17 @@ Keep the native dispatch controls together with enabled First Responder, vehicle
 
 Players can reorder all buttons within the combined dispatch bar only while editing the layout. Save the order per layout. The bundled SimModus layout follows v1 with the selected vehicle count first, followed by resource suggestion, clear selection, dispatch, dispatch and next, dispatch and share with the alliance, then First Responder. Show only enabled features and available native actions.
 
-**Open** — Decide how the bar wraps in narrow windows and how a suggestion handles existing manual choices. Keep suggestion and clearing independent of dispatch.
+Save the button style per layout. A shows icons with tooltips. B shows icons and full labels. C lets players choose an icon, text or both separately for each button. Give icon-only buttons tooltips and accessible names.
+
+The bundled SimModus layout uses C. Show an icon and text for resource suggestion and dispatch, an icon with “FR” for First Responder, and icons only for clear selection, dispatch and next, and dispatch and share with the alliance.
+
+In all three styles, wrap buttons automatically onto additional rows when space is limited. Keep their configured order and every available button visible, including in the footer.
+
+**Open** — Decide how a suggestion handles existing manual choices (#240). Keep suggestion and clearing independent of dispatch.
 
 [Compare dispatch button styles](studies/alarmierungsleiste-vergleich.html) · [Preview](studies/alarmierungsleiste-vergleich.png)
 
-The study compares icons only, icons with full labels and a per-button mix using the same six actions and vehicle count. Adjust the available width to test wrapping. In C, choose an icon, text or both for each button. C illustrates a proposed SimModus preset. The preview has no game connection and cannot dispatch.
+The study compares icons only, icons with full labels and a per-button mix using the same six actions and vehicle count. Adjust the available width to test wrapping. In C, choose an icon, text or both for each button. C starts with the agreed SimModus preset. The preview has no game connection and cannot dispatch.
 
 [alarmierung preview](studies/alarmierung.png) · [HTML](studies/alarmierung.html)
 
