@@ -35,6 +35,12 @@ During layout editing, dragging a panel previews its final position and size. Dr
 
 Allow at most two levels of tabs, counting the outer group as level one. For example, the Vehicles tab can contain a second group for AAO and Mission help while the vehicle list remains visible. Do not offer drops that would create a third tab level. Side-by-side and vertical splits do not count as tab levels.
 
+**Tab management** — In layout editing mode, players can create, name, rename, delete and drag tabs into a new order. They can choose each tab’s icon, arrange tab groups horizontally or vertically, place the tab bar on any of the four sides and set the initially active tab. Hide empty tabs automatically and preserve their saved positions.
+
+Offer icons only (A), labels only (B), icons and labels (C) or individual settings per tab (D). The bundled SimModus layout uses D with the v1 presentation. Show icons and labels at window widths of 1200 px and above. Below 1200 px, show icons with tooltips and keep accessible names. Use the v1 people icon for the combined “Personen” tab.
+
+Support live tab indicators for open radio requests, patient counts and unread mission replies. The v1 log badge counted all replies. Verify unread tracking separately.
+
 **Panel sizing** — Players choose width and height independently for each panel. Each dimension can use a percentage of available space, a fixed pixel value or automatic sizing based on content. Save the mode, any explicit value and the optional maximum for each dimension with the mission layout.
 
 Only layout editing allows players to drag dividers, enter percentages or pixel values directly, or double-click a divider to split the space equally between adjacent areas. Respect panel minimum sizes and player-defined maximums. Show scrollbars automatically when content overflows.
