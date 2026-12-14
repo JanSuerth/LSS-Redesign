@@ -244,7 +244,13 @@ Save the transport action per layout. A shows the transport status only. B takes
 
 This panel has its own position even when no patients are present. Check missions with only people requiring care, only patients, both or neither.
 
-**Open** — Decide which live care details and actions to display.
+Players choose the order and visibility of each item per layout. Include counts of affected people, responders on scene and everyone requiring care, plus required care units, fulfilled requirements and outstanding needs. Show care progress when the game provides it.
+
+Offer three views per layout. A uses the native presentation in the selected skin. B shows the three counts above compact requirement bars with current and required values. C aligns the available counts in columns for required units, units on scene, units en route and missing units.
+
+The bundled SimModus layout uses B and places this panel below Patients in the same tab, as in v1.
+
+**Open** — Decide which care actions to offer.
 
 ## 10 · Prisoners
 
