@@ -284,6 +284,8 @@ Reply templates are an optional feature in the mission log (#232). Players creat
 
 Players choose a template control per layout. A is a dropdown beside the reply field. B is an expandable menu showing each template’s name, original text and live preview. C is a shortcut bar above or below the field. Players can mark templates as favorites for quick access in C. The bundled SimModus layout defaults to B when templates are enabled.
 
+Manage templates and favorites exclusively in Settings under “Textvorlagen”. The mission window offers template selection and insertion without an editor or a shortcut to template management. Editing an inserted draft leaves the saved template unchanged.
+
 Use the same English placeholder names across all supported game editions and interface languages. Localize the descriptions and displayed values. Use `{my_vehicles_en_route}` for the player’s own vehicles on their way to the mission. Verify the same template in German, English and Dutch, including missions where a value is unavailable.
 
 | Placeholder | Value |
