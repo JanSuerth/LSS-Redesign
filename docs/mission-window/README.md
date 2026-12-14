@@ -280,7 +280,30 @@ All layouts use the same keyboard controls in the reply field. Enter sends the m
 
 Reply templates are an optional feature in the mission log (#232). Players create named templates in one library shared across layouts. Each layout controls how and where templates appear. Selecting a template fills its placeholders with current mission data and inserts an editable draft into the native reply field. Only a separate player action sends the reply.
 
-Support `{mission}`, `{address}`, `{progress}`, `{missing}`, `{remaining}`, `{arrival}`, `{patients}` and `{my_vehicles}` for the mission name, address, progress, missing requirements, remaining duration, arrival time, patient count and own vehicles.
+Use the same English placeholder names across all supported game editions and interface languages. Localize the descriptions and displayed values. Use `{my_vehicles_en_route}` for the player’s own vehicles on their way to the mission. Verify the same template in German, English and Dutch, including missions where a value is unavailable.
+
+| Placeholder | Value |
+| --- | --- |
+| `{mission}` | Mission name |
+| `{address}` | Mission address |
+| `{progress}` | Mission progress |
+| `{missing}` | Outstanding requirements |
+| `{remaining}` | Remaining duration |
+| `{patients}` | Patient count |
+| `{my_vehicles_en_route}` | Own vehicles en route |
+| `{arrival}` | Latest available ETA of own vehicles en route, as in v1 |
+
+Proposed additions use the same naming convention.
+
+| Placeholder | Value |
+| --- | --- |
+| `{my_vehicles_on_scene}` | Own vehicles on scene |
+| `{my_vehicles_total}` | All own vehicles assigned to the mission |
+| `{first_arrival}` | Earliest available ETA of own vehicles en route |
+| `{last_arrival}` | Explicit name for the same value as `{arrival}` |
+| `{patients_with_open_needs}` | Number of patients with outstanding needs |
+| `{prisoners}` | Prisoner count |
+| `{affected_people}` | Number of affected people |
 
 **Verification** — Preserve the native reply field, draft and handlers across tab changes. Confirm that editing a layout never submits a reply.
 
