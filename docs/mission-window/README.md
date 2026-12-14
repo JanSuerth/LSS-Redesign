@@ -14,7 +14,8 @@ This is the working design for [SimModus #156](https://github.com/JanSuerth/LSS-
 | [06 · Available vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/227) | Verfügbare Fahrzeuge | Direction agreed | [fahrzeugliste](studies/fahrzeugliste.png) |
 | [07 · Assigned vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/228) | Alarmierte Fahrzeuge | Direction agreed | [im-einsatz](studies/im-einsatz.png) |
 | [08 · Selected vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/229) | Fahrzeugauswahl | Partly decided | [Docking](studies/auswahl-ziehen.png) · [A–D](studies/auswahl-vergleich.png) · [auswahl](studies/auswahl.png) · [fahrzeugliste](studies/fahrzeugliste.png) |
-| [09 · Patients](https://github.com/JanSuerth/LSS-Redesign/issues/230) | Patienten | Design open | [patienten](studies/patienten.png) |
+| [09 · Patients](https://github.com/JanSuerth/LSS-Redesign/issues/230) | Patienten | Partly decided | [patienten](studies/patienten.png) |
+| [09b · People requiring care](https://github.com/JanSuerth/LSS-Redesign/issues/244) | Zu betreuende Personen | Partly decided | — |
 | [10 · Prisoners](https://github.com/JanSuerth/LSS-Redesign/issues/231) | Gefangene | Design open | [gefangene](studies/gefangene.png) |
 | [11 · Mission log and replies](https://github.com/JanSuerth/LSS-Redesign/issues/232) | Rückmeldungen | Design open | [rueckmeldungen](studies/rueckmeldungen.png) |
 | [12 · Mission actions](https://github.com/JanSuerth/LSS-Redesign/issues/233) | Einsatzaktionen | Design open | [aktionen](studies/aktionen.png) |
@@ -215,9 +216,19 @@ The first comparison illustrates the four views inside Vehicles. The second stud
 
 [Issue #230](https://github.com/JanSuerth/LSS-Redesign/issues/230) · Patienten
 
+Players place Patients and People requiring care (#244) independently in each layout. Both panels can share the Patients tab to recreate v1 SimModus.
+
 **Open** — Decide which live patient details and treatment or transport actions appear here. Keep general probabilities in mission help. Review zero, one and 16 patients, including access to the AAO (#100). Preserve native controls and live values.
 
 [patienten preview](studies/patienten.png) · [HTML](studies/patienten.html)
+
+## 09b · People requiring care
+
+[Issue #244](https://github.com/JanSuerth/LSS-Redesign/issues/244) · Zu betreuende Personen
+
+This panel has its own position even when no patients are present. Check missions with only people requiring care, only patients, both or neither.
+
+**Open** — Decide which live care details and actions to display.
 
 ## 10 · Prisoners
 
