@@ -167,7 +167,9 @@ Players choose per layout whether a new radio request (FMS 5) automatically expa
 
 Offer individual recall and bulk recall for all vehicles, vehicles en route or vehicles on scene only where the game provides the corresponding native action. Players can enable or disable the extra confirmation for bulk recalls. When enabled, ask before execution and name the affected group. Preserve native confirmations in either setting and avoid duplicate prompts. Cancelling leaves all assignments unchanged. For individual recall, add no LSSR prompt and preserve any native confirmation. Never emulate bulk recall by triggering multiple individual actions.
 
-**Open** — Choose the vehicle row modes, status treatment, available columns and indicators for arrival before or after a scheduled start. The three available-vehicle views are a proposal here.
+For scheduled missions, players can choose per layout whether to mark vehicles en route as expected to arrive before or after the scheduled start. Show the indicator only while the start is pending and both times are known. Keep travel time visibility independent of this option.
+
+**Open** — Choose the vehicle row modes, status treatment and available columns. The three available-vehicle views are a proposal here.
 
 [im-einsatz preview](studies/im-einsatz.png) · [HTML](studies/im-einsatz.html)
 
