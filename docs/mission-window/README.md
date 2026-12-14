@@ -278,9 +278,11 @@ All layouts use the same keyboard controls in the reply field. Enter sends the m
 
 [Reply templates (#245)](https://github.com/JanSuerth/LSS-Redesign/issues/245) · [Compare template controls](studies/textvorlagen-vergleich.html) · [Preview](studies/textvorlagen-vergleich.png)
 
-The study compares a dropdown, an expandable menu with live previews and a shortcut bar above or below the field. Switch between two synthetic missions to see how values change. Each view keeps its own editable draft. Sending only updates the study. The menu is a proposed SimModus default.
+The study compares a dropdown, an expandable menu with live previews and a shortcut bar above or below the field. Switch between two synthetic missions to see how values change. Each view keeps its own editable draft. Sending only updates the study.
 
 Reply templates are an optional feature in the mission log (#232). Players create named templates in one library shared across layouts. Each layout controls how and where templates appear. Selecting a template fills its placeholders with current mission data and inserts an editable draft into the native reply field. Only a separate player action sends the reply.
+
+Players choose a template control per layout. A is a dropdown beside the reply field. B is an expandable menu showing each template’s name, original text and live preview. C is a shortcut bar above or below the field. Players can mark templates as favorites for quick access in C. The bundled SimModus layout defaults to B when templates are enabled.
 
 Use the same English placeholder names across all supported game editions and interface languages. Localize the descriptions and displayed values. Use `{my_vehicles_en_route}` for the player’s own vehicles on their way to the mission. Verify the same template in German, English and Dutch, including missions where a value is unavailable.
 
