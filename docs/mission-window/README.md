@@ -16,7 +16,7 @@ This is the working design for [SimModus #156](https://github.com/JanSuerth/LSS-
 | [08 · Selected vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/229) | Fahrzeugauswahl | Partly decided | [Docking](studies/auswahl-ziehen.png) · [A–D](studies/auswahl-vergleich.png) · [auswahl](studies/auswahl.png) · [fahrzeugliste](studies/fahrzeugliste.png) |
 | [09 · Patients](https://github.com/JanSuerth/LSS-Redesign/issues/230) | Patienten | Partly decided | [patienten](studies/patienten.png) |
 | [09b · People requiring care](https://github.com/JanSuerth/LSS-Redesign/issues/244) | Zu betreuende Personen | Direction agreed | — |
-| [10 · Prisoners](https://github.com/JanSuerth/LSS-Redesign/issues/231) | Gefangene | Design open | [gefangene](studies/gefangene.png) |
+| [10 · Prisoners](https://github.com/JanSuerth/LSS-Redesign/issues/231) | Gefangene | Partly decided | [gefangene](studies/gefangene.png) |
 | [11 · Mission log and replies](https://github.com/JanSuerth/LSS-Redesign/issues/232) | Rückmeldungen | Design open | [rueckmeldungen](studies/rueckmeldungen.png) |
 | [12 · Mission actions](https://github.com/JanSuerth/LSS-Redesign/issues/233) | Einsatzaktionen | Design open | [aktionen](studies/aktionen.png) |
 | [13 · Combined dispatch bar](https://github.com/JanSuerth/LSS-Redesign/issues/234) | Alarmierungsleiste | Partly decided | [alarmierung](studies/alarmierung.png) · [werkzeugleiste](studies/werkzeugleiste.png) · [einsatzfenster](studies/einsatzfenster.png) |
@@ -256,7 +256,9 @@ Players can request vehicle suggestions for one outstanding care requirement or 
 
 [Issue #231](https://github.com/JanSuerth/LSS-Redesign/issues/231) · Gefangene
 
-**Open** — Identify native prisoner details and transport actions across supported editions. Decide the empty state and placement. Review an example with multiple people. Keep possible counts in mission help separate from actual cases.
+Players choose one of three prisoner views per layout. A uses the native presentation in the selected skin. B provides a compact summary. C presents available details in a table with configurable columns. Use only information the game provides.
+
+**Open** — Identify native prisoner details and transport actions across supported editions. Decide the empty state, placement and default view for SimModus. Review an example with multiple people. Keep possible counts in mission help separate from actual cases.
 
 [gefangene preview](studies/gefangene.png) · [HTML](studies/gefangene.html)
 
