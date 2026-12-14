@@ -226,7 +226,11 @@ Players can search by patient name, required rescue vehicle type or treatment st
 
 The patient summary shows counts for outstanding needs, stopped treatment, ongoing treatment and all patients, plus a color-coded bar showing the distribution across the three states. Selecting a status count filters the list to that group. Selecting it again clears the filter. Each layout can show the summary always, automatically from a configurable patient count or never. The summary threshold is independent of the grouping threshold. The bundled SimModus layout shows the summary automatically from 31 patients.
 
-**Open** — Decide which additional live patient details and treatment or transport actions appear here. Keep general probabilities in mission help. Review zero, one and 16 patients, including access to the AAO (#100). Preserve native controls and live values.
+Players can reorder patient fields and set each to visible, collapsed or hidden per layout. In the bundled SimModus layout, show the patient name, treatment status, treatment progress, required rescue vehicles and transport status. Collapse additional patient details and the transport destination. Only show transport information when the game provides it.
+
+For treatment progress, offer A (bar only), B (bar with percentage) and C (percentage only). Save the choice per layout. The bundled SimModus layout defaults to B.
+
+**Open** — Decide which treatment or transport actions appear here. Keep general probabilities in mission help. Review zero, one and 16 patients, including access to the AAO (#100). Preserve native controls and live values.
 
 [patienten preview](studies/patienten.png) · [HTML](studies/patienten.html)
 
