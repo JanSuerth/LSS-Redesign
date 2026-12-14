@@ -232,7 +232,9 @@ For treatment progress, offer A (bar only), B (bar with percentage) and C (perce
 
 Players can request vehicle suggestions for one patient, one patient group or all patients with outstanding needs. Each option can be enabled independently per layout. The bundled SimModus layout enables all three. These actions reuse the dispatch bar’s suggestion logic and account for vehicles already selected. They only update the selection. Dispatch requires a separate player action.
 
-**Open** — Decide which treatment or transport actions appear here. Keep general probabilities in mission help. Review zero, one and 16 patients, including access to the AAO (#100). Preserve native controls and live values.
+Save the transport action per layout. A shows the transport status only. B takes the player to the corresponding radio request in Assigned vehicles (#228). C opens that request directly from the patient list and is the default in the bundled SimModus layout. For B and C, show only the status if the game does not uniquely link the patient to a request.
+
+**Open** — Decide which treatment actions appear here. Keep general probabilities in mission help. Review zero, one and 16 patients, including access to the AAO (#100). Preserve native controls and live values.
 
 [patienten preview](studies/patienten.png) · [HTML](studies/patienten.html)
 
