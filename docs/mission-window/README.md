@@ -363,6 +363,8 @@ In all three styles, wrap buttons automatically onto additional rows when space 
 
 **[Resource suggestions (#240)](https://github.com/JanSuerth/LSS-Redesign/issues/240)** — Save the resource suggestion mode per layout. A (“Ergänzen”) immediately adds vehicles for unmet requirements when the player requests a suggestion. C (“Vorschau”) shows the proposed additions and applies them only after confirmation. Cancelling leaves the selection unchanged. Both modes preserve all selected vehicles and count their contributions toward the requested needs. The bundled SimModus layout defaults to A. There is no replacement mode. Suggestions and clearing never dispatch.
 
+**[Clear selection (#241)](https://github.com/JanSuerth/LSS-Redesign/issues/241)** — Clear all vehicles selected for the current mission, including manual, AAO and resource suggestion selections. Disable the button when the selection is empty. Save the behavior per layout. A clears immediately. B asks for confirmation before clearing. C clears immediately and offers Undo for five seconds. Undo restores only previously selected vehicles that are still available in the same mission. Neither clearing nor undoing dispatches vehicles. The bundled SimModus layout defaults to C.
+
 [Compare dispatch button styles](studies/alarmierungsleiste-vergleich.html) · [Preview](studies/alarmierungsleiste-vergleich.png)
 
 The study compares icons only, icons with full labels and a per-button mix using the same six actions and vehicle count. Adjust the available width to test wrapping. In C, choose an icon, text or both for each button. C starts with the agreed SimModus preset. The preview has no game connection and cannot dispatch.
