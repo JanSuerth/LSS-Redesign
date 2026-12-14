@@ -35,6 +35,14 @@ lssr:
   skinHint_game: Kleuren en lettertype van het spel; er wordt niets herkleurd.
   skin_sim: SimModus
   skinHint_sim: Rustige SimDispatcher-kleuren voor het hele overzicht.
+  skin_drk: DRK
+  skinHint_drk: Rode band en lichtblauwe vlakken.
+  skin_bereitschaften: Bereitschaften
+  skinHint_bereitschaften: Rode koppen op neutraal grijs.
+  skin_wasserwacht: Wasserwacht
+  skinHint_wasserwacht: Maritieme strepen in waterwachtblauw.
+  skin_bergwacht: Bergwacht
+  skinHint_bergwacht: Hoogtelijnen in de kopbalk en oranje accenten.
   skinApplied: Skin ‘{name}’ toegepast.
   language: Taal
   language_auto: Automatisch (taal van het spel)

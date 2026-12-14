@@ -1,10 +1,11 @@
+import { restyledBody } from '../skins/tokens.ts';
 // The SimModus look of the overview's other panels (#157, approved mockup): square SimDispatcher panels, tab-look
 // toggles and monospace numbers; the head and the controls are the shared blocks of every skin (#182). Buildings list
 // their vehicles inline with the status digit in the game's own FMS colours; the radio log shows a speak request as a red row. Only CSS over the game's
 // nodes: nothing moves, and every button, counter and filter stays the game's own. Display values the game toggles
 // to hide entries are never set here.
 
-const on = 'body[data-lssr-skin="sim"]';
+const on = restyledBody;
 const panels = `${on} :is(#buildings_outer, #chat_outer, #radio_outer)`;
 
 /** A text from the locale files as a quoted CSS string: a quote, a backslash or a line break stays text. */
@@ -12,7 +13,7 @@ const cssText = (text: string) => `"${String(text).replace(/[\\"]/gu, '\\$&').re
 
 export const panelsCss = (words: { radio: readonly string[] }) => `
 /* The page behind the desktop, above the game's light and dark page colours. */
-html body[data-lssr-skin="sim"][data-lssr-skin] { background: var(--lssr-page); }
+html ${restyledBody}[data-lssr-skin] { background: var(--lssr-page); }
 ${panels} { color: var(--lssr-text); font-family: var(--lssr-font); }
 ${panels} .panel { margin: 0; border: 0; border-radius: 0; background: var(--lssr-surface); box-shadow: none; color: var(--lssr-text); }
 ${panels} .panel-body { background: var(--lssr-surface); color: var(--lssr-text); }

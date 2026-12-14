@@ -30,12 +30,40 @@ export interface Skin {
     id: string;
     /** Whether the skin gives the overview its own look and colour scheme. */
     restyle: boolean;
+    /** Fixed brand colours shared by both game themes. */
+    identity?: { band: string; accent: string };
     light: TokenSet;
     dark: TokenSet;
 }
 
 /** The game's own font, from its application stylesheet. */
 const gameFont = '"Helvetica Neue", Helvetica, Arial, sans-serif';
+
+// #243 — styleguide.drk.de/{deutsches-rotes-kreuz,wasserwacht}/digital/webseite
+// and styleguide.drk.de/{bereitschaften,bergwacht}/farben. Use local fonts only.
+// Dark surfaces and lighter accents are adaptations for the game's dark theme.
+// Keep success, warning and error distinct from the main action in each palette.
+const drkFont = '"Helvetica Neue", "Open Sans", Arial, Helvetica, sans-serif';
+const drkLight: TokenSet = {
+    page: '#efeeea', surface: '#ffffff', 'surface-2': '#ebf5ff', 'surface-3': '#dceafa',
+    text: '#554f4a', muted: '#595959', line: '#d9d9d9', field: '#767676', link: '#002d55',
+    primary: '#e60005', 'on-primary': '#ffffff',
+    success: '#00784b', 'on-success': '#ffffff',
+    error: '#a51e0f', 'on-error': '#ffffff',
+    warning: '#f59100', 'on-warning': '#000000', 'warning-text': '#804600',
+    info: '#002d55', 'on-info': '#ffffff', 'info-text': '#002d55',
+    font: drkFont, radius: '2px',
+};
+const drkDark: TokenSet = {
+    page: '#091727', surface: '#102335', 'surface-2': '#002d55', 'surface-3': '#183c5b',
+    text: '#ffffff', muted: '#c5d6e5', line: '#42607a', field: '#8faac2', link: '#92d5ff',
+    primary: '#ff8177', 'on-primary': '#000000',
+    success: '#65dbab', 'on-success': '#000000',
+    error: '#ff9999', 'on-error': '#000000',
+    warning: '#f59100', 'on-warning': '#000000', 'warning-text': '#ffc266',
+    info: '#92d5ff', 'on-info': '#002d55', 'info-text': '#92d5ff',
+    font: drkFont, radius: '2px',
+};
 
 export const skins: readonly Skin[] = [
     {
@@ -91,7 +119,47 @@ export const skins: readonly Skin[] = [
             font: '"Noto Sans", system-ui, sans-serif', radius: '2px',
         },
     },
+    { id: 'drk', restyle: true, identity: { band: '#e60005', accent: '#e60005' }, light: drkLight, dark: drkDark },
+    {
+        id: 'bereitschaften', restyle: true, identity: { band: '#7c7c7c', accent: '#e60005' },
+        light: {
+            ...drkLight, page: '#f0f0f0', 'surface-2': '#f0f0f0', 'surface-3': '#e3e3e3',
+            text: '#000000', field: '#7c7c7c', radius: '0px',
+        },
+        dark: {
+            ...drkDark, page: '#121212', surface: '#202020', 'surface-2': '#303030', 'surface-3': '#393939',
+            muted: '#d9d9d9', line: '#505050', field: '#999999', radius: '0px',
+        },
+    },
+    {
+        id: 'wasserwacht', restyle: true, identity: { band: '#002d55', accent: '#008ccd' },
+        light: {
+            ...drkLight, page: '#efeeea', 'surface-2': '#b4d7eb', 'surface-3': '#e0ddd6', text: '#554f4a',
+            primary: '#008ccd', 'on-primary': '#000000', field: '#008ccd', error: '#e60005',
+        },
+        dark: {
+            ...drkDark, page: '#001c35', surface: '#002d55', 'surface-2': '#003963', 'surface-3': '#06466f',
+            primary: '#73afdc', field: '#73afdc', link: '#b4d7eb',
+        },
+    },
+    {
+        id: 'bergwacht', restyle: true, identity: { band: '#00784b', accent: '#f59100' },
+        light: {
+            ...drkLight, page: '#f0f0f0', 'surface-2': '#f0f0f0', 'surface-3': '#e5e5e5',
+            text: '#000000', line: '#b2b2b2', link: '#005c39', primary: '#00784b',
+            success: '#305f16', info: '#005c39', 'info-text': '#005c39',
+        },
+        dark: {
+            ...drkDark, page: '#0d1914', surface: '#152720', 'surface-2': '#19382b', 'surface-3': '#244638',
+            muted: '#c2d6ca', line: '#486457', field: '#96b5a6', link: '#91e6bf', primary: '#65dbab',
+            success: '#b1e286', info: '#91e6bf', 'on-info': '#000000', 'info-text': '#91e6bf',
+        },
+    },
 ];
+
+/** Share the SimModus layout across restyled skins without remounting it on palette changes. */
+export const restyledBody = 'body:is(' + skins.filter(skin => skin.restyle)
+    .map(skin => `[data-lssr-skin="${skin.id}"]`).join(',') + ')';
 
 /** The skin a player has before choosing one (#157: SimModus is the default). */
 export const defaultSkin = 'sim';

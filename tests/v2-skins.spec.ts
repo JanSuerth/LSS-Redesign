@@ -6,6 +6,13 @@ import { buildV2 } from '../scripts/build-v2.mts';
 import { defaultSkin, skinOf, skins, skinTokens } from '../src/v2/modules/skins/tokens.ts';
 
 // Skins (#157) on the synthetic overview: the contract, the default, the choice in the Redesign tab and the game theme.
+const drkBars = {
+    drk: 'rgb(230, 0, 5)',
+    bereitschaften: 'rgb(124, 124, 124)',
+    wasserwacht: 'rgb(0, 45, 85)',
+    bergwacht: 'rgb(0, 120, 75)',
+};
+const drkSkins = Object.keys(drkBars);
 let script: string;
 
 test.beforeAll(async () => {
@@ -15,7 +22,7 @@ test.beforeAll(async () => {
 test.beforeEach(async ({ context, page }) => {
     await context.route('https://game.test/**', route => {
         const { pathname } = new URL(route.request().url());
-        return fulfillFixture(route, pathname, { '/': 'overview.html' });
+        return fulfillFixture(route, pathname, { '/': 'overview.html', '/missions/1': 'mission.html' });
     });
     await context.addInitScript(source => {
         window.unsafeWindow = window;
@@ -35,7 +42,7 @@ const resolved = (page: Page, token: string) => page.evaluate(name => {
 const background = (page: Page, selector: string) => page.locator(selector).first().evaluate(node => getComputedStyle(node).backgroundColor);
 
 test('every skin supplies every token in light and dark, and unknown ids fall back to the default', () => {
-    expect(skins.map(skin => skin.id)).toEqual(['game', 'sim']);
+    expect(skins.map(skin => skin.id)).toEqual(['game', 'sim', ...drkSkins]);
     for (const skin of skins) {
         for (const set of [skin.light, skin.dark]) {
             expect(Object.keys(set).sort()).toEqual([...skinTokens].sort());
@@ -143,6 +150,14 @@ test('SimModus is the default and brings the SimModus list; the game skin restor
     const window = page.getByRole('dialog', { name: 'LSS-Redesign' });
     await window.getByRole('tab', { name: 'Redesign' }).click();
     await expect(window.getByRole('radio', { name: /SimModus/u })).toBeChecked();
+    const tools = await list.locator('.lssr-list-tools').elementHandle();
+    for (const id of drkSkins) {
+        await window.locator(`#lssr-skin-${id}`).check();
+        await expect(body).toHaveAttribute('data-lssr-skin', id);
+        await expect(row).toHaveCSS('display', 'grid');
+        expect(await tools.evaluate(node => node.isConnected), id).toBe(true);
+        await expect(list.locator('.lssr-list-tools #missions-sortable-select')).toHaveValue('Newest');
+    }
     await window.getByRole('radio', { name: /Game/u }).check();
     await expect(window.getByRole('status').first()).toHaveText('Skin "Game" applied.');
     await expect(body).toHaveAttribute('data-lssr-skin', 'game');
@@ -160,6 +175,42 @@ test('SimModus is the default and brings the SimModus list; the game skin restor
     await expect(body).toHaveAttribute('data-lssr-skin', 'game');
     await expect(list.locator('.lssr-list-group')).toHaveCount(0);
 });
+
+for (const theme of ['light', 'dark']) {
+    test(`an open mission follows each DRK skin and keeps its type details in ${theme} mode`, async ({ page }) => {
+        await page.goto(`https://game.test/?lang=en&theme=${theme}`);
+        await page.evaluate(theme => {
+            const box = document.createElement('div');
+            box.id = 'lightbox_box';
+            const frame = document.createElement('iframe');
+            frame.title = 'Mission';
+            frame.src = `/missions/1?kind=own&lang=en&missionType=1&unitTables&theme=${theme}`;
+            box.append(frame);
+            document.body.append(box);
+        }, theme);
+        const mission = page.frameLocator('iframe[title="Mission"]');
+        const details = mission.locator('.lssr-type-details');
+        await expect(details).toBeAttached();
+        await page.getByRole('button', { name: 'LSSR' }).click();
+        await page.getByRole('tab', { name: 'Redesign' }).click();
+        for (const [id, band] of Object.entries(drkBars)) {
+            await page.locator(`#lssr-skin-${id}`).check();
+            await expect(mission.locator('body')).toHaveAttribute('data-lssr-skin', id);
+            const bar = mission.locator('.lssr-frame-bar');
+            const fill = id === 'bereitschaften' ? await resolved(page, 'surface-2') : band;
+            await expect(bar).toHaveCSS('background-color', fill);
+            if (id === 'bereitschaften') await expect(bar).toHaveCSS('border-bottom-color', band);
+            for (const selector of ['#building_panel_heading', '#chat_panel_heading', '#radio_panel_heading', '#missions-panel-main']) {
+                await expect(page.locator(selector)).toHaveCSS('background-color', fill);
+            }
+            await expect(mission.locator('body')).toHaveCSS('background-color', await resolved(page, 'surface'));
+            await expect(mission.locator('#mission_vehicle_driving th img').first()).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+            await expect(details).toBeAttached();
+        }
+        await page.locator('#lssr-skin-game').check();
+        await expect(details).not.toBeAttached();
+    });
+}
 
 test('SimModus follows the native mission order across state changes and sorting', async ({ page }) => {
     await page.goto('https://game.test/?lang=en');
@@ -202,14 +253,12 @@ test('the panel heads and the mission type tabs have the same shape in every ski
         const head = node.getBoundingClientRect(), text = range.getClientRects()[0];
         return { height: Math.round(head.height), offset: Math.abs(text.top + text.height / 2 - (head.top + head.height / 2)) };
     }));
-    for (const skin of ['sim', 'game']) {
-        if (skin === 'game') {
-            await page.getByRole('button', { name: 'LSSR' }).click();
-            const window = page.getByRole('dialog', { name: 'LSS-Redesign' });
-            await window.getByRole('tab', { name: 'Redesign' }).click();
-            await window.getByRole('radio', { name: /Game/u }).check();
-            await expect(page.locator('body')).toHaveAttribute('data-lssr-skin', 'game');
-        }
+    await page.getByRole('button', { name: 'LSSR' }).click();
+    const window = page.getByRole('dialog', { name: 'LSS-Redesign' });
+    await window.getByRole('tab', { name: 'Redesign' }).click();
+    for (const { id: skin } of skins) {
+        await window.locator(`#lssr-skin-${skin}`).check();
+        await expect(page.locator('body')).toHaveAttribute('data-lssr-skin', skin);
         for (const { height, offset } of await heads()) {
             expect(height, skin).toBe(39);
             expect(offset, skin).toBeLessThan(2);
@@ -233,24 +282,26 @@ test('the panel heads and the mission type tabs have the same shape in every ski
     }
 });
 
-test('the skin follows the game\'s dark theme, and the Redesign tab passes axe in both themes', async ({ page }) => {
-    for (const theme of ['light', 'dark']) {
+for (const theme of ['light', 'dark'] as const) {
+    test(`restyled skins follow the game's ${theme} theme and pass axe in the Redesign tab`, async ({ page }) => {
         await page.goto(`https://game.test/?lang=en&theme=${theme}`);
-        await expect(page.locator('body')).toHaveClass(theme === 'dark' ? /\bdark\b/u : /\bbright\b/u);
-        const expected = await page.evaluate(([light, dark]) => {
-            const probe = document.body.appendChild(document.createElement('i'));
-            probe.style.background = document.body.classList.contains('dark') ? dark : light;
-            const value = getComputedStyle(probe).backgroundColor;
-            probe.remove();
-            return value;
-        }, [skins[1].light.surface, skins[1].dark.surface]);
-        expect(await resolved(page, 'surface')).toBe(expected);
+        const body = page.locator('body');
+        await expect(body).toHaveClass(theme === 'dark' ? /\bdark\b/u : /\bbright\b/u);
         await page.getByRole('button', { name: 'LSSR' }).click();
         await page.getByRole('dialog', { name: 'LSS-Redesign' }).getByRole('tab', { name: 'Redesign' }).click();
-        const results = await new AxeBuilder({ page }).include('#lssr-window').analyze();
-        expect(results.violations.map(violation => violation.id), theme).toEqual([]);
-    }
-});
+        for (const skin of skins.filter(skin => skin.restyle)) {
+            await page.locator(`#lssr-skin-${skin.id}`).check();
+            const surface = await body.evaluate(node => getComputedStyle(node).getPropertyValue('--lssr-surface').trim());
+            expect(surface, skin.id).toBe(skin[theme].surface);
+            expect(await background(page, '#lssr-window')).toBe(await resolved(page, 'surface'));
+            const results = await new AxeBuilder({ page }).include('#lssr-window').analyze();
+            expect(results.violations.map(violation => violation.id), skin.id).toEqual([]);
+        }
+        await page.reload();
+        await expect(body).toHaveAttribute('data-lssr-skin', 'bergwacht');
+        await expect(page.locator('#missions_outer .lssr-list-tools')).toBeVisible();
+    });
+}
 
 test('a press on a native control in the SimModus list still reaches the game once', async ({ page }) => {
     await page.goto('https://game.test/?lang=en');

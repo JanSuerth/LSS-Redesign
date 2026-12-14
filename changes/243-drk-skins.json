@@ -1,0 +1,5 @@
+{
+  "component": "layout",
+  "bump": "minor",
+  "changelog": ["Choose DRK, Bereitschaften, Wasserwacht or Bergwacht in LSSR → Redesign. All four skins follow the game's light and dark themes and keep the SimModus layout. Wasserwacht adds five stripes to the game header, blue on white in light mode and white on navy in dark mode. Bergwacht adds subtle contour lines across the full header with an orange lower edge, green lines on white in light mode and white lines on green in dark mode (#243)."]
+}

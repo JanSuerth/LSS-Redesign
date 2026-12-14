@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { buildV2 } from '../scripts/build-v2.mts';
+import { skins } from '../src/v2/modules/skins/tokens.ts';
 
 // The LSSR window (#171) on the synthetic overview: header item, tabs, and the Layout tab driving the panel desktop.
 let script: string;
@@ -41,7 +42,7 @@ test('the header item opens the LSSR window with its four tabs, and Escape close
     // Arrow keys move between the tabs.
     await page.keyboard.press('ArrowRight');
     await expect(window.getByRole('tab', { name: 'Redesign' })).toHaveAttribute('aria-selected', 'true');
-    await expect(window.getByRole('tabpanel').getByRole('group', { name: 'Skin' }).getByRole('radio')).toHaveCount(2);
+    await expect(window.getByRole('tabpanel').getByRole('group', { name: 'Skin' }).getByRole('radio')).toHaveCount(skins.length);
     // The language: Automatic and each locale file.
     await expect(window.getByRole('tabpanel').getByRole('group', { name: 'Language' }).getByRole('radio')).toHaveCount(4);
     // No backdrop: the desktop beside it stays usable.
