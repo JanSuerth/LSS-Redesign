@@ -6,7 +6,7 @@ import { use } from '../../core/services.ts';
 import { storeFor } from '../../core/storage.ts';
 import { wordsFor } from '../../core/words.ts';
 import { mountBuildings } from './buildings.ts';
-import { applyCompact, compactKey, listCss } from './list.ts';
+import { applyCompact, applyMissionStatus, compactKey, missionStatusKey, listCss } from './list.ts';
 import { mountList } from './mount.ts';
 import { startTypeDetails } from './type-details.ts';
 import { panelsCss } from './panels.ts';
@@ -24,6 +24,8 @@ export const sim: Module = {
         const store = storeFor(location.hostname);
         const missionsOuter = document.getElementById('missions_outer');
         if (missionsOuter) {
+            applyMissionStatus(document, store.get(missionStatusKey));
+            store.watch(missionStatusKey, value => applyMissionStatus(document, value));
             applyCompact(document, store.get(compactKey));
             store.watch(compactKey, value => applyCompact(document, value));
         }

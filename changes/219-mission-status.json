@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["SimModus mission list: choose a coloured bar (default), a status icon or both in Layout settings (#219)."]
+}

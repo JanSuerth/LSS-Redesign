@@ -54,6 +54,23 @@ test('SimModus state shapes follow the native mission class even in forced colou
         await page.goto('https://game.test/?lang=en&theme=' + theme);
         const row = page.locator('.missionSideBarEntry > .panel').first();
         await expect(row).toHaveCSS('display', 'grid');
+        await page.emulateMedia({ forcedColors: 'none' });
+        await page.getByRole('button', { name: 'LSSR' }).click();
+        await page.getByRole('radio', { name: 'Coloured bar' }).check();
+        const content = () => row.evaluate(node => getComputedStyle(node, '::before').content);
+        expect(await content()).toBe('none');
+        await expect(row).toHaveCSS('box-shadow', /inset/u);
+        await expect(row).toHaveCSS('padding-left', '10px');
+        await page.emulateMedia({ forcedColors: 'active' });
+        expect(await content()).toBe('""');
+        await page.emulateMedia({ forcedColors: 'none' });
+        await page.getByRole('radio', { name: 'Icon', exact: true }).check();
+        expect(await content()).toBe('""');
+        await expect(row).toHaveCSS('box-shadow', 'none');
+        await expect(row).toHaveCSS('padding-left', '18px');
+        await page.getByRole('radio', { name: 'Both', exact: true }).check();
+        await expect(row).toHaveCSS('box-shadow', /inset/u);
+        await expect(row).toHaveCSS('padding-left', '22px');
         for (const forcedColors of ['none', 'active'] as const) {
             await page.emulateMedia({ forcedColors });
             const shapes = await row.evaluate(node => {

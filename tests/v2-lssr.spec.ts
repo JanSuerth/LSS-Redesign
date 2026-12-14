@@ -220,6 +220,8 @@ test('a backup holds layout, own layouts and window places, and restores them wi
     await page.goto('https://game.test/?lang=en');
     let window = await open(page);
     await window.getByRole('button', { name: 'Apply: Three columns' }).click();
+    await expect(window.getByRole('radio', { name: 'Coloured bar' })).toBeChecked();
+    await window.getByRole('radio', { name: 'Icon', exact: true }).check();
     await window.getByLabel('Compact mission rows in SimModus').check();
     await window.getByRole('button', { name: '+ Save current layout' }).click();
     await window.getByRole('textbox', { name: 'Name' }).fill('Mine');
@@ -231,7 +233,7 @@ test('a backup holds layout, own layouts and window places, and restores them wi
     expect(download.suggestedFilename()).toMatch(/^lss-redesign-v2-game\.test-\d{4}-\d{2}-\d{2}\.json$/u);
     const text = readFileSync(await download.path(), 'utf8');
     const file = JSON.parse(text);
-    expect(file).toMatchObject({ format: 'lss-redesign-v2', version: 1, edition: 'game.test', settings: { skin: 'sim', compactMissions: true } });
+    expect(file).toMatchObject({ format: 'lss-redesign-v2', version: 1, edition: 'game.test', settings: { skin: 'sim', compactMissions: true, missionStatus: 'shape' } });
     expect(file.presets.presets.map((preset: { name: string }) => preset.name)).toEqual(['Mine']);
     expect(Object.keys(file.windows.places)).toEqual(['missions']);
 
@@ -242,6 +244,7 @@ test('a backup holds layout, own layouts and window places, and restores them wi
     });
     await page.reload();
     window = await open(page);
+    await window.getByRole('radio', { name: 'Both', exact: true }).check();
     await window.getByLabel('Compact mission rows in SimModus').uncheck();
     await window.getByRole('button', { name: 'Apply: Game default' }).click();
     await window.getByRole('tab', { name: 'Backup' }).click();
@@ -253,6 +256,8 @@ test('a backup holds layout, own layouts and window places, and restores them wi
     await expect(page.locator('#lssr-desktop').getByRole('tab')).toHaveText(['Missions', 'Buildings']);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lssr2:game.test:windows.places')!).places)).toEqual({});
     await window.getByRole('tab', { name: 'Layout' }).click();
+    await expect(window.getByRole('radio', { name: 'Icon', exact: true })).toBeChecked();
+    await expect(page.locator('#missions_outer')).toHaveAttribute('data-lssr-status', 'shape');
     await expect(window.getByLabel('Compact mission rows in SimModus')).toBeChecked();
     await expect(page.locator('#missions_outer')).toHaveAttribute('data-lssr-compact', '');
     await expect(window.getByRole('button', { name: 'Apply: Mine' })).toBeVisible();

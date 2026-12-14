@@ -21,6 +21,10 @@ lssr:
   channelMigration: "You are using the standalone beta. Back up your settings, disable “LSS-Redesign v2” and install the new installer as an update to LSS-Redesign."
   compactMissions: Compact mission rows in SimModus
   compactHint: Hide the address line to fit more missions in the list.
+  missionStatus: Mission status in the mission list (SimModus)
+  missionStatus_stripe: Coloured bar
+  missionStatus_shape: Icon
+  missionStatus_both: Both
   chatHint: Hint on the chat tab
   chatHint_mentions: Count only @mentions and /w
   chatHint_all: Count every new message
