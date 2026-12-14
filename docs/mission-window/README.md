@@ -1,0 +1,231 @@
+# Mission window design
+
+This is the working design for [SimModus #156](https://github.com/JanSuerth/LSS-Redesign/issues/156). It records planning decisions, not a release inventory. The linked issues track implementation and outstanding questions. Segment numbers stay stable when a player changes the order.
+
+## Segment index
+
+| Segment | In-game term | Decision status | Studies |
+| --- | --- | --- | --- |
+| [01 · Mission information](https://github.com/JanSuerth/LSS-Redesign/issues/223) | Einsatzinformationen | Direction agreed | [personal-vor-ort](studies/personal-vor-ort.png) |
+| [02 · Mission help](https://github.com/JanSuerth/LSS-Redesign/issues/224) | Einsatzhilfe | Direction agreed | [einsatzhilfe-vergleich](studies/einsatzhilfe-vergleich.png) · [fahrzeuganforderungen](studies/fahrzeuganforderungen.png) |
+| [03 · Generation prerequisites](https://github.com/JanSuerth/LSS-Redesign/issues/222) | Voraussetzungen | Direction agreed | [voraussetzungen](studies/voraussetzungen.png) |
+| [04 · Missing requirements](https://github.com/JanSuerth/LSS-Redesign/issues/225) | Fehlende Anforderungen | Direction agreed | [nachforderungen](studies/nachforderungen.png) |
+| [05 · Dispatch rules (AAO)](https://github.com/JanSuerth/LSS-Redesign/issues/226) | AAO | Direction agreed | [aao-vergleich](studies/aao-vergleich.png) |
+| [06 · Available vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/227) | Verfügbare Fahrzeuge | Direction agreed | [fahrzeugliste](studies/fahrzeugliste.png) |
+| [07 · Assigned vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/228) | Alarmierte Fahrzeuge | Partly decided | [im-einsatz](studies/im-einsatz.png) |
+| [08 · Selected vehicles](https://github.com/JanSuerth/LSS-Redesign/issues/229) | Fahrzeugauswahl | Design open | [auswahl](studies/auswahl.png) · [fahrzeugliste](studies/fahrzeugliste.png) |
+| [09 · Patients](https://github.com/JanSuerth/LSS-Redesign/issues/230) | Patienten | Design open | [patienten](studies/patienten.png) |
+| [10 · Prisoners](https://github.com/JanSuerth/LSS-Redesign/issues/231) | Gefangene | Design open | [gefangene](studies/gefangene.png) |
+| [11 · Mission log and replies](https://github.com/JanSuerth/LSS-Redesign/issues/232) | Rückmeldungen | Design open | [rueckmeldungen](studies/rueckmeldungen.png) |
+| [12 · Mission actions](https://github.com/JanSuerth/LSS-Redesign/issues/233) | Einsatzaktionen | Design open | [aktionen](studies/aktionen.png) |
+| [13 · Combined dispatch bar](https://github.com/JanSuerth/LSS-Redesign/issues/234) | Alarmierungsleiste | Partly decided | [alarmierung](studies/alarmierung.png) · [werkzeugleiste](studies/werkzeugleiste.png) · [einsatzfenster](studies/einsatzfenster.png) |
+
+## Reading the studies
+
+Each section links to a preview and a standalone HTML file. On GitHub, use **Download raw file** on the HTML page, then open the saved file in a browser. The studies are in German and use synthetic data without a game connection. The eight interactive comparisons preserve the alternatives considered. The eight static discussion sketches illustrate possible groupings. The decisions below take precedence over earlier graphics.
+
+For example, the original toolbar study allowed detached actions. The agreed dispatch bar moves as one unit. The original personnel mockup used a large block. The agreed design uses a compact row. The vehicle mockup predates the full-height square status option.
+
+## Layout and interaction
+
+Players arrange mission panels as they do on the desktop. A skin change preserves the layout, enabled features and current selection. Each feature owns its behavior and settings. Skins control its appearance through shared components and tokens in light and dark mode.
+
+Players must be able to recreate the v1 SimModus arrangement with v2 panels. Check every new panel against this layout. A tab must accommodate multiple panels together. Keep the mission column on the left and tabs for assigned vehicles, vehicles, patients, actions and log on the right. In Vehicles, keep the combined dispatch bar above the scrollable AAO, selection, outstanding needs, filters and vehicle list. Verify that changing tabs preserves the selection.
+
+Every mission opens with layout editing off. Moving, resizing, docking and rearranging tabs are available only while editing. Hide handles and drop targets during play. Switching tabs and using game controls remain available. Proposed entry point is a pencil icon in the title bar with the tooltip and accessible name “Edit layout” (“Layout bearbeiten”). Offer Save and Cancel while editing. Keep the edit state out of saved layouts.
+
+In layout editing mode, players can reorder the information fields within each configurable panel. Save field order and visibility independently for each panel in each mission layout. Preserve positions when a field is hidden or unavailable, and apply the chosen order within visible and collapsed content. For each field in mission information, mission help and generation prerequisites, players can choose always visible, initially collapsed or hidden. During layout editing, include hidden fields so players can restore them. During play, let players expand details without changing their saved preferences. Omit unavailable values.
+
+Plan First Responder, vehicle suggestions and clearing the selection separately. Each can be enabled on its own. Switching skins must never invoke an action. Save dispatch bar placement with the mission layout. Keep each action available only once.
+
+Mission layouts have their own named presets, reset and backup state per game edition. Restoring one must leave the overview desktop unchanged. Preserve slots for panels that a mission lacks. Allow a player to return to the saved arrangement after cancelling an edit. Keep the existing game controls accessible when a panel cannot be mounted.
+
+## Fixed header
+
+Before a scheduled mission starts, use the v1 SimModus header arrangement. Show the start time, the live countdown to the start and the duration when available in place of the progress bar and remaining work time. Once the mission starts, switch to the regular progress bar and remaining time.
+
+Keep the native mission progress bar in the fixed header. As in v1 SimModus, always show the native countdown immediately to the right of the bar whenever the game provides it. No hover or focus is required. Hide the time label and value when no countdown is available. Its fill represents work remaining and shrinks as work is completed. When 75% remains, the bar is three quarters full. Any percentage label and screen reader announcement for this bar should describe the same remaining work. Check the existing completed-work conversion in the v2 mission model and accessibility labels during implementation.
+
+Still open are the precise position of navigation controls and when to display a numeric percentage. No embedded mission map is planned.
+
+## 01 · Mission information
+
+[Issue #223](https://github.com/JanSuerth/LSS-Redesign/issues/223) · Einsatzinformationen
+
+Group the mission address, creator and creation time in the movable mission information panel, including for alliance missions. Players choose the position of these details by arranging the panel. Keep all three out of the fixed header. Place the native personnel counts by service below these details in one compact row with small coloured numbers and readable labels. Omit a separate heading and border.
+
+Show average credits, mission category (“Einsatzart”) and generation source (“Generiert von”) here as separate fields. Keep the generation source distinct from the player who created the mission. Verify the native fields and availability per edition.
+
+[personal-vor-ort preview](studies/personal-vor-ort.png) · [HTML](studies/personal-vor-ort.html)
+
+## 02 · Mission help
+
+[Issue #224](https://github.com/JanSuerth/LSS-Redesign/issues/224) · Einsatzhilfe
+
+Keep response requirements and mission type details together in one movable panel. Include vehicles and personnel needed at the scene, probabilities, patient and prisoner information, water needs, possible mission expansions and follow-up missions where available. Keep the native help link accessible. Live missing resources belong to a separate panel.
+
+Group water and foam concentrate together under “Wasser und Schaummittel”, with a separate quantity for each. Include breathing apparatus wearers (“Atemschutzgeräteträger”) under personnel requirements.
+
+Treat mission expansions and follow-up missions as two independently configurable groups. Each mission name links to its native help page. In A, list names inline with separators. In B and C, show one mission per row and include its probability only when reliably available for that mission. The current v2 model stores only the linked mission type IDs for these groups.
+
+### Vehicle and personnel requirements
+
+One shared setting per mission layout controls the view for both vehicle and personnel requirements. Changing it updates both together.
+
+- A — Compact list with quantities, short vehicle or personnel labels and conditional probabilities where available.
+- B — Table with vehicle type or personnel category, quantity and probability where available.
+- C — Compare requirements with vehicles and personnel on scene and en route, showing the outstanding need. Treat unavailable counts as unknown.
+
+In B and C, use a shared column grid across the vehicle and personnel sections. Align each heading with its values and use identical column widths across both sections. Right-align numeric values with tabular digits. Check that long labels, differing counts and narrow panels keep corresponding columns aligned. In C, this includes required quantity, probability, on scene, en route and status.
+
+Show patient and prisoner details compactly in A and as one label and value per row in both B and C.
+
+In C, mark a requirement with probability below 100% as missing only when the game explicitly confirms it for the current mission. Until then, show it as unconfirmed even if no matching vehicle is present or en route. For example, a 30% chance of needing a rescue vehicle does not establish a shortage.
+
+[einsatzhilfe-vergleich preview](studies/einsatzhilfe-vergleich.png) · [HTML](studies/einsatzhilfe-vergleich.html)
+
+[fahrzeuganforderungen preview](studies/fahrzeuganforderungen.png) · [HTML](studies/fahrzeuganforderungen.html)
+
+## 03 · Generation prerequisites
+
+[Issue #222](https://github.com/JanSuerth/LSS-Redesign/issues/222) · Voraussetzungen
+
+Provide a separate movable panel for the conditions required for this mission type to be generated. Show required stations, station extensions and vehicles where the game specifies them as generation conditions. Keep these separate from dispatch requirements and live missing resources. Verify the source for each condition. Keep the generation source in mission information. Offer only A (compact inline list with counts) and B (one prerequisite and required count per table row). Store this choice per layout independently of mission help. The mission has already been generated, so omit inventory comparisons.
+
+[voraussetzungen preview](studies/voraussetzungen.png) · [HTML](studies/voraussetzungen.html)
+
+## 04 · Missing requirements
+
+[Issue #225](https://github.com/JanSuerth/LSS-Redesign/issues/225) · Fehlende Anforderungen
+
+Players choose how to display outstanding requirements per mission layout, independently of the empty panel behavior.
+
+- A — Native game message styled with the selected skin.
+- B — Compact list grouped by requirement with quantities.
+- C — Table with the original requested amount, coverage from selected vehicles and estimated remaining need. Update the preview as selection changes. Preserve the actual game request until the game updates it. Show unknown coverage when crew or qualification data is unreliable.
+
+When the game reports no outstanding requirements, players choose the panel behavior per mission layout. Preserve the saved panel position across changes in demand.
+
+- A — Hide the panel and release its space.
+- B — Collapse the panel to a slim header.
+- C — Keep the panel visible with a localized “Keine offenen Anforderungen” message.
+
+[nachforderungen preview](studies/nachforderungen.png) · [HTML](studies/nachforderungen.html)
+
+## 05 · Dispatch rules (AAO)
+
+[Issue #226](https://github.com/JanSuerth/LSS-Redesign/issues/226) · AAO
+
+Players choose the AAO presentation per layout. The bundled “SimModus” layout defaults to B and players can change it independently of the skin.
+
+- A — Preserve the game’s AAO arrangement and apply the selected skin.
+- B — Compact v1-style AAO with one visible row and an option to expand it.
+- C — Configurable column count and categories shown as tabs or groups.
+
+In all three views, players can configure each of the following independently in layout editing mode. Save these choices per layout.
+
+- “Passend” filter for fully available AAO entries.
+- Categories defined by the player in the game.
+- Search by AAO name.
+- Availability indicators.
+- Display of existing keyboard shortcuts.
+- Control to collapse and expand the entire AAO panel during play, independently of the extra rows in compact view.
+
+[aao-vergleich preview](studies/aao-vergleich.png) · [HTML](studies/aao-vergleich.html)
+
+## 06 · Available vehicles
+
+[Issue #227](https://github.com/JanSuerth/LSS-Redesign/issues/227) · Verfügbare Fahrzeuge
+
+Offer A (game-like), B (compact v1-style) and C (extended) per mission layout. The bundled “SimModus” layout starts with B and the square SimDispatcher FMS status display. Let players choose visible columns and their order in all three views. Keep native vehicle selection accessible in every view.
+
+Make the FMS status display a separate layout option across all three views. For “Kompakt”, use the game’s own FMS status element and native styling. The alternative is a SimDispatcher-style square with the status digit centered. The square fills the entire row height without inset or rounded corners. Its width equals the actual row height. Keep the native status value and verify alignment at different row heights.
+
+Keep the vehicle filters and the available vehicle list together in one panel. Moving, docking or grouping the panel in a tab always moves both together. The position of the filters within the panel remains open.
+
+In layout editing mode, players choose which filters to show independently for each mission layout. Offer all seven options.
+
+- Native vehicle categories
+- Text search by vehicle name, type or station
+- Vehicles matching outstanding requests
+- Selected vehicles only
+- Available vehicles only
+- Organisation (fire, EMS, police and others)
+- Distance and travel time
+
+[fahrzeugliste preview](studies/fahrzeugliste.png) · [HTML](studies/fahrzeugliste.html)
+
+## 07 · Assigned vehicles
+
+[Issue #228](https://github.com/JanSuerth/LSS-Redesign/issues/228) · Alarmierte Fahrzeuge
+
+Players can place three groups independently or combine them into one view per mission layout. The groups are open radio requests (FMS 5), vehicles on scene and vehicles en route. Support the v1 SimModus arrangement with all three in one tab in that order. In the combined view, show each vehicle once. While a radio request is open, show the vehicle in the requests group. When the request clears, use its current game status to place it.
+
+**Open** — Choose the vehicle row modes, status treatment, columns, recall controls and indicators for arrival before or after a scheduled start. The three available-vehicle views are a proposal here.
+
+[im-einsatz preview](studies/im-einsatz.png) · [HTML](studies/im-einsatz.html)
+
+## 08 · Selected vehicles
+
+[Issue #229](https://github.com/JanSuerth/LSS-Redesign/issues/229) · Fahrzeugauswahl
+
+**Open** — Decide how to present the current selection and remove individual vehicles. Check that manual, AAO and optional feature selections use the same native state and count. Decide whether to show estimated gaps here or only in panel 4.
+
+[auswahl preview](studies/auswahl.png) · [HTML](studies/auswahl.html)
+
+[fahrzeugliste preview](studies/fahrzeugliste.png) · [HTML](studies/fahrzeugliste.html)
+
+## 09 · Patients
+
+[Issue #230](https://github.com/JanSuerth/LSS-Redesign/issues/230) · Patienten
+
+**Open** — Decide which live patient details and treatment or transport actions appear here. Keep general probabilities in mission help. Review zero, one and 16 patients, including access to the AAO (#100). Preserve native controls and live values.
+
+[patienten preview](studies/patienten.png) · [HTML](studies/patienten.html)
+
+## 10 · Prisoners
+
+[Issue #231](https://github.com/JanSuerth/LSS-Redesign/issues/231) · Gefangene
+
+**Open** — Identify native prisoner details and transport actions across supported editions. Decide the empty state and placement. Review an example with multiple people. Keep possible counts in mission help separate from actual cases.
+
+[gefangene preview](studies/gefangene.png) · [HTML](studies/gefangene.html)
+
+## 11 · Mission log and replies
+
+[Issue #232](https://github.com/JanSuerth/LSS-Redesign/issues/232) · Rückmeldungen
+
+**Open** — Decide how the log, reply field and optional templates fit together. Preserve the native reply field, draft and handlers across tab changes. Confirm that editing a layout never submits a reply.
+
+[rueckmeldungen preview](studies/rueckmeldungen.png) · [HTML](studies/rueckmeldungen.html)
+
+## 12 · Mission actions
+
+[Issue #233](https://github.com/JanSuerth/LSS-Redesign/issues/233) · Einsatzaktionen
+
+**Open** — Inventory the native controls available for owned and alliance missions. Decide placement relative to the header and dispatch bar. Verify unavailable actions stay unavailable. Retain native confirmations and avoid duplicate controls.
+
+[aktionen preview](studies/aktionen.png) · [HTML](studies/aktionen.html)
+
+## 13 · Combined dispatch bar
+
+[Issue #234](https://github.com/JanSuerth/LSS-Redesign/issues/234) · Alarmierungsleiste
+
+Keep the native dispatch controls together with enabled First Responder, vehicle suggestion and clear-selection controls. Only the complete bar can move. Each feature retains its own settings. The SimModus reference places the bar above the AAO in Vehicles. Check footer docking as a second arrangement.
+
+**Open** — Confirm button order, wrapping and how a suggestion handles existing manual choices. Keep suggestion and clearing independent of dispatch.
+
+[alarmierung preview](studies/alarmierung.png) · [HTML](studies/alarmierung.html)
+
+[werkzeugleiste preview](studies/werkzeugleiste.png) · [HTML](studies/werkzeugleiste.html)
+
+[einsatzfenster preview](studies/einsatzfenster.png) · [HTML](studies/einsatzfenster.html)
+
+## Verification
+
+Follow the [v2 rules](../RULES.md) and [test guide](../testing.md). Exercise standalone missions and same-origin frames with keyboard and touch, light and dark skins, and a narrow window. Use synthetic data. Report the edition and whether LSSM v4 was present.
+
+- Compare a routine mission with 16 patients at 1280 × 900. Keep dispatch rules within reach without scrolling through patient cards ([#100](https://github.com/JanSuerth/LSS-Redesign/issues/100)).
+- Keep native values, timers, form ownership and event handlers live. Verify one deliberate press triggers at most one dispatch. Reordering, filtering and changing skins must not dispatch.
+- Exercise two saved layouts with different field orders and visibility. Switch tabs, change skins, load additional vehicles and confirm the current selection survives.
+- Check cost on large missions. Scope observers and batch updates. Never infer missing data from unrelated mission variants.

@@ -92,3 +92,7 @@ Run `npm test` after installing the browser test dependencies described in [Test
 | LSSM v4 compatibility | Check the affected feature with LSSM v4 active, including the fixed mission header if relevant |
 
 Use synthetic data when recording evidence. A screenshot or a DOM fixture with no player data can help a contributor reproduce a layout issue without account access. Note the host, browser, and versions next to the evidence.
+
+## Mission window design
+
+The [v2 mission window design](mission-window/README.md) tracks panel decisions, open questions, implementation issues and synthetic layout studies.
