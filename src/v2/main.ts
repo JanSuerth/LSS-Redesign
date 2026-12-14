@@ -1,4 +1,4 @@
-// Entry point of LSS-Redesign v2, bundled into the userscript by scripts/build-v2.mjs.
+// Entry point of LSS-Redesign v2, bundled into the userscript by scripts/build-v2.mts.
 // v2 is built next to v1 (src/layout/); only one of them runs in the game at a time.
 import { release } from './core/release.ts';
 import { pageOf, sameOriginTop } from './core/page.ts';

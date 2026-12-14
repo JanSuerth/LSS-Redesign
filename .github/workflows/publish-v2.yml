@@ -58,7 +58,7 @@ jobs:
           fi
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          # check.mjs reads pinned layouts from historical commits.
+          # check.mts reads pinned layouts from historical commits.
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -66,7 +66,7 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - run: npm ci
-      - run: node scripts/check.mjs && npm run typecheck
+      - run: node scripts/check.mts && npm run typecheck
       - run: npx playwright install --with-deps chromium
       - run: npm test
       - name: Select a new Nightly or the exact tested prerelease
@@ -88,11 +88,11 @@ jobs:
             test -z "$CANDIDATE"
             version="2.0.$GITHUB_RUN_NUMBER"
             source_sha="$GITHUB_SHA"
-            node scripts/build-v2-release.mjs nightly "$version"
+            node scripts/build-v2-release.mts nightly "$version"
             if [[ "$latest" == v2.* ]]; then
-              node scripts/v2-notes.mjs "$latest"
+              node scripts/v2-notes.mts "$latest"
             else
-              node scripts/v2-notes.mjs
+              node scripts/v2-notes.mts
             fi
           else
             [[ "$CANDIDATE" =~ ^v(2\.0\.[1-9][0-9]{0,7})-nightly$ ]] || {
@@ -120,9 +120,9 @@ jobs:
           LSS_REDESIGN_SIGNING_KEY: ${{ secrets.LSS_REDESIGN_SIGNING_KEY }}
         run: |
           if [[ "${MIGRATE_V1:-}" == true ]]; then
-            node scripts/sign-v2.mjs nightly "$VERSION"
+            node scripts/sign-v2.mts nightly "$VERSION"
           fi
-          node scripts/sign-v2.mjs "$CHANNEL" "$VERSION"
+          node scripts/sign-v2.mts "$CHANNEL" "$VERSION"
       - name: Prepare the shared installer and the 2.0.5 migration URL
         if: inputs.channel == 'stable'
         run: |
@@ -131,7 +131,7 @@ jobs:
           cp .local/v2-release/installer.txt .local/v2-release/lss-redesign-v2.user.js
           cp .local/v2-release/installer.txt "$file"
           cp "$file" "$migration"
-          node scripts/check.mjs --v2-installer
+          node scripts/check.mts --v2-installer
           git add -- "$file" "$migration"
           if git diff --cached --quiet -- "$file" "$migration"; then
             echo "Installer unchanged. Only the signed module needs publishing."

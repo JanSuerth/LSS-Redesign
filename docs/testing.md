@@ -26,7 +26,7 @@ Use `npm run test:headed` to watch the fixtures, `PW_FIREFOX=1 npm test` to add 
 | Version selection | Actual retained 1.8.4/1.8.5 modules, persistent pins, return to Automatic, per-origin selection, existing-tab notification, tampered/offline catalog, invalid pin, fallback and installer-owned recovery |
 | LSSM-style header | Synthetic sticky-header spacer responding to the resize event |
 
-Fixtures in `tests/fixtures/` intentionally contain only sample data. `tests/harness.js` supplies a synchronous Tampermonkey storage mock with cross-document notifications, mocked network transport, and an ephemeral signing key. Game URLs are `https://game.test` and `https://other-game.test`; no request reaches those hosts. The CSS approximates the native structure and is not the game's Bootstrap stylesheet. The suite mocks Tampermonkey and does not load LSSM. See the real Tampermonkey extension section below.
+Fixtures in `tests/fixtures/` intentionally contain only sample data. `tests/harness.ts` supplies a synchronous Tampermonkey storage mock with cross-document notifications, mocked network transport, and an ephemeral signing key. Game URLs are `https://game.test` and `https://other-game.test`; no request reaches those hosts. The CSS approximates the native structure and is not the game's Bootstrap stylesheet. The suite mocks Tampermonkey and does not load LSSM. See the real Tampermonkey extension section below.
 
 ## PR score
 
@@ -38,12 +38,12 @@ To compare locally, run `npm ci` and `npx playwright install chromium` in the cu
 
 ```sh
 git worktree add --detach .score/base origin/main
-if [ -f .score/base/scripts/build-v2.mjs ] && [ -f .score/base/package-lock.json ]; then
+if { [ -f .score/base/scripts/build-v2.mts ] || [ -f .score/base/scripts/build-v2.mjs ]; } && [ -f .score/base/package-lock.json ]; then
   npm ci --prefix .score/base
 fi
-node scripts/pr-score.mjs measure .score/base --allow-missing-build --out .score/base.json --shots .score/shots/base
-node scripts/pr-score.mjs measure --out .score/head.json --shots .score/shots/head
-node scripts/pr-score.mjs report .score/base.json .score/head.json
+node scripts/pr-score.mts measure .score/base --allow-missing-build --out .score/base.json --shots .score/shots/base
+node scripts/pr-score.mts measure --out .score/head.json --shots .score/shots/head
+node scripts/pr-score.mts report .score/base.json .score/head.json
 ```
 
 ## Real Tampermonkey extension
@@ -55,7 +55,7 @@ npm run extension:setup    # once: downloads Tampermonkey into the ignored .loca
 npm run test:extension
 ```
 
-The **Tampermonkey** job in [Checks](../.github/workflows/check.yml) runs `npm run test:extension -- v2.spec.js` on macOS with Chromium’s sandbox enabled. It tests v2 startup on the overview and in a mission frame and checks that settings propagate across tabs. The full local suite also checks the v1 fixtures and the signed v2 installer with temporary test keys. It uses synthetic pages and does not load LSSM v4.
+The **Tampermonkey** job in [Checks](../.github/workflows/check.yml) runs `npm run test:extension -- v2.spec.ts` on macOS with Chromium’s sandbox enabled. It tests v2 startup on the overview and in a mission frame and checks that settings propagate across tabs. The full local suite also checks the v1 fixtures and the signed v2 installer with temporary test keys. It uses synthetic pages and does not load LSSM v4.
 
 The helper enables **Allow user scripts** and installs the script through Tampermonkey. The isolated browser blocks external traffic. The separate setup command downloads the CRX from the Chrome Web Store. CI checks the SHA-256 in the workflow before extraction. A changed package stops the job. To review an update, run `npm run extension:setup` locally, check the version and digest in `.local/extensions/tampermonkey.json`, verify the package source and run the full extension suite. Update the version comment and digest together in a PR. Never commit the extension.
 
@@ -65,11 +65,11 @@ Several browsers can run at once, one per session. All checkouts share one sessi
 
 ## Automated accessibility scans
 
-`tests/accessibility.spec.js` runs axe-core (WCAG 2.0–2.2 A/AA rules) on the overview and scheduled-mission fixtures at 390 and 1280 px, each in light and dark mode. Known findings are listed in the test with their issue and are limited to one rule on one exact target in one view. Two fixture-only areas that the layout does not style are excluded: the map container (placeholder text where the game shows third-party map tiles) and the native footer (no dark-mode link colors in the fixture CSS). A scan covers only the fixture markup and does not replace keyboard, contrast or screen reader checks.
+`tests/accessibility.spec.ts` runs axe-core (WCAG 2.0–2.2 A/AA rules) on the overview and scheduled-mission fixtures at 390 and 1280 px, each in light and dark mode. Known findings are listed in the test with their issue and are limited to one rule on one exact target in one view. Two fixture-only areas that the layout does not style are excluded: the map container (placeholder text where the game shows third-party map tiles) and the native footer (no dark-mode link colors in the fixture CSS). A scan covers only the fixture markup and does not replace keyboard, contrast or screen reader checks.
 
 ## Check a real game view
 
-Run `npm run extension:open -- --url <game address>` to open a visible Chromium window with Tampermonkey and the local development build. Sign in and open the view yourself; every game action stays with the player. On macOS, real game sessions share one sign-in per game host: it is stored encrypted, with its key in a separate test browser keychain that `--sign-in-unlock <password file>` creates or unlocks after a restart, and `--forget-sign-in` deletes it (see the [extension skill](../.claude/skills/lss-browser-extension/SKILL.md#shared-sign-in)). To record the structure of a view without copying page text, paste `scripts/inspect-ui.js` into the browser console. It returns only fixed keys and measurements such as viewport, overflow, and tab counts.
+Run `npm run extension:open -- --url <game address>` to open a visible Chromium window with Tampermonkey and the local development build. Sign in and open the view yourself; every game action stays with the player. On macOS, real game sessions share one sign-in per game host: it is stored encrypted, with its key in a separate test browser keychain that `--sign-in-unlock <password file>` creates or unlocks after a restart, and `--forget-sign-in` deletes it (see the [extension skill](../.claude/skills/lss-browser-extension/SKILL.md#shared-sign-in)). To record the structure of a view without copying page text, run `npm run --silent inspect:ui` and paste its JavaScript output into the browser console. It returns only fixed keys and measurements such as viewport, overflow, and tab counts.
 
 ## Manual acceptance record
 

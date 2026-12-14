@@ -10,7 +10,7 @@ Start with the linked issue, [CONTRIBUTING.md](CONTRIBUTING.md), and [docs/archi
 |---|---|
 | v2 runtime and modules | `src/v2/main.ts`, `src/v2/core/`, one folder per module in `src/v2/modules/` |
 | In-game text | `locales/` (English source in `en.yml`) |
-| Installer and release build | `src/v2/release/loader.ts`, `scripts/build-v2.mjs`, `scripts/build-v2-release.mjs` |
+| Installer and release build | `src/v2/release/loader.ts`, `scripts/build-v2.mts`, `scripts/build-v2-release.mts` |
 | Shared game hosts and installer identity | Metadata in `installer.user.js.in` (its v1 runtime is frozen) |
 | Public keys and build checks | `pages-public-key.json`, `scripts/` |
 
@@ -26,7 +26,7 @@ GitHub Releases delivers Stable and Nightly modules. Tampermonkey updates the [i
 
 ## Verification
 
-- With Node.js 24, run `npm ci`, `node scripts/check.mjs` and `npm run typecheck`. Build a local userscript with `node scripts/build-v2.mjs`. Install Chromium with `npx playwright install chromium`. Run `npm test` (Chromium, including the axe scans) and, for injection-timing or frame changes, `npm run test:extension`, which runs the development build in real Tampermonkey. For installer changes, include the [release checks](docs/releasing.md#v2-channels). [Testing](docs/testing.md)
+- With Node.js 24, run `npm ci`, `node scripts/check.mts` and `npm run typecheck`. Build a local userscript with `node scripts/build-v2.mts`. Install Chromium with `npx playwright install chromium`. Run `npm test` (Chromium, including the axe scans) and, for injection-timing or frame changes, `npm run test:extension`, which runs the development build in real Tampermonkey. For installer changes, include the [release checks](docs/releasing.md#v2-channels). [Testing](docs/testing.md)
 - A live test browser belongs to the thread that started it: never stop, restart or reuse another thread's session, and run `npm run extension:open -- --list` before asking the player to act ([extension skill](.claude/skills/lss-browser-extension/SKILL.md)).
 - Agent workflows live in `.claude/skills/`: `lss-verify`, `lss-browser-extension`, `lss-ui-review` and `lss-release`. Agents without skill support read the `SKILL.md` files directly.
 - For UI changes, check the affected native markup, light and dark theme and a narrow window. Report the game edition or fixture and anything unverified in the pull request.

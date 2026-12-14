@@ -29,13 +29,13 @@ jobs:
         if: github.base_ref != ''
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: node scripts/release.mjs guard "origin/$BASE_REF"
-      - run: node scripts/check.mjs
+        run: node scripts/release.mts guard "origin/$BASE_REF"
+      - run: node scripts/check.mts
       - run: npm ci
-      # v2 (src/v2/) needs esbuild from npm ci; check.mjs stays free of dependencies for the publish workflow.
-      - run: node scripts/build-v2.mjs --check
+      # v2 (src/v2/) needs esbuild from npm ci; check.mts stays free of dependencies for the publish workflow.
+      - run: node scripts/build-v2.mts --check
       # The locale files match English: keys, lists and {placeholders} (#161). Needs the yaml package from npm ci.
-      - run: node scripts/check-locales.mjs
+      - run: node scripts/check-locales.mts
       - run: npm run typecheck
       - run: npx playwright install --with-deps chromium
       - run: npm test
@@ -63,7 +63,7 @@ jobs:
         env:
           # Tampermonkey 5.5.1. Review the new package before changing this pin.
           TAMPERMONKEY_SHA256: b5167937817e636adeba462ed9bf9b32ff01c2888f78a9afc6aa4f8e655fe872
-      - run: npm run test:extension -- v2.spec.js
+      - run: npm run test:extension -- v2.spec.ts
 
   dependency-review:
     if: github.event_name == 'pull_request'

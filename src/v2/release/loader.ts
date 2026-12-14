@@ -33,7 +33,7 @@ interface CachedReleases {
     best: Release | undefined;
 }
 
-// The installer entry point bundled by build-v2-release.mjs.
+// The installer entry point bundled by build-v2-release.mts.
 export async function loadRelease({ channel: initial, version, publicKey }: LoaderOptions) {
     const automatic = 'lssr2:release:automatic';
     const autoCheck = () => GM_getValue(automatic) !== false;
