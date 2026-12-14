@@ -361,7 +361,7 @@ The bundled SimModus layout uses C. Show an icon and text for resource suggestio
 
 In all three styles, wrap buttons automatically onto additional rows when space is limited. Keep their configured order and every available button visible, including in the footer.
 
-**Open** — Decide how a suggestion handles existing manual choices (#240). Keep suggestion and clearing independent of dispatch.
+**[Resource suggestions (#240)](https://github.com/JanSuerth/LSS-Redesign/issues/240)** — Save the resource suggestion mode per layout. A (“Ergänzen”) immediately adds vehicles for unmet requirements when the player requests a suggestion. C (“Vorschau”) shows the proposed additions and applies them only after confirmation. Cancelling leaves the selection unchanged. Both modes preserve all selected vehicles and count their contributions toward the requested needs. The bundled SimModus layout defaults to A. There is no replacement mode. Suggestions and clearing never dispatch.
 
 [Compare dispatch button styles](studies/alarmierungsleiste-vergleich.html) · [Preview](studies/alarmierungsleiste-vergleich.png)
 
