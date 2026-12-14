@@ -23,11 +23,15 @@ This is the working design for [SimModus #156](https://github.com/JanSuerth/LSS-
 
 ## Reading the studies
 
-Each section links to a preview and a standalone HTML file. On GitHub, use **Download raw file** on the HTML page, then open the saved file in a browser. The studies are in German and use synthetic data without a game connection. The fifteen interactive comparisons preserve the alternatives considered. The eight static discussion sketches illustrate possible groupings. The decisions below take precedence over earlier graphics.
+Each section links to a preview and a standalone HTML file. On GitHub, use **Download raw file** on the HTML page, then open the saved file in a browser. The studies are in German and use synthetic data without a game connection. The sixteen interactive comparisons preserve the alternatives considered. The eight static discussion sketches illustrate possible groupings. The decisions below take precedence over earlier graphics.
 
 For example, the original toolbar study allowed detached actions. The agreed dispatch bar moves as one unit. The original personnel mockup used a large block. The agreed design uses a compact row. The vehicle mockup predates the full-height square status option.
 
 ## Layout and interaction
+
+[Compare three layout systems](studies/layoutsysteme.html) · [Preview](studies/layoutsysteme.png) · [Prototype issue #236](https://github.com/JanSuerth/LSS-Redesign/issues/236)
+
+The study compares desktop docking (A), a free grid (B) and extended docking with several panels inside a tab (C). Move the vehicle selection to the highlighted targets by dragging or choosing a destination. Switch tabs to compare which panels remain visible. Save and Cancel affect only the current preview. The study starts in editing mode and limits movement to example positions. The layout system is still under discussion.
 
 Players arrange mission panels as they do on the desktop. A skin change preserves the layout, enabled features and current selection. Each feature owns its behavior and settings. Skins control its appearance through shared components and tokens in light and dark mode.
 
