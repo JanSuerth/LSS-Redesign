@@ -6,6 +6,7 @@ import { fit, fromShares, minimumSizes, toShares, type Box } from '../windows/ge
 import { handlesCss, placeOf, resizeEdges, savePlace, track, visibleArea } from '../windows/handles.ts';
 import { channelChoice } from './channel.ts';
 import { fillBackup } from './backup.ts';
+import { applyCompact, compactKey } from '../sim/list.ts';
 import { chatHintKey, chatHintOf } from '../desktop/hints.ts';
 import { fillFeatures } from './features.ts';
 import { fillLayouts } from './layouts.ts';
@@ -280,8 +281,28 @@ function fillLayout(doc: Document, panel: HTMLElement, t: Text, store: Store) {
         };
         sync();
         desktop.subscribe(sync);
-        panel.append(list, hint, chatHintChoice(doc, t, store), status);
+        panel.append(list, hint);
+        if (doc.getElementById('missions_outer')) panel.append(compactChoice(doc, t, store));
+        panel.append(chatHintChoice(doc, t, store), status);
     });
+}
+
+function compactChoice(doc: Document, t: Text, store: Store) {
+    const group = Object.assign(doc.createElement('div'), { className: 'lssr-choice' });
+    const label = doc.createElement('label');
+    label.style.minHeight = '24px';
+    const input = Object.assign(doc.createElement('input'), { type: 'checkbox' });
+    const hint = Object.assign(doc.createElement('p'), { className: 'lssr-hint', id: 'lssr-compact-hint', textContent: t('compactHint') });
+    input.setAttribute('aria-describedby', hint.id);
+    input.checked = store.get(compactKey) === true;
+    store.watch(compactKey, value => { input.checked = value === true; });
+    input.addEventListener('change', () => {
+        store.set(compactKey, input.checked);
+        applyCompact(doc, input.checked);
+    });
+    label.append(input, doc.createTextNode(t('compactMissions')));
+    group.append(label, hint);
+    return group;
 }
 
 /**

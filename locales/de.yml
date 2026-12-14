@@ -19,6 +19,8 @@ lssr:
   channelReady: "{name} ist bereit. Lade die Seite neu, um zu wechseln."
   channelUnavailable: "{name} ist für v2 derzeit nicht verfügbar oder konnte nicht geprüft werden. {current} bleibt ausgewählt."
   channelMigration: "Du nutzt die separate Beta. Sichere deine Einstellungen, deaktiviere „LSS-Redesign v2“ und installiere den neuen Installer als Update für LSS-Redesign."
+  compactMissions: Kompakte Einsatzzeilen im SimModus
+  compactHint: Blendet die Adresszeile aus, damit mehr Einsätze in die Liste passen.
   chatHint: Hinweis auf dem Chat-Tab
   chatHint_mentions: Nur @Erwähnungen und /w zählen
   chatHint_all: Alle neuen Nachrichten zählen

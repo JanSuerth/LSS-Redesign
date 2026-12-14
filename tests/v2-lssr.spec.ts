@@ -52,10 +52,67 @@ test('the header item opens the LSSR window with its four tabs, and Escape close
     await expect(item).toHaveAttribute('aria-expanded', 'false');
 });
 
+test('compact SimModus rows keep native controls and remember the choice', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en');
+    const row = page.locator('.missionSideBarEntry > .panel').first();
+    const prepare = () => row.evaluate(panel => {
+        panel.querySelector('[data-native-action]')?.remove();
+        panel.querySelector('.panel-heading')!.innerHTML =
+            '<a href="#" class="mission-alarm-button">Alarm</a>'
+            + '<a href="#" class="map_position_mover">Training exercise <small>Example street</small></a>'
+            + '<span class="mission_overview_countdown">04:12</span>';
+    });
+    await prepare();
+    const address = row.locator('.map_position_mover small');
+    const height = () => row.evaluate(panel => panel.getBoundingClientRect().height);
+    const window = await open(page);
+    const compact = window.getByLabel('Compact mission rows in SimModus');
+    await expect(compact).not.toBeChecked();
+    const normal = await height();
+    const nodes = await row.evaluateHandle(panel => [...panel.querySelectorAll('a, small, span, .progress-bar')]);
+    await compact.press('Space');
+    await expect(compact).toBeChecked();
+    await expect(address).toHaveCSS('clip-path', 'inset(50%)');
+    await expect(row.getByRole('link', { name: /Example street/u })).toBeVisible();
+    await expect(row.locator('.mission-alarm-button')).toHaveCSS('height', '24px');
+    await expect(row.getByText('04:12')).toBeVisible();
+    expect(await height()).toBeLessThan(normal);
+    expect(await row.evaluate((panel, original) => original.every((node, i) =>
+        panel.querySelectorAll('a, small, span, .progress-bar')[i] === node), nodes)).toBe(true);
+
+    await page.reload();
+    await prepare();
+    await expect(address).toHaveCSS('clip-path', 'inset(50%)');
+    await open(page);
+    await expect(compact).toBeChecked();
+    await compact.uncheck();
+    await expect(address).toHaveCSS('clip-path', 'none');
+    expect(await height()).toBe(normal);
+});
+
+test('compact rows follow other tabs and leave the Game skin alone', async ({ context, page }) => {
+    const other = await context.newPage();
+    await Promise.all([page, other].map(tab => tab.goto('https://game.test/?lang=en')));
+    const window = await open(page);
+    const compact = window.getByLabel('Compact mission rows in SimModus');
+    const row = other.locator('.missionSideBarEntry > .panel').first();
+    await compact.check();
+    await expect(row).toHaveCSS('min-height', '36px');
+    await window.getByRole('tab', { name: 'Redesign' }).click();
+    await window.getByRole('radio', { name: /Game/u }).check();
+    await expect(row).toHaveCSS('display', 'block');
+    await expect(row).not.toHaveCSS('min-height', '36px');
+    await window.getByRole('radio', { name: /SimModus/u }).check();
+    await expect(row).toHaveCSS('min-height', '36px');
+    await (await open(other)).getByLabel('Compact mission rows in SimModus').uncheck();
+    await window.getByRole('tab', { name: 'Layout' }).click();
+    await expect(compact).not.toBeChecked();
+});
+
 test('the Layout tab shows and hides panels, and the game default brings them all back', async ({ page }) => {
     await page.goto('https://game.test/?lang=en');
     const window = await open(page);
-    const boxes = window.getByRole('checkbox');
+    const boxes = window.getByRole('group', { name: 'Panels' }).getByRole('checkbox');
     await expect(boxes).toHaveCount(5);
     for (const box of await boxes.all()) await expect(box).toBeChecked();
 
@@ -163,6 +220,7 @@ test('a backup holds layout, own layouts and window places, and restores them wi
     await page.goto('https://game.test/?lang=en');
     let window = await open(page);
     await window.getByRole('button', { name: 'Apply: Three columns' }).click();
+    await window.getByLabel('Compact mission rows in SimModus').check();
     await window.getByRole('button', { name: '+ Save current layout' }).click();
     await window.getByRole('textbox', { name: 'Name' }).fill('Mine');
     await page.keyboard.press('Enter');
@@ -173,7 +231,7 @@ test('a backup holds layout, own layouts and window places, and restores them wi
     expect(download.suggestedFilename()).toMatch(/^lss-redesign-v2-game\.test-\d{4}-\d{2}-\d{2}\.json$/u);
     const text = readFileSync(await download.path(), 'utf8');
     const file = JSON.parse(text);
-    expect(file).toMatchObject({ format: 'lss-redesign-v2', version: 1, edition: 'game.test', settings: { skin: 'sim' } });
+    expect(file).toMatchObject({ format: 'lss-redesign-v2', version: 1, edition: 'game.test', settings: { skin: 'sim', compactMissions: true } });
     expect(file.presets.presets.map((preset: { name: string }) => preset.name)).toEqual(['Mine']);
     expect(Object.keys(file.windows.places)).toEqual(['missions']);
 
@@ -184,6 +242,7 @@ test('a backup holds layout, own layouts and window places, and restores them wi
     });
     await page.reload();
     window = await open(page);
+    await window.getByLabel('Compact mission rows in SimModus').uncheck();
     await window.getByRole('button', { name: 'Apply: Game default' }).click();
     await window.getByRole('tab', { name: 'Backup' }).click();
     await window.getByLabel('Backup file').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(text) });
@@ -194,6 +253,8 @@ test('a backup holds layout, own layouts and window places, and restores them wi
     await expect(page.locator('#lssr-desktop').getByRole('tab')).toHaveText(['Missions', 'Buildings']);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lssr2:game.test:windows.places')!).places)).toEqual({});
     await window.getByRole('tab', { name: 'Layout' }).click();
+    await expect(window.getByLabel('Compact mission rows in SimModus')).toBeChecked();
+    await expect(page.locator('#missions_outer')).toHaveAttribute('data-lssr-compact', '');
     await expect(window.getByRole('button', { name: 'Apply: Mine' })).toBeVisible();
 
     // Files of another edition, from v1, or anything else are refused.
@@ -255,10 +316,12 @@ test('a backup holds the language and each feature with its own settings, and re
         .map(key => [key.slice('lssr2:game.test:'.length), JSON.parse(localStorage.getItem(key)!)])));
     const odd = structuredClone(file);
     odd.settings.language = 'xx';
+    odd.settings.compactMissions = 'true';
     odd.settings.features.firstResponder.values['firstResponder.hotkey'] = 'F';
     odd.settings.features.firstResponder.values['firstResponder.other'] = 'kept out';
     odd.settings.features.unknown = { on: true, values: { 'unknown.key': 1 } };
     await restore(odd);
+    await expect(page.locator('#missions_outer')).not.toHaveAttribute('data-lssr-compact', '');
     expect(await stored()).toEqual({
         language: 'auto',
         'feature.firstResponder': true,
