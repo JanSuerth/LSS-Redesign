@@ -20,7 +20,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: npm
@@ -30,7 +30,17 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: node scripts/release.mts guard "origin/$BASE_REF"
-      - run: node scripts/check.mts
+      - name: Check sources and installer
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # Only skip frozen v1 checks for changes confined to known v2 paths (#163).
+          if [[ -n "$BASE_SHA" ]] && git diff --quiet "$BASE_SHA" HEAD -- . \
+              ':(exclude)src/v2/' ':(exclude)locales/' ':(exclude)changes/' ':(exclude)tests/'; then
+            node scripts/check.mts --v2-only
+          else
+            node scripts/check.mts
+          fi
       - run: npm ci
       # v2 (src/v2/) needs esbuild from npm ci; check.mts stays free of dependencies for the publish workflow.
       - run: node scripts/build-v2.mts --check
@@ -54,7 +64,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
       - run: npm ci

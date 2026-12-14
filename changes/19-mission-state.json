@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["SimModus mission list: a triangle for red, a square for yellow and a circle for green make mission states distinguishable without colour. The alarm icon stays visible in forced colours (#19)."]
+}

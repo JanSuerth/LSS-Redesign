@@ -19,9 +19,13 @@ const versionIn = (source: Buffer) => source.toString('utf8').match(/^    const 
 const layoutAt = (commit: string) => execFileSync('git', ['show', `${commit}:src/kartenlayout.js`],
     { cwd: fileURLToPath(root) });
 
+const installer = read(installerFile).toString('utf8');
+const v2Installer = /^\/\/ @version +2\./m.test(installer);
+const v2Only = v2Installer && process.argv[2] === '--v2-only';
 const scripts = readdirSync(new URL('scripts/', root)).filter(name => name.endsWith('.mts') || name.endsWith('.mjs'));
 for (const path of [
-    'src/kartenlayout.js', 'src/pages-runtime.js', 'leitstellenspiel-kartenlayout.user.js',
+    ...(v2Only ? [] : ['src/kartenlayout.js', 'src/pages-runtime.js']),
+    installerFile,
     ...scripts.map(name => `scripts/${name}`),
 ]) {
     // Node 24's --check parses .mts files as JavaScript. Strip types without loading or running the scripts.
@@ -37,8 +41,6 @@ for (const path of [
     }
 }
 execFileSync(process.execPath, ['--check'], { input: read('installer.user.js.in') });
-// src/kartenlayout.js is the published file and must match its parts in src/layout/.
-execFileSync(process.execPath, [fileURLToPath(new URL('scripts/build-layout.mts', root)), '--check'], { stdio: 'inherit' });
 
 // The v2 locale files match English (#161). The check needs the yaml package from npm ci; this script stays free of
 // dependencies for the publish workflow, so it skips the check there. CI also runs it through build-v2.mts --check.
@@ -50,6 +52,52 @@ if (existsSync(new URL('node_modules/yaml/package.json', root))) {
 
 // Pull requests describe changes in changes/; the release workflow turns them into versions.
 readNotes();
+
+const hosts = (source: string) => [...source.matchAll(/^\/\/ @match\s+(\S+)/gm)].map(match => match[1]).sort();
+const installerTemplate = read('installer.user.js.in').toString('utf8');
+// Published installers can predate a host change. Compare the newly built release only.
+if (process.argv[2] === '--v2-installer') {
+    const candidate = read(installerFile).toString('utf8');
+    assert.deepEqual(hosts(candidate), hosts(installerTemplate), 'New installer game hosts');
+    assert.equal(candidate, read('.local/v2-release/lss-redesign-v2.user.js').toString('utf8'), 'Release asset');
+}
+
+const installerIdentity = (source: string) => [...source.matchAll(/^\/\/ @(name|namespace)[ \t]+(.+)$/gm)]
+    .map(([, key, value]) => `${key}: ${value.trim()}`).sort();
+const installedIdentity = ['name: Leitstellenspiel – Kartenlayout', 'namespace: lss-kartenlayout'];
+assert.deepEqual(installerIdentity(installerTemplate), installedIdentity,
+    'Tampermonkey direct updates use the published base name and namespace');
+assert.deepEqual(installerIdentity(installer), installedIdentity, 'Generated installer preserves the Tampermonkey identity');
+const displayNames = [...installerTemplate.matchAll(/^\/\/ @name:([^\s:]+)[ \t]+(.+)$/gm)];
+assert(displayNames.length > 0 && displayNames.every(([, , name]) => name === 'LSS-Redesign'),
+    'The Tampermonkey display name is LSS-Redesign in every listed language');
+assert.equal(new Set(displayNames.map(([, locale]) => locale)).size, displayNames.length,
+    'Each Tampermonkey display language appears once');
+function checkV2Installer(source: string) {
+    execFileSync(process.execPath, ['--check'], { input: source });
+    assert.deepEqual(installerIdentity(source), installedIdentity);
+    assert(hosts(source).length > 0, 'Published installer game hosts');
+    const version = source.match(/^\/\/ @version +(.+)$/m)?.[1];
+    assert.match(version ?? '', /^2\.\d+\.\d+$/);
+    const options = JSON.parse(source.match(/\}\)\((\{.+\})\);\s*$/)?.[1] ?? 'null');
+    assert.deepEqual(options, { channel: 'stable', version, publicKey: readJSON('pages-public-key.json') });
+    for (const field of ['updateURL', 'downloadURL']) {
+        const urls = [...source.matchAll(new RegExp(`^// @${field} +(.+)$`, 'gm'))];
+        assert.deepEqual(urls.map(match => match[1]), [installerURL]);
+    }
+}
+
+if (v2Installer) {
+    checkV2Installer(installer);
+    assert(read(migrationFile).equals(read(installerFile)), 'The 2.0.5 update URL serves the shared installer');
+    if (v2Only) {
+        console.log('Syntax and v2 installer verified. Frozen v1 checks skipped.');
+        process.exit(0);
+    }
+}
+
+// src/kartenlayout.js is the published file and must match its parts in src/layout/.
+execFileSync(process.execPath, [fileURLToPath(new URL('scripts/build-layout.mts', root)), '--check'], { stdio: 'inherit' });
 
 const pages = readJSON<PagesRelease>('docs/layout-release.json');
 assert.equal(pages.schema, 1, 'Pages manifest schema');
@@ -68,14 +116,6 @@ for (const name of readdirSync(new URL('docs/layouts/', root))) {
     assert.equal(sha256(content), match[2], `Retained module digest: ${name}`);
     assert.equal(versionIn(content), match[1], `Retained module version: ${name}`);
     execFileSync(process.execPath, ['--input-type=module', '--check'], { input: content });
-}
-const hosts = (source: string) => [...source.matchAll(/^\/\/ @match\s+(\S+)/gm)].map(match => match[1]).sort();
-const installerTemplate = read('installer.user.js.in').toString('utf8');
-// Published installers can predate a host change. Compare the newly built release only.
-if (process.argv[2] === '--v2-installer') {
-    const candidate = read(installerFile).toString('utf8');
-    assert.deepEqual(hosts(candidate), hosts(installerTemplate), 'New installer game hosts');
-    assert.equal(candidate, read('.local/v2-release/lss-redesign-v2.user.js').toString('utf8'), 'Release asset');
 }
 
 const key = createPublicKey({ format: 'jwk', key: readJSON<JsonWebKey>('pages-public-key.json') });
@@ -106,36 +146,7 @@ const legacyLayout = layoutAt(legacy.commit);
 assert.equal(sha256(legacyLayout), legacy.sha256, 'Legacy release digest');
 assert.equal(versionIn(legacyLayout), legacy.version, 'Legacy layout version');
 
-const installer = read('leitstellenspiel-kartenlayout.user.js').toString('utf8');
-const installerIdentity = (source: string) => [...source.matchAll(/^\/\/ @(name|namespace)[ \t]+(.+)$/gm)]
-    .map(([, key, value]) => `${key}: ${value.trim()}`).sort();
-const installedIdentity = ['name: Leitstellenspiel – Kartenlayout', 'namespace: lss-kartenlayout'];
-assert.deepEqual(installerIdentity(installerTemplate), installedIdentity,
-    'Tampermonkey direct updates use the published base name and namespace');
-assert.deepEqual(installerIdentity(installer), installedIdentity, 'Generated installer preserves the Tampermonkey identity');
-const displayNames = [...installerTemplate.matchAll(/^\/\/ @name:([^\s:]+)[ \t]+(.+)$/gm)];
-assert(displayNames.length > 0 && displayNames.every(([, , name]) => name === 'LSS-Redesign'),
-    'The Tampermonkey display name is LSS-Redesign in every listed language');
-assert.equal(new Set(displayNames.map(([, locale]) => locale)).size, displayNames.length,
-    'Each Tampermonkey display language appears once');
-function checkV2Installer(source: string) {
-    execFileSync(process.execPath, ['--check'], { input: source });
-    assert.deepEqual(installerIdentity(source), installedIdentity);
-    assert(hosts(source).length > 0, 'Published installer game hosts');
-    const version = source.match(/^\/\/ @version +(.+)$/m)?.[1];
-    assert.match(version ?? '', /^2\.\d+\.\d+$/);
-    const options = JSON.parse(source.match(/\}\)\((\{.+\})\);\s*$/)?.[1] ?? 'null');
-    assert.deepEqual(options, { channel: 'stable', version, publicKey: readJSON('pages-public-key.json') });
-    for (const field of ['updateURL', 'downloadURL']) {
-        const urls = [...source.matchAll(new RegExp(`^// @${field} +(.+)$`, 'gm'))];
-        assert.deepEqual(urls.map(match => match[1]), [installerURL]);
-    }
-}
-
-if (/^\/\/ @version +2\./m.test(installer)) {
-    checkV2Installer(installer);
-    assert(read(migrationFile).equals(read(installerFile)), 'The 2.0.5 update URL serves the shared installer');
-} else {
+if (!v2Installer) {
     const embeddedKey = JSON.parse(installer.match(/const publicKey = (\{[^\n]+\});/)?.[1] ?? 'null');
     assert.deepEqual(embeddedKey, readJSON('pages-public-key.json'), 'Installer verification key');
     const embeddedCatalog = installer.match(/const bundledCatalog = (\{[^\n]+\});/);
