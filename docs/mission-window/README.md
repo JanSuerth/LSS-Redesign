@@ -224,7 +224,9 @@ Each layout stores a grouping mode (individual, grouped or automatic) and a conf
 
 Players can search by patient name, required rescue vehicle type or treatment status. While a search term is present, show matching patients individually. Clearing the search restores the previous grouping. Save search visibility per layout. A keeps the field visible, B lets players expand it with a magnifying glass button and C hides it. The bundled SimModus layout defaults to A.
 
-**Open** — Decide how the summary works and which additional live patient details and treatment or transport actions appear here. Keep general probabilities in mission help. Review zero, one and 16 patients, including access to the AAO (#100). Preserve native controls and live values.
+The patient summary shows counts for outstanding needs, stopped treatment, ongoing treatment and all patients, plus a color-coded bar showing the distribution across the three states. Selecting a status count filters the list to that group. Selecting it again clears the filter. Each layout can show the summary always, automatically from a configurable patient count or never. The summary threshold is independent of the grouping threshold. The bundled SimModus layout shows the summary automatically from 31 patients.
+
+**Open** — Decide which additional live patient details and treatment or transport actions appear here. Keep general probabilities in mission help. Review zero, one and 16 patients, including access to the AAO (#100). Preserve native controls and live values.
 
 [patienten preview](studies/patienten.png) · [HTML](studies/patienten.html)
 
