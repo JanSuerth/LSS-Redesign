@@ -365,6 +365,8 @@ In all three styles, wrap buttons automatically onto additional rows when space 
 
 **[Clear selection (#241)](https://github.com/JanSuerth/LSS-Redesign/issues/241)** — Clear all vehicles selected for the current mission, including manual, AAO and resource suggestion selections. Disable the button when the selection is empty. Save the behavior per layout. A clears immediately. B asks for confirmation before clearing. C clears immediately and offers Undo for five seconds. Undo restores only previously selected vehicles that are still available in the same mission. Neither clearing nor undoing dispatches vehicles. The bundled SimModus layout defaults to C.
 
+**[First Responder (#239)](https://github.com/JanSuerth/LSS-Redesign/issues/239)** — Save the First Responder control style per layout. A shows separate buttons for dispatch and for dispatch with alliance sharing. B uses a split button with dispatch as the main action and dispatch with sharing in the dropdown. C shows one button for the action chosen by the player. The bundled SimModus layout defaults to A, as in v1. Keep vehicle types, dispatch behavior and the hotkey independent of the layout. Opening the dropdown never dispatches.
+
 [Compare dispatch button styles](studies/alarmierungsleiste-vergleich.html) · [Preview](studies/alarmierungsleiste-vergleich.png)
 
 The study compares icons only, icons with full labels and a per-button mix using the same six actions and vehicle count. Adjust the available width to test wrapping. In C, choose an icon, text or both for each button. C starts with the agreed SimModus preset. The preview has no game connection and cannot dispatch.
