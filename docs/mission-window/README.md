@@ -17,13 +17,13 @@ This is the working design for [SimModus #156](https://github.com/JanSuerth/LSS-
 | [09 · Patients](https://github.com/JanSuerth/LSS-Redesign/issues/230) | Patienten | Partly decided | [patienten](studies/patienten.png) |
 | [09b · People requiring care](https://github.com/JanSuerth/LSS-Redesign/issues/244) | Zu betreuende Personen | Direction agreed | — |
 | [10 · Prisoners](https://github.com/JanSuerth/LSS-Redesign/issues/231) | Gefangene | Partly decided | [gefangene](studies/gefangene.png) |
-| [11 · Mission log and replies](https://github.com/JanSuerth/LSS-Redesign/issues/232) | Rückmeldungen | Partly decided | [rueckmeldungen](studies/rueckmeldungen.png) |
+| [11 · Mission log and replies](https://github.com/JanSuerth/LSS-Redesign/issues/232) | Rückmeldungen | Partly decided | [A–C](studies/rueckmeldungen-vergleich.png) · [rueckmeldungen](studies/rueckmeldungen.png) |
 | [12 · Mission actions](https://github.com/JanSuerth/LSS-Redesign/issues/233) | Einsatzaktionen | Design open | [aktionen](studies/aktionen.png) |
 | [13 · Combined dispatch bar](https://github.com/JanSuerth/LSS-Redesign/issues/234) | Alarmierungsleiste | Partly decided | [alarmierung](studies/alarmierung.png) · [werkzeugleiste](studies/werkzeugleiste.png) · [einsatzfenster](studies/einsatzfenster.png) |
 
 ## Reading the studies
 
-Each section links to a preview and a standalone HTML file. On GitHub, use **Download raw file** on the HTML page, then open the saved file in a browser. The studies are in German and use synthetic data without a game connection. The ten interactive comparisons preserve the alternatives considered. The eight static discussion sketches illustrate possible groupings. The decisions below take precedence over earlier graphics.
+Each section links to a preview and a standalone HTML file. On GitHub, use **Download raw file** on the HTML page, then open the saved file in a browser. The studies are in German and use synthetic data without a game connection. The eleven interactive comparisons preserve the alternatives considered. The eight static discussion sketches illustrate possible groupings. The decisions below take precedence over earlier graphics.
 
 For example, the original toolbar study allowed detached actions. The agreed dispatch bar moves as one unit. The original personnel mockup used a large block. The agreed design uses a compact row. The vehicle mockup predates the full-height square status option.
 
@@ -273,6 +273,10 @@ The bundled SimModus layout defaults to B (compact) for Prisoners. This panel ap
 The mission log and native reply field move together as one panel. Players can place the field above or below the log and choose whether to show templates and other optional controls. Save these choices per layout. The bundled SimModus layout places the field below the log, as in v1.
 
 **Verification** — Preserve the native reply field, draft and handlers across tab changes. Confirm that editing a layout never submits a reply.
+
+[Compare three log views](studies/rueckmeldungen-vergleich.html) · [Preview](studies/rueckmeldungen-vergleich.png)
+
+The study compares a game-style list, compact messages and chat bubbles. Change the field position, timestamps, highlighting, reply buttons and sort order across all three views. Sending a sample reply updates only the local preview. The compact view is a proposed SimModus default.
 
 [rueckmeldungen preview](studies/rueckmeldungen.png) · [HTML](studies/rueckmeldungen.html)
 
