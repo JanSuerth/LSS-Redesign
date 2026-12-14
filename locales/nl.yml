@@ -167,6 +167,7 @@ names:
   credits: Credits
   coins: Coins
   progress: Inzetvoortgang
+  unknownState: Status van de inzet onbekend
   unattended: Onverwerkt
   attended: Verwerkt, niet aan alle voorwaarden voldaan
   met: In uitvoering, aan alle voorwaarden voldaan

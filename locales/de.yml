@@ -167,6 +167,7 @@ names:
   credits: Credits
   coins: Coins
   progress: Einsatzfortschritt
+  unknownState: Einsatzstatus unbekannt
   unattended: Unbearbeitet
   attended: In Bearbeitung, nicht alle Anforderungen erfüllt
   met: In Bearbeitung, alle Anforderungen erfüllt
