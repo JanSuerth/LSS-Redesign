@@ -117,17 +117,22 @@ ${a} .mw-live[data-sim-mode][data-panel=selection]:has(> [data-field=response]) 
     display:grid; grid-template-columns:auto minmax(0,1fr); align-content:center; column-gap:12px; }
 ${a} .mw-live[data-sim-mode][data-panel=selection] > :not([data-field=summary],[data-field=response]) { grid-column:1 / -1; }
 ${a} .mw-live[data-sim-mode][data-panel=selection] > [data-field=response] { justify-self:start; align-self:center; }
-${s} .mw-response > button {
-    display:inline-flex; align-items:center; gap:5px; height:22px; padding:0 7px; border:1px solid var(--lssr-line);
-    background:var(--lssr-surface); color:var(--lssr-muted); font:600 11.5px var(--lssr-font); box-shadow:none; white-space:nowrap; }
-${s} .mw-response .mw-response-key {
-    display:inline-grid; place-items:center; width:14px; height:14px; border:1px solid currentColor; font:700 10px/1 var(--mw-mono); }
-${s} .mw-response > button[aria-pressed=true] { background:var(--lssr-error); border-color:var(--lssr-error); color:var(--lssr-on-error); }
+/* The response control mounts wherever a panel enables SimModus controls, saved copies included. */
+.mw-stage .mw-response { display:inline-flex; }
+.mw-stage .mw-response > button {
+    display:inline-flex; align-items:center; gap:5px; height:22px; padding:0 7px; border:1px solid var(--lssr-line); border-radius:0;
+    background:var(--lssr-surface); color:var(--lssr-text); font:600 11.5px var(--lssr-font); box-shadow:none; white-space:nowrap; }
+.mw-stage .mw-response .mw-response-key {
+    display:inline-grid; place-items:center; width:14px; height:14px; border:1px solid currentColor;
+    font:700 10px/1 ui-monospace, Menlo, Consolas, monospace; }
+/* On: the error red, darkened so white text keeps 4.5:1 in every skin. */
+.mw-stage .mw-response > button[aria-pressed=true] {
+    background:color-mix(in srgb,var(--lssr-error) 78%,#000); border-color:transparent; color:#fff; }
 /* Off reads as the project's diagonal stroke, as on the mission filters. */
-${s} .mw-response > button[aria-pressed=false] {
+.mw-stage .mw-response > button[aria-pressed=false] {
     background-image:linear-gradient(to top right, transparent calc(50% - .75px), currentColor calc(50% - .75px),
         currentColor calc(50% + .75px), transparent calc(50% + .75px)); }
-${s} .mw-response > button:focus-visible { outline:2px solid var(--lssr-text); outline-offset:1px; position:relative; }
+.mw-stage .mw-response > button:focus-visible { outline:2px solid var(--lssr-text); outline-offset:1px; }
 ${a} .mw-live[data-sim-mode][data-panel=selection] [data-field=summary] b {
     padding:0 5px; margin-inline-start:6px; background:var(--lssr-surface-3); font:700 11px/16px var(--lssr-font); }
 ${a} .mw-live[data-sim-mode][data-panel=selection] > small {

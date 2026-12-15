@@ -30,14 +30,25 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
     let frame = 0;
     let undoTimer = 0;
 
-    /** Vehicles en route whose type can meet a requirement; 0 for an unknown label. */
-    function enRoute(label: string) {
-        const { typesByLabel, normalize } = simVehicleTypes(doc.location.hostname);
-        const types = typesByLabel.get(normalize(label));
-        if (!types) return 0;
-        return latest?.assigned.filter(vehicle => vehicle.driving && types.includes(Number(vehicle.typeId))).length ?? 0;
+    let vehicleTypes: ReturnType<typeof simVehicleTypes> | undefined;
+    /** Counts the vehicles en route that can meet each vehicle requirement, once per refresh, as v1 did. */
+    function enRouteCounts(preview: ReturnType<typeof plan> | null) {
+        const counts = new Map<string, number>();
+        const driving = preview?.assigned.filter(vehicle => vehicle.driving) ?? [];
+        if (!driving.length) return counts;
+        vehicleTypes ??= simVehicleTypes(doc.location.hostname);
+        const { typesByLabel, normalize } = vehicleTypes;
+        for (const need of preview?.needs ?? []) {
+            if (need.kind !== 'vehicles') continue;
+            const types = typesByLabel.get(normalize(need.label));
+            // Without a known type, the game's own type caption of a vehicle may still name the requirement.
+            const count = driving.filter(vehicle => types
+                ? /^\d+$/u.test(vehicle.typeId) && types.includes(Number(vehicle.typeId))
+                : vehicle.type !== '' && normalize(vehicle.type) === normalize(need.label)).length;
+            if (count) counts.set(need.label, count);
+        }
+        return counts;
     }
-    let latest: ReturnType<typeof plan> | null = null;
 
     function plan() {
         const model = readSimModel(doc);
@@ -58,13 +69,13 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
             if (!estimates.length && !comparisons.length) return;
             const missing = doc.getElementById('missing_text');
             const preview = missing && !missing.hidden && !missing.classList.contains('hidden') && textOf(missing) ? plan() : null;
-            latest = preview;
+            const enRoute = comparisons.some(entry => entry.compact) ? enRouteCounts(preview) : new Map<string, number>();
             const estimatesByLabel = [...preview?.open ?? []];
             const rows = (preview?.needs ?? []).map(need => {
                 const index = estimatesByLabel.findIndex(entry => entry.label === need.label);
                 const estimate = need.kind === 'vehicles' && index >= 0 ? estimatesByLabel.splice(index, 1)[0] : undefined;
                 const left = !estimate || estimate.unknown ? null : estimate.afterSelection;
-                return { ...need, left, pending: need.kind === 'vehicles' ? enRoute(need.label) : 0 };
+                return { ...need, left, pending: enRoute.get(need.label) ?? 0 };
             });
             const needs = rows.filter(row => row.left !== 0).map(row => (row.left ?? '?') + ' × ' + row.label);
             for (const estimate of estimates) {
@@ -346,6 +357,8 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
     // matter: the arrival cells change every second and must not wake the planner.
     const driving = doc.getElementById('mission_vehicle_driving');
     if (driving) {
+        // The parent sees the table replaced; the table and its bodies see rows come and go.
+        if (driving.parentElement) observer.observe(driving.parentElement, { childList: true });
         observer.observe(driving, { childList: true });
         for (const body of (driving as HTMLTableElement).tBodies ?? []) observer.observe(body, { childList: true });
     }

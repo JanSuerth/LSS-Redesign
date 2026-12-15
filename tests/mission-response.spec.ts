@@ -70,3 +70,25 @@ test('the en-route count follows the vehicles en route table', async ({ page }) 
     await page.locator('#mission_vehicle_driving tbody').evaluate(body => body.append((body as HTMLTableSectionElement).rows[0].cloneNode(true)));
     await expect(pending).toHaveText('+2 anfahrend');
 });
+
+test('a field of the game that arrives later replaces the response fallback', async ({ page }) => {
+    await openSim(page, 'lang=de');
+    const toggle = page.locator('.mw-response > button');
+    await toggle.click();
+    await expect(page.locator('input[data-mw-response]')).toHaveCount(1);
+    await page.locator('#mission-form').evaluate(form => form.insertAdjacentHTML('afterbegin', '<input type="hidden" id="sonderrechte" name="sonderrechte" value="1">'));
+    await expect(page.locator('input[data-mw-response]')).toHaveCount(0);
+    await expect(page.locator('#mission-form input[name="sonderrechte"]')).toHaveCount(1);
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    // The game changes its field by property; the reflected attribute keeps the control in step.
+    await page.locator('#sonderrechte').evaluate(input => input.setAttribute('value', '0'));
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('only SimModus selections mount the response control', async ({ page }) => {
+    await page.goto(`${origin}/missions/1?kind=own&vehicleTable&lang=de`);
+    await page.locator('#mw-layout').selectOption('native');
+    await expect(page.locator('.mw-response')).toHaveCount(0);
+    await page.locator('#mw-layout').selectOption('sim');
+    await expect(page.locator('.mw-response')).toHaveCount(1);
+});
