@@ -1,0 +1,111 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { buildV2 } from '../scripts/build-v2.mts';
+import { fulfillFixture } from './read-fixture.ts';
+
+const origin = 'https://game.test';
+const dispatchPanel = '.mw-panel[data-panel=dispatch]';
+const aaoPanel = '.mw-panel[data-panel=aao]';
+const liveBar = 'liveBar&firstResponder=own&vehicleTable';
+let script: string;
+
+test.beforeAll(async () => { script = await buildV2(); });
+test.beforeEach(async ({ context }) => {
+    await context.route('**/*', route => fulfillFixture(route, new URL(route.request().url()).pathname, {
+        '/missions/1': 'mission.html',
+    }));
+    await context.addInitScript(source => { window.unsafeWindow = window; new Function(source)(); }, script);
+});
+
+async function openSim(page: Page, theme: string, scenario: string) {
+    await page.goto(`${origin}/missions/1?kind=own&lang=de&theme=${theme}&${scenario}`);
+    await page.locator('#mw-layout').selectOption('sim');
+    await expect(page.locator('body')).toHaveClass(theme === 'dark' ? /\bdark\b/ : /\bbright\b/);
+}
+
+async function expectFullyVisible(control: Locator, panel: string) {
+    await expect(control).toBeVisible();
+    await expect(control).toBeInViewport({ ratio: 1 });
+    expect(await control.evaluate((node, selector) => {
+        const bounds = node.getBoundingClientRect();
+        const container = node.closest(selector)!.getBoundingClientRect();
+        return bounds.width > 0 && bounds.height > 0
+            && bounds.left >= container.left && bounds.right <= container.right
+            && bounds.top >= container.top && bounds.bottom <= container.bottom;
+    }, panel), 'control is fully inside its panel').toBe(true);
+}
+
+for (const viewport of [{ width: 1280, height: 800 }, { width: 900, height: 700 }]) {
+    for (const theme of ['light', 'dark']) {
+        test.describe(`${viewport.width}x${viewport.height}, ${theme}`, () => {
+            test.use({ viewport, reducedMotion: 'no-preference' });
+            test.beforeEach(async ({ page }) => {
+                await page.addInitScript(() => localStorage.setItem('lssr2:game.test:feature.firstResponder', 'true'));
+            });
+
+            test('wrapped alarm controls fit in the strip and only the primary glows', async ({ page }) => {
+                await openSim(page, theme, liveBar);
+                const bar = page.locator(`${dispatchPanel} #container_navbar_alarm`);
+                await expectFullyVisible(bar.locator('#mission_alarm_btn'), dispatchPanel);
+                await expectFullyVisible(bar.locator('a.alert_next'), dispatchPanel);
+                const formControls = page.locator('#mission-form #dispatch_buttons');
+                await expect(formControls).toHaveCount(1);
+                await expect(formControls).toBeHidden();
+                await expect(page.locator('#mission-form .vehicle_checkbox:checked')).toHaveCount(1);
+
+                const alarmControls = page.locator(
+                    ':is(#mission_alarm_btn, #alert_btn, .alert_next, .alert_next_alliance, .lssr-first-responder > button):visible',
+                );
+                await expect.poll(() => alarmControls.evaluateAll(nodes => nodes.filter(node =>
+                    [null, '::before', '::after'].some(pseudo =>
+                        getComputedStyle(node, pseudo).animationName.includes('mw-alarm-orbit')),
+                ).map(node => node.id))).toEqual(['mission_alarm_btn']);
+            });
+
+            test('one click on the native alarm records one native action', async ({ page }) => {
+                await openSim(page, theme, liveBar);
+                const alarm = page.locator(`${dispatchPanel} #container_navbar_alarm #mission_alarm_btn`);
+                await expect(page.locator('#mission-form .vehicle_checkbox:checked')).toHaveCount(1);
+                expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+                await alarm.click();
+                expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
+                expect(await page.evaluate(() => window.__firstResponderActions)).toEqual([]);
+            });
+
+            test('AAO category tabs share a row with the fully visible first rule', async ({ page }) => {
+                await openSim(page, theme, 'aaoCategories');
+                const group = page.locator(`${aaoPanel} #mission-aao-group`);
+                // This fixture also includes the generic mission's placeholder tabs.
+                const tabs = group.locator(':scope > div > #aao-tabs');
+                const firstRule = group.locator('.tab-pane.active > .row > .aao-tab > .aao_btn').first();
+                await expect(tabs).toBeVisible();
+                await expectFullyVisible(firstRule, aaoPanel);
+                const tabBounds = (await tabs.boundingBox())!;
+                const ruleBounds = (await firstRule.boundingBox())!;
+                expect(ruleBounds.x, 'first rule starts beside the tabs').toBeGreaterThanOrEqual(tabBounds.x + tabBounds.width);
+                expect(ruleBounds.y, 'first rule starts before the tabs end').toBeLessThan(tabBounds.y + tabBounds.height);
+                expect(ruleBounds.y + ruleBounds.height, 'first rule ends below the tabs top').toBeGreaterThan(tabBounds.y);
+            });
+
+            test('native layout restores the original form controls between SimModus visits', async ({ page }) => {
+                await openSim(page, theme, liveBar);
+                const layout = page.locator('#mw-layout');
+                const formControls = page.locator('#mission-form > .pull-right > #dispatch_buttons');
+                const original = await formControls.elementHandle();
+                const submit = formControls.locator('input#alert_btn[type=submit]');
+                const next = formControls.locator('a#alert_next_btn.alert_next');
+                const originalSubmit = await submit.elementHandle();
+                const originalNext = await next.elementHandle();
+                await expect(formControls).toBeHidden();
+                await layout.selectOption('native');
+                await expect(formControls).toBeVisible();
+                await expect(submit).toBeVisible();
+                await expect(next).toBeVisible();
+                expect(await submit.evaluate((node, native) => node === native, originalSubmit)).toBe(true);
+                expect(await next.evaluate((node, native) => node === native, originalNext)).toBe(true);
+                await layout.selectOption('sim');
+                expect(await formControls.evaluate((node, native) => node === native, original)).toBe(true);
+                await expect(formControls).toBeHidden();
+            });
+        });
+    }
+}
