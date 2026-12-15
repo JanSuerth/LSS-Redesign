@@ -316,6 +316,11 @@ ${people} .mission_patient > .mwp-commands { grid-column:6; justify-self:end; }
 
 const pane = `${a} .mw-sim-frame > .mw-tabs`;
 export const simPaneStyle = `
+/* An empty tab reads as SimDispatcher's empty state: one quiet line in the middle of the pane. */
+${pane} .mw-live:has(> .mw-empty:not([hidden])):not(:has(> :not(.mw-empty,[hidden],.mw-suppressed,script,style))) {
+    display:grid; place-items:center; min-height:120px; height:100%; }
+${pane} .mw-live:has(> .mw-empty:not([hidden])):not(:has(> :not(.mw-empty,[hidden],.mw-suppressed,script,style))) > .mw-empty {
+    color:var(--lssr-muted); font-size:13px; }
 /* A two-panel column in a tab gives an empty second panel (prisoners, usually) only its title row. */
 ${pane} .mw-split[data-kind=column]:has(> :nth-child(2):last-child > .mw-live > .mw-empty:not([hidden])):not(:has(> :first-child:nth-last-child(2) > .mw-live > .mw-empty:not([hidden]))) {
     grid-template-rows:minmax(0,1fr) auto !important; }
