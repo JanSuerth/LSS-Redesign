@@ -89,12 +89,14 @@ ${a} .mw-split:has(> .mw-panel[data-panel=selection]):has(> .mw-panel[data-panel
     display:flex !important; align-items:stretch; gap:0; background:var(--lssr-surface); border-bottom:1px solid var(--lssr-line); }
 ${a} .mw-split > .mw-panel[data-panel=selection]:has(> .mw-live[data-sim-mode]) { flex:1 1 0; min-width:220px; border:0; overflow:hidden; }
 ${a} .mw-split > .mw-panel[data-panel=dispatch]:has(> .mw-live[data-sim-mode]) { flex:0 1 auto; min-width:0; border:0; overflow:visible; }
-${a} .mw-live[data-sim-mode][data-panel=selection] { gap:12px; padding:6px 10px; min-height:44px; flex-wrap:nowrap; }
+/* The count sits above the estimate of what is still missing, so the estimate gets the whole width. */
+${a} .mw-live[data-sim-mode][data-panel=selection] {
+    flex-direction:column; align-items:stretch; justify-content:center; gap:2px; padding:4px 10px; min-height:44px; flex-wrap:nowrap; }
 ${a} .mw-live[data-sim-mode][data-panel=selection] [data-field=summary] { font:700 14px var(--lssr-font); white-space:nowrap; }
 ${a} .mw-live[data-sim-mode][data-panel=selection] [data-field=summary] b {
     padding:0 5px; margin-inline-start:6px; background:var(--lssr-surface-3); font:700 11px/16px var(--lssr-font); }
 ${a} .mw-live[data-sim-mode][data-panel=selection] > small {
-    max-height:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--lssr-error); font:600 12px var(--lssr-font); }
+    max-height:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--lssr-error); font:600 11px/14px var(--lssr-font); }
 ${bar} { flex-wrap:wrap; justify-content:flex-end; gap:6px; padding:6px 10px; min-height:44px; height:100%; box-sizing:border-box; background:transparent; }
 /* The game wraps its own controls in Bootstrap navbar boxes; they join the strip as they are. */
 ${bar} :is(.container-fluid,.navbar-header,.navbar-header > .flex-row,.navbar-header > .btn-group) { display:contents; }
