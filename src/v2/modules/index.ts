@@ -4,6 +4,8 @@ import { desktop } from './desktop/index.ts';
 import { firstResponder } from './first-responder/index.ts';
 import { lssr } from './lssr/index.ts';
 import { missionFeedback } from './mission-feedback/index.ts';
+import { missionWindow } from './mission-window/index.ts';
+import { missionFeatures } from './mission-window/replies.ts';
 import { names } from './names/index.ts';
 import { sim } from './sim/index.ts';
 import { skinsModule } from './skins/index.ts';
@@ -17,5 +19,7 @@ export const modules = checkModules([
     sim,
     firstResponder,
     missionFeedback,
+    ...missionFeatures,
+    missionWindow,
     names,
 ]);

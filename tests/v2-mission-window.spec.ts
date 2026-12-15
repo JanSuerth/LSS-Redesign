@@ -1,0 +1,193 @@
+import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { buildV2 } from '../scripts/build-v2.mts';
+import { fulfillFixture } from './read-fixture.ts';
+
+const origin = 'https://game.test';
+let script: string;
+test.beforeAll(async () => { script = await buildV2(); });
+test.beforeEach(async ({ context }) => {
+    await context.route('**/*', route => {
+        const { pathname } = new URL(route.request().url());
+        if (pathname === '/host') return route.fulfill({ contentType: 'text/html',
+            body: '<iframe width="580" height="800" title="Mission" src="/missions/1?kind=alliance&vehicleTable&theme=dark&lang=en"></iframe>' });
+        return fulfillFixture(route, pathname, { '/missions/1': 'mission.html', '/': 'overview.html' });
+    });
+    await context.addInitScript(source => { window.unsafeWindow = window; new Function(source)(); }, script);
+});
+
+for (const framed of [false, true]) {
+    test('the original controls survive preset changes and the modal editor ' + (framed ? 'in a frame' : 'standalone'), async ({ page }) => {
+        await page.goto(origin + (framed ? '/host' : '/missions/1?kind=alliance&vehicleTable&lang=en'));
+        const view = framed ? page.frameLocator('iframe') : page;
+        const chooser = view.locator('#mw-layout');
+        const field = view.locator('#mission_reply_content');
+        const box = view.locator('input.vehicle_checkbox').first();
+        const original = await box.elementHandle();
+        await field.fill('draft');
+        await box.check();
+        for (const id of ['sim', 'compact', 'overview', 'native']) {
+            await chooser.selectOption(id);
+            await expect(chooser).toHaveValue(id);
+            expect(await original.evaluate(node => node === document.querySelector('input.vehicle_checkbox'))).toBe(true);
+            expect(await box.evaluate(node => (node as HTMLInputElement).form === document.getElementById('mission-form'))).toBe(true);
+            await expect(view.locator('form form')).toHaveCount(0);
+            await expect(view.locator('#container_navbar_alarm')).toHaveCount(1);
+            await expect(view.locator('#new_mission_reply')).toHaveCount(1);
+            await expect(field).toHaveValue('draft');
+            await expect(box).toBeChecked();
+        }
+        await view.locator('#mw-edit').click();
+        const editor = view.locator('dialog.lssr-mw-editor');
+        await expect(editor).toBeVisible();
+        const scenario = editor.locator('.mwe-scenario');
+        await expect(scenario).toHaveValue('full');
+        await expect(scenario.locator('option')).toHaveCount(7);
+        await scenario.selectOption('small');
+        await page.keyboard.press('Escape');
+        await expect(editor).toBeVisible();
+        await box.evaluate(node => (node as HTMLElement).focus());
+        expect(await editor.evaluate(node => node.contains(document.activeElement))).toBe(true);
+        await editor.locator('.mwe-cancel').click();
+        await expect(editor).toHaveCount(0);
+        await expect(field).toHaveValue('draft');
+        await expect(box).toBeChecked();
+        expect(await box.evaluate(() => window.__nativeActions)).toBe(0);
+        await view.locator('#mw-edit').click();
+        await expect(scenario).toHaveValue('full');
+        await editor.locator('.mwe-cancel').click();
+    });
+}
+
+test('saving a draft activates one personal layout and later saves edit it in place', async ({ page }) => {
+    await page.goto(origin + '/missions/1?kind=own&lang=en');
+    await page.locator('#mw-edit').click();
+    page.once('dialog', async prompt => {
+        expect(prompt.type()).toBe('prompt');
+        await prompt.accept('Training');
+    });
+    await page.locator('.mwe-save').click();
+    const chooser = page.locator('#mw-layout');
+    await expect(chooser.locator('option:checked')).toHaveText('Training');
+    await page.reload();
+    await expect(chooser.locator('option:checked')).toHaveText('Training');
+    await page.locator('#mw-edit').click();
+    await page.locator('.mwe-save').click();
+    await expect(chooser.locator('option')).toHaveCount(5);
+    await expect(page.locator('.lssr-mw-editor')).toHaveCount(0);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});
+
+test('one press after editing still reaches the native dispatch control exactly once', async ({ page }) => {
+    await page.addInitScript(() => {
+        localStorage.setItem('lssr2:game.test:feature.firstResponder', 'true');
+        localStorage.setItem('lssr2:game.test:firstResponder.types', '[8]');
+        localStorage.setItem('lssr2:game.test:firstResponder.hotkey', '"f"');
+    });
+    await page.goto(origin + '/missions/1?kind=own&vehicleTable&firstResponder=own&lang=en');
+    await page.locator('#mw-edit').click();
+    await page.locator('.mwe-handle').focus();
+    await page.keyboard.press('f');
+    expect(await page.evaluate(() => window.__firstResponderActions)).toEqual([]);
+    await page.locator('.mwe-cancel').click();
+    await page.locator('#mw-layout').selectOption('overview');
+    await page.locator('.lssr-first-responder button').first().click();
+    expect(await page.evaluate(() => window.__firstResponderActions)).toEqual(['select:1', 'alarmNext']);
+});
+
+test('switches tabs by keyboard and preserves the previous tab for the next mission', async ({ page }) => {
+    await page.goto(origin + '/missions/1?kind=own&lang=en&patients=16&vehicleTable&aaoGrid');
+    await page.locator('#mw-layout').selectOption('sim');
+    const tabs = page.locator('.mw-tabbar');
+    const vehicles = tabs.getByRole('tab', { name: 'Vehicles', exact: true });
+    await vehicles.click();
+    await expect(page.locator('#mission-aao-group')).toBeInViewport();
+    await vehicles.press('ArrowRight');
+    await expect(tabs.getByRole('tab', { name: 'People' })).toHaveAttribute('aria-selected', 'true');
+    await page.goto(origin + '/missions/1?kind=own&lang=en');
+    await expect(page.locator('.mw-panel[data-panel=patients] .mw-empty')).toBeVisible();
+    await expect(tabs.getByRole('tab', { name: 'People' })).toHaveAttribute('aria-selected', 'true');
+    const scan = await new AxeBuilder({ page }).include('.mw-tabbar').include('.mw-tools')
+        .withRules(['aria-valid-attr-value', 'button-name', 'select-name', 'aria-required-children']).analyze();
+    expect(scan.violations).toEqual([]);
+});
+
+test('reply templates insert editable localized drafts without submitting', async ({ page }) => {
+    await page.addInitScript(() => {
+        localStorage.setItem('lssr2:game.test:feature.replyTemplates', 'true');
+        localStorage.setItem('lssr2:game.test:mission.replyTemplates', JSON.stringify([{ name: 'Example', text: '{mission} / {patients}' }]));
+    });
+    await page.goto(origin + '/missions/1?kind=alliance&lang=en');
+    const field = page.locator('#mission_reply_content');
+    await field.fill('Test ');
+    await page.locator('.mw-reply-templates select').selectOption({ index: 1 });
+    await expect(field).toHaveValue('Test Alliance training exercise / 0');
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});
+
+test('grouping, clearing, undo and opening the FR menu never dispatch', async ({ page }) => {
+    await page.addInitScript(() => {
+        for (const key of ['firstResponder', 'clearSelection']) localStorage.setItem('lssr2:game.test:feature.' + key, 'true');
+        localStorage.setItem('lssr2:game.test:firstResponder.types', '[8]');
+        const root = { kind: 'column', children: [
+            { kind: 'panel', panel: 'dispatch', frMode: 'split', buttonStyle: 'icons' },
+            { kind: 'panel', panel: 'vehicles' },
+            { kind: 'panel', panel: 'selection', groupByType: true },
+        ] };
+        localStorage.setItem('lssr2:game.test:mission.presets', JSON.stringify({ version: 1, active: 'own-actions',
+            personal: [{ name: 'Actions', id: 'own-actions', root, navigation: 'footer' }] }));
+    });
+    await page.goto(origin + '/missions/1?kind=own&vehicleTable&firstResponder=own&lang=en');
+    const toggle = page.locator('.mw-fr-toggle');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const clear = page.locator('[data-mw-action=clear]');
+    const previous = page.locator('.vehicle_checkbox').nth(3);
+    await expect(previous).toBeChecked();
+    await clear.click();
+    await expect(clear).toBeDisabled();
+    const box = page.locator('.vehicle_checkbox:enabled').first();
+    await box.check();
+    await expect(page.locator('.mw-selection details summary')).toContainText('(1)');
+    await clear.click();
+    await expect(box).not.toBeChecked();
+    await page.locator('[data-mw-action=undo]').click();
+    await expect(box).toBeChecked();
+    await page.selectOption('#mw-layout', 'native');
+    await expect(toggle).toHaveCount(0);
+    await expect(page.locator('.lssr-first-responder button:visible')).toHaveCount(2);
+    expect(await page.evaluate(() => window.__firstResponderActions)).toEqual(['select:4', 'select:1', 'select:1', 'select:1']);
+});
+
+test('tab indicators count live patients and only replies received while hidden', async ({ page }) => {
+    await page.goto(origin + '/missions/1?kind=alliance&patients=16&lang=en');
+    await page.selectOption('#mw-layout', 'sim');
+    const badge = page.locator('[data-counter=unread]');
+    await expect(badge).toHaveCount(0);
+    const patients = page.locator('[data-counter=patients]');
+    await expect(patients).toHaveText('16');
+    await page.locator('.mission_patient').first().evaluate(node => node.remove());
+    await expect(patients).toHaveText('15');
+    await page.locator('#mission_replies').evaluate(list => list.append(document.createElement('li')));
+    await expect(badge).toHaveText('1');
+    await page.locator('[role=tab]:has([data-counter=unread])').click();
+    await expect(badge).toHaveCount(0);
+    await page.locator('#mission_replies').evaluate(list => list.append(document.createElement('li')));
+    await expect(badge).toHaveCount(0);
+});
+
+test('SimDispatcher status remains square at the full row height, including wrapped rows', async ({ page }) => {
+    await page.goto(origin + '/missions/1?kind=own&lang=en&vehicleTable');
+    await page.selectOption('#mw-layout', 'sim');
+    const row = page.locator('#mission-form tbody tr').first();
+    for (const size of [48, 65, 36]) {
+        await row.evaluate((node, n) => { (node as HTMLElement).style.height = n + 'px'; }, size);
+        await expect.poll(() => row.evaluate(el => {
+            const badge = el.querySelector('.building_list_fms')!.getBoundingClientRect();
+            const height = el.getBoundingClientRect().height;
+            return Math.max(Math.abs(height - badge.height), Math.abs(height - badge.width));
+        })).toBeLessThan(1);
+    }
+    await page.selectOption('#mw-layout', 'native');
+    expect(await row.evaluate(node => (node as HTMLElement).style.getPropertyValue('--mw-fms'))).toBe('');
+});
