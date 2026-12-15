@@ -8,6 +8,8 @@ const fleet = `${a} .mw-live[data-panel=vehicles][data-sim-mode]`;
 const bar = `${a} .mw-live[data-sim-mode] #container_navbar_alarm`;
 const mono = 'ui-monospace, Menlo, Consolas, monospace';
 export const simStyle = `
+/* In a v2 window the frame bar pads the body; the mission fills the rest exactly (all layouts). */
+body:has(> .lssr-frame-bar) #iframe-inside-container.mw-host { height:calc(100dvh - var(--lssr-size-head,39px)); }
 ${s} { --mw-mono:${mono}; --mw-tint:color-mix(in srgb,var(--lssr-text) 10%,transparent);
     --mw-tint-2:color-mix(in srgb,var(--lssr-text) 16%,transparent); }
 ${s} :is(button,input,select,.btn,.label,.badge) { border-radius:0; }
@@ -64,7 +66,7 @@ ${a} .mw-sim-left #amount_of_people .amount_of_people_label:has(.label-danger) {
 ${a} .mw-sim-left .mw-comparison > div { padding:5px 0; font-size:13px; }
 ${a} .mw-sim-left .mw-comparison > div::before { content:"⊗"; margin-inline-end:6px; color:var(--lssr-error); font-size:13px; }
 ${a} .mw-sim-left .mw-comparison > div { justify-content:flex-start; }
-${a} .mw-sim-left .mw-comparison > div > strong { margin-inline-start:auto; font:600 13px var(--mw-mono); }
+${a} .mw-sim-left .mw-comparison > div > strong { margin-inline-start:auto; padding-inline-start:8px; flex:none; white-space:nowrap; font:600 13px var(--mw-mono); }
 ${a} .mw-sim-left .mw-comparison > div > strong[data-label]::after { content:" " attr(data-label); text-transform:lowercase; }
 ${a} .mw-sim-left .mw-original-notice { color:var(--lssr-muted); font-weight:500; }
 
@@ -89,7 +91,7 @@ ${a} .mw-live[data-sim-mode][data-panel=selection] > small {
 ${bar} { flex-wrap:wrap; justify-content:flex-end; gap:6px; padding:6px 10px; min-height:44px; height:100%; box-sizing:border-box; background:transparent; }
 /* The game wraps its own controls in Bootstrap navbar boxes; they join the strip as they are. */
 ${bar} :is(.container-fluid,.navbar-header,.navbar-header > .flex-row,.navbar-header > .btn-group) { display:contents; }
-${bar} #navbar-alarm-spacer { display:none; }
+${bar} #navbar-alarm-spacer, ${bar} :is(#mission_previous_mission_btn,#mission_next_mission_btn) { display:none; }
 ${bar}:has(#alert_btn) #mission_alarm_btn, ${bar} #mission_alliance_share_btn { display:none; }
 /* The form repeats the alarm controls at the top of the list; the strip already holds the bar's own. */
 ${s}:has(#container_navbar_alarm :is(#alert_btn,#mission_alarm_btn)) #mission-form > .pull-right:has(> #dispatch_buttons) { display:none; }
@@ -129,6 +131,11 @@ ${fleet} .mw-free button:hover { color:var(--lssr-text); }
 ${fleet} .mw-free button:is([aria-pressed=true],[aria-expanded=true]) {
     background:var(--lssr-primary); color:var(--lssr-on-primary); }
 ${fleet} .mw-free input { flex:1 1 180px; background:var(--lssr-surface); padding-inline:10px; }
+${fleet} #mission-form .missing_vehicles_load {
+    display:flex; align-items:center; justify-content:center; gap:6px; min-height:32px; margin:0; border:0; border-radius:0;
+    background:color-mix(in srgb,var(--lssr-info) 12%,var(--lssr-surface)); color:var(--lssr-text); font:600 12px var(--lssr-font);
+    box-shadow:inset 3px 0 var(--lssr-info); text-shadow:none; }
+${fleet} #mission-form .missing_vehicles_load:hover { background:color-mix(in srgb,var(--lssr-info) 20%,var(--lssr-surface)); }
 ${fleet} #mission-form #tabs { background:var(--lssr-surface-2); border-bottom:1px solid var(--lssr-line); padding:0 6px; }
 ${fleet} #mission-form #tabs > li > a { padding:5px 9px; font-size:12px; color:var(--lssr-muted); background:transparent; border-bottom-width:2px; }
 ${fleet} #mission-form #tabs > li.active > a { color:var(--lssr-text); background:transparent; font-weight:600; }
@@ -171,7 +178,8 @@ ${a} .mw-live[data-sim-mode][data-panel=aao] #mission-aao-group > div:has(> #aao
 ${a} .mw-live[data-sim-mode][data-panel=aao] #mission-aao-group > div > #aao-tabs { flex:none; border:0; }
 ${a} .mw-live[data-sim-mode][data-panel=aao] #mission-aao-group > div > .tab-content { flex:1 1 0; min-width:0; }
 ${a} .mw-live[data-sim-mode][data-panel=aao] .tab-pane > .row { display:flex; flex-wrap:wrap; gap:5px; margin:0; }
-${a} .mw-live[data-sim-mode][data-panel=aao] .tab-pane > .row > .aao-tab { display:contents; }
+${a} .mw-live[data-sim-mode][data-panel=aao] .tab-pane > .row > * { display:contents; }
+${a} .mw-live[data-sim-mode][data-panel=aao] .tab-pane br { display:none; }
 ${a} .mw-live[data-sim-mode][data-panel=aao]:not([data-mw-expanded]) .tab-pane > .row {
     flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; }
 ${a} .mw-live[data-sim-mode][data-panel=aao]:not([data-mw-expanded]) .tab-pane .aao_btn { flex:none; white-space:nowrap; }
@@ -238,4 +246,56 @@ ${people} .mission_patient > [data-mwp-field=needs] { grid-column:4; justify-sel
     background:color-mix(in srgb,var(--lssr-error) 16%,transparent); color:var(--lssr-text); font-size:12.5px; }
 ${people} .mission_patient > [data-mwp-field=transport] { grid-column:5; color:var(--lssr-muted); }
 ${people} .mission_patient > .mwp-commands { grid-column:6; justify-self:end; }
+`;
+
+const pane = `${a} .mw-sim-frame > .mw-tabs`;
+export const simPaneStyle = `
+/* A tab with one panel needs no second heading: the tab names it. */
+${pane} > .mw-panel > .mw-panel-title { display:none; }
+${pane} > .mw-split > .mw-panel > .mw-panel-title {
+    min-height:30px; padding:4px 10px; background:var(--lssr-surface-2); color:var(--lssr-muted);
+    font:600 11.5px var(--lssr-font); letter-spacing:.05em; text-transform:uppercase; }
+
+/* Actions: SimDispatcher rows, a quiet star, one 28px button per row. */
+${pane} .mw-live[data-panel=actions] { padding:0; }
+${pane} .mw-action-list { gap:0; }
+${pane} .mw-action-list details { gap:0; }
+${pane} .mw-action-filters { padding:6px 10px; gap:6px; border-bottom:1px solid var(--lssr-line); }
+${pane} .mw-action-list :is(input,button) { min-height:28px; border-radius:0; font-size:12px; }
+${pane} .mw-action-list button { border:0; background:var(--mw-tint); font-weight:600; padding:0 12px; }
+${pane} .mw-action-list button:not(:disabled):hover { background:var(--mw-tint-2); }
+${pane} .mw-action-list summary { min-height:30px; display:flex; align-items:center; gap:6px; padding:4px 10px; list-style:none;
+    border-bottom:1px solid var(--lssr-line); color:var(--lssr-muted); font:600 11.5px var(--lssr-font); letter-spacing:.05em; text-transform:uppercase; cursor:pointer; }
+${pane} .mw-action-list summary::-webkit-details-marker { display:none; }
+${pane} .mw-action-list summary::before { content:"▾"; font-size:10px; }
+${pane} .mw-action-list details:not([open]) > summary::before { content:"▸"; }
+${pane} .mw-action-list[data-style=compact] .mw-action-row { gap:10px; padding:6px 10px; min-height:48px; flex-wrap:nowrap; }
+${pane} .mw-action-row > button:first-child { width:28px; min-width:28px; padding:0; background:transparent; color:var(--lssr-muted); font-size:15px; }
+${pane} .mw-action-row > button:first-child[aria-pressed=true] { color:var(--lssr-warning-text); box-shadow:none; }
+${pane} .mw-action-meta { min-width:0; }
+${pane} .mw-action-meta strong { font-size:13.5px; font-weight:600; }
+${pane} .mw-action-meta small { font-size:12px; line-height:1.35; }
+${pane} .mw-action-meta small + small { font-size:11px; }
+${pane} .mw-action-row > [data-mw-action] { flex:0 0 auto; min-width:190px; justify-content:center; }
+${pane} .mw-action-row > [data-mw-action]:disabled { background:transparent; box-shadow:inset 0 0 0 1px var(--lssr-line); }
+${pane} .mw-action-list button[data-mw-action=finish] { border:0; box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lssr-warning) 60%,transparent); }
+${pane} .mw-action-list button[data-mw-action=share]:enabled { background:var(--mw-share); color:var(--mw-share-text); }
+
+/* Log: one line per reply, time in monospace, the reply box at the foot. */
+${pane} .mw-live[data-panel=log] { padding:0; display:flex; flex-direction:column; min-height:100%; }
+${pane} .mw-live[data-panel=log] > [data-field=messages] { flex:1 1 auto; }
+${pane} .mw-live[data-panel=log] #mission_replies { gap:0; margin:0; }
+${pane} .mw-live[data-panel=log] #mission_replies > li {
+    max-width:none; align-self:stretch; padding:8px 10px; border:0; border-bottom:1px solid var(--lssr-line); border-radius:0;
+    background:transparent; font-size:13px; }
+${pane} .mw-live[data-panel=log] #mission_replies > li > :first-child { font:600 12px var(--mw-mono); color:var(--lssr-muted); margin-inline-end:6px; }
+${pane} .mw-live[data-panel=log] #mission_replies a { color:var(--lssr-text); font-weight:600; text-decoration:none; }
+${pane} .mw-live[data-panel=log] #mission_replies a:hover { text-decoration:underline; }
+${pane} .mw-live[data-panel=log] > [data-field=reply] { position:sticky; bottom:0; padding:8px 10px; border-top:4px solid var(--lssr-surface-3);
+    background:var(--lssr-surface-2); }
+${pane} .mw-live[data-panel=log] #new_mission_reply h4 { margin:0 0 6px; font:700 13px var(--lssr-font); }
+${pane} .mw-live[data-panel=log] #new_mission_reply :is(input.form-control,.btn,.input-group-addon) {
+    height:32px; border-radius:0; box-shadow:none; }
+${pane} .mw-live[data-panel=log] #new_mission_reply .input-group-addon { padding:0; border:0; background:transparent; }
+${pane} .mw-live[data-panel=log] #new_mission_reply .btn { border:0; padding:0 16px; font:600 12px var(--lssr-font); }
 `;

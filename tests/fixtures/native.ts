@@ -566,8 +566,8 @@ document.getElementById('form_settings')?.addEventListener('submit', event => {
         // Rules sorted into the player's own categories: one tab per category above a grid of columns.
         const group = document.getElementById('mission-aao-group')!;
         const names = ['Engine', 'Ladder', 'Ambulance', 'Patrol', 'Command unit', 'Rescue', 'Hazmat', 'Boat', 'Pump', 'Foam', 'Tow truck', 'Helicopter'];
-        const columns = [0, 1, 2, 3, 4, 5].map(index => `<div class="aao-tab col-sm-2 col-xs-4">${names.slice(index * 2, index * 2 + 2)
-            .map(name => `<a href="#" class="btn btn-xs btn-default aao aao_searchable aao_btn" data-native-action><span class="label label-success"><span class="glyphicon glyphicon-ok"></span></span> ${name}</a> `).join('')}</div>`).join('');
+        const columns = [0, 1, 2, 3, 4, 5].map(index => `<div class="col-sm-2 col-xs-4">${names.slice(index * 2, index * 2 + 2)
+            .map(name => `<a href="#" class="btn btn-xs btn-default aao aao_searchable aao_btn" data-native-action><span class="label label-success"><span class="glyphicon glyphicon-ok"></span></span> ${name}</a><br>`).join('')}</div>`).join('');
         group.insertAdjacentHTML('beforeend', '<div><ul class="nav nav-tabs" id="aao-tabs"><li class="active"><a href="#aao_category_1">Units</a></li><li><a href="#aao_category_2">Extra</a></li></ul>'
             + `<div class="tab-content"><div id="aao_category_1" class="aao-tab tab-pane fade active in"><div class="row">${columns}</div></div>`
             + '<div id="aao_category_2" class="aao-tab tab-pane fade"><div class="row"></div></div></div></div><br><div id="aao_without_category" class="aao-tab active pull-right"></div><div class="clearfix"></div>');
