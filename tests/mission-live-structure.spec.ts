@@ -76,7 +76,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 900, height: 700 
                 const group = page.locator(`${aaoPanel} #mission-aao-group`);
                 // This fixture also includes the generic mission's placeholder tabs.
                 const tabs = group.locator(':scope > div > #aao-tabs');
-                const firstRule = group.locator('.tab-pane.active > .row > .aao-tab > .aao_btn').first();
+                const firstRule = group.locator('.tab-pane.active > .row > * > .aao_btn').first();
                 await expect(tabs).toBeVisible();
                 await expectFullyVisible(firstRule, aaoPanel);
                 const tabBounds = (await tabs.boundingBox())!;
