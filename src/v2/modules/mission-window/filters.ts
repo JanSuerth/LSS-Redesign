@@ -9,6 +9,14 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text) {
     const rules = item.panel === 'aao';
     const target = body.querySelector<HTMLElement>(rules ? '#mission-aao-group' : '#mission-form');
     if (!target) return () => {};
+    const headers: HTMLElement[] = [];
+    if (!rules) {
+        for (const cell of target.querySelectorAll('thead th[aria-label]:empty')) {
+            const text = Object.assign(doc.createElement('span'), { className: 'mw-header-text', textContent: cell.getAttribute('aria-label') });
+            headers.push(text);
+            cell.append(text);
+        }
+    }
     const enabled = (key: string) => !item.disabledOptions?.includes(key);
     const tools = Object.assign(doc.createElement('div'), { className: 'mw-filters' });
     const text = (key: string) => t('option.' + key);
@@ -147,6 +155,7 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text) {
     apply();
     return () => {
         observer.disconnect();
+        for (const text of headers) text.remove();
         cancelAnimationFrame(frame);
         target.removeEventListener('change', schedule);
         for (const node of target.querySelectorAll<HTMLElement>('[data-mw-filtered],[data-mw-column],tr.mw-columns')) {
@@ -159,6 +168,7 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text) {
 }
 
 export const filterCss = `
+.mw-header-text { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
 .mw-filters { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-bottom:5px; font-size:12px; }
 .mw-filters > :is(input, select, button), .mw-reply-templates select {
     color:var(--lssr-text); background:var(--lssr-surface); border:1px solid var(--lssr-field);
@@ -169,7 +179,8 @@ export const filterCss = `
 .mw-live :is([data-mw-filtered], [hidden]), .mw-live[data-mw-no-search] .mission_vehicle_search_input,
 .mw-live[data-mw-folded] > :not(.mw-filters), .mw-live[data-mw-no-badges] .aao_btn .label { display:none !important; }
 .mw-live[data-mw-keys] .aao_btn[accesskey]::after { content:' [' attr(accesskey) ']'; }
-.mw-live[data-view=compact]:not([data-mw-expanded]) #mission_aao_no_category { max-height:30px; overflow:hidden; }
+.mw-live[data-view=compact]:not([data-mw-expanded]) #mission_aao_no_category { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; }
+.mw-live[data-view=compact]:not([data-mw-expanded]) #mission_aao_no_category .aao_btn { flex:none; white-space:nowrap; }
 .mw-live[data-view=table] #mission_aao_no_category { display:grid; grid-template-columns:repeat(var(--mw-columns),minmax(0,1fr)); gap:4px; margin:0; }
 .mw-live[data-view=table] #mission_aao_no_category > .aao-tab { display:contents; }
 .mw-live[data-groups=true] #mission-aao-group .tab-pane { display:block; opacity:1; }

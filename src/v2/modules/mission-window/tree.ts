@@ -8,6 +8,10 @@ const css = `
 .mw-tree [data-mw-path][hidden] { display:none !important; }
 .mw-tree > [data-mw-path] { flex:1 0 100%; }
 .mw-split { display:grid; gap:5px; overflow:auto; }
+.mw-tree,.mw-tabs { container-type:inline-size; }
+@container (max-width:950px) { .mw-split { --mw-dispatch-height:100px; } }
+@container (max-width:550px) { .mw-split { --mw-dispatch-height:138px; } }
+.mw-tree [role=tabpanel]:focus-visible { outline:2px solid var(--lssr-primary); outline-offset:-2px; }
 .mw-tabs { display:flex; flex-direction:column; gap:4px; overflow:hidden; }
 .mw-tabs > [data-mw-path] { flex:1 1 0; }
 .mw-tabs[data-edge=bottom] { flex-direction:column-reverse; }
@@ -97,8 +101,15 @@ export function trackTemplate(node: Group, available?: number): string {
     }
     const total = tracks.reduce((n, track) => n + (track.pixels ? 0 : track.weight), 0);
     // Browsers leave unallocated space when all fr values sum to less than one.
-    return tracks.map(({ min, pixels, weight }) => pixels ? pixels + 'px'
-        : `minmax(${min}px,${weight / (total || 1) * 100}fr)`).join(' ');
+    return tracks.map(({ min, pixels, weight }, index) => {
+        const child = node.children[index];
+        if (node.kind === 'column' && child.kind === 'panel' && child.panel === 'dispatch'
+            && sizes[index] === 'auto' && !node.measured?.[index] && !node.limits?.[index]) {
+            return 'var(--mw-dispatch-height,64px)';
+        }
+        return pixels ? pixels + 'px'
+        : `minmax(${min}px,${weight / (total || 1) * 100}fr)`;
+    }).join(' ');
 }
 
 let serial = 0;
@@ -125,7 +136,7 @@ export function renderTree(doc: Document, root: Tree, t: Text, content: (item: I
             panel.dataset.mwPath = path;
             panel.dataset.panel = node.panel;
             if (!editing && node.panel !== 'dispatch') {
-                panel.append(Object.assign(doc.createElement('h3'), { className: 'mw-panel-title', textContent: t('panel.' + node.panel) }));
+                panel.append(Object.assign(doc.createElement('h2'), { className: 'mw-panel-title', textContent: t('panel.' + node.panel) }));
             }
             const body = content(node);
             body.classList.add('mw-panel-body');
@@ -182,6 +193,7 @@ export function renderTree(doc: Document, root: Tree, t: Text, content: (item: I
             button.append(Object.assign(doc.createElement('span'), { className: 'mw-tab-label', textContent: name }));
             child.id = button.id + '-view';
             child.setAttribute('role', 'tabpanel');
+            if (!editing) child.tabIndex = 0;
             child.setAttribute('aria-labelledby', button.id);
             button.setAttribute('aria-controls', child.id);
             button.addEventListener('click', () => select(index, true));
