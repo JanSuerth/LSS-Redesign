@@ -69,6 +69,11 @@ ${a} .mw-sim-left > .mw-panel:has(> .mw-live > .mw-empty:not([hidden])) > .mw-pa
 
 /* Mission title and the personnel on scene as small monospace chips. */
 ${a} .mw-sim-left .mw-panel[data-panel=info] .mw-panel-body { padding-top:0; }
+/* In a window the title bar carries the mission name, so the game's own address line beside the icon becomes the
+   heading, and the panel's copy of the address steps aside. */
+${a} .mw-sim-left #mission_general_info:has(> #missionH1.lssr-bar-source) > small {
+    color:var(--lssr-text); font:600 14px/1.3 var(--lssr-font); }
+${a} .mw-sim-left .mw-panel[data-panel=info]:has(#mission_general_info > #missionH1.lssr-bar-source + small:not(:empty)) .mw-live > [data-field=address] { display:none; }
 ${a} .mw-sim-left #amount_of_people { display:flex; flex-wrap:wrap; gap:4px; float:none; line-height:1.4; }
 ${a} .mw-sim-left #amount_of_people .amount_of_people_label {
     display:inline-flex; gap:5px; padding:1px 6px; border:1px solid var(--lssr-line); background:var(--lssr-surface);
