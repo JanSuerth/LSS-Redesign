@@ -1,0 +1,41 @@
+import type { Group, Item, Layout, Panel, Text, Tree } from './types.ts';
+
+const row = (sizes: string[], ...children: Tree[]): Group => ({ kind: 'row', sizes, children });
+const column = (sizes: string[], ...children: Tree[]): Group => ({ kind: 'column', sizes, children });
+const tabs = (names: string[], icons: string[], ...children: Tree[]): Group =>
+    ({ kind: 'tabs', names: names.map(name => '@tab.' + name), icons, children });
+
+/** New objects on every read so editing a draft never changes the shipped presets. */
+export function builtins(t: Text): Layout[] {
+    const make = (id: string, root: Tree, navigation: Layout['navigation'] = 'footer'): Layout =>
+        ({ id, name: t('preset.' + id), root, navigation });
+    const panel = (panel: Panel): Item => ({ kind: 'panel', panel });
+    const compact = (id: Panel): Item => ({ ...panel(id), view: 'compact' });
+    const people = (view = 'compact', details = false) => column(['2fr', '1fr', '1fr'],
+        { ...panel('patients'), view, ...(details ? { peopleCollapsed: ['details'] } : {}) },
+        { ...panel('care'), view }, { ...panel('prisoners'), view });
+    const help = () => tabs(['help', 'requirements'], ['?', '✓'], panel('help'), panel('requirements'));
+    const fleet = () => column(['auto', 'auto', 'auto', 'auto', '1fr'],
+        { ...panel('dispatch'), buttonStyle: 'mixed', styles: { next: 'icons', alliance: 'icons', clear: 'icons' },
+            order: ['suggest', 'clear', 'dispatch', 'next', 'alliance', 'firstResponder'] }, compact('aao'), compact('selection'), panel('missing'),
+        { ...compact('vehicles'), status: 'square' });
+    const assigned = (): Item => ({ ...compact('assigned'), status: 'square' });
+    const native = column(['1fr', 'auto'], row(['1fr', '1fr'],
+        column(['auto', 'auto', 'auto', '1fr', '1fr'], panel('info'), panel('missing'),
+            panel('aao'), help(), panel('assigned')),
+        column(['auto', '1fr', '1fr'], panel('selection'), panel('vehicles'),
+            column(['1fr', '1fr'], panel('log'), tabs(['people', 'actions'], [], people('native'), panel('actions'))))),
+    panel('dispatch'));
+    const sim = row(['3fr', '7fr'], column(['auto', '1fr'], panel('info'), help()),
+        { ...tabs(['assigned', 'vehicles', 'people', 'actions', 'log'], ['⚑', '▤', '♟', '⚙', '✉'],
+            assigned(), fleet(), people('compact', true), { ...compact('actions'), quickPosition: 'header',
+                quick: ['reload', 'help', 'share', 'recall'] }, { ...compact('log'), templateMode: 'menu' }),
+            initial: 1, tabMode: 'individual', modes: Array(5).fill('responsive') });
+    const small = row(['1fr', '3fr'], column(['auto', '1fr'], compact('info'), help()),
+        tabs(['vehicles', 'assigned', 'people', 'actions', 'log'], ['▤', '⚑', '♟', '⚙', '✉'],
+            fleet(), assigned(), people(), compact('actions'), compact('log')));
+    const wide = row(['3fr', '5fr', '4fr'],
+        column(['auto', '1fr', '1fr'], panel('info'), help(), tabs(['log', 'actions'], [], panel('log'), panel('actions'))),
+        fleet(), column(['1fr', '1fr'], assigned(), people()));
+    return [make('native', native), make('sim', sim), make('compact', small), make('overview', wide, 'header')];
+}
