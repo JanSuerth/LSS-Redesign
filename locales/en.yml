@@ -250,6 +250,12 @@ missionWindow:
     y: "In progress"
     g: "Requirements met"
     b: "Scheduled"
+  response:
+    label: "Response"
+    toggle: "Siren"
+    siren: "Lights and siren"
+    noSiren: "No lights or siren"
+    hint: "Applies to the next dispatch"
   option:
     filterRules: "Filter dispatch rules …"
     noRules: "No matching dispatch rules"
@@ -429,6 +435,8 @@ missionWindow:
     labelFilters: "Filters"
     labelList: "List"
     labelSummary: "Summary"
+    labelResponse: "Response"
+    sampleResponse: "Lights and siren · No lights or siren"
     labelMessages: "Messages"
     labelReply: "Reply"
     labelRequirements: "Requirements"

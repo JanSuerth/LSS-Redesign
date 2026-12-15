@@ -250,6 +250,12 @@ missionWindow:
     y: "In Bearbeitung"
     g: "Bedarf erfüllt"
     b: "Geplant"
+  response:
+    label: "Anfahrt"
+    toggle: "Sondersignal"
+    siren: "Mit Sondersignal"
+    noSiren: "Ohne Sondersignal"
+    hint: "Gilt für die nächste Alarmierung"
   option:
     filterRules: "AAO filtern …"
     noRules: "Keine passenden AAO"
@@ -429,6 +435,8 @@ missionWindow:
     labelFilters: "Filter"
     labelList: "Liste"
     labelSummary: "Übersicht"
+    labelResponse: "Anfahrt"
+    sampleResponse: "Mit Sondersignal · Ohne Sondersignal"
     labelMessages: "Nachrichten"
     labelReply: "Rückmeldung"
     labelRequirements: "Anforderungen"

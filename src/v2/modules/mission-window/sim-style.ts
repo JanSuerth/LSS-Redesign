@@ -100,12 +100,28 @@ ${a} .mw-sim-left .mwp-counts span { font-size:12.5px; color:var(--lssr-muted); 
 /* Selection and alarm controls share one 44px strip. */
 ${a} .mw-split:has(> .mw-panel[data-panel=selection]):has(> .mw-panel[data-panel=dispatch]) {
     display:flex !important; align-items:stretch; gap:0; background:var(--lssr-surface); border-bottom:1px solid var(--lssr-line); }
-${a} .mw-split > .mw-panel[data-panel=selection]:has(> .mw-live[data-sim-mode]) { flex:1 1 0; min-width:220px; border:0; overflow:hidden; }
+${a} .mw-split > .mw-panel[data-panel=selection]:has(> .mw-live[data-sim-mode]) { flex:1 1 0; min-width:250px; border:0; overflow:hidden; }
 ${a} .mw-split > .mw-panel[data-panel=dispatch]:has(> .mw-live[data-sim-mode]) { flex:0 1 auto; min-width:0; border:0; overflow:visible; }
 /* The count sits above the estimate of what is still missing, so the estimate gets the whole width. */
 ${a} .mw-live[data-sim-mode][data-panel=selection] {
     flex-direction:column; align-items:stretch; justify-content:center; gap:2px; padding:4px 10px; min-height:44px; flex-wrap:nowrap; }
 ${a} .mw-live[data-sim-mode][data-panel=selection] [data-field=summary] { font:700 14px var(--lssr-font); white-space:nowrap; }
+/* The count and the response choice share the first line; the estimate of what is still missing gets the second. */
+${a} .mw-live[data-sim-mode][data-panel=selection]:has(> [data-field=response]) {
+    display:grid; grid-template-columns:auto minmax(0,1fr); align-content:center; column-gap:12px; }
+${a} .mw-live[data-sim-mode][data-panel=selection] > :not([data-field=summary],[data-field=response]) { grid-column:1 / -1; }
+${a} .mw-live[data-sim-mode][data-panel=selection] > [data-field=response] { justify-self:start; align-self:center; }
+${s} .mw-response > button {
+    display:inline-flex; align-items:center; gap:5px; height:22px; padding:0 7px; border:1px solid var(--lssr-line);
+    background:var(--lssr-surface); color:var(--lssr-muted); font:600 11.5px var(--lssr-font); box-shadow:none; white-space:nowrap; }
+${s} .mw-response .mw-response-key {
+    display:inline-grid; place-items:center; width:14px; height:14px; border:1px solid currentColor; font:700 10px/1 var(--mw-mono); }
+${s} .mw-response > button[aria-pressed=true] { background:var(--lssr-error); border-color:var(--lssr-error); color:var(--lssr-on-error); }
+/* Off reads as the project's diagonal stroke, as on the mission filters. */
+${s} .mw-response > button[aria-pressed=false] {
+    background-image:linear-gradient(to top right, transparent calc(50% - .75px), currentColor calc(50% - .75px),
+        currentColor calc(50% + .75px), transparent calc(50% + .75px)); }
+${s} .mw-response > button:focus-visible { outline:2px solid var(--lssr-text); outline-offset:1px; position:relative; }
 ${a} .mw-live[data-sim-mode][data-panel=selection] [data-field=summary] b {
     padding:0 5px; margin-inline-start:6px; background:var(--lssr-surface-3); font:700 11px/16px var(--lssr-font); }
 ${a} .mw-live[data-sim-mode][data-panel=selection] > small {

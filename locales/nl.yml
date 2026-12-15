@@ -250,6 +250,12 @@ missionWindow:
     y: "In behandeling"
     g: "Vereisten vervuld"
     b: "Gepland"
+  response:
+    label: "Aanrijden"
+    toggle: "Prio 1"
+    siren: "Prio 1"
+    noSiren: "Prio 2"
+    hint: "Geldt voor de volgende alarmering"
   option:
     filterRules: "Filter inzetregels …"
     noRules: "Geen passende inzetregels"
@@ -429,6 +435,8 @@ missionWindow:
     labelFilters: "Filters"
     labelList: "Lijst"
     labelSummary: "Overzicht"
+    labelResponse: "Aanrijden"
+    sampleResponse: "Prio 1 · Prio 2"
     labelMessages: "Berichten"
     labelReply: "Reactie"
     labelRequirements: "Benodigdheden"

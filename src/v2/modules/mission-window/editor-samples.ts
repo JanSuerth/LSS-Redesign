@@ -9,7 +9,7 @@ export const fields: Record<Panel, string[]> = {
     aao: ['filters', 'list'],
     vehicles: ['distance', 'filters', 'list'],
     assigned: ['requests', 'scene', 'driving'],
-    selection: ['summary', 'list'],
+    selection: ['summary', 'response', 'list'],
     patients: ['summary', 'list'],
     care: ['summary', 'list'],
     prisoners: ['summary', 'list'],

@@ -1,0 +1,49 @@
+import { expect, test, type Page } from '@playwright/test';
+import { buildV2 } from '../scripts/build-v2.mts';
+import { fulfillFixture } from './read-fixture.ts';
+
+const origin = 'https://game.test';
+let script: string;
+
+test.beforeAll(async () => { script = await buildV2(); });
+test.beforeEach(async ({ context }) => {
+    await context.route('**/*', route => fulfillFixture(route, new URL(route.request().url()).pathname, {
+        '/missions/1': 'mission.html',
+    }));
+    await context.addInitScript(source => { window.unsafeWindow = window; new Function(source)(); }, script);
+});
+
+async function openSim(page: Page, query: string) {
+    await page.goto(`${origin}/missions/1?kind=own&vehicleTable&liveBar&${query}`);
+    await page.locator('#mw-layout').selectOption('sim');
+}
+
+test('without the game switch, the response choice adds the native field only while it is off', async ({ page }) => {
+    await openSim(page, 'lang=de');
+    const toggle = page.locator('.mw-response > button');
+    const field = page.locator('#mission-form input[name="sonderrechte"]');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(toggle).toHaveAccessibleName(/Sondersignal/u);
+    await expect(field).toHaveCount(0);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(field).toHaveValue('0');
+    await toggle.click();
+    await expect(field).toHaveCount(0);
+    await toggle.click();
+    await expect(field).toHaveCount(1);
+    // Other layouts have no response control, so the field leaves with SimModus.
+    await page.locator('#mw-layout').selectOption('native');
+    await expect(field).toHaveCount(0);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});
+
+test('with the game switch, one press clicks the switch once and adds no field', async ({ page }) => {
+    await openSim(page, 'lang=nl&specialRights');
+    const toggle = page.locator('.mw-response > button');
+    await expect(toggle).toHaveText(/Prio 1/u);
+    await toggle.click();
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
+    await expect(page.locator('#mission-form input[name="sonderrechte"]')).toHaveCount(1);
+    await expect(page.locator('input[data-mw-response]')).toHaveCount(0);
+});

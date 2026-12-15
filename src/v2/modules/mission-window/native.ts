@@ -4,6 +4,7 @@ import { textOf } from '../sim/model.ts';
 import { ordered, titleCase } from './editor-samples.ts';
 import { assignedPanels } from './native-assigned.ts';
 import { vehicleActions } from './native-vehicles.ts';
+import { responseControl } from './response.ts';
 import { nativeCss, forecast } from './native-view.ts';
 import type { Item, Text } from './types.ts';
 
@@ -272,6 +273,11 @@ export function nativePanels(doc: Document, t: Text) {
                 if (vehicles) {
                     vehicles.selection(item, field('summary'), field('list'));
                     if (item.estimate !== false) vehicles.addEstimate(field('list'));
+                }
+                if (item.simMode && form) {
+                    const response = responseControl(doc, t, form);
+                    field('response').append(response.node);
+                    cleanup.push(response.restore);
                 }
                 break;
             case 'patients':
