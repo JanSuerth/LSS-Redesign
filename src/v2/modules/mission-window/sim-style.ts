@@ -11,12 +11,14 @@ export const simStyle = `
 /* The window frame keeps 32px free for the game's fixed alarm bar (windows/frame.ts). The mission window docks
    that bar in a panel, so it fills the frame below the title bar. */
 body:has(> .lssr-frame-bar) #iframe-inside-container.mw-host:has(> .mw-stage[data-sim-mode]) { height:calc(100vh - var(--lssr-size-head,39px)) !important; }
+body:has(> .lssr-frame-bar):has(.breadcrumb) #iframe-inside-container.mw-host:has(> .mw-stage[data-sim-mode]) {
+    height:calc(100vh - var(--lssr-size-head,39px) - 10px) !important; }
 /* SimModus fits the stage to the window: no gap above it, and game rows left below it that hold only headings and
    notices (no controls) stay out of view, so the window shows no second scrollbar. */
 #iframe-inside-container.mw-host:has(> .mw-stage[data-sim-mode]) { gap:0; }
 #iframe-inside-container.mw-host:has(> .mw-stage[data-sim-mode]) > :is(.row, .clearfix, div:empty) { margin-block:0 !important; }
 #iframe-inside-container.mw-host:has(> .mw-stage[data-sim-mode]) > .row > * { padding-block:0; min-height:0; }
-#iframe-inside-container.mw-host:has(> .mw-stage[data-sim-mode]) > .row > [id^=col_] > :is(.vehicles-at-mission-heading, .alert-info, br) { display:none; }
+#iframe-inside-container.mw-host:has(> .mw-stage[data-sim-mode]) > .row > [id^=col_] > :is(.vehicles-at-mission-heading:not(:has(a, button, input, select, form)), .alert-info:not(:has(button, input, select, form, .btn)), br) { display:none; }
 ${s} { --mw-mono:${mono}; --mw-tint:color-mix(in srgb,var(--lssr-text) 10%,transparent);
     --mw-tint-2:color-mix(in srgb,var(--lssr-text) 16%,transparent); }
 ${s} :is(button,input,select,.btn,.label,.badge) { border-radius:0; }
@@ -39,7 +41,7 @@ ${a} .mw-sim-frame > .mw-tabs > .mw-tabbar > button[aria-selected=true] {
 ${a} .mw-sim-frame .mw-counter {
     padding:0 5px; border-radius:0; background:var(--lssr-surface-2); color:var(--lssr-text); font:700 11px/16px var(--lssr-font); }
 ${a} .mw-sim-frame .mw-tabbar > button[aria-selected=true] .mw-counter:not([data-counter=requests]) {
-    background:var(--lssr-warning); color:var(--lssr-on-warning); }
+    background:var(--mw-alarm); color:var(--mw-alarm-text); }
 ${a} .mw-sim-frame .mw-counter[data-counter=requests] { background:var(--lssr-error); color:var(--lssr-on-error); font-size:12px; }
 
 /* Left column: sections stack at their own height and the column scrolls, as in v1. */
@@ -107,9 +109,12 @@ ${bar} { flex-wrap:wrap; justify-content:flex-end; gap:6px; padding:6px 10px; mi
 /* The game wraps its own controls in Bootstrap navbar boxes; they join the strip as they are. */
 ${bar} :is(.container-fluid,.navbar-header,.navbar-header > .flex-row,.navbar-header > .btn-group) { display:contents; }
 ${bar} #navbar-alarm-spacer, ${bar} :is(#mission_previous_mission_btn,#mission_next_mission_btn) { display:none; }
-${bar}:has(#alert_btn) #mission_alarm_btn, ${bar} #mission_alliance_share_btn { display:none; }
-/* The form repeats the alarm controls at the top of the list; the strip already holds the bar's own. */
-${s}:has(#container_navbar_alarm :is(#alert_btn,#mission_alarm_btn)) #mission-form > .pull-right:has(> #dispatch_buttons) { display:none; }
+${bar}:has(#alert_btn:not([hidden],.hidden,:disabled)) #mission_alarm_btn { display:none; }
+/* The form repeats alarm and alarm-and-next at the top of the list. The strip holds the bar's own, so the form's
+   copy steps aside only while the bar offers both and the window is wide enough for the bar's desktop controls. */
+@media (min-width:768px) {
+${s}:has(#container_navbar_alarm :is(#alert_btn,#mission_alarm_btn):not([hidden],.hidden)):has(#container_navbar_alarm .alert_next:not(.alert_next_alliance,.visible-xs,[hidden],.hidden)) #mission-form > .pull-right:has(> #dispatch_buttons) { display:none; }
+}
 ${bar} > :not(.btn,button,a,.lssr-first-responder,.container-fluid) {
     flex:0 1 auto; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:12px; }
 ${bar} :is(.btn,.lssr-first-responder) { flex:none; white-space:nowrap; max-width:none; }

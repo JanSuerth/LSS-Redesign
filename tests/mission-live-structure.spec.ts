@@ -109,3 +109,29 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 900, height: 700 
         });
     }
 }
+
+test('SimModus keeps a native alarm route whenever the bar lacks one', async ({ page }) => {
+    // The standalone alliance share link stays reachable.
+    await openSim(page, 'light', 'firstResponder=linkOnly&vehicleTable');
+    await expect(page.locator('#mission_alliance_share_btn')).toBeVisible();
+
+    // A hidden primary alarm leaves the bar's fallback alarm visible.
+    await openSim(page, 'light', 'firstResponder=own&vehicleTable');
+    await page.locator('#container_navbar_alarm #alert_btn').evaluate(node => node.classList.add('hidden'));
+    await expect(page.locator('#mission_alarm_btn')).toBeVisible();
+
+    // In a narrow window the bar's desktop alarm-and-next hides, so the form keeps its own controls.
+    await openSim(page, 'light', liveBar);
+    await expect(page.locator('#dispatch_buttons')).toBeHidden();
+    await page.setViewportSize({ width: 740, height: 700 });
+    await expect(page.locator('#dispatch_buttons')).toBeVisible();
+});
+
+test('SimModus keeps a station note on the station line', async ({ page }) => {
+    await openSim(page, 'light', liveBar);
+    const cell = page.locator('#mission-form tr.mw-columns > td[data-mw-column=station]').first();
+    const plain = await cell.evaluate(node => node.getBoundingClientRect().height);
+    await cell.evaluate(node => node.append(' (Am Bereitstellungsraum, mit einer langen Bezeichnung)'));
+    await expect(cell).toHaveCSS('white-space', 'nowrap');
+    expect(await cell.evaluate(node => node.getBoundingClientRect().height)).toBe(plain);
+});

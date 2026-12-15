@@ -124,6 +124,10 @@ ${fleet} #mission-form tr.mw-columns { position:relative; align-items:stretch; }
 ${fleet} #mission-form tr.mw-columns > :is(td,th) { display:flex; align-items:center; padding:6px 8px; }
 ${fleet} #mission-form tr.mw-columns > [data-mw-column=vehicle] { flex:1.15 1 0; min-width:0; flex-direction:column; align-items:stretch; justify-content:center; }
 ${fleet} #mission-form tr.mw-columns > [data-mw-column=station] { flex:1 1 0; min-width:0; }
+/* The game adds notes such as "(Am Bereitstellungsraum)" as bare text after the station link; the cell reads as one
+   line that ends in an ellipsis instead of splitting into flex pieces. */
+${fleet} #mission-form tr.mw-columns > td[data-mw-column=station] { display:block; align-self:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+${fleet} #mission-form tr.mw-columns > td[data-mw-column=station] > a { display:inline; }
 ${fleet} #mission-form tr.mw-columns > [data-mw-column=time] { flex:0 1 18%; min-width:70px; flex-direction:column; align-items:start; justify-content:center; }
 ${fleet} #mission-form tr.mw-columns > [data-mw-column=check] { flex:0 0 44px; padding:3px; justify-content:center; }
 ${fleet} #mission-form tr.mw-columns > [data-mw-column=status] { flex:0 0 var(--mw-fms,36px); min-width:0; padding:0; justify-content:center; }

@@ -7,7 +7,7 @@ const controls: Record<string, string> = {
 };
 // The game can provide both an alarm control and a fallback link. Illuminate only one.
 const live = '#mw-area #container_navbar_alarm[data-mw-ready]';
-const ready = `:is(${live} #alert_btn, ${live}:not(:has(#alert_btn)) #mission_alarm_btn):not(:disabled,.disabled,[aria-disabled=true],[hidden])`;
+const ready = `:is(${live} #alert_btn, ${live}:not(:has(#alert_btn:not([hidden],.hidden,:disabled))) #mission_alarm_btn):not(:disabled,.disabled,[aria-disabled=true],[hidden])`;
 export const dispatchStyle = `
 @property --mw-orbit { syntax:"<angle>"; inherits:true; initial-value:0deg; }
 @keyframes mw-alarm-orbit { to { --mw-orbit:360deg; } }
@@ -32,7 +32,7 @@ body[data-lssr-skin=game].dark:not(.bright) .mw-stage { --mw-share-text:var(--ls
 .mw-stage .mission_header_info .mw-quick button[data-mw-action=share]:enabled,
 .mw-stage :is(.mw-quick,.mw-action-list) button[data-mw-action=share]:enabled {
     background:var(--mw-share); color:var(--mw-share-text); border-color:var(--mw-share); text-shadow:none; }
-#mw-area #container_navbar_alarm :is(#mission_alliance_share_btn,.btn):not(:disabled,.disabled,[aria-disabled=true]):hover {
+#mw-area #container_navbar_alarm :is(#mission_alliance_share_btn,.btn):not(:disabled,.disabled,[aria-disabled=true],:focus-visible):hover {
     outline:1px solid currentColor; outline-offset:-3px; }
 #mw-area #container_navbar_alarm .btn:focus-visible { outline:2px solid var(--lssr-text); outline-offset:2px; }
 ${ready} {

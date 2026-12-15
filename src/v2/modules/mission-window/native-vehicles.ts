@@ -115,9 +115,9 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
     }
 
     function shortTime(cell: HTMLElement | null | undefined) {
-        if (cell?.dataset.mwTime) return cell.dataset.mwTime;
+        // The game's current text wins over the formatted copy, which can lag one frame behind it.
         const travel = duration(textOf(cell));
-        return travel === undefined ? textOf(cell) : clockOf(travel);
+        return travel === undefined ? cell?.dataset.mwTime ?? textOf(cell) : clockOf(travel);
     }
 
     function change(box: HTMLInputElement, value: boolean) {
@@ -323,7 +323,7 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
         if (event.target instanceof HTMLInputElement && !event.target.checked) suggested.delete(event.target);
         schedule();
     }, { signal: signal.signal });
-    observer.observe(form, { childList: true, subtree: true, attributes: true, attributeFilter: ['checked', 'disabled'] });
+    observer.observe(form, { childList: true, subtree: true, attributes: true, attributeFilter: ['checked', 'disabled', 'data-mw-time'] });
     for (const count of bar?.querySelectorAll('#vehicle_amount, .vehicle_amount_selected') ?? []) {
         observer.observe(count, { childList: true, subtree: true, characterData: true });
     }
