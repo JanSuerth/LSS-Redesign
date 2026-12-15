@@ -78,7 +78,7 @@ ${a} .mw-sim-left .mwp-counts span { font-size:12.5px; color:var(--lssr-muted); 
 /* Selection and alarm controls share one 44px strip. */
 ${a} .mw-split:has(> .mw-panel[data-panel=selection]):has(> .mw-panel[data-panel=dispatch]) {
     display:flex !important; align-items:stretch; gap:0; background:var(--lssr-surface); border-bottom:1px solid var(--lssr-line); }
-${a} .mw-split > .mw-panel[data-panel=selection]:has(> .mw-live[data-sim-mode]) { flex:1 1 0; min-width:150px; border:0; overflow:hidden; }
+${a} .mw-split > .mw-panel[data-panel=selection]:has(> .mw-live[data-sim-mode]) { flex:1 1 0; min-width:220px; border:0; overflow:hidden; }
 ${a} .mw-split > .mw-panel[data-panel=dispatch]:has(> .mw-live[data-sim-mode]) { flex:0 1 auto; min-width:0; border:0; overflow:visible; }
 ${a} .mw-live[data-sim-mode][data-panel=selection] { gap:12px; padding:6px 10px; min-height:44px; flex-wrap:nowrap; }
 ${a} .mw-live[data-sim-mode][data-panel=selection] [data-field=summary] { font:700 14px var(--lssr-font); white-space:nowrap; }
@@ -86,11 +86,16 @@ ${a} .mw-live[data-sim-mode][data-panel=selection] [data-field=summary] b {
     padding:0 5px; margin-inline-start:6px; background:var(--lssr-surface-3); font:700 11px/16px var(--lssr-font); }
 ${a} .mw-live[data-sim-mode][data-panel=selection] > small {
     max-height:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--lssr-error); font:600 12px var(--lssr-font); }
-${bar} { flex-wrap:nowrap; gap:6px; padding:6px 10px; min-height:44px; height:100%; box-sizing:border-box; background:transparent; }
-/* The game's own count stays in the page for its live updates; the strip shows "Vorgemerkt". */
-${bar} > :first-child:not(.btn,button,a,.lssr-first-responder) {
-    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-${bar}:has(#alert_btn) #mission_alarm_btn, ${bar} > #mission_alliance_share_btn { display:none; }
+${bar} { flex-wrap:wrap; justify-content:flex-end; gap:6px; padding:6px 10px; min-height:44px; height:100%; box-sizing:border-box; background:transparent; }
+/* The game wraps its own controls in Bootstrap navbar boxes; they join the strip as they are. */
+${bar} :is(.container-fluid,.navbar-header,.navbar-header > .flex-row,.navbar-header > .btn-group) { display:contents; }
+${bar} #navbar-alarm-spacer { display:none; }
+${bar}:has(#alert_btn) #mission_alarm_btn, ${bar} #mission_alliance_share_btn { display:none; }
+/* The form repeats the alarm controls at the top of the list; the strip already holds the bar's own. */
+${s}:has(#container_navbar_alarm :is(#alert_btn,#mission_alarm_btn)) #mission-form > .pull-right:has(> #dispatch_buttons) { display:none; }
+${bar} > :not(.btn,button,a,.lssr-first-responder,.container-fluid) {
+    flex:0 1 auto; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:12px; }
+${bar} :is(.btn,.lssr-first-responder) { flex:none; white-space:nowrap; max-width:none; }
 ${bar} .btn { min-height:28px; height:28px; padding:0 12px; border:0; border-radius:0; box-shadow:none;
     display:inline-flex; align-items:center; gap:6px; font:600 12px/1 var(--lssr-font); }
 ${bar} .btn-default { background:var(--mw-tint); color:var(--lssr-text); }
@@ -160,7 +165,18 @@ ${a} .mw-live[data-sim-mode] .mw-picked > span > button {
     align-self:stretch; width:100%; height:auto; padding:0; border:0; background:transparent; color:var(--lssr-warning-text); font-size:20px; }
 ${a} .mw-live[data-sim-mode] .mw-picked > span > button:hover { background:var(--mw-tint); }
 
-/* AAO strip as in v1. */
+/* AAO strip as in v1. Rules in the player's categories keep their tabs on the same row. */
+${a} .mw-live[data-sim-mode][data-panel=aao] #mission-aao-group > div:has(> #aao-tabs) {
+    display:flex; align-items:flex-start; gap:8px; flex:1 1 auto; min-width:0; }
+${a} .mw-live[data-sim-mode][data-panel=aao] #mission-aao-group > div > #aao-tabs { flex:none; border:0; }
+${a} .mw-live[data-sim-mode][data-panel=aao] #mission-aao-group > div > .tab-content { flex:1 1 0; min-width:0; }
+${a} .mw-live[data-sim-mode][data-panel=aao] .tab-pane > .row { display:flex; flex-wrap:wrap; gap:5px; margin:0; }
+${a} .mw-live[data-sim-mode][data-panel=aao] .tab-pane > .row > .aao-tab { display:contents; }
+${a} .mw-live[data-sim-mode][data-panel=aao]:not([data-mw-expanded]) .tab-pane > .row {
+    flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; }
+${a} .mw-live[data-sim-mode][data-panel=aao]:not([data-mw-expanded]) .tab-pane .aao_btn { flex:none; white-space:nowrap; }
+${a} .mw-live[data-sim-mode][data-panel=aao] #mission-aao-group > br,
+${a} .mw-live[data-sim-mode][data-panel=aao] #mission_aao_no_category:not(:has(.aao_btn)) { display:none; }
 ${a} .mw-panel[data-panel=aao]:has(> .mw-live[data-sim-mode]) { background:var(--lssr-surface-2); }
 ${a} .mw-live[data-sim-mode][data-panel=aao] #mission-aao-group .btn { border-radius:0; }
 `;
