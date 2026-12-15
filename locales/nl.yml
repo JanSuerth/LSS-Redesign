@@ -195,6 +195,8 @@ missionWindow:
   empty: "{name} N/A"
   previous: "Vorige inzet"
   next: "Volgende inzet"
+  previousShort: "Vorige"
+  nextShort: "Volgende"
   starts: "Begint over"
   log:
     empty: "Nog geen meldingen."

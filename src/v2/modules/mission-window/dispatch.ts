@@ -1,6 +1,23 @@
+import { maskIcon, type ControlIcon } from './icons.ts';
 import type { Item, Text } from './types.ts';
 
-const icons: Record<string, string> = { suggest: '✦', clear: '×', dispatch: '▶', next: '→', alliance: '↗', firstResponder: '⚡' };
+// v1's SimModus icons: wand, eraser, siren, arrow, team and lightning.
+const icons: Record<string, ControlIcon> = { suggest: 'magic-wand', clear: 'eraser', dispatch: 'siren', next: 'arrow-right',
+    alliance: 'users-three', firstResponder: 'lightning-fill' };
+const iconRules = Object.entries(icons).map(([key, name]) => `#mw-area [data-mw-icon=${key}] { --mw-icon:${maskIcon(name)}; }`).join('\n');
+// Mission navigation, as in v1's header: caret, label and the game's own count.
+const navigationStyle = `
+.mw-navigation [data-mw-nav] { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+.mw-navigation [data-mw-nav] .glyphicon { display:none; }
+.mw-navigation [data-mw-nav=previous]::before, .mw-navigation [data-mw-nav=next]::after {
+    content:""; flex:none; width:14px; height:14px; background:currentColor; mask:var(--mw-nav-icon) center / contain no-repeat; }
+.mw-navigation [data-mw-nav=previous] { --mw-nav-icon:${maskIcon('caret-left')}; }
+.mw-navigation [data-mw-nav=next] { --mw-nav-icon:${maskIcon('caret-right')}; }
+.mw-navigation .mw-nav-count { padding:0 5px; background:var(--lssr-surface-3); color:var(--lssr-text); font:700 11px/16px var(--lssr-font);
+    font-variant-numeric:tabular-nums; }
+.mw-navigation .mw-nav-count:empty { display:none; }
+.mw-navigation [data-mw-nav=next] > .mw-nav-label { order:-1; }
+`;
 const controls: Record<string, string> = {
     suggest: '[data-mw-action=suggest]', clear: '[data-mw-action=clear]', dispatch: '#alert_btn,#mission_alarm_btn',
     next: '.alert_next,#alert_next_btn', alliance: '.alert_next_alliance', firstResponder: '.lssr-first-responder > button',
@@ -8,7 +25,7 @@ const controls: Record<string, string> = {
 // The game can provide both an alarm control and a fallback link. Illuminate only one.
 const live = '#mw-area #container_navbar_alarm[data-mw-ready]';
 const ready = `:is(${live} #alert_btn, ${live}:not(:has(#alert_btn:not([hidden],.hidden,:disabled))) #mission_alarm_btn):not(:disabled,.disabled,[aria-disabled=true],[hidden])`;
-export const dispatchStyle = `
+export const dispatchStyle = navigationStyle + `
 @property --mw-orbit { syntax:"<angle>"; inherits:true; initial-value:0deg; }
 @keyframes mw-alarm-orbit { to { --mw-orbit:360deg; } }
 .mw-stage {
@@ -47,9 +64,22 @@ ${ready}::after {
     ${ready}::after {
         background:conic-gradient(from var(--mw-orbit), transparent 215deg, var(--mw-alarm) 335deg, var(--lssr-text) 359deg, transparent); }
 }
-#mw-area [data-mw-icon]::before { content:attr(data-mw-icon); font:600 14px/1 var(--lssr-font); margin-inline-end:3px; }
+/* SimModus: v1's aura, a comet on a square ring with a soft halo around the ready alarm button. */
+.mw-stage[data-sim-mode] ${ready}::after {
+    inset:-3px; padding:0; border:2px solid transparent; border-radius:0; mask:none; background:none;
+    border-image:linear-gradient(var(--mw-alarm),var(--mw-alarm)) 1;
+    filter:drop-shadow(0 0 3px color-mix(in srgb,var(--mw-alarm) 80%,transparent)) drop-shadow(0 0 10px color-mix(in srgb,var(--mw-alarm) 40%,transparent)); }
+@media (prefers-reduced-motion:no-preference) {
+    .mw-stage[data-sim-mode] ${ready}::after {
+        background:none; border-image:conic-gradient(from var(--mw-orbit), transparent 225deg, var(--mw-alarm) 330deg, var(--lssr-text) 359deg, transparent) 1; }
+}
+${iconRules}
+#mw-area [data-mw-icon]::before {
+    content:""; display:inline-block; flex:none; width:14px; height:14px; margin-inline-end:5px; vertical-align:-2px;
+    background:currentColor; mask:var(--mw-icon) center / contain no-repeat; }
+#mw-area [data-mw-short] > :not(.badge,.glyphicon) { font-size:0; }
+#mw-area [data-mw-icon] > .glyphicon { display:none; }
 #mw-area [data-mw-icon][data-mw-short] { font-size:0; min-width:32px; min-height:30px; }
-#mw-area [data-mw-short] > :not(.badge) { font-size:0; }
 #mw-area [data-mw-short] .badge { font-size:12px; }
 #mw-area [data-mw-short]::after { content:attr(data-mw-short); font:600 13px/1 var(--lssr-font); }
 #mw-area .mw-fr-toggle { min-width:28px; }
@@ -66,9 +96,8 @@ export function styleDispatch(doc: Document, body: HTMLElement, item: Item, t: T
         if (!style || style === 'text') continue;
         for (const node of body.querySelectorAll<HTMLElement>(selector)) {
             const attrs = ['title', 'aria-label', 'data-mw-icon', 'data-mw-short'].map(attr => [attr, node.getAttribute(attr)] as const);
-            const share = key === 'firstResponder' && node.hasAttribute('aria-describedby');
-            const name = node.getAttribute('aria-label') || node.title || node.textContent?.trim() || t('option.' + key);
-            node.dataset.mwIcon = icons[key] + (share ? '↗' : '');
+                        const name = node.getAttribute('aria-label') || node.title || node.textContent?.trim() || t('option.' + key);
+            node.dataset.mwIcon = key;
             if (style === 'icons' || (key === 'firstResponder' && item.buttonStyle === 'mixed')) {
                 node.dataset.mwShort = style === 'icons' ? '' : 'FR';
                 node.title = name;

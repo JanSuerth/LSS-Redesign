@@ -171,7 +171,7 @@ ${bar} #lightbox_close_inside { order:7; background:transparent; color:var(--lss
 ${bar} [data-mw-short] { font-size:0; gap:0; }
 ${bar} [data-mw-short=""] { width:28px; min-width:28px; padding:0; justify-content:center; }
 ${bar} [data-mw-short]:not([data-mw-short=""]) { padding:0 8px; }
-${bar} [data-mw-icon]::before { margin:0; font:600 14px/1 var(--lssr-font); }
+${bar} [data-mw-short=""]::before { margin:0; }
 ${bar} [data-mw-short]::after { font:700 12px/1 var(--lssr-font); }
 ${bar} [data-mw-short] .badge { font-size:11px; }
 ${bar} .btn:is(:disabled,.disabled) { opacity:1; filter:saturate(.3); color:color-mix(in srgb,currentColor 55%,transparent); }

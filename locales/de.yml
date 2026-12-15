@@ -195,6 +195,8 @@ missionWindow:
   empty: "{name} N/A"
   previous: "Vorheriger Einsatz"
   next: "Nächster Einsatz"
+  previousShort: "Vorheriger"
+  nextShort: "Nächster"
   starts: "Beginn in"
   log:
     empty: "Noch keine Rückmeldungen."

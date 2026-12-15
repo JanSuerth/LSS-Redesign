@@ -10,6 +10,7 @@
     "The Native, Compact and Overview mission layouts share the SimModus style for tabs, controls and lists, with clearer live counts and full-height vehicle statuses (#236).",
     "SimModus: choose a response with or without lights and siren for the next dispatch beside the selection. Editions with the game's own switch keep it; others send the game's response field, as in v1 (#236).",
     "SimModus requirements show matching vehicles already en route beside what is still missing, as in v1 (#236).",
-    "Mission window: the log shows a quiet line until the first reply arrives (#236)."
+    "Mission window: the log shows a quiet line until the first reply arrives (#236).",
+    "SimModus: dispatch buttons use v1's icons and glowing aura again, and the header shows previous and next mission with their counts (#236)."
   ]
 }

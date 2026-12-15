@@ -73,3 +73,23 @@ test('fallback dispatch follows selection and respects reduced motion', async ({
     await expect.poll(() => orbit(fallback)).toBe(false);
     expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
 });
+
+test('SimModus draws v1 icons on the dispatch controls and the header navigation without adding nodes', async ({ page }) => {
+    await page.addInitScript(() => {
+        for (const key of ['vehicleSuggestion', 'clearSelection', 'firstResponder']) localStorage.setItem(`lssr2:game.test:feature.${key}`, 'true');
+    });
+    await page.goto(mission + '&firstResponder=own&theme=dark&liveBar');
+    await page.selectOption('#mw-layout', 'sim');
+    const mask = (selector: string, pseudo = '::before') => page.locator(selector).first().evaluate((node, part) =>
+        getComputedStyle(node, part).maskImage, pseudo);
+    for (const [selector, path] of [['[data-mw-action=suggest]', 'M48,64a8'], ['[data-mw-action=clear]', 'M225,80.4'],
+        ['#mission_alarm_btn', 'M120,16V8a8'], ['.alert_next_alliance', 'M244.8,150.4'], ['.lssr-first-responder button', 'M213.85,125']] as const) {
+        await expect.poll(() => mask(selector)).toContain(encodeURIComponent(path));
+    }
+    const native = await page.locator('#mission_alarm_btn').evaluate(node => node.querySelectorAll('svg').length);
+    expect(native).toBe(0);
+    const next = page.locator('.mission_header_info .mw-navigation [data-mw-nav=next]');
+    await expect(next).toContainText('Next');
+    expect(await next.evaluate(node => getComputedStyle(node, '::after').maskImage)).toContain('data:image/svg');
+    await expect(page.locator('.mission_header_info .mw-navigation [data-mw-nav=previous]')).toBeVisible();
+});
