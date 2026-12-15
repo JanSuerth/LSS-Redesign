@@ -14,7 +14,7 @@ import { mountReplies } from './replies.ts';
 import { catalogStyle, mountCatalog } from './catalog.ts';
 import { mountActions } from './actions.ts';
 import type { Edit, Layout, Item, Text } from './types.ts';
-import { filters, filterCss } from './filters.ts';
+import { filters, filterCss, revealVehicles } from './filters.ts';
 import { mountPeople } from './people.ts';
 import { missionStyle } from './style.ts';
 
@@ -77,8 +77,9 @@ function start(doc: Document) {
     }
     missionClock(doc, t);
     const area = Object.assign(doc.createElement('div'), { id: 'mw-area' });
-    header.after(area);
-    host.classList.add('mw-host');
+    // Reserve the first viewport for the mission. Unmapped game/extension blocks
+    // stay reachable below it without subtracting their height from the grid.
+    const stage = Object.assign(doc.createElement('div'), { className: 'mw-stage' });
     let teardown: (() => void) | undefined;
     let mounted = '';
     const render = () => {
@@ -87,6 +88,11 @@ function start(doc: Document) {
             Object.assign(doc.createElement('option'), { value: id, textContent: name, selected: current.id === id })));
         const signature = JSON.stringify(current);
         if (mounted === signature) return;
+        if (!stage.isConnected) {
+            header.before(stage);
+            stage.append(header, area);
+            host.classList.add('mw-host');
+        }
         teardown?.();
         area.replaceChildren();
         const native = nativePanels(doc, t);
@@ -102,6 +108,7 @@ function start(doc: Document) {
                 }
                 if (['info', 'help', 'requirements'].includes(item.panel)) catalog.push({ item, body });
                 if (item.panel === 'dispatch') cleanup.push(styleDispatch(doc, body, item, t));
+                if (item.panel === 'vehicles') afterMount.push(() => cleanup.push(revealVehicles(body)));
                 if (item.panel === 'actions') afterMount.push(() => cleanup.push(mountActions(doc, body, item, t, header, footer)));
                 if (item.panel === 'aao' || item.panel === 'vehicles') cleanup.push(filters(doc, body, item, t));
                 if (item.panel === 'patients' || item.panel === 'care' || item.panel === 'prisoners') {
@@ -126,6 +133,7 @@ function start(doc: Document) {
             mounted = '';
             area.replaceChildren();
             header.append(navigation);
+            stage.replaceWith(header);
             host.classList.remove('mw-host');
             throw error;
         }

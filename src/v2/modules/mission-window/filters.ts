@@ -4,11 +4,35 @@ import { duration } from './native-view.ts';
 import { availableColumns, orderedKeys } from './options.ts';
 import type { Item, Text } from './types.ts';
 
+// A native load-more link and distance controls can fill a short pane. Move
+// only its own scroll position, and stop following the row once the player scrolls.
+export function revealVehicles(body: HTMLElement) {
+    const panel = body.closest<HTMLElement>('.mw-panel')!;
+    let automatic = 0;
+    const resize = new ResizeObserver(() => {
+        if (!panel.clientHeight) return;
+        if (Math.abs(panel.scrollTop - automatic) > 1 || panel.contains(body.ownerDocument.activeElement)) {
+            resize.disconnect();
+            return;
+        }
+        const row = body.querySelector('#mission-form input.vehicle_checkbox')?.closest('tr');
+        if (!row?.clientHeight) return;
+        const bottom = row.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom;
+        panel.scrollTop = Math.max(0, Math.ceil(panel.scrollTop + bottom + 3));
+        automatic = panel.scrollTop;
+    });
+    resize.observe(panel);
+    return () => resize.disconnect();
+}
+
 /** Use our own attributes for filtering. Native tab classes, form state and sorting stay intact. */
 export function filters(doc: Document, body: HTMLElement, item: Item, t: Text) {
     const rules = item.panel === 'aao';
     const target = body.querySelector<HTMLElement>(rules ? '#mission-aao-group' : '#mission-form');
     if (!target) return () => {};
+    // The vehicle panel has its own level-two heading in v2.
+    const headings = body.querySelectorAll(':is([data-field=distance] h4, h4#h2_free_vehicles):not([aria-level])');
+    for (const heading of headings) heading.setAttribute('aria-level', '3');
     const headers: HTMLElement[] = [];
     if (!rules) {
         for (const cell of target.querySelectorAll('thead th[aria-label]:empty')) {
@@ -155,6 +179,7 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text) {
     apply();
     return () => {
         observer.disconnect();
+        for (const heading of headings) heading.removeAttribute('aria-level');
         for (const text of headers) text.remove();
         cancelAnimationFrame(frame);
         target.removeEventListener('change', schedule);

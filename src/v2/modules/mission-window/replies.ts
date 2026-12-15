@@ -120,6 +120,9 @@ export function mountReplies(doc: Document, store: Store, body: HTMLElement, ite
     const reply = body.querySelector<HTMLElement>('[data-field="reply"]');
     if (reply && item.replyAbove) body.prepend(reply);
     if (!reply) return () => {};
+    // Inside the log the native reply heading is a child of the panel's level two heading.
+    const heading = reply.querySelector('h4#h2_write_feedback:not([aria-level])');
+    heading?.setAttribute('aria-level', '3');
     // The game supplies a single-line input on some hosts and a textarea on others.
     // Preserve native Enter on inputs and Shift+Enter on textareas. Never submit on
     // Shift+Enter from a single-line field, which cannot store line breaks.
@@ -139,7 +142,10 @@ export function mountReplies(doc: Document, store: Store, body: HTMLElement, ite
         }
     };
     reply.addEventListener('keydown', keydown);
-    const detach = () => reply.removeEventListener('keydown', keydown);
+    const detach = () => {
+        reply.removeEventListener('keydown', keydown);
+        heading?.removeAttribute('aria-level');
+    };
     if (item.hideTemplates || !featureOn(store, 'replyTemplates')) return detach;
     const items = normalize(store.get(libraryKey));
     if (!items.length) return detach;

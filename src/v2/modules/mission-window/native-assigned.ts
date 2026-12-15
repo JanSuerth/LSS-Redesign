@@ -27,7 +27,10 @@ const css = `
     align-items:center; min-width:0; }
 .mw-units .mw-unit-source tr[data-mwa-group] > * { order:var(--mwa-col); min-width:0; overflow-wrap:anywhere; }
 .mw-units[data-view=compact] .mw-unit-source tr[data-mwa-group] > * { padding-block:2px; font-size:12px; }
-.mw-units tr[data-mwa-group=requests] { background:var(--lssr-surface-2); }
+#mw-area .mw-units tbody > tr[data-mwa-group] { background-color:var(--lssr-surface); }
+#mw-area .mw-units tbody > tr:is(:nth-child(even),[data-mwa-group=requests]) { background-color:var(--lssr-surface-2); }
+body[data-lssr-skin=game] #mw-area .mw-units td a:not(.btn) {
+    color:color-mix(in srgb,var(--lssr-link) 65%,var(--lssr-text)); text-decoration:underline; }
 .mw-units .mw-transfer:has(> tbody:empty) { display:none; }
 .mw-units[data-status=square] .mw-transfer .building_list_fms {
     display:inline-grid; place-items:center; width:var(--lssr-size-control); height:var(--lssr-size-control);
@@ -128,6 +131,10 @@ export function assignedPanels(doc: Document, t: Text, move: Move) {
             cell.dataset.mwaColumn = keys[i];
             cell.style.setProperty('--mwa-col', String(visible.indexOf(keys[i])));
             cell.toggleAttribute('data-mwa-hidden', !visible.includes(keys[i]));
+            if (cell.matches('th') && !textOf(cell) && !cell.querySelector('img,svg,button,a')) {
+                const caption = cell.getAttribute('aria-label') || t('editor.label' + titleCase(keys[i]));
+                cell.append(Object.assign(doc.createElement('span'), { className: 'mw-header-text', textContent: caption }));
+            }
         }
     }
     function collapse(group: Placement) {
@@ -277,6 +284,7 @@ export function assignedPanels(doc: Document, t: Text, move: Move) {
             row.style.removeProperty('--mwa-track');
             row.removeAttribute('data-mwa-hidden');
             for (const cell of row.cells) {
+                if (cell.tagName === 'TH') cell.querySelector(':scope > .mw-header-text')?.remove();
                 delete cell.dataset.mwaColumn;
                 cell.style.removeProperty('--mwa-col');
                 cell.removeAttribute('data-mwa-hidden');

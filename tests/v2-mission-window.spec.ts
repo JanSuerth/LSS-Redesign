@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { buildV2 } from '../scripts/build-v2.mts';
@@ -255,4 +257,46 @@ test('arrival margin has a fixed 30 second boundary and never estimates from a d
     }
     await travel.evaluate(node => node.textContent = '0.5 km');
     await expect(travel).not.toHaveAttribute('data-mw-arrival');
+});
+
+test('unmapped native content stays reachable without shrinking the mission layout', async ({ page }) => {
+    await page.setViewportSize({ width: 1208, height: 797 });
+    await page.goto(origin + '/missions/1?kind=alliance&vehicleTable&lang=de');
+    await page.selectOption('#mw-layout', 'sim');
+    const area = page.locator('#mw-area');
+    const height = await area.evaluate(el => el.clientHeight);
+    await page.locator('#col_left').evaluate(col => {
+        const extra = document.createElement('div');
+        extra.style.height = '275px';
+        extra.append(Object.assign(document.createElement('button'), { type: 'button', id: 'extra', textContent: 'Extra' }));
+        col.append(extra);
+    });
+    expect(await area.evaluate(el => el.clientHeight)).toBe(height);
+    await expect(page.locator('.vehicle_checkbox').first()).toBeInViewport();
+    await page.locator('#extra').scrollIntoViewIfNeeded();
+    await expect(page.locator('#extra')).toBeInViewport();
+});
+
+test('first vehicle and wrapped dispatch buttons fit the initial viewport in each bundled layout', async ({ page }) => {
+    await page.addInitScript(() => {
+        for (const key of ['firstResponder', 'vehicleSuggestion', 'clearSelection']) {
+            localStorage.setItem('lssr2:game.test:feature.' + key, 'true');
+        }
+    });
+    await page.goto(origin + '/missions/1?kind=alliance&lang=de&vehicleTable&firstResponder=own&unitTables&patients=16&manyVehicles&aaoGrid&distance&gameFrame&theme=dark');
+    const bar = page.locator('.mw-panel[data-panel=dispatch]');
+    const inspect = stripTypeScriptTypes(readFileSync(new URL('../scripts/inspect-ui.mts', import.meta.url), 'utf8'));
+    for (const [width, height] of [[1208, 747], [828, 587], [580, 700]]) {
+        await page.setViewportSize({ width, height });
+        for (const id of ['native', 'sim', 'compact', 'overview']) {
+            await page.selectOption('#mw-layout', id);
+            await expect(page.locator('.vehicle_checkbox').first(), id + ' at ' + width).toBeInViewport();
+            expect(await page.evaluate(inspect)).toMatchObject({
+                mission: { restyled: true, vehicleList: true, firstVehicleInView: true },
+            });
+            await expect.poll(() => bar.evaluate(el => Math.max(el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight))).toBeLessThan(2);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        }
+    }
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
 });

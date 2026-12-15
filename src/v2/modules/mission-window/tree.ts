@@ -9,8 +9,7 @@ const css = `
 .mw-tree > [data-mw-path] { flex:1 0 100%; }
 .mw-split { display:grid; gap:5px; overflow:auto; }
 .mw-tree,.mw-tabs { container-type:inline-size; }
-@container (max-width:950px) { .mw-split { --mw-dispatch-height:100px; } }
-@container (max-width:550px) { .mw-split { --mw-dispatch-height:138px; } }
+.mw-panel[data-panel=dispatch] > .mw-live { flex:none; }
 .mw-tree [role=tabpanel]:focus-visible { outline:2px solid var(--lssr-primary); outline-offset:-2px; }
 .mw-tabs { display:flex; flex-direction:column; gap:4px; overflow:hidden; }
 .mw-tabs > [data-mw-path] { flex:1 1 0; }
@@ -28,7 +27,7 @@ const css = `
 .mw-tabbar > button:focus-visible { outline:2px solid var(--lssr-primary); outline-offset:-3px; }
 .mw-tabbar [data-mode=icons] > .mw-tab-label { display:none; }
 @media (max-width:1199px) { .mw-tabbar [data-mode=responsive] > .mw-icon + .mw-tab-label { display:none; } }
-.mw-panel { display:flex; flex-direction:column; overflow:auto; scrollbar-width:thin;
+.mw-panel { position:relative; display:flex; flex-direction:column; overflow:auto; scrollbar-width:thin;
     border-radius:var(--lssr-radius); border:1px solid var(--lssr-line); background:var(--lssr-surface); }
 .mw-panel > .mw-panel-title { position:sticky; top:0; z-index:1; margin:0; padding:5px 9px;
     font:600 13px/1.4 var(--lssr-font); background:var(--lssr-surface-2); color:var(--lssr-text);
@@ -101,14 +100,18 @@ export function trackTemplate(node: Group, available?: number): string {
     }
     const total = tracks.reduce((n, track) => n + (track.pixels ? 0 : track.weight), 0);
     // Browsers leave unallocated space when all fr values sum to less than one.
-    return tracks.map(({ min, pixels, weight }, index) => {
+    return tracks.map(({ min, max, pixels, weight }, index) => {
         const child = node.children[index];
-        if (node.kind === 'column' && child.kind === 'panel' && child.panel === 'dispatch'
-            && sizes[index] === 'auto' && !node.measured?.[index] && !node.limits?.[index]) {
-            return 'var(--mw-dispatch-height,64px)';
+        // Before a draft has measurements, leave room for the first vehicle row.
+        // Wrap the combined bar as one unit, using the width of its actual column.
+        if (node.kind === 'column' && child.kind === 'panel' && sizes[index] === 'auto'
+            && !node.measured?.[index] && max === Infinity) {
+            if (child.panel === 'dispatch') return 'minmax(44px,max-content)';
+            if (child.panel === 'aao') return 'clamp(64px,40% - 138px,170px)';
+            if (child.panel === 'selection' || child.panel === 'missing') return 'clamp(50px,24% - 78px,90px)';
         }
         return pixels ? pixels + 'px'
-        : `minmax(${min}px,${weight / (total || 1) * 100}fr)`;
+            : `minmax(${min}px,${weight / (total || 1) * 100}fr)`;
     }).join(' ');
 }
 

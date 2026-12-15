@@ -29,16 +29,17 @@ export function indicators(doc: Document, tree: HTMLElement, t: Text) {
                     badge = doc.createElement('span');
                     badge.className = 'mw-counter';
                     badge.dataset.counter = key;
-                    badge.id = button.id + '-' + key;
                     button.append(badge);
                 }
                 badge.title = t('option.' + key) + ' · ' + count;
                 badge.setAttribute('aria-label', badge.title);
-                badge.textContent = String(count);
+                // Include an actual word boundary between the visible tab name and its counter.
+                badge.textContent = ' ' + count;
             }
-            const ids = [...button.querySelectorAll('.mw-counter')].map(node => node.id);
-            if (ids.length) button.setAttribute('aria-describedby', ids.join(' '));
-            else button.removeAttribute('aria-describedby');
+            const badges = [...button.querySelectorAll<HTMLElement>('.mw-counter')];
+            button.setAttribute('aria-label', button.title + badges.map(badge => badge.textContent).join(''));
+            if (badges.length) button.setAttribute('aria-description', badges.map(badge => t('option.' + badge.dataset.counter)).join(', '));
+            else button.removeAttribute('aria-description');
         }
     };
     const observer = new MutationObserver(records => {

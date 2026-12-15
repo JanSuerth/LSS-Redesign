@@ -31,6 +31,23 @@ export const nativeCss = `
 .mw-live #mission-form .mission_vehicle_search_input { width:100%; }
 .mw-live #mission-form tr:has(.vehicle_checkbox:checked) { background:var(--lssr-surface-3); }
 .mw-live[data-view=compact] #mission-form :is(td, th) { padding:2px 4px; }
+/* A taller row widens its square status, which would otherwise wrap its neighbours
+   even more. Keep text columns readable and let very narrow panels scroll locally. */
+#mw-area .mw-live[data-status=square] #mission-form tr td:is(:has(.mission_vehicle_label),[class*="alarm_distance_"],:has(> .mission_building_label)) {
+    min-width:6.5em; }
+#mw-area .mw-live[data-status=square] #mission-form tr td:has(.mission_vehicle_label) { min-width:8em; }
+#mw-area .mw-live[data-status=square][data-view=compact] #mission-form tbody td { font-size:12px; line-height:1.25; }
+#mw-area .mw-live[data-status=square] .mw-unit-source tr > [data-mwa-column=vehicle] { min-width:9em; }
+#mw-area .mw-live[data-status=square] .mw-unit-source tr > :is([data-mwa-column=station],[data-mwa-column=owner]) {
+    min-width:6em; }
+/* Bootstrap hides individual columns at this breakpoint. Size the remaining
+   cells by their content so that the ETA cannot land in a collapsed track. */
+@media (max-width:767px) {
+    #mw-area .mw-live[data-status=square] .mw-unit-source tr[data-mwa-group] {
+        grid-template-columns:none; grid-auto-flow:column; }
+    #mw-area .mw-live[data-status=square] .mw-unit-source tr > :is([data-mwa-column=eta],[data-mwa-column=crew]) {
+        min-width:max-content; }
+}
 #mw-area .mw-live[data-status=square] tr td:has(.building_list_fms) {
     position:relative; padding:0 !important; min-width:var(--mw-fms,30px); width:var(--mw-fms,30px);
     min-height:26px; align-self:stretch; vertical-align:middle; }
