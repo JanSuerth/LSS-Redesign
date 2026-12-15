@@ -1,11 +1,52 @@
 import type { Item, Text } from './types.ts';
 
-const icons: Record<string, string> = { suggest: '✦', clear: '×', dispatch: '▶', next: '▶▏', alliance: '↗', firstResponder: '⚡' };
+const icons: Record<string, string> = { suggest: '✦', clear: '×', dispatch: '▶', next: '→', alliance: '↗', firstResponder: '⚡' };
 const controls: Record<string, string> = {
     suggest: '[data-mw-action=suggest]', clear: '[data-mw-action=clear]', dispatch: '#alert_btn,#mission_alarm_btn',
     next: '.alert_next,#alert_next_btn', alliance: '.alert_next_alliance', firstResponder: '.lssr-first-responder > button',
 };
+// The game can provide both an alarm control and a fallback link. Illuminate only one.
+const live = '#mw-area #container_navbar_alarm[data-mw-ready]';
+const ready = `:is(${live} #alert_btn, ${live}:not(:has(#alert_btn)) #mission_alarm_btn):not(:disabled,.disabled,[aria-disabled=true],[hidden])`;
 export const dispatchStyle = `
+@property --mw-orbit { syntax:"<angle>"; inherits:true; initial-value:0deg; }
+@keyframes mw-alarm-orbit { to { --mw-orbit:360deg; } }
+.mw-stage {
+    --mw-alarm:var(--lssr-warning); --mw-alarm-text:var(--lssr-on-warning);
+    --mw-share:var(--lssr-success); --mw-share-text:var(--lssr-on-success);
+    --mw-fr:var(--lssr-responder); --mw-fr-text:var(--lssr-on-responder); }
+/* Bootstrap's light gold and green need dark foregrounds in both themes. */
+body[data-lssr-skin=game] .mw-stage { --mw-share-text:var(--lssr-text); --mw-alarm-text:var(--lssr-text); }
+body[data-lssr-skin=game].dark:not(.bright) .mw-stage { --mw-share-text:var(--lssr-page); --mw-alarm-text:var(--lssr-page); }
+#mw-area #container_navbar_alarm :is(#alert_btn,#mission_alarm_btn,.alert_next,#alert_next_btn) {
+    background:var(--mw-alarm); color:var(--mw-alarm-text); border-color:var(--mw-alarm); text-shadow:none; }
+#mw-area #container_navbar_alarm :is(.alert_next,#alert_next_btn):not(.alert_next_alliance) {
+    background:color-mix(in srgb,var(--mw-alarm) 20%,var(--lssr-surface)); color:var(--lssr-text); }
+#mw-area #container_navbar_alarm .lssr-first-responder > button.btn.btn-default {
+    background:var(--mw-fr); color:var(--mw-fr-text); border-color:var(--mw-fr); text-shadow:none; }
+#mw-area #container_navbar_alarm .lssr-first-responder > button[aria-describedby] {
+    box-shadow:inset 0 -4px var(--mw-share),inset 0 -5px var(--mw-fr-text); }
+#mw-area #container_navbar_alarm #mission_alliance_share_btn:not(.btn) {
+    padding:5px 8px; border-radius:var(--lssr-radius); text-decoration:none; }
+#mw-area #container_navbar_alarm :is(.alert_next_alliance,#mission_alliance_share_btn),
+.mw-stage .mission_header_info .mw-quick button[data-mw-action=share]:enabled,
+.mw-stage :is(.mw-quick,.mw-action-list) button[data-mw-action=share]:enabled {
+    background:var(--mw-share); color:var(--mw-share-text); border-color:var(--mw-share); text-shadow:none; }
+#mw-area #container_navbar_alarm :is(#mission_alliance_share_btn,.btn):not(:disabled,.disabled,[aria-disabled=true]):hover {
+    outline:1px solid currentColor; outline-offset:-3px; }
+#mw-area #container_navbar_alarm .btn:focus-visible { outline:2px solid var(--lssr-text); outline-offset:2px; }
+${ready} {
+    position:relative; isolation:isolate; overflow:visible;
+    box-shadow:0 0 7px color-mix(in srgb,var(--mw-alarm) 65%,transparent); }
+${ready}::after {
+    content:""; position:absolute; inset:-4px; padding:2px; border-radius:calc(var(--lssr-radius) + 3px);
+    pointer-events:none; box-sizing:border-box; background:var(--mw-alarm);
+    mask:linear-gradient(white 0 0) content-box,linear-gradient(white 0 0); mask-composite:exclude; }
+@media (prefers-reduced-motion:no-preference) {
+    ${ready} { animation:mw-alarm-orbit 6s linear infinite; }
+    ${ready}::after {
+        background:conic-gradient(from var(--mw-orbit), transparent 215deg, var(--mw-alarm) 335deg, var(--lssr-text) 359deg, transparent); }
+}
 #mw-area [data-mw-icon]::before { content:attr(data-mw-icon); font:600 14px/1 var(--lssr-font); margin-inline-end:3px; }
 #mw-area [data-mw-icon][data-mw-short] { font-size:0; min-width:32px; min-height:30px; }
 #mw-area [data-mw-short] > :not(.badge) { font-size:0; }

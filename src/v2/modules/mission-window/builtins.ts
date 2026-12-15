@@ -45,5 +45,5 @@ export function builtins(t: Text): Layout[] {
     const wide = row(['3fr', '5fr', '4fr'],
         column(['auto', 'auto', '1fr', '1fr'], panel('info'), compact('missing'), help(), tabs(['log', 'actions'], [], panel('log'), panel('actions'))),
         fleet(), column(['1fr', '1fr'], assigned(), people()));
-    return [make('native', native), make('sim', sim), make('compact', small), make('overview', wide, 'header')];
+    return [make('native', native), make('sim', sim, 'header'), make('compact', small), make('overview', wide, 'header')];
 }

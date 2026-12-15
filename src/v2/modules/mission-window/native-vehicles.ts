@@ -3,6 +3,7 @@ import { featureOn } from '../../core/modules.ts';
 import { storeFor } from '../../core/storage.ts';
 import { readSimModel, textOf } from '../sim/model.ts';
 import { planSimVehicles } from '../sim/plan.ts';
+import { clockOf, duration } from './native-view.ts';
 import type { Item, Text } from './types.ts';
 
 const selector = 'input[type="checkbox"]:is(.vehicle_checkbox, [name="vehicle_ids[]"])';
@@ -42,6 +43,7 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
         frame = requestAnimationFrame(() => {
             frame = 0;
             const selected = checked();
+            bar?.toggleAttribute('data-mw-ready', selected.some(available));
             for (const update of refresh) update(selected);
             if (!estimates.length && !comparisons.length) return;
             const missing = doc.getElementById('missing_text');
@@ -64,7 +66,9 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
                 if (compact) {
                     for (const row of rows) {
                         const line = doc.createElement('div');
-                        line.append(row.label + ' ', Object.assign(doc.createElement('strong'), { textContent: row.countText }));
+                        const count = Object.assign(doc.createElement('strong'), { textContent: row.countText });
+                        count.dataset.label = t('people.missing');
+                        line.append(row.label + ' ', count);
                         target.append(line);
                     }
                 } else if (rows.length) {
@@ -108,6 +112,12 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
         host.append(estimate);
         estimates.push(estimate);
         schedule();
+    }
+
+    function shortTime(cell: HTMLElement | null | undefined) {
+        if (cell?.dataset.mwTime) return cell.dataset.mwTime;
+        const travel = duration(textOf(cell));
+        return travel === undefined ? textOf(cell) : clockOf(travel);
     }
 
     function change(box: HTMLInputElement, value: boolean) {
@@ -218,7 +228,7 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
                     const time = source?.querySelector<HTMLElement>('[class*="alarm_distance_"]');
                     row.append(Object.assign(doc.createElement('b'), { textContent: name, title: name }),
                         Object.assign(doc.createElement('span'), { textContent: station, title: station }),
-                        Object.assign(doc.createElement('small'), { textContent: time?.dataset.mwTime || textOf(time) }));
+                        Object.assign(doc.createElement('small'), { textContent: shortTime(time) }));
                 } else row.append(name);
                 if (item.view === 'table') {
                     const station = textOf(box.closest('tr')?.querySelector('.mission_building_label'));
@@ -319,6 +329,7 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
     }
     function restore() {
         observer.disconnect();
+        bar?.removeAttribute('data-mw-ready');
         signal.abort();
         clearTimeout(undoTimer);
         cancelAnimationFrame(frame);

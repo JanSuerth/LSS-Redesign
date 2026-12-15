@@ -4,6 +4,8 @@
     "Mission window: switch between four layouts, arrange panels and tabs in a separate editor with seven synthetic scenarios, and share personal layouts as files or codes (#236, #237, #242).",
     "SimModus puts missing resources and care on the left, with compact AAO controls, shorter travel times and the dispatch bar next to the selection (#236).",
     "SimModus: select and remove vehicles with plus and minus controls, search by vehicle or station, and switch between matching and all dispatch rules (#236).",
-    "Mission window: optional vehicle suggestions, clear selection and editable reply templates (#240, #241, #245)."
+    "Mission window: gold dispatch buttons highlight a vehicle selection, blue marks First Responder and green marks alliance sharing (#236).",
+    "Mission window: optional vehicle suggestions, clear selection and editable reply templates (#240, #241, #245).",
+    "SimModus mission window follows the v1 look again: one-line dispatch strip, darker tab strip, aligned assigned vehicles and patients, full-height status tiles and monospace times (#236)."
   ]
 }

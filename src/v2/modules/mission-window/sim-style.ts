@@ -1,0 +1,225 @@
+// The SimModus look of v1 (src/layout/21-sim-styles.js) over the v2 panels: square
+// SimDispatcher shapes, 28px buttons without borders, tabs on a darker strip, monospace
+// numbers and full-height status tiles. Loaded last; it only styles the shipped
+// SimModus layout and never hides a native counter.
+const s = '.mw-stage[data-sim-mode]';
+const a = `${s} #mw-area`;
+const fleet = `${a} .mw-live[data-panel=vehicles][data-sim-mode]`;
+const bar = `${a} .mw-live[data-sim-mode] #container_navbar_alarm`;
+const mono = 'ui-monospace, Menlo, Consolas, monospace';
+export const simStyle = `
+${s} { --mw-mono:${mono}; --mw-tint:color-mix(in srgb,var(--lssr-text) 10%,transparent);
+    --mw-tint-2:color-mix(in srgb,var(--lssr-text) 16%,transparent); }
+${s} :is(button,input,select,.btn,.label,.badge) { border-radius:0; }
+
+/* Header: navigation sits at the far left like v1's "Nächster". */
+${s} > .mission_header_info > .mw-navigation { order:-2; align-self:stretch; gap:0; border-inline-end:1px solid var(--lssr-line); }
+${s} > .mission_header_info > .mw-navigation :is(.btn,button,a) {
+    height:100%; min-height:37px; margin:0; padding:0 10px; border:0; background:transparent; color:var(--lssr-text);
+    font:500 12px var(--lssr-font); box-shadow:none; }
+${s} > .mission_header_info > .mw-navigation :is(.btn,button,a):hover { background:var(--mw-tint); }
+${s} > .mission_header_info > .mw-quick { border-inline-end:1px solid var(--lssr-line); }
+
+/* Main tabs: a darker strip, left aligned, the open tab joins its pane. */
+${a} .mw-sim-frame > .mw-tabs > .mw-tabbar { gap:0; background:var(--lssr-surface-3); border:0; }
+${a} .mw-sim-frame > .mw-tabs > .mw-tabbar > button {
+    flex:0 0 auto; gap:8px; padding:0 14px; min-height:36px; border:0; color:var(--lssr-muted); font:400 14px var(--lssr-font); }
+${a} .mw-sim-frame > .mw-tabs > .mw-tabbar > button:hover { background:transparent; color:var(--lssr-text); }
+${a} .mw-sim-frame > .mw-tabs > .mw-tabbar > button[aria-selected=true] {
+    background:var(--lssr-surface); color:var(--lssr-text); font-weight:400; }
+${a} .mw-sim-frame .mw-counter {
+    padding:0 5px; border-radius:0; background:var(--lssr-surface-2); color:var(--lssr-text); font:700 11px/16px var(--lssr-font); }
+${a} .mw-sim-frame .mw-tabbar > button[aria-selected=true] .mw-counter:not([data-counter=requests]) {
+    background:var(--lssr-warning); color:var(--lssr-on-warning); }
+${a} .mw-sim-frame .mw-counter[data-counter=requests] { background:var(--lssr-error); color:var(--lssr-on-error); font-size:12px; }
+
+/* Left column: sections stack at their own height and the column scrolls, as in v1. */
+${a} .mw-sim-left { grid-template-rows:none !important; grid-auto-rows:auto; align-content:start; overflow:auto; scrollbar-width:thin; }
+${a} .mw-sim-left > * { overflow:visible; min-height:0; }
+${a} .mw-sim-left .mw-panel { border-bottom:1px solid var(--lssr-line); }
+${a} .mw-sim-left .mw-panel > .mw-panel-title, ${a} .mw-sim-left .mw-tabbar {
+    position:static; min-height:36px; display:flex; align-items:center; padding:6px 10px;
+    background:transparent; border-bottom:1px solid var(--lssr-line); font:700 13px var(--lssr-font); }
+${a} .mw-sim-left .mw-panel > .mw-panel-body { padding:8px 10px 10px; }
+${a} .mw-sim-left .mw-tabbar { padding:0; gap:0; }
+${a} .mw-sim-left .mw-tabbar > button { flex:0 0 auto; min-height:35px; padding:0 10px; border-bottom:2px solid transparent;
+    color:var(--lssr-muted); font:600 13px var(--lssr-font); background:transparent; }
+${a} .mw-sim-left .mw-tabbar > button[aria-selected=true] { color:var(--lssr-text); border-color:var(--lssr-primary); background:transparent; }
+${a} .mw-sim-left .mw-tabs > .mw-panel > .mw-panel-title { display:none; }
+${a} .mw-sim-left .mw-tabs > [data-mw-path] { flex:none; }
+${a} .mw-sim-left .mw-live > .mw-empty { color:var(--lssr-muted); font-size:12.5px; }
+${a} .mw-sim-left .mw-live:has(> .mw-empty:not([hidden])) { padding:8px 10px; }
+
+/* Mission title and the personnel on scene as small monospace chips. */
+${a} .mw-sim-left .mw-panel[data-panel=info] .mw-panel-body { padding-top:0; }
+${a} .mw-sim-left #amount_of_people { display:flex; flex-wrap:wrap; gap:4px; float:none; line-height:1.4; }
+${a} .mw-sim-left #amount_of_people .amount_of_people_label {
+    display:inline-flex; gap:5px; padding:1px 6px; border:1px solid var(--lssr-line); background:var(--lssr-surface);
+    font:600 11px var(--mw-mono); }
+${a} .mw-sim-left #amount_of_people .label { padding:0; background:none; color:inherit; font:inherit; }
+${a} .mw-sim-left #amount_of_people .amount_of_people_label:has(.label-danger) {
+    color:var(--lssr-error); border-color:color-mix(in srgb,var(--lssr-error) 50%,transparent); }
+
+/* Missing resources: one row per need with the count in red monospace. */
+${a} .mw-sim-left .mw-comparison > div { padding:5px 0; font-size:13px; }
+${a} .mw-sim-left .mw-comparison > div::before { content:"⊗"; margin-inline-end:6px; color:var(--lssr-error); font-size:13px; }
+${a} .mw-sim-left .mw-comparison > div { justify-content:flex-start; }
+${a} .mw-sim-left .mw-comparison > div > strong { margin-inline-start:auto; font:600 13px var(--mw-mono); }
+${a} .mw-sim-left .mw-comparison > div > strong[data-label]::after { content:" " attr(data-label); text-transform:lowercase; }
+${a} .mw-sim-left .mw-original-notice { color:var(--lssr-muted); font-weight:500; }
+
+/* Care: the need as a sentence, the helpers as monospace counts. */
+${a} .mw-sim-left table.mwp-care { width:100%; border-collapse:collapse; font-size:13px; }
+${a} .mw-sim-left table.mwp-care thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+${a} .mw-sim-left table.mwp-care :is(td,th) { padding:5px 0; border:0; border-bottom:1px solid var(--lssr-line); background:transparent; }
+${a} .mw-sim-left table.mwp-care td:last-child { text-align:right; font:600 13px var(--mw-mono); }
+${a} .mw-sim-left .mwp-counts span { font-size:12.5px; color:var(--lssr-muted); }
+
+/* Selection and alarm controls share one 44px strip. */
+${a} .mw-split:has(> .mw-panel[data-panel=selection]):has(> .mw-panel[data-panel=dispatch]) {
+    display:flex !important; align-items:stretch; gap:0; background:var(--lssr-surface); border-bottom:1px solid var(--lssr-line); }
+${a} .mw-split > .mw-panel[data-panel=selection]:has(> .mw-live[data-sim-mode]) { flex:1 1 0; min-width:150px; border:0; overflow:hidden; }
+${a} .mw-split > .mw-panel[data-panel=dispatch]:has(> .mw-live[data-sim-mode]) { flex:0 1 auto; min-width:0; border:0; overflow:visible; }
+${a} .mw-live[data-sim-mode][data-panel=selection] { gap:12px; padding:6px 10px; min-height:44px; flex-wrap:nowrap; }
+${a} .mw-live[data-sim-mode][data-panel=selection] [data-field=summary] { font:700 14px var(--lssr-font); white-space:nowrap; }
+${a} .mw-live[data-sim-mode][data-panel=selection] [data-field=summary] b {
+    padding:0 5px; margin-inline-start:6px; background:var(--lssr-surface-3); font:700 11px/16px var(--lssr-font); }
+${a} .mw-live[data-sim-mode][data-panel=selection] > small {
+    max-height:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--lssr-error); font:600 12px var(--lssr-font); }
+${bar} { flex-wrap:nowrap; gap:6px; padding:6px 10px; min-height:44px; height:100%; box-sizing:border-box; background:transparent; }
+/* The game's own count stays in the page for its live updates; the strip shows "Vorgemerkt". */
+${bar} > :first-child:not(.btn,button,a,.lssr-first-responder) {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+${bar}:has(#alert_btn) #mission_alarm_btn, ${bar} > #mission_alliance_share_btn { display:none; }
+${bar} .btn { min-height:28px; height:28px; padding:0 12px; border:0; border-radius:0; box-shadow:none;
+    display:inline-flex; align-items:center; gap:6px; font:600 12px/1 var(--lssr-font); }
+${bar} .btn-default { background:var(--mw-tint); color:var(--lssr-text); }
+${bar} .btn-default:not(:disabled):hover { background:var(--mw-tint-2); }
+${bar} .lssr-first-responder > button.btn.btn-default { background:var(--mw-fr); color:var(--mw-fr-text); }
+${bar} .lssr-first-responder > button.btn.btn-default:not(:disabled):hover { filter:brightness(1.08); }
+${bar} .lssr-first-responder > button[aria-describedby] { box-shadow:inset 0 -3px var(--mw-share); }
+${bar} :is(#alert_btn,#mission_alarm_btn,.alert_next,#alert_next_btn,.alert_next_alliance):not(:disabled):hover { filter:brightness(1.08); }
+${bar} [data-mw-action=suggest] { order:1; box-shadow:inset 0 0 0 1px var(--lssr-primary); background:transparent; }
+${bar} [data-mw-action=clear] { order:2; width:28px; padding:0; justify-content:center; }
+${bar} :is(#alert_btn,#mission_alarm_btn) { order:3; margin-inline-start:4px; }
+${bar} :is(.alert_next,#alert_next_btn):not(.alert_next_alliance) { order:4; }
+${bar} .alert_next_alliance { order:5; }
+${bar} .lssr-first-responder { order:6; display:inline-flex; gap:1px; margin-inline-start:4px; padding-inline-start:8px;
+    border-inline-start:1px solid var(--lssr-line); }
+${bar} #lightbox_close_inside { order:7; background:transparent; color:var(--lssr-muted); }
+${bar} [data-mw-short] { font-size:0; gap:0; }
+${bar} [data-mw-short=""] { width:28px; min-width:28px; padding:0; justify-content:center; }
+${bar} [data-mw-short]:not([data-mw-short=""]) { padding:0 8px; }
+${bar} [data-mw-icon]::before { margin:0; font:600 14px/1 var(--lssr-font); }
+${bar} [data-mw-short]::after { font:700 12px/1 var(--lssr-font); }
+${bar} [data-mw-short] .badge { font-size:11px; }
+${bar} .btn:is(:disabled,.disabled) { opacity:1; filter:saturate(.3); color:color-mix(in srgb,currentColor 55%,transparent); }
+
+/* Free vehicles: v1's filter strip, chips and the list grid. */
+${fleet} .mw-free { min-height:44px; padding:6px 10px; gap:6px; border-top:4px solid var(--lssr-surface-3);
+    border-bottom:1px solid var(--lssr-line); background:var(--lssr-surface-2); font-size:12px; }
+${fleet} .mw-free :is(button,input) { min-height:28px; border-radius:0; font-size:12px; }
+${fleet} .mw-free button { border:0; background:transparent; color:var(--lssr-muted); }
+${fleet} .mw-free button:hover { color:var(--lssr-text); }
+${fleet} .mw-free button:is([aria-pressed=true],[aria-expanded=true]) {
+    background:var(--lssr-primary); color:var(--lssr-on-primary); }
+${fleet} .mw-free input { flex:1 1 180px; background:var(--lssr-surface); padding-inline:10px; }
+${fleet} #mission-form #tabs { background:var(--lssr-surface-2); border-bottom:1px solid var(--lssr-line); padding:0 6px; }
+${fleet} #mission-form #tabs > li > a { padding:5px 9px; font-size:12px; color:var(--lssr-muted); background:transparent; border-bottom-width:2px; }
+${fleet} #mission-form #tabs > li.active > a { color:var(--lssr-text); background:transparent; font-weight:600; }
+${fleet} #mission-form thead tr.mw-columns > th { min-height:34px; background:var(--lssr-surface); font:500 12.5px var(--lssr-font); }
+${fleet} #mission-form tbody tr.mw-columns { min-height:42px; box-shadow:inset 0 -1px var(--lssr-line); }
+${fleet} #mission-form tr.mw-columns > td { min-height:0; border:0; background:transparent; }
+${fleet} #mission-form tr.mw-columns > [data-mw-column=status] { flex-basis:var(--mw-fms,42px); align-self:stretch; }
+${fleet} #mission-form tr.mw-columns > [data-mw-column=status] :is(.building_list_fms,span,label) {
+    width:100%; height:100%; display:grid; place-items:center; margin:0; border-radius:0;
+    font:700 20px/1 var(--lssr-font); }
+${fleet} #mission-form tr.mw-columns .mission_vehicle_label { font:600 14px/1.25 var(--lssr-font); }
+${fleet} #mission-form tr.mw-columns .mission_building_label { font-size:14px; }
+${fleet} #mission-form tr.mw-columns > td[data-mw-time]::before { font:600 13px var(--mw-mono); }
+${fleet} #mission-form tr.mw-columns[data-mw-station]::before {
+    background:var(--lssr-surface-2); border-bottom:1px solid var(--lssr-line); box-sizing:border-box; font:400 11.5px/17px var(--lssr-font); }
+${fleet} #mission-form tr:has(.vehicle_checkbox):hover { background:color-mix(in srgb,var(--lssr-text) 4%,transparent); }
+${fleet} #mission-form tr.mw-columns > [data-mw-column=check] { align-self:stretch; padding:0; }
+${fleet} #mission-form input.vehicle_checkbox { width:100%; height:100%; min-height:36px; border-radius:0; }
+${fleet} #mission-form input.vehicle_checkbox::before { width:16px; height:16px; border-width:1.5px; font:500 14px/1 var(--lssr-font); }
+${fleet} #mission-form input.vehicle_checkbox:enabled:hover { border-radius:0; background:var(--mw-tint); }
+${fleet} #mission-form input.vehicle_checkbox:checked { color:var(--lssr-warning-text); }
+
+/* Picked vehicles sit above the list in the same grid, marked by a blue edge. */
+${a} .mw-live[data-sim-mode] .mw-picked { max-height:170px; overflow:auto; border-bottom:4px solid var(--lssr-surface-3); }
+${a} .mw-live[data-sim-mode] .mw-picked > span {
+    grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 18% 44px; align-items:center; min-height:42px; gap:0;
+    padding:0 0 0 50px; border:0; border-bottom:1px solid var(--lssr-line); box-shadow:inset 3px 0 var(--lssr-primary);
+    font-size:14px; }
+${a} .mw-live[data-sim-mode] .mw-picked > span[data-suggested] { box-shadow:inset 3px 0 var(--lssr-warning); }
+${a} .mw-live[data-sim-mode] .mw-picked > span > b { font-weight:600; padding-inline-end:10px; }
+${a} .mw-live[data-sim-mode] .mw-picked > span > span { padding-inline:8px; }
+${a} .mw-live[data-sim-mode] .mw-picked > span > small { padding-inline:8px; font:600 13px var(--mw-mono); }
+${a} .mw-live[data-sim-mode] .mw-picked > span > button {
+    align-self:stretch; width:100%; height:auto; padding:0; border:0; background:transparent; color:var(--lssr-warning-text); font-size:20px; }
+${a} .mw-live[data-sim-mode] .mw-picked > span > button:hover { background:var(--mw-tint); }
+
+/* AAO strip as in v1. */
+${a} .mw-panel[data-panel=aao]:has(> .mw-live[data-sim-mode]) { background:var(--lssr-surface-2); }
+${a} .mw-live[data-sim-mode][data-panel=aao] #mission-aao-group .btn { border-radius:0; }
+`;
+
+const units = `${a} .mw-sim-frame .mw-units`;
+export const simUnitsStyle = `
+/* Assigned vehicles: one grid for all groups, so columns line up as in v1. */
+${a} .mw-sim-frame .mw-panel:has(> .mw-units) > .mw-panel-title { display:none; }
+${units} { gap:0; padding:0; font-size:14px; }
+${units} .mw-unit-filter { margin:6px 10px; width:auto; min-height:28px; border-radius:0; font-size:12px; }
+${units} .mw-unit-heading { min-height:30px; padding:4px 10px; border-bottom:1px solid var(--lssr-line);
+    background:var(--lssr-surface-2); color:var(--lssr-muted); font:600 11.5px var(--lssr-font); letter-spacing:.05em; text-transform:uppercase; }
+${units} .mw-unit-heading[data-field=requests][data-active] { color:var(--lssr-error); border-inline-start-width:3px; }
+${units} .mw-unit-source tr[data-mwa-group] {
+    grid-template-columns:var(--mw-fms,42px) minmax(0,2fr) minmax(0,1.4fr) 92px 44px minmax(0,1fr) minmax(44px,auto);
+    min-height:42px; border-bottom:1px solid var(--lssr-line); background:var(--lssr-surface) !important; }
+${units} .mw-unit-source tr.tablesorter-headerRow { min-height:30px; }
+${units} .mw-unit-source tr[data-mwa-group] > * { padding:4px 8px; font-size:14px; border:0; background:transparent !important; }
+${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=status] { grid-column:1; align-self:stretch; padding:0 !important; width:auto !important; min-width:0 !important; }
+${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=vehicle] { grid-column:2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=station] { grid-column:3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=eta] { grid-column:4; text-align:start; }
+${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=crew] { grid-column:5; text-align:center; font:600 13px var(--mw-mono); }
+${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=owner] { grid-column:6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=actions] { grid-column:7; justify-self:end; }
+${units} .mw-unit-source tr.tablesorter-headerRow > * { font:500 12.5px var(--lssr-font); color:var(--lssr-text); }
+${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=status] .building_list_fms {
+    display:grid !important; place-items:center; width:100% !important; height:100% !important; margin:0; border-radius:0; font:700 20px/1 var(--lssr-font); }
+${units} .mw-unit-source tr[data-mwa-group=requests] { background:color-mix(in srgb,var(--lssr-error) 16%,var(--lssr-surface)) !important; }
+${units} .building_list_fms_5 { outline:0; }
+${units} td[data-mw-time] { font-size:0 !important; }
+${units} td[data-mw-time]::before { content:attr(data-mw-time); content:attr(data-mw-time) / ""; font:600 13px var(--mw-mono); }
+${units} td a:not(.btn) { color:var(--lssr-text); font-weight:600; text-decoration:none; }
+${units} td[data-mwa-column=vehicle] small { color:var(--lssr-muted); font-weight:400; }
+${units} td[data-mwa-column=owner] a:not(.btn) { color:var(--lssr-muted); font-weight:400; }
+${units} td a:not(.btn):hover { text-decoration:underline; }
+`;
+
+const people = `${a} .mw-sim-frame .mw-live[data-panel=patients]`;
+export const simPeopleStyle = `
+/* Patients: fixed columns, so status, progress and needs line up row by row. */
+${a} .mw-sim-frame .mw-panel:has(> .mw-live[data-panel=patients]) > .mw-panel-title { display:none; }
+${people} { padding:0; }
+${people} > [data-field=summary] { padding:6px 10px 0; }
+${people} #patient_button_form { display:flex; align-items:center; gap:8px; font-size:13px; }
+${people} #toggle_button { height:28px; padding:0 12px; border:0; border-radius:0; background:var(--mw-tint); color:var(--lssr-text); font:600 12px var(--lssr-font); }
+${people} .mwp-controls { padding:6px 10px; border-bottom:1px solid var(--lssr-line); }
+${people} .mwp-line { gap:6px; }
+${people} .mwp-line :is(input,.btn) { height:28px; min-height:28px; border-radius:0; font-size:12px; }
+${people} .mwp-line .btn { border:0; background:var(--mw-tint); color:var(--lssr-text); font-weight:600; padding:0 10px; }
+${people} #patient_full_view > .mission_patient[data-mwp-row] {
+    display:grid !important; grid-template-columns:minmax(110px,1.1fr) 130px 110px minmax(0,1.6fr) 110px auto;
+    align-items:center; column-gap:10px; width:auto; float:none; min-height:42px; margin:0; padding:4px 10px 4px 13px;
+    border-bottom:1px solid var(--lssr-line); font-size:13px; }
+${people} .mission_patient > [data-mwp-field=name] { grid-column:1; font-weight:600; font-size:14px; }
+${people} .mission_patient > [data-mwp-field=status] { grid-column:2; justify-self:start; border-radius:0; }
+${people} .mission_patient > [data-mwp-field=progress] { grid-column:3; font:600 12px var(--mw-mono); }
+${people} .mission_patient > [data-mwp-field=needs] { grid-column:4; justify-self:start; margin:0; padding:2px 8px; border:0; border-radius:0;
+    background:color-mix(in srgb,var(--lssr-error) 16%,transparent); color:var(--lssr-text); font-size:12.5px; }
+${people} .mission_patient > [data-mwp-field=transport] { grid-column:5; color:var(--lssr-muted); }
+${people} .mission_patient > .mwp-commands { grid-column:6; justify-self:end; }
+`;

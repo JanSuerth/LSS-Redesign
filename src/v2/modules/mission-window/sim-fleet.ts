@@ -151,8 +151,6 @@ ${fleet} #mission-form table[id^=vehicle_show_table_] { table-layout:fixed; }
     ${fleet} #mission-form tr.mw-columns > .hidden-xs { display:none; }
 }
 #mw-area .mw-live[data-sim-mode] #container_navbar_alarm { justify-content:flex-end; background:var(--lssr-surface); }
-#mw-area .mw-live[data-sim-mode] #container_navbar_alarm .btn-success {
-    background:var(--lssr-warning); color:var(--lssr-on-warning); border-color:var(--lssr-warning); }
 #mw-area .mw-live[data-sim-mode][data-panel=selection] [data-field=summary] b {
     padding:1px 5px; background:var(--lssr-surface-3); margin-inline-start:5px; }
 #mw-area .mw-live[data-sim-mode] .mw-selection { flex-wrap:nowrap; overflow:auto; scrollbar-width:thin; }

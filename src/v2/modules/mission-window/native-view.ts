@@ -65,6 +65,13 @@ export const nativeCss = `
 .mw-live #container_navbar_alarm > .lssr-first-responder { margin:0; }
 `;
 
+/** 4:30 or 1:04:12, as the compact list shows a travel time. */
+export function clockOf(travel: number) {
+    const minutes = Math.floor(travel / 60);
+    const prefix = minutes >= 60 ? Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0') : minutes;
+    return prefix + ':' + String(travel % 60).padStart(2, '0');
+}
+
 // Available rows use localized durations. Only recognize an explicit travel time, never a distance.
 export function duration(value: string) {
     if (/^\d{1,3}:[0-5]\d(?::[0-5]\d)?$/u.test(value)) return secondsOf(value);
@@ -89,9 +96,7 @@ export function forecast(doc: Document, host: HTMLElement, t: Text, item: Item) 
             // Keep the native text available to the game and assistive technology.
             // Only abbreviate plain text cells, never controls or mixed content.
             if (item.view === 'compact' && travel !== undefined && !cell.childElementCount) {
-                const minutes = Math.floor(travel / 60);
-                const prefix = minutes >= 60 ? Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0') : minutes;
-                const clock = prefix + ':' + String(travel % 60).padStart(2, '0');
+                const clock = clockOf(travel);
                 if (cell.dataset.mwTime !== clock) cell.dataset.mwTime = clock;
             } else if (cell.hasAttribute('data-mw-time')) delete cell.dataset.mwTime;
             if (travel === undefined || !remaining || (planned ? item.scheduledForecast : item.forecast) === false) {

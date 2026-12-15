@@ -1,6 +1,7 @@
 import { dockPicked, simFleetStyle } from './sim-fleet.ts';
 import { simAao, simAaoStyle } from './sim-aao.ts';
 import { simHeader, simHeaderStyle } from './sim-header.ts';
+import { simPeopleStyle, simStyle, simUnitsStyle } from './sim-style.ts';
 import { lineIcon } from './icons.ts';
 import { vehicleStyle } from './vehicle-style.ts';
 import { aaoStyle } from './aao-style.ts';
@@ -58,7 +59,7 @@ function start(doc: Document) {
     const close = doc.querySelector('.lssr-frame-bar .lssr-bar-close');
     if (close) close.before(tools);
     else header.append(tools);
-    const style = Object.assign(doc.createElement('style'), { id: 'mw-style', textContent: missionStyle + filterCss + catalogStyle + dispatchStyle + vehicleStyle + aaoStyle + simHeaderStyle + simAaoStyle + simFleetStyle });
+    const style = Object.assign(doc.createElement('style'), { id: 'mw-style', textContent: missionStyle + filterCss + catalogStyle + dispatchStyle + vehicleStyle + aaoStyle + simHeaderStyle + simAaoStyle + simFleetStyle + simStyle + simUnitsStyle + simPeopleStyle });
     doc.head.append(style);
     const navigation = Object.assign(doc.createElement('div'), { className: 'mw-navigation' });
     for (const id of ['mission_previous_mission_btn', 'mission_next_mission_btn']) {
