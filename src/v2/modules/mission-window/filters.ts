@@ -225,7 +225,7 @@ export const filterCss = `
 .mw-filters input[type=checkbox] { margin:0; }
 .mw-live :is([data-mw-filtered], [hidden]), .mw-live[data-mw-no-search] .mission_vehicle_search_input,
 .mw-live[data-mw-folded] > :not(.mw-filters), .mw-live[data-mw-no-badges] .aao_btn .label { display:none !important; }
-.mw-live[data-mw-keys] .aao_btn[accesskey]::after { content:' [' attr(accesskey) ']'; }
+.mw-live[data-mw-keys] .aao_btn[accesskey]:not([accesskey=''])::after { content:' [' attr(accesskey) ']'; }
 .mw-live[data-view=compact]:not([data-mw-expanded]) #mission_aao_no_category { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; }
 .mw-live[data-view=compact]:not([data-mw-expanded]) #mission_aao_no_category .aao_btn { flex:none; white-space:nowrap; }
 .mw-live[data-view=table] #mission_aao_no_category { display:grid; grid-template-columns:repeat(var(--mw-columns),minmax(0,1fr)); gap:4px; margin:0; }

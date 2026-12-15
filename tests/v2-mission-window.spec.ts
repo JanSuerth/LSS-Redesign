@@ -243,6 +243,9 @@ test('AAO search and availability retain native shortcuts, colors and handlers',
     await aao.locator('[data-filter=match]').check();
     await expect(aao.locator('[data-fixture-available=false]:visible')).toHaveCount(0);
     await expect(aao.locator('[accesskey=k]')).toHaveCount(1);
+    // Rules without a shortcut carry an empty accesskey and show no empty brackets.
+    const plain = aao.locator('a.aao_btn[accesskey=""]').first();
+    expect(await plain.evaluate(node => getComputedStyle(node, '::after').content)).toMatch(/^(none|normal)$/);
 });
 
 test('arrival margin has a fixed 30 second boundary and never estimates from a distance', async ({ page }) => {

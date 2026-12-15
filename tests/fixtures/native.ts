@@ -182,7 +182,8 @@ document.getElementById('form_settings')?.addEventListener('submit', event => {
                     button.href = '#';
                     button.className = 'btn btn-xs btn-default aao aao_searchable aao_btn';
                     button.dataset.nativeAction = '';
-                    if (accesskey) button.setAttribute('accesskey', accesskey);
+                    // The live game writes an empty accesskey on rules without a shortcut.
+                    button.setAttribute('accesskey', accesskey ?? '');
                     if (background) button.style.cssText = `background-color: ${background}; color: ${color ?? '#000'};`;
                     // With aaoPending the game has not worked out availability yet: grey labels, as the page arrives.
                     const label = query.has('aaoPending') ? 'label-default' : available ? 'label-success' : 'label-danger';
