@@ -70,3 +70,16 @@ test('the reply field follows replacement forms and respects the game’s own na
     await field.evaluate(node => node.setAttribute('aria-label', 'Native label'));
     await expect(field).toHaveAccessibleName('Native label');
 });
+
+test('SimModus shows a quiet empty log line until the first native reply', async ({ page }) => {
+    await page.goto(origin + '/missions/1?kind=alliance&lang=de');
+    const log = page.locator('#mission_replies');
+    await expect(log).toBeAttached();
+    const none = page.locator('.mw-log-empty');
+    await expect(none).toBeHidden();
+    await log.evaluate(list => list.replaceChildren());
+    await expect(none).toBeVisible();
+    await expect(none).toHaveText('Noch keine Rückmeldungen.');
+    await log.evaluate(list => list.append(Object.assign(document.createElement('li'), { textContent: 'Test' })));
+    await expect(none).toBeHidden();
+});

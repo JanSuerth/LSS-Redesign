@@ -100,6 +100,8 @@ export const missionStyle = `
 #mw-area .mw-live #missing_text { margin:0; padding:4px; background:transparent; color:var(--lssr-text); border:0; }
 #mw-area .mw-panel[data-panel=missing] .mw-live { padding-block:2px; }
 #mw-area .mw-live > .mw-empty { font-size:13px; }
+#mw-area .mw-log-empty { margin:0; padding:8px 10px; color:var(--mw-muted,var(--lssr-muted)); font-size:13px; font-style:italic; }
+#mw-area [data-field=messages]:has(#mission_replies > li) > .mw-log-empty { display:none; }
 #mw-area .mw-live:has(> .mw-empty:not([hidden])) { padding:8px 10px; }
 #mw-area .mw-tabbar button:has([data-counter=requests]) .mw-icon { color:var(--lssr-error); }
 #mw-area .mw-counter { border-radius:var(--lssr-radius); font-variant-numeric:tabular-nums; }

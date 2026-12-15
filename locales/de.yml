@@ -196,6 +196,8 @@ missionWindow:
   previous: "Vorheriger Einsatz"
   next: "Nächster Einsatz"
   starts: "Beginn in"
+  log:
+    empty: "Noch keine Rückmeldungen."
   preset:
     native: "Nativ"
     compact: "Kompakt"

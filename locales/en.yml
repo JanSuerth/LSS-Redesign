@@ -196,6 +196,8 @@ missionWindow:
   previous: "Previous mission"
   next: "Next mission"
   starts: "Starts in"
+  log:
+    empty: "No replies yet."
   preset:
     native: "Native"
     compact: "Compact"

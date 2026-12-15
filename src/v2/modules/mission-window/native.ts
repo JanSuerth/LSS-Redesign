@@ -291,10 +291,18 @@ export function nativePanels(doc: Document, t: Text) {
                 add('summary', byId('prisoner_button_form'));
                 add('list', byId('prisoner_full_view') ?? byId('mission_prisoners'));
                 break;
-            case 'log':
+            case 'log': {
                 add('reply', byId('new_mission_reply'));
                 add('messages', byId('mission_replies'));
+                if (parts.has('reply') || parts.has('messages')) {
+                    // A quiet line until the first reply arrives; CSS hides it once the native list has entries.
+                    const none = doc.createElement('p');
+                    none.className = 'mw-log-empty';
+                    none.textContent = t('log.empty');
+                    field('messages').prepend(none);
+                }
                 break;
+            }
             case 'actions':
                 for (const action of many('#mission_finish_now_btn, #mission_alliance_share_btn, [id^="mission_reload_request_"]')) {
                     if (!action.closest('tr, #container_navbar_alarm, #mission-form')) add('list', action);
