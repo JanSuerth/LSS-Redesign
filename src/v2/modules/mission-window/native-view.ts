@@ -1,6 +1,9 @@
 import { secondsOf, textOf } from '../sim/model.ts';
 import type { Item, Text } from './types.ts';
 
+const live = '.mw-stage:not([data-sim-mode]) #mw-area .mw-live';
+const status = `${live} :is(#mission-form,.mw-unit-source) tbody td:has(.building_list_fms)`;
+
 export const nativeCss = `
 .mw-live { overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
 .mw-live .mw-suppressed, .mw-live [hidden] { display:none !important; }
@@ -63,6 +66,24 @@ export const nativeCss = `
     display:flex; align-items:center; gap:4px; flex-wrap:wrap; }
 .mw-live #container_navbar_alarm .btn { flex:0 1 auto; min-height:24px; max-width:100%; white-space:normal; margin:0; }
 .mw-live #container_navbar_alarm > .lssr-first-responder { margin:0; }
+
+${live} .mw-selection > span {
+    gap:2px; padding-inline-start:6px; border-radius:0; background:var(--mw-tint);
+}
+${live}[data-panel=selection] .mw-selection .btn { border:0; min-height:24px; padding-block:1px; }
+${live} .mw-selection button:hover { background:var(--mw-tint-hover); }
+${live} [data-mw-arrival]::after { font:600 11px/1.35 var(--mw-mono); }
+${status} {
+    position:relative; width:var(--mw-fms,36px); min-width:var(--mw-fms,36px); padding:0 !important;
+}
+${status} .building_list_fms {
+    position:absolute; inset:0 auto 0 0; transform:none; display:grid; place-items:center;
+    width:var(--mw-fms,36px); height:100%; margin:0; padding:0; border-radius:0; font:700 19px/1 var(--mw-mono);
+    box-shadow:inset 0 -1px var(--lssr-line);
+}
+${live}[data-status=square] :is(#mission-form,.mw-unit-source) tbody td .building_list_fms {
+    width:var(--mw-fms,36px); height:var(--mw-fms,36px);
+}
 `;
 
 /** 4:30 or 1:04:12, as the compact list shows a travel time. */

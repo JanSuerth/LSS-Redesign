@@ -1,0 +1,6 @@
+{
+  "component": "layout",
+  "changelog": [
+    "The Native, Compact and Overview mission layouts share the SimModus style for tabs, controls and lists, with clearer live counts and full-height vehicle statuses (#236)."
+  ]
+}

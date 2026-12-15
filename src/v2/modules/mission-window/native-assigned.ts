@@ -11,6 +11,9 @@ const columns = ['status', 'vehicle', 'station', 'eta', 'crew', 'owner', 'action
 const widths: Record<string, string> = {
     status: 'var(--mw-fms,32px)', vehicle: '2fr', station: '1.4fr', eta: 'minmax(66px,1fr)', crew: '32px', owner: '1fr', actions: 'minmax(26px,auto)',
 };
+const units = '.mw-stage:not([data-sim-mode]) #mw-area .mw-units';
+const row = `${units} .mw-unit-source tr[data-mwa-group]`;
+
 const css = `
 .mw-units { display:flex; flex-direction:column; gap:3px; }
 .mw-units .mw-unit-filter { order:-1; width:100%; min-width:0; border:1px solid var(--lssr-field);
@@ -37,6 +40,30 @@ body[data-lssr-skin=game] #mw-area .mw-units td a:not(.btn) {
     border-radius:0; margin:0; padding:0; font-weight:700; }
 .mw-units .building_list_fms_5 { outline:2px solid var(--lssr-text); outline-offset:-2px; font-weight:700; }
 .mw-units :focus-visible { outline:2px solid var(--lssr-primary); outline-offset:-2px; }
+
+${units}.mw-panel-body { padding:0; gap:0; }
+${units} .mw-unit-filter { width:auto; margin:6px 8px; padding-inline:8px; font-size:12px; }
+${units} .mw-unit-heading {
+    min-height:30px; padding:4px 8px; border-bottom:1px solid var(--lssr-line); background:var(--lssr-surface-2);
+    color:var(--mw-muted); font:600 11.5px/1.3 var(--lssr-font); letter-spacing:.04em; text-transform:uppercase;
+}
+${units} .mw-unit-heading:hover { color:var(--lssr-text); }
+${units} .mw-unit-heading[data-field=requests][data-active] { color:var(--lssr-text); border-inline-start-width:3px; }
+${row} { min-height:var(--mw-row); background:var(--lssr-surface); border:0; box-shadow:inset 0 -1px var(--lssr-line); }
+${row}:has(> th) { min-height:30px; }
+${row}:has(> td):hover { background:var(--mw-row-hover); }
+${row}[data-mwa-group=requests]:has(> td) {
+    background:color-mix(in srgb,var(--lssr-error) 12%,var(--lssr-surface));
+}
+${row} > :is(td,th) {
+    padding:4px 6px; border:0; background:transparent; color:var(--lssr-text); font-size:12px;
+}
+${row} > [data-mwa-column=status] { align-self:stretch; align-content:center; }
+${row} > :is([data-mwa-column=station],[data-mwa-column=owner]) > a {
+    display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+${row} > :is([data-mwa-column=eta],[data-mwa-column=crew]) { font-family:var(--mw-mono); }
+${row} > [data-mwa-column=vehicle] small { color:var(--mw-muted); }
 `;
 
 interface Placement {

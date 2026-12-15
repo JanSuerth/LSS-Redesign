@@ -1,3 +1,7 @@
+const vehicles = '.mw-stage:not([data-sim-mode]) #mw-area .mw-live[data-panel=vehicles]';
+const form = `${vehicles} #mission-form`;
+const table = `${form} table[id^=vehicle_show_table_]`;
+
 export const vehicleStyle = `
 #mw-area .mw-live[data-panel=vehicles] { padding:0; font-size:13px; }
 #mw-area .mw-live[data-panel=vehicles] .mw-filters {
@@ -64,4 +68,40 @@ export const vehicleStyle = `
 #mw-area .mw-live[data-view=compact] #mission-form tbody tr td[data-mw-time] { font-size:0; min-width:64px; }
 #mw-area .mw-live[data-view=compact] #mission-form td[data-mw-time]::before {
     content:attr(data-mw-time); content:attr(data-mw-time) / ""; font:600 12px/1.4 var(--lssr-font); white-space:nowrap; }
+
+${vehicles} .mw-filters {
+    padding:5px 8px; gap:4px 8px; border-bottom:1px solid var(--lssr-line); background:var(--lssr-surface-2);
+}
+${vehicles} > details:has([data-field=distance]) summary { padding-inline:8px; color:var(--mw-muted); }
+${vehicles} [data-field=distance] { border-bottom:1px solid var(--lssr-line); }
+${vehicles} [data-field=distance] .btn { font-family:var(--mw-mono); }
+${vehicles} [data-field=distance] .btn-success { color:var(--mw-share-text); }
+${form} > .pull-right:has(> #dispatch_buttons) { float:none !important; text-align:end; }
+${form} #dispatch_buttons:not(:empty) { display:inline-flex; gap:2px; padding:4px 8px; }
+${form} #dispatch_buttons:empty { display:none; }
+${form} #tabs { gap:0; padding:0; background:var(--lssr-surface-3); border:0; }
+${form} #tabs > li > a {
+    display:flex; align-items:center; min-height:32px; border:0; padding:4px 9px;
+    color:var(--mw-muted); font-weight:500;
+}
+${form} #tabs > li.active > a { color:var(--lssr-text); background:var(--lssr-surface); }
+${form} #tabs > li > a:is(:hover,:focus-visible) { color:var(--lssr-text); }
+${form} .mission_vehicle_search_input { min-height:var(--mw-control); border-radius:0; font:12px var(--lssr-font); }
+${table} th {
+    height:32px; padding:4px 8px; color:var(--lssr-text); background:var(--lssr-surface); font-weight:600;
+}
+${table} tr:has(.vehicle_checkbox) { height:var(--mw-row); }
+${table} tr.mw-columns:has(.vehicle_checkbox) { height:auto; min-height:var(--mw-row); align-items:stretch; }
+${table} tr.mw-columns > :is(td,th) { align-content:center; }
+${table} tr:has(.vehicle_checkbox) > td { padding:4px 8px; background:transparent; }
+${table} tr:has(.vehicle_checkbox):hover { background:var(--mw-row-hover); }
+${table} tr:has(.vehicle_checkbox:checked) {
+    background:color-mix(in srgb,var(--lssr-primary) 12%,var(--lssr-surface));
+    box-shadow:inset 3px 0 var(--lssr-primary);
+}
+${table} td:has(.vehicle_checkbox) { text-align:center; }
+${table} .vehicle_checkbox { width:16px; height:16px; }
+${table} .mission_vehicle_label { font-size:13px; }
+${table} td[class*="alarm_distance_"], ${table} td[data-mw-time]::before { font-family:var(--mw-mono); }
+${table} td[data-mw-time]::before { font-size:12px; }
 `;

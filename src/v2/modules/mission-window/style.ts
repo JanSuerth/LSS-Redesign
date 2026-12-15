@@ -1,3 +1,7 @@
+const stage = '.mw-stage:not([data-sim-mode])';
+const area = `${stage} #mw-area`;
+const dispatch = `${area} #container_navbar_alarm`;
+
 export const missionStyle = `
 #iframe-inside-container.mw-host {
     display:flex; flex-direction:column; gap:5px; background:var(--lssr-page); color:var(--lssr-text);
@@ -115,4 +119,111 @@ export const missionStyle = `
 .mw-host > .row:has(#col_left:empty):has(#col_right:empty) { display:none; }
 .mw-host > .row { margin-inline:0; }
 .mw-host > :not(.mw-stage) { flex-shrink:0; }
+
+/* The other mission layouts use the same surfaces, typography and controls as SimModus. */
+${stage} {
+    --mw-mono:ui-monospace,Menlo,Consolas,monospace;
+    --mw-tint:color-mix(in srgb,var(--lssr-text) 10%,transparent);
+    --mw-tint-hover:color-mix(in srgb,var(--lssr-text) 16%,transparent);
+    --mw-row-hover:color-mix(in srgb,var(--lssr-text) 4%,var(--lssr-surface));
+    --mw-muted:color-mix(in srgb,var(--lssr-text) 26%,var(--lssr-muted));
+    --mw-control:28px; --mw-heading:36px; --mw-row:42px;
+}
+${stage} > .mission_header_info { min-height:44px; }
+${stage} :is(.mw-tools,.mw-navigation) :is(.btn,button,select),
+${area} :is(.btn,button,select,input:not([type=checkbox],[type=radio]),textarea,.label,.badge) {
+    border-radius:0;
+}
+${stage} :is(.mw-tools,.mw-navigation) :is(button,select,.btn),
+${area} :is(.mw-filters > button,.mw-live .btn-default:not([style*="color"])),
+${area} :is(#mission_help.btn-default,#mission-aao-group .aao_btn.btn-default:not([style*="color"])) {
+    min-height:var(--mw-control); padding:4px 8px; border:0; box-shadow:none;
+    color:var(--lssr-text); background:var(--mw-tint); font:600 12px/1.3 var(--lssr-font);
+}
+${stage} :is(.mw-tools,.mw-navigation) :is(button,select,.btn):hover,
+${area} :is(.mw-filters > button,.mw-live .btn-default:not([style*="color"])):not(:disabled,.disabled):hover,
+${area} #mission-aao-group .aao_btn.btn-default:not([style*="color"],.disabled):hover {
+    background:var(--mw-tint-hover);
+}
+${stage} .mission_header_info .mw-tools button:has(.mw-symbol) { min-width:var(--mw-control); height:var(--mw-control); }
+${area} :is(.mw-filters > input,.mw-filters > select,.mw-live .form-control,.mw-reply-templates select) {
+    min-height:var(--mw-control); color:var(--lssr-text); background:var(--lssr-surface);
+    border:1px solid var(--lssr-field); font:12px/1.3 var(--lssr-font);
+}
+${stage} :is(.mw-tools,.mw-navigation,.mw-live) :is(button,.btn,input,select,textarea):focus-visible {
+    outline:2px solid var(--lssr-primary); outline-offset:-2px;
+}
+${area} .mw-counter {
+    padding:0 5px; background:var(--lssr-surface-2); font:700 11px/16px var(--mw-mono);
+}
+${area} .mw-counter[data-counter=requests] {
+    background:var(--lssr-error); color:var(--lssr-on-error);
+}
+${area} .mw-tabbar button[aria-selected=true] .mw-counter:not([data-counter=requests]) {
+    background:var(--mw-alarm); color:var(--mw-alarm-text);
+}
+${area} .mw-live[data-panel=selection] [data-field=summary] b,
+${area} .mw-comparison strong,
+${area} #amount_of_people .label { font-family:var(--mw-mono); }
+${area} .mw-panel[data-panel=selection] .mw-live {
+    align-items:start; padding-block:2px; background:var(--lssr-surface-2);
+}
+${area} .mw-live[data-panel=selection] [data-field=summary] {
+    min-height:var(--mw-control); align-content:center; white-space:nowrap;
+}
+${area} .mw-selection { row-gap:1px; }
+${area} .mw-selection > small { color:var(--mw-muted); line-height:1.2; }
+${area} .mw-live[data-panel=info] .amount_of_people_label {
+    gap:4px; padding:1px 4px; border:1px solid var(--lssr-line); background:var(--lssr-surface); font-size:11.5px;
+}
+${area} .mw-live[data-panel=info] #amount_of_people { gap:4px; line-height:1.45; }
+${area} .mw-comparison > div { padding:5px 0; }
+${area} :is(.mw-original-notice,.mw-live .mw-empty) { color:var(--mw-muted); }
+${area} #mission_replies li { border-radius:0; }
+${area} #mission_replies a { color:color-mix(in srgb,var(--lssr-text) 26%,var(--lssr-link)); }
+
+/* Keep native Bootstrap wrappers in the DOM while the buttons wrap as one bar. */
+${dispatch} {
+    column-gap:5px; row-gap:6px; min-height:44px; padding:6px 8px;
+    background:var(--lssr-surface-2);
+}
+${dispatch} :is(.container-fluid,.navbar-header,.navbar-header > .flex-row,.navbar-header > .btn-group) { display:contents; }
+${dispatch} #navbar-alarm-spacer { display:none; }
+${dispatch} .btn, ${dispatch} #mission_alliance_share_btn:not(.btn),
+${area} #mission-form #dispatch_buttons > .btn {
+    min-height:var(--mw-control); margin:0; padding:4px 8px; border:0; border-radius:0;
+    font:600 12px/1.3 var(--lssr-font); white-space:nowrap;
+}
+${dispatch} #mission_alliance_share_btn:not([hidden]) { display:inline-block; text-decoration:none; }
+${dispatch} .btn-default:not([style*="color"]) { color:var(--lssr-text); background:var(--mw-tint); }
+${dispatch} .btn-default:not([style*="color"],:disabled,.disabled):hover { background:var(--mw-tint-hover); }
+${dispatch} .lssr-first-responder { display:inline-flex; gap:2px; margin:0; }
+${dispatch} .lssr-first-responder > button.btn.btn-default {
+    color:var(--mw-fr-text); background:var(--mw-fr);
+}
+${dispatch} .lssr-first-responder > button.btn.btn-default:not(:disabled):hover { background:var(--mw-fr); }
+${dispatch} .lssr-first-responder > button[aria-describedby] { box-shadow:inset 0 -3px var(--mw-share); }
+${dispatch} :is(.btn,[data-mw-short]):focus-visible { outline-offset:-2px; }
+${dispatch} .btn[data-mw-short] { font-size:0; }
+${dispatch} [data-mw-icon][data-mw-short] { min-width:var(--mw-control); min-height:var(--mw-control); }
+${dispatch} [data-mw-short=""] { width:var(--mw-control); padding-inline:0; }
+${dispatch} [data-mw-short=""]::before { margin:0; }
+${dispatch} [data-mw-short]::after, ${dispatch} .badge { font:700 11px/16px var(--mw-mono); }
+${dispatch}[data-mw-ready] :is(#alert_btn,#mission_alarm_btn)::after { border-radius:0; }
+${dispatch} :is(.btn,.lssr-first-responder) { flex:none; }
+${dispatch} :is(.btn,#mission_alliance_share_btn) { max-width:100%; }
+${dispatch} :is(.btn,#mission_alliance_share_btn):is(:disabled,.disabled,[aria-disabled=true]) {
+    opacity:.62; filter:saturate(.5);
+}
+${dispatch} > :first-child:not(.btn) { margin-inline-end:0; }
+${stage} :is(#container_navbar_alarm,#dispatch_buttons) .btn:not([data-mw-icon]) .glyphicon-arrow-right::before {
+    content:"→"; content:"→" / ""; font:600 14px/1 var(--lssr-font);
+}
+${area} #mission-form #dispatch_buttons > #alert_btn {
+    background:var(--mw-alarm); color:var(--mw-alarm-text);
+}
+${area} #mission-form #dispatch_buttons > .alert_next {
+    background:color-mix(in srgb,var(--mw-alarm) 20%,var(--lssr-surface)); color:var(--lssr-text);
+    min-width:var(--mw-control);
+}
 `;

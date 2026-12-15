@@ -35,6 +35,33 @@ const css = `
     border-bottom:1px solid var(--lssr-line); }
 .mw-panel > .mw-panel-body { padding:7px 10px; min-width:0; }
 .mw-panel[data-panel=dispatch] > .mw-panel-body { padding:0; }
+
+.mw-stage:not([data-sim-mode]) .mw-tabs { background:var(--lssr-surface); }
+.mw-stage:not([data-sim-mode]) .mw-tabbar { gap:0; background:var(--lssr-surface-3); border:0; }
+.mw-stage:not([data-sim-mode]) .mw-tabbar > button {
+    flex:0 0 auto; justify-content:start; gap:7px; padding:0 11px; min-height:var(--mw-heading);
+    border:0; color:var(--mw-muted); font:500 13px/1.3 var(--lssr-font);
+}
+.mw-stage:not([data-sim-mode]) .mw-tabbar > button:hover { color:var(--lssr-text); }
+.mw-stage:not([data-sim-mode]) .mw-tabbar > button[aria-selected=true] {
+    color:var(--lssr-text); background:var(--lssr-surface);
+}
+@container (min-width:220px) {
+    .mw-stage:not([data-sim-mode]) .mw-tabbar:not(:has(> button:nth-child(3))) [data-mode=responsive] > .mw-icon + .mw-tab-label {
+        display:inline;
+    }
+}
+@container (min-width:610px) {
+    .mw-stage:not([data-sim-mode]) .mw-tabbar [data-mode=responsive] > .mw-icon + .mw-tab-label { display:inline; }
+}
+.mw-stage:not([data-sim-mode]) #mw-area .mw-panel > .mw-panel-title {
+    display:flex; align-items:center; flex:none; min-height:var(--mw-heading); padding:4px 10px;
+    background:var(--lssr-surface); font:700 13px/1.3 var(--lssr-font);
+}
+.mw-stage:not([data-sim-mode]) #mw-area .mw-panel[role=tabpanel]:not([data-panel=aao]) > .mw-panel-title,
+.mw-stage:not([data-sim-mode]) #mw-area .mw-panel:is([data-panel=vehicles],[data-panel=selection]) > .mw-panel-title {
+    position:absolute; width:1px; height:1px; min-height:0; padding:0; overflow:hidden; clip-path:inset(50%);
+}
 `;
 
 // Shipped layouts need a stable initial footprint before the editor first measures them.

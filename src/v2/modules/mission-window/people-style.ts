@@ -1,3 +1,6 @@
+const people = '.mw-stage:not([data-sim-mode]) #mw-area .mw-live';
+const patients = `${people}[data-panel=patients]`;
+
 export const peopleStyle = `
 .mw-live .mwp-line { display:flex; flex-wrap:wrap; gap:4px; align-items:center; padding:2px 0; min-width:0; }
 .mw-live .mwp-line input { flex:1 1 124px; min-width:0; max-width:100%; }
@@ -47,4 +50,40 @@ export const peopleStyle = `
 .mw-live[data-view=compact] :is(#mission_prisoners,#prisoner_full_view) :is(.mission_prisoner,td) { padding:3px; width:auto; float:none; }
 .mw-live[data-view=table] :is(#mission_prisoners,#prisoner_full_view) .mission_prisoner {
   display:grid; grid-template-columns:var(--mwp-tracks); align-items:center; padding:4px; gap:6px; border-bottom:1px solid var(--lssr-line); }
+
+${patients}.mw-panel-body { padding:0; }
+${patients} > :is([data-field=summary],[data-field=controls],.mwp-controls) { padding:4px 8px; }
+${patients} #patient_button_form { display:flex; align-items:center; gap:6px; margin:0; font-family:var(--mw-mono); }
+${patients} .mwp-controls {
+  border-bottom:1px solid var(--lssr-line); background:var(--lssr-surface-2);
+}
+${patients} .mwp-controls > .mwp-line:first-child {
+  flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin;
+}
+${patients} .mwp-controls > .mwp-line:first-child input { min-width:84px; }
+${patients} .mwp-controls > .mwp-line:first-child button { flex:none; white-space:nowrap; }
+${patients} .mwp-line :is(input,button), ${patients} :is(#toggle_button,.mwp-suggest) {
+  min-height:var(--mw-control); border-radius:0; font:600 12px/1.3 var(--lssr-font);
+}
+${patients} .mwp-line input { font-weight:400; }
+${patients} .mwp-line button, ${patients} :is(#toggle_button,.mwp-suggest) {
+  color:var(--lssr-text); background:var(--mw-tint); padding:3px 8px; border:0;
+}
+${patients} .mwp-line button:hover, ${patients} :is(#toggle_button,.mwp-suggest):hover { background:var(--mw-tint-hover); }
+${patients} :is(.mwp-heading,.mwp-group) {
+  padding-inline:8px; color:var(--mw-muted); font:600 11.5px/1.4 var(--lssr-font);
+}
+${patients} .mission_patient[data-mwp-row] {
+  min-height:var(--mw-row); padding:5px 8px; gap:6px 10px; border-inline-start:3px solid var(--mwp-color);
+  border-bottom:1px solid var(--lssr-line);
+}
+${patients} .mission_patient[data-mwp-row] > [data-mwp-field=needs] {
+  padding:2px 6px; margin:0; border:0; border-radius:0; color:var(--lssr-text);
+  background:color-mix(in srgb,var(--mwp-color) 14%,var(--lssr-surface));
+}
+${patients} :is([data-mwp-field=transport],[data-mwp-field=status]) { color:var(--mw-muted); }
+${patients} .mwp-percent { font:600 12px/1.3 var(--mw-mono); white-space:nowrap; }
+${patients} .mwp-commands { padding:0; }
+${people} :is(.mwp-care td:last-child,.mwp-counts strong) { font:600 12px/1.4 var(--mw-mono); }
+${people} .mwp-care :is(td,th) { padding:5px 0; }
 `;

@@ -1,5 +1,9 @@
 // Keep the localized panel heading, filters and native rules in their original
 // reading order. Custom layouts can move the native tabs out of the list.
+const panel = '.mw-stage:not([data-sim-mode]) #mw-area .mw-panel[data-panel=aao]';
+const rules = `${panel} #mission-aao-group`;
+const strip = `${panel} .mw-live[data-view=compact]:not([data-mw-expanded]) #mission-aao-group`;
+
 export const aaoStyle = `
 #mw-area .mw-panel[data-panel=aao]:not([hidden]):has(> .mw-live > .mw-filters) {
     display:grid; grid-template-columns:fit-content(35%) minmax(0,1fr); align-content:start;
@@ -45,4 +49,28 @@ export const aaoStyle = `
     #mw-area .mw-live[data-panel=aao] .mw-filters > button:not([aria-label]) { min-width:90px; }
     #mw-area #mission-aao-group #aao-tabs .btn { max-width:120px; white-space:normal; padding:2px; line-height:1.15; }
 }
+
+${panel} > .mw-panel-title { background:var(--lssr-surface-2); }
+${panel} .mw-filters { gap:5px; padding-block:4px; }
+${panel} .mw-filters > input { flex-basis:80px; min-width:62px; }
+${panel} .mw-filters > button { border:0; background:var(--mw-tint); }
+${panel} .mw-filters > button:not([aria-label]) { min-width:max-content; }
+${panel} .mw-filters > button[aria-expanded=true]:last-child { box-shadow:inset 0 -2px var(--lssr-primary); }
+${rules} { background:var(--lssr-surface); padding:5px 8px; }
+${rules} [id=aao-tabs] { gap:0; border:0; background:var(--lssr-surface-3); }
+${rules} [id=aao-tabs] li > :is(a,button) {
+    display:flex; align-items:center; min-height:var(--mw-control); margin:0; padding:3px 8px; border:0; border-radius:0;
+    color:var(--mw-muted); font:600 12px/1.3 var(--lssr-font); text-decoration:none;
+}
+${rules} [id=aao-tabs] li.active > :is(a,button) {
+    color:var(--lssr-text); background:var(--lssr-surface); box-shadow:inset 0 -2px var(--lssr-primary);
+}
+${rules} .aao_btn { border-radius:0; }
+${rules} .aao_btn > .label { font-family:var(--mw-mono); }
+${strip} { align-items:start; }
+${strip} > div:has(> #aao-tabs) { display:flex; gap:5px; align-items:start; }
+${strip} .tab-pane > .row { display:flex; gap:4px; margin:0; }
+${strip} .tab-pane > .row > .aao-tab { display:contents; }
+${strip} .tab-pane .aao_btn { flex:none; white-space:nowrap; }
+${strip} > br, ${strip} #mission_aao_no_category:not(:has(.aao_btn)) { display:none; }
 `;
