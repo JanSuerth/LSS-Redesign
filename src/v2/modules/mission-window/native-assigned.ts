@@ -62,6 +62,9 @@ ${row} > [data-mwa-column=status] { align-self:stretch; align-content:center; }
 ${row} > :is([data-mwa-column=station],[data-mwa-column=owner]) > a {
     display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
+${units}[data-status=square] .mw-unit-source tr[data-mwa-group] > :is([data-mwa-column=station],[data-mwa-column=owner]) > a {
+    white-space:normal; overflow:visible; text-overflow:clip;
+}
 ${row} > :is([data-mwa-column=eta],[data-mwa-column=crew]) { font-family:var(--mw-mono); }
 ${row} > [data-mwa-column=vehicle] small { color:var(--mw-muted); }
 `;

@@ -20,11 +20,16 @@ test('square vehicle statuses do not squeeze other columns or stay enlarged afte
             const height = row.getBoundingClientRect().height;
             return {
                 width: badge.closest('td')!.clientWidth,
+                columns: [...row.cells].map(cell => cell.clientWidth),
                 fits: [...row.cells].every(cell => !cell.clientWidth || cell.scrollWidth <= cell.clientWidth + 1),
                 square: height > 0 && Math.abs(rect.width - height) < 1 && Math.abs(rect.height - height) < 1,
             };
         });
-        return { width: Math.max(...rows.map(row => row.width)), fits: rows.length > 0 && rows.every(row => row.fits && row.square) };
+        return {
+            columns: rows.map(row => row.columns),
+            width: Math.max(...rows.map(row => row.width)),
+            fits: rows.length > 0 && rows.every(row => row.fits && row.square),
+        };
     }));
     const bounded = async () => {
         await expect.poll(async () => (await measure()).every(table => table.fits && table.width <= 120)).toBe(true);

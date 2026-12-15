@@ -148,12 +148,32 @@ export function forecast(doc: Document, host: HTMLElement, t: Text, item: Item) 
     };
 }
 
-// A multi-line station or a forecast can make a row taller. Size only the status
-// column from the row. The badge itself is out of flow, so it cannot pin row height.
 export function squareStatuses(body: HTMLElement) {
     const rows = new Set<HTMLTableRowElement>();
+    const narrow = body.closest('.mw-stage[data-sim-mode]') ? undefined : matchMedia('(max-width:767px)');
+    let panelWidth: number | undefined;
+    let frame = 0;
+    // Narrow layouts can settle with taller rows and wider statuses. Start from
+    // the CSS fallback widths and request fresh measurements after a resize.
+    function resetWidths() {
+        if (frame) return;
+        frame = requestAnimationFrame(() => {
+            frame = 0;
+            for (const row of rows) {
+                row.style.removeProperty('--mw-fms');
+                observer.unobserve(row);
+                observer.observe(row, { box: 'border-box' });
+            }
+        });
+    }
     const observer = new ResizeObserver(entries => {
         for (const entry of entries) {
+            if (entry.target === body) {
+                const width = entry.contentRect.width;
+                if (panelWidth !== undefined && panelWidth !== width) resetWidths();
+                panelWidth = width;
+                continue;
+            }
             const row = entry.target as HTMLTableRowElement;
             const size = entry.borderBoxSize[0]?.blockSize ?? entry.contentRect.height;
             if (!size) continue;
@@ -161,6 +181,10 @@ export function squareStatuses(body: HTMLElement) {
             if (row.style.getPropertyValue('--mw-fms') !== dimension) row.style.setProperty('--mw-fms', dimension);
         }
     });
+    if (narrow) {
+        observer.observe(body);
+        narrow.addEventListener('change', resetWidths);
+    }
     function sync() {
         for (const row of rows) {
             if (body.contains(row)) continue;
@@ -184,6 +208,8 @@ export function squareStatuses(body: HTMLElement) {
     return () => {
         observer.disconnect();
         changes.disconnect();
+        narrow?.removeEventListener('change', resetWidths);
+        cancelAnimationFrame(frame);
         for (const row of rows) row.style.removeProperty('--mw-fms');
     };
 }
