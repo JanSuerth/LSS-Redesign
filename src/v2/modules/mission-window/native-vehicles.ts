@@ -342,6 +342,13 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
         schedule();
     }, { signal: signal.signal });
     observer.observe(form, { childList: true, subtree: true, attributes: true, attributeFilter: ['checked', 'disabled', 'data-mw-time'] });
+    // Vehicles en route live outside the form; their rows count toward the requirements. Only rows coming and going
+    // matter: the arrival cells change every second and must not wake the planner.
+    const driving = doc.getElementById('mission_vehicle_driving');
+    if (driving) {
+        observer.observe(driving, { childList: true });
+        for (const body of (driving as HTMLTableElement).tBodies ?? []) observer.observe(body, { childList: true });
+    }
     for (const count of bar?.querySelectorAll('#vehicle_amount, .vehicle_amount_selected') ?? []) {
         observer.observe(count, { childList: true, subtree: true, characterData: true });
     }

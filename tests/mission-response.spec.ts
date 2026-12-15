@@ -59,3 +59,14 @@ test('SimModus requirements show matching vehicles en route', async ({ page }) =
     await expect(page.locator('.mw-sim-left .mw-comparison > div', { hasText: 'ELW 2' }).locator('.mw-pending')).toHaveCount(0);
     expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
 });
+
+test('the en-route count follows the vehicles en route table', async ({ page }) => {
+    await page.goto(`https://www.leitstellenspiel.de/missions/1?kind=own&lang=de&unitTables&vehicleTable&vehicleNeeds&liveBar`);
+    await page.locator('#mw-layout').selectOption('sim');
+    const pending = page.locator('.mw-sim-left .mw-comparison > div', { hasText: 'ELW 1' }).locator('.mw-pending');
+    await expect(pending).toHaveCount(0);
+    await page.locator('#mission_vehicle_driving a[vehicle_type_id]').first().evaluate(node => node.setAttribute('vehicle_type_id', '3'));
+    // The game replaces rows when a vehicle is added; a row change wakes the count.
+    await page.locator('#mission_vehicle_driving tbody').evaluate(body => body.append((body as HTMLTableSectionElement).rows[0].cloneNode(true)));
+    await expect(pending).toHaveText('+2 anfahrend');
+});
