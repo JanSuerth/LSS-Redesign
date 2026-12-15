@@ -58,6 +58,12 @@ ${a} .mw-sim-left .mw-tabs > .mw-panel > .mw-panel-title { display:none; }
 ${a} .mw-sim-left .mw-tabs > [data-mw-path] { flex:none; }
 ${a} .mw-sim-left .mw-live > .mw-empty { color:var(--lssr-muted); font-size:12.5px; }
 ${a} .mw-sim-left .mw-live:has(> .mw-empty:not([hidden])) { padding:8px 10px; }
+/* An empty left panel shrinks to its muted title with a dash and moves below the panels that have content. */
+${a} .mw-sim-left > .mw-panel:has(> .mw-live > .mw-empty:not([hidden])) { order:1; }
+${a} .mw-sim-left > .mw-panel:has(> .mw-live > .mw-empty:not([hidden])) > .mw-panel-body { display:none; }
+${a} .mw-sim-left > .mw-panel:has(> .mw-live > .mw-empty:not([hidden])) > .mw-panel-title {
+    display:flex; justify-content:space-between; color:var(--lssr-muted); font-weight:500; }
+${a} .mw-sim-left > .mw-panel:has(> .mw-live > .mw-empty:not([hidden])) > .mw-panel-title::after { content:"–"; }
 
 /* Mission title and the personnel on scene as small monospace chips. */
 ${a} .mw-sim-left .mw-panel[data-panel=info] .mw-panel-body { padding-top:0; }
