@@ -208,6 +208,8 @@ ${a} .mw-live[data-sim-mode][data-panel=aao]:not([data-mw-expanded]) .tab-pane .
 ${a} .mw-live[data-sim-mode][data-panel=aao] #mission-aao-group > br,
 ${a} .mw-live[data-sim-mode][data-panel=aao] #mission_aao_no_category:not(:has(.aao_btn)) { display:none; }
 ${a} .mw-panel[data-panel=aao]:has(> .mw-live[data-sim-mode]) { background:var(--lssr-surface-2); }
+/* Folded, the strip is one row that scrolls sideways; a few pixels of padding must not add a vertical scrollbar. */
+${a} .mw-panel[data-panel=aao]:has(> .mw-live[data-sim-mode]:not([data-mw-expanded])) { overflow-y:hidden; }
 ${a} .mw-live[data-sim-mode][data-panel=aao] #mission-aao-group .btn { border-radius:0; }
 `;
 
