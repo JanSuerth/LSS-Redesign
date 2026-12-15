@@ -6,6 +6,7 @@
     "SimModus: select and remove vehicles with plus and minus controls, search by vehicle or station, and switch between matching and all dispatch rules (#236).",
     "Mission window: gold dispatch buttons highlight a vehicle selection, blue marks First Responder and green marks alliance sharing (#236).",
     "Mission window: optional vehicle suggestions, clear selection and editable reply templates (#240, #241, #245).",
-    "SimModus mission window follows the v1 look again: one-line dispatch strip, darker tab strip, aligned assigned vehicles and patients, full-height status tiles and monospace times (#236)."
+    "SimModus mission window follows the v1 look again: one-line dispatch strip, darker tab strip, aligned assigned vehicles and patients, full-height status tiles and monospace times (#236).",
+    "The Native, Compact and Overview mission layouts share the SimModus style for tabs, controls and lists, with clearer live counts and full-height vehicle statuses (#236)."
   ]
 }
