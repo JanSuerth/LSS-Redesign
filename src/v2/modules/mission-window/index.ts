@@ -1,0 +1,164 @@
+import { squareStatuses } from './native-view.ts';
+import { indicators } from './indicators.ts';
+import { dispatchStyle, styleDispatch } from './dispatch.ts';
+import type { Module } from '../../core/modules.ts';
+import { storeFor, type Store } from '../../core/storage.ts';
+import { wordsFor } from '../../core/words.ts';
+import { openEditor } from './editor.ts';
+import { nativePanels } from './native.ts';
+import { activate, activeLayout, layouts, presetsKey, saveDraft } from './presets.ts';
+import { renderTree } from './tree.ts';
+import { missionSettings } from './settings.ts';
+import { mountReplies } from './replies.ts';
+import { catalogStyle, mountCatalog } from './catalog.ts';
+import { mountActions } from './actions.ts';
+import type { Edit, Layout, Item, Text } from './types.ts';
+import { filters, filterCss } from './filters.ts';
+import { mountPeople } from './people.ts';
+import { missionStyle } from './style.ts';
+
+function editor(doc: Document, store: Store, t: Text): Edit {
+    return (layout, duplicate = false) => {
+        if (doc.querySelector('dialog.lssr-mw-editor[open]')) return;
+        const initial: Layout = layout ?? { id: '', name: '', navigation: 'footer', root: { kind: 'column', children: [] } };
+        openEditor(doc, structuredClone(initial), t, draft => {
+            if (!saveDraft(doc, store, t, draft, duplicate)) return false;
+            doc.dispatchEvent(new Event('mw-change'));
+            return true;
+        }, () => {});
+    };
+}
+
+export function layoutSettings(doc: Document, store: Store) {
+    const t = wordsFor(doc, 'missionWindow');
+    return missionSettings(doc, store, t, editor(doc, store, t));
+}
+
+function start(doc: Document) {
+    const host = doc.getElementById('iframe-inside-container');
+    const header = doc.querySelector<HTMLElement>('.mission_header_info');
+    if (!host || !header || !doc.getElementById('missionH1') || !doc.getElementById('mission-form')) return;
+    const store = storeFor(doc.location.hostname);
+    const t = wordsFor(doc, 'missionWindow');
+    const edit = editor(doc, store, t);
+    const layout = Object.assign(doc.createElement('select'), { id: 'mw-layout', title: t('choose') });
+    layout.setAttribute('aria-label', t('choose'));
+    const pencil = Object.assign(doc.createElement('button'), { type: 'button', id: 'mw-edit', title: t('edit'), textContent: '✎' });
+    pencil.setAttribute('aria-label', t('edit'));
+    const tools = Object.assign(doc.createElement('div'), { className: 'mw-tools' });
+    tools.append(layout, pencil);
+    const close = doc.querySelector('.lssr-frame-bar .lssr-bar-close');
+    if (close) close.before(tools);
+    else header.append(tools);
+    const style = Object.assign(doc.createElement('style'), { id: 'mw-style', textContent: missionStyle + filterCss + catalogStyle + dispatchStyle });
+    doc.head.append(style);
+    const navigation = Object.assign(doc.createElement('div'), { className: 'mw-navigation' });
+    for (const id of ['mission_previous_mission_btn', 'mission_next_mission_btn']) {
+        const node = doc.getElementById(id);
+        if (!node) continue;
+        // Some editions delegate navigation to the alarm bar. Leave such controls
+        // inside their native parent and forward one deliberate navigation press.
+        if (node.closest('#container_navbar_alarm')) {
+            const arrow = Object.assign(doc.createElement('button'), { type: 'button', className: 'btn btn-default btn-sm',
+                textContent: id.includes('previous') ? '←' : '→' });
+            const label = node.getAttribute('aria-label') || node.title || node.textContent?.trim() || t(id.includes('previous') ? 'previous' : 'next');
+            arrow.setAttribute('aria-label', label);
+            arrow.title = label;
+            arrow.addEventListener('click', event => {
+                if (event.isTrusted && !event.defaultPrevented && !node.matches(':disabled,.disabled,[aria-disabled=true]')) node.click();
+            });
+            node.classList.add('mw-original-nav');
+            navigation.append(arrow);
+            continue;
+        }
+        if (node instanceof HTMLButtonElement && node.form?.id) node.setAttribute('form', node.form.id);
+        navigation.append(node);
+    }
+    const progress = doc.getElementById('mission_progress_info');
+    const startIn = doc.querySelector<HTMLElement>('[id^="mission_countdown_start_in"]');
+    const remaining = doc.querySelector<HTMLElement>('[id^="mission_countdown_"]:not([id*="start"])');
+    if (progress && remaining) progress.append(remaining);
+    if (progress && startIn) {
+        const planned = Object.assign(doc.createElement('span'), { className: 'mw-planned' });
+        const label = startIn.previousSibling;
+        if (label?.nodeType === Node.TEXT_NODE && label.textContent?.trim()) planned.append(label);
+        else planned.append(t('starts') + ' ');
+        planned.append(startIn);
+        progress.append(planned);
+        const update = () => {
+            const waiting = Boolean(startIn.textContent?.trim().replace(/[0:\s]/gu, '')) && !startIn.hidden;
+            planned.hidden = !waiting;
+            progress.classList.toggle('mw-waiting', waiting);
+        };
+        update();
+        new MutationObserver(update).observe(startIn, { childList: true, subtree: true, characterData: true, attributes: true });
+    }
+    const area = Object.assign(doc.createElement('div'), { id: 'mw-area' });
+    header.after(area);
+    host.classList.add('mw-host');
+    let teardown: (() => void) | undefined;
+    let mounted = '';
+    const render = () => {
+        const current = activeLayout(store, t);
+        layout.replaceChildren(...layouts(store, t).map(({ id, name }) =>
+            Object.assign(doc.createElement('option'), { value: id, textContent: name, selected: current.id === id })));
+        const signature = JSON.stringify(current);
+        if (mounted === signature) return;
+        teardown?.();
+        area.replaceChildren();
+        const native = nativePanels(doc, t);
+        const cleanup: (() => void)[] = [native.restore];
+        teardown = () => { for (const undo of cleanup.reverse()) undo(); };
+        try {
+            const catalog: { item: Item; body: HTMLElement }[] = [];
+            const afterMount: (() => void)[] = [];
+            const tree = renderTree(doc, current.root, t, item => {
+                const body = native.content(item);
+                if (body.dataset.status === 'square' && (item.panel === 'vehicles' || item.panel === 'assigned')) {
+                    afterMount.push(() => cleanup.push(squareStatuses(body)));
+                }
+                if (['info', 'help', 'requirements'].includes(item.panel)) catalog.push({ item, body });
+                if (item.panel === 'dispatch') cleanup.push(styleDispatch(doc, body, item, t));
+                if (item.panel === 'actions') afterMount.push(() => cleanup.push(mountActions(doc, body, item, t, header, footer)));
+                if (item.panel === 'aao' || item.panel === 'vehicles') cleanup.push(filters(doc, body, item, t));
+                if (item.panel === 'patients' || item.panel === 'care' || item.panel === 'prisoners') {
+                    cleanup.push(mountPeople(doc, body, item, t));
+                }
+                if (item.panel === 'log') cleanup.push(mountReplies(doc, store, body, item, t));
+                return body;
+            }, false, current.id);
+            cleanup.push(() => tree.dispose());
+            area.append(tree);
+            if (current.navigation === 'footer') area.append(navigation);
+            else header.append(navigation);
+            const footer = current.navigation === 'footer' ? navigation : Object.assign(doc.createElement('div'), { className: 'mw-navigation' });
+            if (footer !== navigation) area.append(footer);
+            cleanup.push(mountCatalog(doc, catalog, t));
+            for (const mount of afterMount) mount();
+            cleanup.push(indicators(doc, tree, t));
+            mounted = signature;
+        } catch (error) {
+            teardown();
+            teardown = undefined;
+            mounted = '';
+            area.replaceChildren();
+            header.append(navigation);
+            host.classList.remove('mw-host');
+            throw error;
+        }
+    };
+    layout.addEventListener('change', () => {
+        activate(store, layout.value);
+        render();
+    });
+    pencil.addEventListener('click', () => edit(activeLayout(store, t)));
+    doc.addEventListener('mw-change', render);
+    store.watch(presetsKey, render);
+    render();
+}
+
+export const missionWindow: Module = {
+    id: 'missionWindow',
+    pages: ['mission'],
+    start: ({ document }) => start(document),
+};

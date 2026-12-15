@@ -11,7 +11,7 @@
 import { editionOf } from '../../core/storage.ts';
 
 const day = 24 * 60 * 60 * 1000;
-const version = 1;
+const version = 2;
 
 interface MissionType {
     name: string;
@@ -21,6 +21,12 @@ interface MissionType {
     patients: number;
     expansions: number[];
     followups: number[];
+    response?: Record<string, number>;
+    personnel?: Record<string, number>;
+    conditions?: Record<string, number>;
+    categories?: string[];
+    source?: string;
+    prisoners?: [number, number];
 }
 
 type MissionTypes = Partial<Record<string, MissionType>>;
@@ -58,7 +64,22 @@ function reduce(list: unknown): MissionTypes | null {
         for (const [name, chance] of Object.entries(item.chances ?? {})) {
             if (typeof chance === 'number' && Number.isFinite(chance) && chance > 0 && chance < 100) chances[name] = chance;
         }
+        const quantities = (raw: unknown) => Object.fromEntries(Object.entries(raw ?? {})
+            .filter((pair): pair is [string, number] => integer(pair[1]) && pair[1] > 0));
+        const response = quantities(item.requirements);
+        const conditions = quantities(item.prerequisites);
+        delete conditions.main_building; // Building type identifier, never a station count.
+        const personnel = quantities(more.personnel_educations);
+        for (const [service, count] of Object.entries(quantities(more))) {
+            if (/^average_min_\w+_personnel$/u.test(service)) personnel[service] = count;
+        }
         types[item.id] = {
+            ...(Object.keys(response).length && { response }),
+            ...(Object.keys(conditions).length && { conditions }),
+            ...(Object.keys(personnel).length && { personnel }),
+            ...(Array.isArray(item.mission_categories) && { categories: item.mission_categories.filter(c => typeof c === 'string') }),
+            ...(typeof item.generated_by === 'string' && item.generated_by && { source: item.generated_by }),
+            ...(integer(more.max_possible_prisoners) && { prisoners: [integer(more.min_possible_prisoners) ? more.min_possible_prisoners : 0, more.max_possible_prisoners] as [number, number] }),
             // The names are only needed for the links to other missions, which name their base types.
             name: /^\d+$/u.test(item.id) && typeof item.name === 'string' ? item.name : '',
             credits: typeof item.average_credits === 'number' && Number.isFinite(item.average_credits) ? item.average_credits : null,

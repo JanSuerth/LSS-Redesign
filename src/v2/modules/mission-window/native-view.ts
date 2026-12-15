@@ -1,0 +1,137 @@
+import { secondsOf, textOf } from '../sim/model.ts';
+import type { Item, Text } from './types.ts';
+
+export const nativeCss = `
+.mw-live { overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.mw-live .mw-suppressed, .mw-live [hidden] { display:none !important; }
+.mw-live summary { cursor:pointer; padding:4px; min-height:24px; }
+.mw-live .mw-empty { color:var(--lssr-muted); }
+.mw-live #amount_of_people { float:none !important; display:flex; gap:4px 10px; flex-wrap:wrap; }
+.mw-live .amount_of_people_label { font-size:12px; }
+.mw-live .amount_of_people_label > .label { font-weight:700; font-size:inherit; }
+.mw-live [data-field=address] { font-weight:600; }
+.mw-live #patient_full_view { display:flow-root; }
+.mw-live[data-view=compact] .mission_patient { float:none; width:auto; padding:3px; border-bottom:1px solid var(--lssr-line); }
+.mw-live[data-view=compact] .mission_patient :is(.alert,.progress) { margin:2px 0; padding:0; }
+.mw-live[data-view=compact] .mission_patient .progress { height:6px; background:var(--lssr-surface-3); }
+.mw-live[data-view=compact] .mission_patient .progress-bar { height:100%; }
+.mw-live .mw-selection { display:flex; gap:4px; flex-wrap:wrap; margin-top:3px; }
+.mw-live .mw-selection > span { display:flex; align-items:center; justify-content:space-between; gap:5px;
+    background:var(--lssr-surface-2); padding-inline-start:5px; border-radius:var(--lssr-radius); }
+.mw-live .mw-selection button { min-width:24px; min-height:24px; padding:0 6px; color:inherit; background:transparent; }
+.mw-live:is([data-view=compact],[data-view=table]) .mw-selection > span { width:100%; }
+.mw-live[data-view=compact] #mission-aao-group .aao-tab.active { display:contents; }
+.mw-live[data-view=compact] #mission_aao_no_category { margin:0; display:flex; flex-wrap:wrap; gap:4px; }
+.mw-live #mission-aao-group .aao_btn { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.mw-live #mission-form :is(.mission_vehicle_label,.mission_building_label,.text-nowrap) { white-space:normal; overflow-wrap:anywhere; }
+.mw-live #mission-form #tabs { display:flex; list-style:none; gap:4px; padding:0; overflow-x:auto; }
+.mw-live #mission-form #tabs > li { flex:none; white-space:nowrap; }
+.mw-live #mission-form #tabs a { display:inline-block; min-height:24px; padding:3px 6px; }
+.mw-live #mission-form #tabs .active a { font-weight:bold; border-bottom:2px solid var(--lssr-primary); }
+.mw-live #mission-form .mission_vehicle_search_input { width:100%; }
+.mw-live #mission-form tr:has(.vehicle_checkbox:checked) { background:var(--lssr-surface-3); }
+.mw-live[data-view=compact] #mission-form :is(td, th) { padding:2px 4px; }
+#mw-area .mw-live[data-status=square] tr td:has(.building_list_fms) {
+    position:relative; padding:0 !important; min-width:var(--mw-fms,30px); width:var(--mw-fms,30px);
+    min-height:26px; align-self:stretch; vertical-align:middle; }
+#mw-area .mw-live[data-status=square] tr td:has(.building_list_fms) label { margin:0; position:static; }
+#mw-area .mw-live[data-status=square] tr td .building_list_fms {
+    position:absolute; inset:50% auto auto 50%; transform:translate(-50%,-50%); display:grid; place-items:center;
+    width:var(--mw-fms,30px); height:var(--mw-fms,30px); border-radius:0; margin:0; padding:0; font-weight:700; }
+.mw-live [data-mw-arrival]::after { content:attr(data-mw-arrival); display:block; font-size:12px; font-weight:600;
+    color:var(--lssr-info-text); white-space:normal; }
+.mw-live [data-mw-late]::after { color:var(--lssr-error); }
+.mw-live #container_navbar_alarm { position:static; width:100%; height:auto; min-width:0; padding:5px; }
+.mw-live #container_navbar_alarm, .mw-live #container_navbar_alarm > .container-fluid {
+    display:flex; align-items:center; gap:4px; flex-wrap:wrap; }
+.mw-live #container_navbar_alarm .btn { flex:0 1 auto; min-height:24px; max-width:100%; white-space:normal; margin:0; }
+.mw-live #container_navbar_alarm > .lssr-first-responder { margin:0; }
+`;
+
+// Available rows use localized durations. Only recognize an explicit travel time, never a distance.
+export function duration(value: string) {
+    if (/^\d{1,3}:[0-5]\d(?::[0-5]\d)?$/u.test(value)) return secondsOf(value);
+    const match = /^(?:(\d+)\s*(?:h|hours?|std\.?|stunden?|uur)\s+)?(?:(\d+)\s*(?:min\.?|minutes?|minuten?)\s+)?(\d+)\s*(?:s|sec\.?|seconds?|sek\.?|sekunden?|seconden?)$/iu.exec(value);
+    return match && Number(match[3]) < 60 ? Number(match[1] ?? 0) * 3600 + Number(match[2] ?? 0) * 60 + Number(match[3]) : undefined;
+}
+
+/** Forecast labels stay outside the cell's text, which the game reads and replaces every second. */
+export function forecast(doc: Document, host: HTMLElement, t: Text, item: Item) {
+    const start = () => doc.querySelector<HTMLElement>('[id^="mission_countdown_start_in"]');
+    const end = () => doc.querySelector<HTMLElement>('[id^="mission_countdown_"]:not([id*="start"])');
+    const cells = () => host.querySelectorAll<HTMLElement>('td[id^="vehicle_drive_"], td[class*="alarm_distance_"]');
+    let frame = 0;
+    const update = () => {
+        frame = 0;
+        const scheduled = start();
+        const before = scheduled && !scheduled.hidden ? secondsOf(textOf(scheduled)) : undefined;
+        const planned = before !== undefined && before > 0;
+        const remaining = planned ? before : secondsOf(textOf(end()));
+        for (const cell of cells()) {
+            const travel = duration(textOf(cell));
+            if (travel === undefined || !remaining || (planned ? item.scheduledForecast : item.forecast) === false) {
+                delete cell.dataset.mwArrival;
+                delete cell.dataset.mwLate;
+                continue;
+            }
+            const delta = remaining - travel;
+            const key = planned ? delta < 0 ? 'afterStart' : 'byStart' : delta < 0 ? 'late' : delta <= 30 ? 'close' : 'beforeEnd';
+            const label = t('native.' + key);
+            if (cell.dataset.mwArrival !== label) cell.dataset.mwArrival = label;
+            cell.toggleAttribute('data-mw-late', delta < 0);
+        }
+    };
+    const observer = new MutationObserver(() => { if (!frame) frame = requestAnimationFrame(update); });
+    for (const source of [start(), end(), doc.getElementById('mission_progress_info'), host]) {
+        if (source) observer.observe(source, { childList: true, characterData: true, subtree: true });
+    }
+    frame = requestAnimationFrame(update);
+    return () => {
+        observer.disconnect();
+        cancelAnimationFrame(frame);
+        for (const cell of cells()) {
+            delete cell.dataset.mwArrival;
+            delete cell.dataset.mwLate;
+        }
+    };
+}
+
+// A multi-line station or a forecast can make a row taller. Size only the status
+// column from the row. The badge itself is out of flow, so it cannot pin row height.
+export function squareStatuses(body: HTMLElement) {
+    const rows = new Set<HTMLTableRowElement>();
+    const observer = new ResizeObserver(entries => {
+        for (const entry of entries) {
+            const row = entry.target as HTMLTableRowElement;
+            const size = entry.borderBoxSize[0]?.blockSize ?? entry.contentRect.height;
+            if (!size) continue;
+            const dimension = size + 'px';
+            if (row.style.getPropertyValue('--mw-fms') !== dimension) row.style.setProperty('--mw-fms', dimension);
+        }
+    });
+    function sync() {
+        for (const row of rows) {
+            if (body.contains(row)) continue;
+            observer.unobserve(row);
+            row.style.removeProperty('--mw-fms');
+            rows.delete(row);
+        }
+        for (const badge of body.querySelectorAll('.building_list_fms')) {
+            const row = badge.closest('tr');
+            if (!row || rows.has(row)) continue;
+            rows.add(row);
+            observer.observe(row, { box: 'border-box' });
+        }
+    }
+    const changes = new MutationObserver(records => {
+        if (records.some(record => [...record.addedNodes, ...record.removedNodes].some(node => node instanceof Element
+            && (node.matches('tr,.building_list_fms') || node.querySelector('.building_list_fms'))))) sync();
+    });
+    changes.observe(body, { childList: true, subtree: true });
+    sync();
+    return () => {
+        observer.disconnect();
+        changes.disconnect();
+        for (const row of rows) row.style.removeProperty('--mw-fms');
+    };
+}

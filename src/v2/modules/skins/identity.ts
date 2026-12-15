@@ -180,12 +180,12 @@ html[data-lssr-frame] ${branded} :is(#mission_vehicle_driving, #mission_vehicle_
 html[data-lssr-frame] ${branded} :is(#mission_vehicle_driving, #mission_vehicle_at_mission).table-striped > tbody > tr:nth-of-type(even) {
     background-color: var(--lssr-surface);
 }
-html[data-lssr-frame] ${branded} #col_left h4:has(+ :is(#mission_vehicle_driving, #mission_vehicle_at_mission)) {
+html[data-lssr-frame] ${branded} :is(#col_left, #mw-area) h4:has(+ :is(#mission_vehicle_driving, #mission_vehicle_at_mission)) {
     color: var(--lssr-primary);
 }
-html[data-lssr-frame] body[data-lssr-skin="wasserwacht"].bright #col_left h4:has(+ :is(#mission_vehicle_driving, #mission_vehicle_at_mission)) { color: var(--lssr-band); }
+html[data-lssr-frame] body[data-lssr-skin="wasserwacht"].bright :is(#col_left, #mw-area) h4:has(+ :is(#mission_vehicle_driving, #mission_vehicle_at_mission)) { color: var(--lssr-band); }
 /* The native black crew glyph needs a light backing even when primary buttons use black text. */
-html[data-lssr-frame] ${branded} #col_left th .tablesorter-header-inner > img:only-child { background-color: white; }
+html[data-lssr-frame] ${branded} :is(#col_left, #mw-area) th .tablesorter-header-inner > img:only-child { background-color: white; }
 html[data-lssr-frame] ${branded} #container_navbar_alarm {
     background-color: var(--lssr-surface-2); color: var(--lssr-text); box-shadow: inset 0 3px var(--lssr-accent);
 }

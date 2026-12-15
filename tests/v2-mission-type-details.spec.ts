@@ -63,3 +63,30 @@ test('mission frames follow skin changes and tolerate an unavailable catalog', a
     await expect(summary).toBeVisible();
     await expect(frame.locator('details[open].lssr-type-details')).toHaveCount(0);
 });
+
+test('catalog separates generation conditions from response quantities and resets stale facts', async ({ context, page }) => {
+    const variant = { ...catalog[1], requirements: { firetrucks: 3, water_needed: 2000, foam_needed: 50 },
+        additional: { ...catalog[1].additional, personnel_educations: { Atemschutz: 4 } },
+        prerequisites: { main_building: 8, fire_stations: 5 }, generated_by: 'Testwache', mission_categories: ['fire'] };
+    let loads = 0;
+    await context.route('**/einsaetze.json', route => { loads++; return route.fulfill({ json: [variant, catalog[2]] }); });
+    await page.goto(origin + path);
+    const info = page.locator('.mw-live[data-panel=info]');
+    const help = page.locator('.mw-live[data-panel=help]');
+    const conditions = page.locator('.mw-live[data-panel=requirements]');
+    expect(loads).toBe(0);
+    await page.locator('.lssr-type-details summary').click();
+    await expect(info).toContainText('Testwache');
+    await expect(info.locator('[data-field=credits]')).toContainText('1.250');
+    await expect(help.locator('.mw-catalog').first()).toContainText('3 × LF (75 %)');
+    await expect(help.locator('[data-field=personnel]')).toContainText('4 × Atemschutz');
+    await expect(help.locator('[data-field=supplies]')).toContainText('2000 × Wasser');
+    await expect(help.locator('[data-field=supplies]')).toContainText('50 × Schaummittel');
+    await expect(conditions).toContainText('5 × Feuerwachen');
+    await expect(conditions).not.toContainText('LF');
+    await expect(conditions).not.toContainText('8 ×');
+    await page.locator('#mission_general_info').evaluate(node => { node.dataset.additiveOverlays = 'b'; });
+    await expect(info).not.toContainText('Testwache');
+    await expect(conditions.locator('.mw-catalog')).toHaveCount(0);
+    expect(loads).toBe(1);
+});

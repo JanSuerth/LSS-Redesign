@@ -210,11 +210,11 @@ for (const view of ['list', 'mission', 'frame']) {
 test('mission window: the progress, the state picture and the icons have names; the game\'s own stay', async ({ page }) => {
     await page.goto(`${origin}/missions/1?kind=own&vehicleTable&lang=en`);
     const bar = page.locator('#mission_progress_info .progress-bar');
-    await expect(bar).toHaveAccessibleName('Mission progress');
+    await expect(bar).toHaveAccessibleName('Work remaining');
     // The bar draws the work still left.
-    await expect(bar).toHaveAttribute('aria-valuenow', '25');
+    await expect(bar).toHaveAttribute('aria-valuenow', '75');
     await bar.evaluate(node => { node.style.width = '40%'; });
-    await expect(bar).toHaveAttribute('aria-valuenow', '60');
+    await expect(bar).toHaveAttribute('aria-valuenow', '40');
     const state = page.locator('#mission_general_info img');
     await expect(state).toHaveAccessibleName('Mission status unknown');
     const headers = page.locator('#vehicle_show_table_all thead th');
@@ -242,7 +242,7 @@ test('mission window: the progress, the state picture and the icons have names; 
     await bar.evaluate(node => node.setAttribute('aria-valuemax', '10'));
     await expect(bar).not.toHaveAttribute('aria-valuenow');
     await expect(bar).toHaveAttribute('aria-valuemax', '10');
-    await expect(bar).toHaveAccessibleName('Mission progress');
+    await expect(bar).toHaveAccessibleName('Work remaining');
 });
 
 test('a name given up stays given up, even when someone restores the same value', async ({ page }) => {

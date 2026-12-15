@@ -1,0 +1,180 @@
+import { readSimModel, textOf } from '../sim/model.ts';
+import { simVehicleTypes } from '../sim/needs.ts';
+import { duration } from './native-view.ts';
+import { availableColumns, orderedKeys } from './options.ts';
+import type { Item, Text } from './types.ts';
+
+/** Use our own attributes for filtering. Native tab classes, form state and sorting stay intact. */
+export function filters(doc: Document, body: HTMLElement, item: Item, t: Text) {
+    const rules = item.panel === 'aao';
+    const target = body.querySelector<HTMLElement>(rules ? '#mission-aao-group' : '#mission-form');
+    if (!target) return () => {};
+    const enabled = (key: string) => !item.disabledOptions?.includes(key);
+    const tools = Object.assign(doc.createElement('div'), { className: 'mw-filters' });
+    const text = (key: string) => t('option.' + key);
+    function input(key: string, type = 'checkbox') {
+        const node = Object.assign(doc.createElement('input'), { type });
+        const title = text(key);
+        node.setAttribute('aria-label', title);
+        node.dataset.filter = key;
+        if (type === 'checkbox') {
+            const label = doc.createElement('label');
+            label.append(node, ' ' + title);
+            if (enabled(key)) tools.append(label);
+        } else {
+            node.placeholder = title;
+            if (type === 'number') { node.min = '0'; node.step = 'any'; }
+            if (enabled(key)) tools.append(node);
+        }
+        return node;
+    }
+    const search = input('search', 'search');
+    const customSearch = !target.querySelector('.mission_vehicle_search_input');
+    if (!customSearch) search.remove();
+    const available = input(rules ? 'match' : 'available');
+    const selected = rules ? null : input('selected');
+    const matching = rules ? null : input('matching');
+    const travel = rules || !enabled('travel') ? null : input('travel', 'number');
+    const distance = rules || !enabled('travel') ? null : input('distance', 'number');
+    const service = doc.createElement('select');
+    service.setAttribute('aria-label', text('organisation'));
+    service.append(Object.assign(doc.createElement('option'), { value: '', textContent: text('organisation') }));
+    const services = new Set<string>();
+    const columns = orderedKeys(availableColumns, item.columns);
+    const customColumns = item.columns?.length || item.hiddenColumns?.length;
+    const collapsed = doc.createElement('button');
+    const expand = doc.createElement('button');
+    if (rules) {
+        body.dataset.groups = String(!!item.groupAAO);
+        body.style.setProperty('--mw-columns', String(item.aaoColumns ?? 4));
+        body.toggleAttribute('data-mw-no-badges', !enabled('indicators'));
+        body.toggleAttribute('data-mw-keys', enabled('shortcuts'));
+        if (enabled('collapse')) {
+            collapsed.type = 'button';
+            collapsed.title = text('collapse');
+            collapsed.setAttribute('aria-label', collapsed.title);
+            collapsed.textContent = '−';
+            collapsed.setAttribute('aria-expanded', 'true');
+            collapsed.onclick = () => {
+                const hide = body.toggleAttribute('data-mw-folded');
+                collapsed.textContent = hide ? '+' : '−';
+                collapsed.setAttribute('aria-expanded', String(!hide));
+            };
+            tools.append(collapsed);
+        }
+        if (item.view === 'compact') {
+            expand.type = 'button';
+            expand.textContent = text('expand');
+            expand.setAttribute('aria-expanded', 'false');
+            expand.onclick = () => {
+                const open = body.toggleAttribute('data-mw-expanded');
+                expand.textContent = text(open ? 'less' : 'expand');
+                expand.setAttribute('aria-expanded', String(open));
+            };
+            tools.append(expand);
+        }
+    }
+    body.toggleAttribute('data-mw-no-search', !enabled('search'));
+    if (tools.childElementCount) body.prepend(tools);
+    let frame = 0;
+    function apply() {
+        frame = 0;
+        const phrase = search.value.trim().toLocaleLowerCase();
+        if (rules) {
+            for (const button of target!.querySelectorAll<HTMLElement>('.aao_btn, a.aao')) {
+                const id = button.getAttribute('aao_id') || button.id.replace(/^aao_/u, '');
+                const badge = (id && doc.getElementById('available_aao_' + id)) || button.querySelector('.label-success');
+                const match = badge?.classList.contains('label-success') && !button.classList.contains('aao_btn-disabled');
+                button.toggleAttribute('data-mw-filtered', (available.checked && !match)
+                    || (!!phrase && !(button.title + ' ' + textOf(button)).toLocaleLowerCase().includes(phrase)));
+            }
+            return;
+        }
+        const types = new Set<number>();
+        if (matching?.checked) {
+            const { typesByLabel, normalize } = simVehicleTypes(doc.location.hostname);
+            for (const need of readSimModel(doc).needs) {
+                if (need.kind === 'vehicles') for (const type of typesByLabel.get(normalize(need.label)) ?? []) types.add(type);
+            }
+        }
+        let hasDistance = false;
+        let hasTravel = false;
+        for (const box of target!.querySelectorAll<HTMLInputElement>('input.vehicle_checkbox, input[name="vehicle_ids[]"]')) {
+            const row = box.closest('tr');
+            if (!row) continue;
+            const organisation = row.dataset.organisation || row.dataset.organization || box.dataset.organisation || row.getAttribute('organization');
+            if (organisation && !services.has(organisation)) {
+                services.add(organisation);
+                service.append(Object.assign(doc.createElement('option'), { value: organisation, textContent: organisation }));
+                if (enabled('organisation')) tools.append(service);
+            }
+            const km = Number.parseFloat(row.dataset.distance || box.dataset.distance || '');
+            const seconds = duration(textOf(row.querySelector('[class*="alarm_distance_"]')));
+            if (seconds !== undefined) hasTravel = true;
+            if (Number.isFinite(km)) hasDistance = true;
+            const filtered = (available.checked && box.disabled) || (!!selected?.checked && !box.checked)
+                || (matching?.checked && !types.has(Number(box.getAttribute('vehicle_type_id') ?? NaN)))
+                || (service.value && service.value !== organisation)
+                || (travel?.value && (seconds === undefined || seconds > travel.valueAsNumber * 60))
+                || (distance?.value && (!Number.isFinite(km) || km > distance.valueAsNumber))
+                || (phrase && ![row.textContent, row.getAttribute('vehicle_type'), row.getAttribute('building'), box.getAttribute('aria-label')]
+                    .join(' ').toLocaleLowerCase().includes(phrase));
+            row.toggleAttribute('data-mw-filtered', !!filtered);
+        }
+        if (travel) travel.hidden = !hasTravel;
+        if (distance) distance.hidden = !hasDistance;
+        if (customColumns) {
+            for (const row of target!.querySelectorAll<HTMLTableRowElement>('table[id^="vehicle_show_table_"] tr')) {
+                if (row.cells.length !== 5 || [...row.cells].some(cell => cell.colSpan !== 1)) continue;
+                row.classList.add('mw-columns');
+                for (const [i, cell] of [...row.cells].entries()) {
+                    const key = availableColumns[i];
+                    cell.style.setProperty('--mw-order', String(columns.indexOf(key)));
+                    cell.dataset.mwColumn = key;
+                    cell.toggleAttribute('data-mw-filtered', key !== 'check' && !!item.hiddenColumns?.includes(key));
+                }
+            }
+        }
+    }
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(apply); };
+    tools.addEventListener('input', schedule);
+    target.addEventListener('change', schedule);
+    const observer = new MutationObserver(schedule);
+    observer.observe(target, { childList: true, subtree: true, attributes: true,
+        attributeFilter: rules ? ['class'] : ['disabled', 'checked', 'data-distance'] });
+    const needs = doc.getElementById('missing_text');
+    if (!rules && needs) observer.observe(needs, { childList: true, characterData: true, subtree: true });
+    apply();
+    return () => {
+        observer.disconnect();
+        cancelAnimationFrame(frame);
+        target.removeEventListener('change', schedule);
+        for (const node of target.querySelectorAll<HTMLElement>('[data-mw-filtered],[data-mw-column],tr.mw-columns')) {
+            node.removeAttribute('data-mw-filtered');
+            node.removeAttribute('data-mw-column');
+            node.style.removeProperty('--mw-order');
+            node.classList.remove('mw-columns');
+        }
+    };
+}
+
+export const filterCss = `
+.mw-filters { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-bottom:5px; font-size:12px; }
+.mw-filters > :is(input, select, button), .mw-reply-templates select {
+    color:var(--lssr-text); background:var(--lssr-surface); border:1px solid var(--lssr-field);
+    border-radius:var(--lssr-radius); min-height:26px; padding:2px 6px; font:inherit; }
+.mw-filters > input { min-width:85px; width:120px; flex:1 1 105px; }
+.mw-filters label { margin:0; display:flex; align-items:center; gap:3px; min-height:24px; font-weight:normal; cursor:pointer; }
+.mw-filters input[type=checkbox] { margin:0; }
+.mw-live :is([data-mw-filtered], [hidden]), .mw-live[data-mw-no-search] .mission_vehicle_search_input,
+.mw-live[data-mw-folded] > :not(.mw-filters), .mw-live[data-mw-no-badges] .aao_btn .label { display:none !important; }
+.mw-live[data-mw-keys] .aao_btn[accesskey]::after { content:' [' attr(accesskey) ']'; }
+.mw-live[data-view=compact]:not([data-mw-expanded]) #mission_aao_no_category { max-height:30px; overflow:hidden; }
+.mw-live[data-view=table] #mission_aao_no_category { display:grid; grid-template-columns:repeat(var(--mw-columns),minmax(0,1fr)); gap:4px; margin:0; }
+.mw-live[data-view=table] #mission_aao_no_category > .aao-tab { display:contents; }
+.mw-live[data-groups=true] #mission-aao-group .tab-pane { display:block; opacity:1; }
+.mw-live[data-groups=true] #aao-tabs { display:none; }
+.mw-live #mission-form tr.mw-columns { display:flex; width:100%; align-items:center; }
+.mw-live #mission-form tr.mw-columns > * { order:var(--mw-order); min-width:0; flex:1 1 0; overflow-wrap:anywhere; }
+.mw-live #mission-form tr.mw-columns > :is([data-mw-column=check],[data-mw-column=status]) { flex:0 0 32px; }
+`;

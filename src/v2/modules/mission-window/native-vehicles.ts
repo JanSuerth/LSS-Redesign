@@ -1,0 +1,243 @@
+// The native checkboxes are the single source of truth. No action in this file submits a form.
+import { featureOn } from '../../core/modules.ts';
+import { storeFor } from '../../core/storage.ts';
+import { readSimModel, textOf } from '../sim/model.ts';
+import { planSimVehicles } from '../sim/plan.ts';
+import type { Item, Text } from './types.ts';
+
+const selector = 'input[type="checkbox"]:is(.vehicle_checkbox, [name="vehicle_ids[]"])';
+
+function nameOf(box: HTMLInputElement) {
+    const row = box.closest('tr');
+    return textOf(row?.querySelector('.mission_vehicle_label')) || row?.getAttribute('vehicle_caption')
+        || box.getAttribute('aria-label') || textOf(row?.cells[1]);
+}
+
+export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: HTMLElement | null) {
+    const store = storeFor(doc.location.hostname);
+    const buttons: HTMLElement[] = [];
+    const estimates: HTMLElement[] = [];
+    const signal = new AbortController();
+    const boxes = () => [...form.querySelectorAll<HTMLInputElement>(selector)];
+    const checked = () => boxes().filter(box => box.checked);
+    const available = (box: HTMLInputElement) => box.isConnected && form.contains(box) && box.matches(selector + ':enabled');
+    const refresh: ((list: HTMLInputElement[]) => void)[] = [];
+    const observer = new MutationObserver(schedule);
+    let frame = 0;
+    let undoTimer = 0;
+
+    function plan() {
+        const model = readSimModel(doc);
+        // Missing type attributes are unknown, not vehicle type 0.
+        model.vehicles = model.vehicles.filter(({ box }) => /^\d+$/u.test(box.getAttribute('vehicle_type_id') ?? ''));
+        const notice = doc.getElementById('missing_text');
+        if (notice?.hidden || notice?.classList.contains('hidden')) model.needs = [];
+        return planSimVehicles(model, doc.location.hostname);
+    }
+
+    function schedule() {
+        if (frame) return;
+        frame = requestAnimationFrame(() => {
+            frame = 0;
+            const selected = checked();
+            for (const update of refresh) update(selected);
+            if (!estimates.length) return;
+            const missing = doc.getElementById('missing_text');
+            const remaining = missing && !missing.hidden && !missing.classList.contains('hidden') && textOf(missing) ? plan().open : [];
+            const needs = remaining.filter(entry => entry.unknown || entry.afterSelection > 0)
+                .map(entry => (entry.unknown ? '?' : entry.afterSelection) + ' × ' + entry.label);
+            for (const estimate of estimates) {
+                estimate.hidden = remaining.length === 0;
+                estimate.textContent = t('native.after', { needs: needs.join(' · ') || '0' });
+            }
+        });
+    }
+
+    function addEstimate(host: HTMLElement) {
+        const estimate = doc.createElement('small');
+        estimate.hidden = true;
+        host.append(estimate);
+        estimates.push(estimate);
+        schedule();
+    }
+
+    function change(box: HTMLInputElement, value: boolean) {
+        if (available(box) && box.checked !== value) box.click();
+    }
+
+    function dispatch(item: Item) {
+        if (!bar) return;
+        function button(key: string, press: () => void) {
+            const node = Object.assign(doc.createElement('button'), {
+                type: 'button', textContent: t('native.' + key), className: 'btn btn-default btn-sm',
+            });
+            node.dataset.mwAction = key;
+            node.addEventListener('click', event => {
+                if (!event.isTrusted || event.defaultPrevented) return;
+                press();
+                schedule();
+            });
+            buttons.push(node);
+            bar!.append(node);
+            return node;
+        }
+        if (featureOn(store, 'vehicleSuggestion')) {
+            const state = doc.createElement('span');
+            state.setAttribute('role', 'status');
+            button('suggest', () => {
+                const { picks, open } = plan();
+                if (picks.length && item.suggestMode === 'preview') {
+                    const names = picks.map(({ vehicle }) => nameOf(vehicle.box)).join('\n');
+                    if (!window.confirm(t('native.preview') + '\n' + names)) return;
+                }
+                let count = 0;
+                for (const { vehicle: { box } } of picks) {
+                    if (box.checked) continue;
+                    change(box, true);
+                    if (box.checked) count++;
+                }
+                const unresolved = open.some(entry => entry.unknown || entry.afterPicks > 0) || count < picks.length;
+                state.textContent = t('native.added', { count }) + (unresolved ? ' · ' + t('native.unresolved') : '');
+            });
+            buttons.push(state);
+            bar.append(state);
+        }
+        if (featureOn(store, 'clearSelection')) {
+            let removed: HTMLInputElement[] = [];
+            const forget = () => {
+                clearTimeout(undoTimer);
+                removed = [];
+                undo.hidden = true;
+            };
+            const clear = button('clear', () => {
+                const list = checked().filter(available);
+                if (!list.length || (item.clearMode === 'confirm' && !window.confirm(t('native.confirm')))) return;
+                forget();
+                for (const box of list) change(box, false);
+                if ((item.clearMode ?? 'undo') !== 'undo') return;
+                removed = list.filter(box => !box.checked);
+                undo.hidden = !removed.length;
+                undoTimer = window.setTimeout(forget, 5000);
+            });
+            const undo = button('undo', () => {
+                for (const box of removed) change(box, true);
+                forget();
+            });
+            undo.hidden = true;
+            clear.disabled = true;
+            refresh.push(list => { clear.disabled = !list.some(available); });
+        }
+        schedule();
+    }
+
+    function selection(item: Item, summary: HTMLElement, list: HTMLElement) {
+        list.className = 'mw-selection';
+        const empty = t('empty', { name: t('panel.selection') });
+        const folded = new Set<string>();
+        const draw = (selected: HTMLInputElement[]) => {
+            summary.textContent = selected.length ? t('native.selected', { count: selected.length }) : empty;
+            const rows = doc.createDocumentFragment();
+            const groups = new Map<string, HTMLDetailsElement>();
+            for (const box of selected) {
+                const name = nameOf(box) || t('panel.vehicles');
+                const remove = Object.assign(doc.createElement('button'), {
+                    type: 'button', className: 'btn btn-default btn-xs', textContent: '×', disabled: !available(box),
+                    title: t('native.remove', { name }),
+                });
+                remove.setAttribute('aria-label', remove.title);
+                remove.addEventListener('click', event => {
+                    if (!event.isTrusted || event.defaultPrevented) return;
+                    change(box, false);
+                    schedule();
+                });
+                const row = doc.createElement('span');
+                row.append(name);
+                if (item.view === 'table') {
+                    const station = textOf(box.closest('tr')?.querySelector('.mission_building_label'));
+                    if (station) row.append(' · ', station);
+                }
+                row.append(remove);
+                if (!item.groupByType) rows.append(row);
+                else {
+                    const type = box.closest('tr')?.getAttribute('vehicle_type') || t('option.unknown');
+                    let group = groups.get(type);
+                    if (!group) {
+                        const details = doc.createElement('details');
+                        details.open = !folded.has(type);
+                        details.addEventListener('toggle', () => {
+                            if (!details.isConnected) return;
+                            if (details.open) folded.delete(type);
+                            else folded.add(type);
+                        });
+                        details.append(doc.createElement('summary'));
+                        groups.set(type, details);
+                        rows.append(details);
+                        group = details;
+                    }
+                    group.append(row);
+                    group.firstElementChild!.textContent = type + ' (' + (group.childElementCount - 1) + ')';
+                }
+            }
+            list.replaceChildren(rows);
+        };
+        refresh.push(draw);
+        schedule();
+        // Keep the native checkbox reference in memory only. External drops never carry a vehicle.
+        let dragging: HTMLInputElement | undefined;
+        function draggable() {
+            for (const box of boxes()) {
+                const row = box.closest('tr');
+                if (row && !row.hasAttribute('draggable')) {
+                    row.draggable = true;
+                    row.dataset.mwDrag = '';
+                }
+            }
+        }
+        draggable();
+        const additions = new MutationObserver(records => {
+            if (records.some(record => [...record.addedNodes].some(node => node.nodeType === 1))) draggable();
+        });
+        additions.observe(form, { childList: true, subtree: true });
+        signal.signal.addEventListener('abort', () => {
+            additions.disconnect();
+            for (const row of form.querySelectorAll('[data-mw-drag]')) {
+                row.removeAttribute('draggable');
+                row.removeAttribute('data-mw-drag');
+            }
+        });
+        const options = { signal: signal.signal };
+        form.addEventListener('dragstart', event => {
+            if (!(event.target instanceof HTMLElement) || !event.target.matches('tr[data-mw-drag]')) return;
+            const box = event.target.querySelector<HTMLInputElement>(selector);
+            if (!box || box.checked || !available(box)) return;
+            dragging = box;
+            event.dataTransfer?.setData('application/x-lssr-selection', 'select');
+        }, options);
+        form.addEventListener('dragend', () => { dragging = undefined; }, options);
+        for (const drop of [summary, list]) {
+            // The wrappers can live in separate disclosure controls.
+            drop.addEventListener('dragover', event => { if (dragging) event.preventDefault(); }, options);
+            drop.addEventListener('drop', event => {
+                if (!dragging || !event.isTrusted) return;
+                event.preventDefault();
+                change(dragging, true);
+                dragging = undefined;
+                schedule();
+            }, options);
+        }
+    }
+
+    form.addEventListener('change', schedule, { signal: signal.signal });
+    observer.observe(form, { childList: true, subtree: true, attributes: true, attributeFilter: ['checked', 'disabled'] });
+    for (const count of bar?.querySelectorAll('#vehicle_amount, .vehicle_amount_selected') ?? []) {
+        observer.observe(count, { childList: true, subtree: true, characterData: true });
+    }
+    function restore() {
+        observer.disconnect();
+        signal.abort();
+        clearTimeout(undoTimer);
+        cancelAnimationFrame(frame);
+        for (const button of buttons) button.remove();
+    }
+    return { dispatch, selection, addEstimate, restore, schedule };
+}

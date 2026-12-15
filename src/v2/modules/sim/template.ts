@@ -50,6 +50,7 @@ export function fillTemplate(text: string, model: ReturnType<typeof readSimModel
         patients: String(model.patients.length),
         meine_fahrzeuge: myVehicles,
         my_vehicles: myVehicles,
+        my_vehicles_en_route: myVehicles,
     };
     // Dutch names of the same variables.
     Object.assign(values, { inzet: values.einsatz, locatie: values.ort, voortgang: values.fortschritt, ontbreekt: values.fehlt,

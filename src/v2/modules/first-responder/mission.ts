@@ -62,7 +62,7 @@ export function mountFirstResponder(doc: Document) {
     });
 
     function dispatch(wantsShare: boolean) {
-        if (acted) return;
+        if (acted || doc.querySelector('dialog:modal')) return;
         const now = shareState();
         if (wantsShare && now === 'unavailable') return;
 
@@ -109,7 +109,8 @@ export function mountFirstResponder(doc: Document) {
         if (target instanceof Element && (target.closest('input, textarea, select')
             || target instanceof HTMLElement && target.isContentEditable)) return;
         const hotkey = hotkeyOf(store.get(hotkeyKey));
-        if (!hotkey || event.key.toLowerCase() !== hotkey || !visible(alarm)) return;
+        if (!hotkey || event.key.toLowerCase() !== hotkey || doc.querySelector('dialog:modal')
+            || (!visible(alarm) && !visible(share))) return;
         event.preventDefault();
         dispatch(false);
     });
