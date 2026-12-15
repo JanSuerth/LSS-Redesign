@@ -650,6 +650,7 @@ missionWindow:
     scene: On scene
     driving: En route
     missing: Missing
+    pending: "+{n} en route"
     fulfilled: Met / required
   actions:
     mission: "Mission"

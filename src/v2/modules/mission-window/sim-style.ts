@@ -88,6 +88,12 @@ ${a} .mw-sim-left .mw-comparison > div::before { content:"⊗"; margin-inline-en
 ${a} .mw-sim-left .mw-comparison > div { justify-content:flex-start; }
 ${a} .mw-sim-left .mw-comparison > div > strong { margin-inline-start:auto; padding-inline-start:8px; flex:none; white-space:nowrap; font:600 13px var(--mw-mono); }
 ${a} .mw-sim-left .mw-comparison > div > strong[data-label]::after { content:" " attr(data-label); text-transform:lowercase; }
+/* Matching vehicles en route sit before the count; when they cover it, the row reads as pending, not missing. */
+${a} .mw-sim-left .mw-comparison > div > .mw-pending {
+    order:1; margin-inline-start:auto; padding-inline-start:8px; color:var(--lssr-warning-text); font:600 12px var(--mw-mono); white-space:nowrap; }
+${a} .mw-sim-left .mw-comparison > div:has(> .mw-pending) > strong { order:2; margin-inline-start:0; }
+${a} .mw-sim-left .mw-comparison > div[data-pending=all]::before { content:"◷"; color:var(--lssr-warning-text); }
+${a} .mw-sim-left .mw-comparison > div[data-pending=all] > strong { color:var(--lssr-warning-text); }
 ${a} .mw-sim-left .mw-original-notice { color:var(--lssr-muted); font-weight:500; }
 
 /* Care: the need as a sentence, the helpers as monospace counts. */

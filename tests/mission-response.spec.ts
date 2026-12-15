@@ -47,3 +47,15 @@ test('with the game switch, one press clicks the switch once and adds no field',
     await expect(page.locator('#mission-form input[name="sonderrechte"]')).toHaveCount(1);
     await expect(page.locator('input[data-mw-response]')).toHaveCount(0);
 });
+
+test('SimModus requirements show matching vehicles en route', async ({ page }) => {
+    await page.goto(`https://www.leitstellenspiel.de/missions/1?kind=own&lang=de&unitTables&vehicleTable&vehicleNeeds&liveBar`);
+    // One vehicle en route becomes an ELW 1 (type 3), which the mission still needs twice.
+    await page.locator('#mission_vehicle_driving a[vehicle_type_id]').first().evaluate(node => node.setAttribute('vehicle_type_id', '3'));
+    await page.locator('#mw-layout').selectOption('sim');
+    const row = page.locator('.mw-sim-left .mw-comparison > div', { hasText: 'ELW 1' });
+    await expect(row.locator('.mw-pending')).toHaveText('+1 anfahrend');
+    await expect(row).toHaveAttribute('data-pending', 'some');
+    await expect(page.locator('.mw-sim-left .mw-comparison > div', { hasText: 'ELW 2' }).locator('.mw-pending')).toHaveCount(0);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});

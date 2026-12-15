@@ -650,6 +650,7 @@ missionWindow:
     scene: Ter plaatse
     driving: Onderweg
     missing: Ontbreekt
+    pending: "+{n} onderweg"
     fulfilled: Aanwezig / vereist
   actions:
     mission: "Inzet"

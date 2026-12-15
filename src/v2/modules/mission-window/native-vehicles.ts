@@ -2,6 +2,7 @@
 import { featureOn } from '../../core/modules.ts';
 import { storeFor } from '../../core/storage.ts';
 import { readSimModel, textOf } from '../sim/model.ts';
+import { simVehicleTypes } from '../sim/needs.ts';
 import { planSimVehicles } from '../sim/plan.ts';
 import { clockOf, duration } from './native-view.ts';
 import type { Item, Text } from './types.ts';
@@ -29,13 +30,22 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
     let frame = 0;
     let undoTimer = 0;
 
+    /** Vehicles en route whose type can meet a requirement; 0 for an unknown label. */
+    function enRoute(label: string) {
+        const { typesByLabel, normalize } = simVehicleTypes(doc.location.hostname);
+        const types = typesByLabel.get(normalize(label));
+        if (!types) return 0;
+        return latest?.assigned.filter(vehicle => vehicle.driving && types.includes(Number(vehicle.typeId))).length ?? 0;
+    }
+    let latest: ReturnType<typeof plan> | null = null;
+
     function plan() {
         const model = readSimModel(doc);
         // Missing type attributes are unknown, not vehicle type 0.
         model.vehicles = model.vehicles.filter(({ box }) => /^\d+$/u.test(box.getAttribute('vehicle_type_id') ?? ''));
         const notice = doc.getElementById('missing_text');
         if (notice?.hidden || notice?.classList.contains('hidden')) model.needs = [];
-        return { ...planSimVehicles(model, doc.location.hostname), needs: model.needs };
+        return { ...planSimVehicles(model, doc.location.hostname), needs: model.needs, assigned: model.assigned };
     }
 
     function schedule() {
@@ -48,12 +58,13 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
             if (!estimates.length && !comparisons.length) return;
             const missing = doc.getElementById('missing_text');
             const preview = missing && !missing.hidden && !missing.classList.contains('hidden') && textOf(missing) ? plan() : null;
+            latest = preview;
             const estimatesByLabel = [...preview?.open ?? []];
             const rows = (preview?.needs ?? []).map(need => {
                 const index = estimatesByLabel.findIndex(entry => entry.label === need.label);
                 const estimate = need.kind === 'vehicles' && index >= 0 ? estimatesByLabel.splice(index, 1)[0] : undefined;
                 const left = !estimate || estimate.unknown ? null : estimate.afterSelection;
-                return { ...need, left };
+                return { ...need, left, pending: need.kind === 'vehicles' ? enRoute(need.label) : 0 };
             });
             const needs = rows.filter(row => row.left !== 0).map(row => (row.left ?? '?') + ' × ' + row.label);
             for (const estimate of estimates) {
@@ -69,6 +80,13 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
                         const count = Object.assign(doc.createElement('strong'), { textContent: row.countText });
                         count.dataset.label = t('people.missing');
                         line.append(row.label + ' ', count);
+                        // Matching vehicles already on their way, as in v1; they come on top of what the game lists.
+                        if (row.pending) {
+                            line.dataset.pending = row.pending >= row.amount ? 'all' : 'some';
+                            line.append(Object.assign(doc.createElement('small'), {
+                                className: 'mw-pending', textContent: t('people.pending', { n: row.pending }),
+                            }));
+                        }
                         target.append(line);
                     }
                 } else if (rows.length) {

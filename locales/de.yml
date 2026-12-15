@@ -650,6 +650,7 @@ missionWindow:
     scene: Vor Ort
     driving: Anfahrt
     missing: Fehlt
+    pending: "+{n} anfahrend"
     fulfilled: Erfüllt / Soll
   actions:
     mission: "Einsatz"
