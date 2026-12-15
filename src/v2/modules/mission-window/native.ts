@@ -1,7 +1,7 @@
 // Adapt the game's existing blocks. Each move leaves an anchor at its original spot so a
 // layout change can return live controls, including forms replaced by the game, in order.
 import { textOf } from '../sim/model.ts';
-import { ordered, titleCase } from './editor-samples.ts';
+import { ordered, titleCase } from './editor-fields.ts';
 import { assignedPanels } from './native-assigned.ts';
 import { vehicleActions } from './native-vehicles.ts';
 import { responseControl } from './response.ts';

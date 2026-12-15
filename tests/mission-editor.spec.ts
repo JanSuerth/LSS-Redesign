@@ -272,6 +272,87 @@ test.describe('mission editor', () => {
         await expect(live).toHaveCSS('height', measured + 'px');
     });
 
+    for (const theme of ['dark', 'light']) {
+        test(`SimModus preview uses the live chrome and dispatch styles in ${theme} theme`, async ({ page }) => {
+            await page.addInitScript(() => localStorage.setItem('lssr2:game.test:feature.firstResponder', 'true'));
+            await page.goto(`https://game.test/missions/1?kind=own&lang=en&vehicleTable&firstResponder=own&theme=${theme}`);
+            await page.selectOption('#mw-layout', 'sim');
+            const live = page.locator('#iframe-inside-container > .mw-stage');
+            const editor = page.locator('dialog.lssr-mw-editor');
+            const preview = editor.locator('.mw-stage');
+            const sourceAlarm = live.locator('#alert_btn');
+            await expect(sourceAlarm).toHaveCSS('animation-name', 'mw-alarm-orbit');
+            const background = (selector: string) => live.locator(selector).evaluate(node => getComputedStyle(node).backgroundColor);
+            const glow = await sourceAlarm.evaluate(node => getComputedStyle(node).boxShadow);
+            const colors = await Promise.all(['#alert_btn', '.alert_next_alliance:visible', '.lssr-first-responder button:first-child']
+                .map(background));
+            expect(new Set(colors).size).toBe(3);
+            await page.locator('#mw-edit').click();
+
+            await expect(preview).toHaveAttribute('data-sim-mode', '');
+            await expect(preview.locator('.mission_header_info > .mw-navigation [data-mw-nav=next]')).toBeVisible();
+            await expect(preview.locator('.mw-sim-left .mw-panel[data-panel=missing] .mw-comparison')).toBeVisible();
+            const strip = preview.locator('.mw-sim-frame > .mw-tabs > .mw-tabbar');
+            await expect(strip).toBeVisible();
+            await expect(strip).toHaveCSS('background-color', await background('.mw-sim-frame > .mw-tabs > .mw-tabbar'));
+            await expect(strip.getByRole('tab', { name: /^Vehicles/u })).toHaveAttribute('aria-selected', 'true');
+            await expect(preview.locator('.mw-live[data-panel=vehicles][data-sim-mode] .mw-columns td[data-mw-column=status]')).toHaveCount(5);
+            await expect(preview.locator('.mw-live[data-panel=aao][data-sim-mode] > .mw-filters')).toBeVisible();
+            await expect(editor.locator('#alert_btn, #mission-form, #container_navbar_alarm')).toHaveCount(0);
+
+            const bar = preview.locator('.mw-live[data-panel=dispatch][data-sim-mode] > [data-mwe-node=container_navbar_alarm]');
+            const alarm = bar.locator('[data-mwe-node=alert_btn]');
+            await expect(alarm).toHaveCSS('background-color', colors[0]);
+            await expect(alarm).toHaveCSS('box-shadow', glow);
+            await expect(alarm).toHaveCSS('animation-name', 'mw-alarm-orbit');
+            await expect(bar.locator('.alert_next_alliance')).toHaveCSS('background-color', colors[1]);
+            await expect(bar.locator('.lssr-first-responder button').first()).toHaveCSS('background-color', colors[2]);
+            expect(await alarm.evaluate(node => node.closest<HTMLElement>('[inert]')?.inert)).toBe(true);
+            await alarm.click({ force: true });
+            expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+            expect(await page.evaluate(() => window.__firstResponderActions)).toEqual([]);
+
+            const divider = preview.locator('.mw-sim-frame > .mwe-divider');
+            const left = preview.locator('.mw-sim-left');
+            const width = (await left.boundingBox())!.width;
+            await divider.press('ArrowLeft');
+            expect((await left.boundingBox())!.width).toBeLessThan(width);
+            await editor.locator('.mwe-scenario').press('Control+z');
+            expect((await left.boundingBox())!.width).toBe(width);
+
+            await page.setViewportSize({ width: 800, height: 720 });
+            await expect(preview.locator('.mw-sim-left')).toBeHidden();
+            const rail = preview.locator('.mw-sim-rail');
+            await rail.getByRole('button', { name: 'Mission information' }).click();
+            await expect(preview.locator('.mw-sim-left .mw-panel[data-panel=info]')).toBeVisible();
+            await rail.getByRole('button', { name: 'Mission information' }).press('Escape');
+            await expect(preview.locator('.mw-sim-left')).toBeHidden();
+        });
+    }
+
+    test('Native, Compact and Overview share the live tabs, panel headings and navigation placement', async ({ page }) => {
+        await page.locator('.mwe-cancel').click();
+        const live = page.locator('#iframe-inside-container > .mw-stage');
+        const preview = page.locator('dialog .mw-stage');
+        const selection = page.locator('#mw-layout');
+        for (const preset of ['native', 'compact', 'overview']) {
+            await selection.selectOption(preset);
+            const info = '.mw-panel[data-panel=info]';
+            const livePanel = live.locator(info);
+            const nav = preset === 'overview' ? '.mission_header_info > .mw-navigation' : '#mw-area > .mw-navigation';
+            const panelHeight = await livePanel.evaluate(node => getComputedStyle(node).height);
+            const titleHeight = await livePanel.locator('.mw-panel-title').evaluate(node => getComputedStyle(node).height);
+            const tabColor = await live.locator('.mw-tabbar:visible').first().evaluate(node => getComputedStyle(node).backgroundColor);
+            await page.locator('#mw-edit').click();
+            await expect(preview).not.toHaveAttribute('data-sim-mode');
+            await expect(preview.locator(info)).toHaveCSS('height', panelHeight);
+            await expect(preview.locator(info + ' > .mw-panel-title')).toHaveCSS('height', titleHeight);
+            await expect(preview.locator('.mw-tabbar:visible').first()).toHaveCSS('background-color', tabColor);
+            await expect(preview.locator(nav.replace('#mw-area', '[data-mwe-node=mw-area]'))).toBeVisible();
+            await page.locator('.mwe-cancel').click();
+        }
+    });
+
     test('preview and floating tools have accessible names and keyboard reachable content', async ({ page }) => {
         const scan = await new AxeBuilder({ page }).include('dialog.lssr-mw-editor')
             .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();

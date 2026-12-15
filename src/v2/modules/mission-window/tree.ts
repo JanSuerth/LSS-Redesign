@@ -54,12 +54,12 @@ const css = `
 @container (min-width:610px) {
     .mw-stage:not([data-sim-mode]) .mw-tabbar [data-mode=responsive] > .mw-icon + .mw-tab-label { display:inline; }
 }
-.mw-stage:not([data-sim-mode]) #mw-area .mw-panel > .mw-panel-title {
+.mw-stage:not([data-sim-mode]) :is(#mw-area,[data-mwe-node=mw-area]) .mw-panel > .mw-panel-title {
     display:flex; align-items:center; flex:none; min-height:var(--mw-heading); padding:4px 10px;
     background:var(--lssr-surface); font:700 13px/1.3 var(--lssr-font);
 }
-.mw-stage:not([data-sim-mode]) #mw-area .mw-panel[role=tabpanel]:not([data-panel=aao]) > .mw-panel-title,
-.mw-stage:not([data-sim-mode]) #mw-area .mw-panel:is([data-panel=vehicles],[data-panel=selection]) > .mw-panel-title {
+.mw-stage:not([data-sim-mode]) :is(#mw-area,[data-mwe-node=mw-area]) .mw-panel[role=tabpanel]:not([data-panel=aao]) > .mw-panel-title,
+.mw-stage:not([data-sim-mode]) :is(#mw-area,[data-mwe-node=mw-area]) .mw-panel:is([data-panel=vehicles],[data-panel=selection]) > .mw-panel-title {
     position:absolute; width:1px; height:1px; min-height:0; padding:0; overflow:hidden; clip-path:inset(50%);
 }
 `;
@@ -150,6 +150,12 @@ export function trackTemplate(node: Group, available?: number): string {
     }).join(' ');
 }
 
+export function sizeTracks(host: HTMLElement, node: Group, editing: boolean, available?: number) {
+    const template = trackTemplate(node, available);
+    host.style[node.kind === 'row' ? 'gridTemplateColumns' : 'gridTemplateRows'] = template;
+    if (editing) host.style.setProperty('--mwe-tracks', template);
+}
+
 let serial = 0;
 export function renderTree(doc: Document, root: Tree, t: Text, content: (item: Item) => HTMLElement,
     editing = false, layoutId = '') {
@@ -164,8 +170,7 @@ export function renderTree(doc: Document, root: Tree, t: Text, content: (item: I
             const node = limited.get(target);
             if (!node || !contentRect.width || !contentRect.height) continue;
             const row = node.kind === 'row';
-            (target as HTMLElement).style[row ? 'gridTemplateColumns' : 'gridTemplateRows'] =
-                trackTemplate(node, row ? contentRect.width : contentRect.height);
+            sizeTracks(target as HTMLElement, node, editing, row ? contentRect.width : contentRect.height);
         }
     }
     const mount = (node: Tree, path: string): HTMLElement => {
@@ -173,7 +178,7 @@ export function renderTree(doc: Document, root: Tree, t: Text, content: (item: I
             const panel = make('mw-panel');
             panel.dataset.mwPath = path;
             panel.dataset.panel = node.panel;
-            if (!editing && node.panel !== 'dispatch') {
+            if (node.panel !== 'dispatch') {
                 panel.append(Object.assign(doc.createElement('h2'), { className: 'mw-panel-title', textContent: t('panel.' + node.panel) }));
             }
             const body = content(node);
@@ -189,8 +194,7 @@ export function renderTree(doc: Document, root: Tree, t: Text, content: (item: I
         if (node.kind === 'tabs' && children.length) {
             tabs(group, node, children, path);
         } else {
-            const row = node.kind === 'row';
-            group.style[row ? 'gridTemplateColumns' : 'gridTemplateRows'] = trackTemplate(node);
+            sizeTracks(group, node, editing);
             if (node.limits?.some(size => size !== 'auto')) {
                 limited.set(group, node);
                 observer ??= new ResizeObserver(observe);

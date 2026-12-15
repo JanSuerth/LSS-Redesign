@@ -1,0 +1,13 @@
+import { simFleetStyle } from './sim-fleet.ts';
+import { simAaoStyle } from './sim-aao.ts';
+import { simHeaderStyle } from './sim-header.ts';
+import { simPaneStyle, simPeopleStyle, simStyle, simUnitsStyle } from './sim-style.ts';
+import { vehicleStyle } from './vehicle-style.ts';
+import { aaoStyle } from './aao-style.ts';
+import { dispatchStyle } from './dispatch.ts';
+import { catalogStyle } from './catalog.ts';
+import { filterCss } from './filters.ts';
+import { missionStyle } from './style.ts';
+
+export const missionWindowCss = missionStyle + filterCss + catalogStyle + dispatchStyle + vehicleStyle + aaoStyle
+    + simHeaderStyle + simAaoStyle + simFleetStyle + simStyle + simUnitsStyle + simPeopleStyle + simPaneStyle;

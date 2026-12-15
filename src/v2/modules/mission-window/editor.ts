@@ -1,10 +1,14 @@
 // Layout editing (#242) lives in a modal preview. The actual mission stays mounted and inert.
 import { addPanelSettings } from './options.ts';
 import { acceptsTabs, dock, panelCounts, positions, prepareTabs, removeNode, reorder, repeatable, type Position, type Zone } from './editor-model.ts';
-import { measureAutomatic, ordered, sample, scenarios, titleCase } from './editor-samples.ts';
+import { previewNode } from './editor-dom.ts';
+import { previewSimLayout, sampleHeader, sampleTabCounts } from './editor-preview.ts';
+import { previewCss } from './editor-preview-style.ts';
+import { ordered, titleCase } from './editor-fields.ts';
+import { measureAutomatic, sample, scenarios } from './editor-samples.ts';
 import { editorCss } from './editor-style.ts';
 import { floatTool } from './editor-tool.ts';
-import { renderTree, trackLimit, trackMinimum, trackTemplate } from './tree.ts';
+import { renderTree, sizeTracks, trackLimit, trackMinimum } from './tree.ts';
 import type { Group, Item, Layout, Panel, TabMode, Text, Tree } from './types.ts';
 
 const categories: Record<string, Panel[]> = {
@@ -63,10 +67,12 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
     const tool = el('section', 'mwe-tool');
     const handle = button(t('edit') + ' · ' + label('toolMove'), () => {}, '⠿  ' + t('edit'), 'mwe-handle');
     const corner = button(label('toolResize'), () => {}, '◢', 'mwe-corner');
-    const canvas = el('div', 'mwe-canvas');
-    const data = el('div', 'mwe-preview');
-    const header = el('div', 'mwe-preview-head');
-    const footer = el('div', 'mwe-preview-foot');
+    const canvas = previewNode(el('div', 'mwe-canvas mw-host'), 'iframe-inside-container');
+    canvas.style.setProperty('height', '100%', 'important');
+    const stage = el('div', 'mw-stage');
+    const data = previewNode(el('div', 'mwe-preview'), 'mw-area');
+    const header = el('div', 'mwe-preview-head mission_header_info');
+    const footer = el('div', 'mw-navigation');
     const tabs = el('div', 'mwe-pages');
     const section = el('div', 'mwe-section');
     const controls = el('div', 'mwe-controls');
@@ -74,6 +80,7 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
     notice.setAttribute('role', 'status');
     const original = structuredClone(layout);
     prepareTabs(original.root, true);
+    const originalGroups = new Map(positions(original.root).map(pos => [pos.path, pos.node]));
     let draft = structuredClone(original);
     let tree: ReturnType<typeof renderTree> | undefined;
     let selected: Item | undefined;
@@ -102,8 +109,9 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
     controls.append(undo, redo, button(t('cancel'), () => finish(false), t('cancel'), 'mwe-cancel'), submit, corner);
     for (const id of pages) tabs.append(button(label(id), () => show(id)));
     tool.append(handle, field(label('scenario'), scenario), tabs, notice, section, controls);
-    canvas.append(header, data, footer);
-    modal.append(el('style', '', editorCss), canvas, tool);
+    stage.append(header, data);
+    canvas.append(stage);
+    modal.append(el('style', '', previewCss() + editorCss), canvas, tool);
     doc.body.append(modal);
     modal.showModal();
     const stopWatching = floatTool(modal, tool, handle, corner);
@@ -175,14 +183,14 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
         if (selected && !positions(draft.root).some(p => p.node === selected)) selected = undefined;
         drawCanvas();
         // Widths are now known, including for groups just moved to a different column.
-        if (measureAutomatic(canvas, draft.root, t)) {
+        const measured = (draft.id !== 'sim' || history.length) && measureAutomatic(canvas, draft.root, t);
+        if (measured && history.length) {
             for (const { node, path } of positions(draft.root)) {
                 if (node.kind === 'panel' || node.kind === 'tabs' || !node.measured?.length) continue;
                 const host = data.querySelector<HTMLElement>('[data-mw-path="' + path + '"]');
                 if (!host) continue;
                 const row = node.kind === 'row';
-                host.style[row ? 'gridTemplateColumns' : 'gridTemplateRows'] =
-                    trackTemplate(node, node.limits?.length ? (row ? host.clientWidth : host.clientHeight) || undefined : undefined);
+                sizeTracks(host, node, true, node.limits?.length ? (row ? host.clientWidth : host.clientHeight) || undefined : undefined);
             }
         }
         if (!keepInputs) {
@@ -295,54 +303,55 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
     }
 
     const cards = new Map<Item, HTMLElement>();
-    function card(item: Item) {
-        const wrapper = el('div', 'mwe-card');
+    function editPanel(item: Item, wrapper: HTMLElement) {
         cards.set(item, wrapper);
+        wrapper.classList.add('mwe-card');
         wrapper.classList.toggle('mwe-current', item === selected);
-        wrapper.dataset.panel = item.panel;
         const bar = el('div', 'mwe-bar');
         const title = item.group ? label('label' + titleCase(item.group)) : name(item.panel);
         const move = button(label('move') + ' · ' + title, () => choose(item), '⠿');
         if (item === draft.root) move.disabled = true;
         else drag(move, item);
-        bar.append(move, el('strong', '', title),
+        bar.append(move,
             button(label('properties') + ' · ' + title, () => inspect(item), '⚙'));
         if (repeatable.has(item.panel)) {
             bar.append(button(label('duplicate') + ' · ' + title, () => choose(structuredClone(item)), '⧉'));
         }
         bar.append(button(label('remove') + ' · ' + title, () => mutate(() => removeNode(draft, item)), '×'));
-        const content = sample(doc, item, scenario.value, t);
-        content.tabIndex = 0;
-        wrapper.append(bar, content);
+        wrapper.append(bar);
         wrapper.onclick = event => {
             if (!(event.target as Element).closest('button, summary')) inspect(item);
         };
-        return wrapper;
     }
 
     function drawCanvas() {
         tree?.dispose();
         cards.clear();
-        header.replaceChildren(el('strong', '', label('preview')), el('span', '', label(scenario.value)));
-        footer.replaceChildren();
-        const progress = el('progress');
-        progress.max = 100;
-        progress.value = 65;
-        progress.setAttribute('aria-label', label('preview'));
-        if (scenario.value === 'scheduled') header.append(label('start'));
-        else header.append(progress, '06:24');
-        (draft.navigation === 'header' ? header : footer).append(el('span', 'mwe-arrows', '←  →'));
+        const sim = draft.id === 'sim';
+        stage.toggleAttribute('data-sim-mode', sim);
+        const general = sampleHeader(header, footer, draft, scenario.value, t);
         if (!panelCounts(draft.root).size) {
             data.replaceChildren(button(label('empty'), () => show('segments'), label('empty'), 'mwe-empty'));
             return;
         }
-        tree = renderTree(doc, draft.root, t, card, true);
-        data.replaceChildren(tree);
+        // Before the first edit, use the preset's shipped tracks. Measurements
+        // made for a saved draft must not resize an untouched preview.
+        const root = history.length ? draft.root : original.root;
+        tree = renderTree(doc, root, t, item => sample(doc, item, scenario.value, t, sim), true);
+        data.replaceChildren(tree, footer);
         for (const { node, path } of positions(draft.root)) {
-            if (node.kind === 'panel') continue;
             const group = data.querySelector<HTMLElement>('[data-mw-path="' + path + '"]');
             if (!group) continue;
+            if (node.kind === 'panel') {
+                editPanel(node, group);
+                continue;
+            }
             if (node.kind !== 'tabs') {
+                const original = originalGroups.get(path);
+                if (sim && original?.kind === node.kind) {
+                    const trackChanged = JSON.stringify([node.sizes, node.limits]) !== JSON.stringify([original.sizes, original.limits]);
+                    group.toggleAttribute('data-mwe-track-override', trackChanged);
+                }
                 splitHandles(node, group);
                 continue;
             }
@@ -355,6 +364,8 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
                 tabDrag(tab, node, index);
             }
         }
+        if (sim) previewSimLayout(tree, general, t);
+        sampleTabCounts(tree);
         if (pending) choose(pending);
         retainFocus();
     }
@@ -423,21 +434,27 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
             grip.onpointerdown = down => {
                 if (down.button || !down.isPrimary) return;
                 const origin = host.style[axis];
+                const explicit = host.hasAttribute('data-mwe-track-override');
                 const tracks = measure();
+                const restore = () => {
+                    host.style[axis] = origin;
+                    host.style.setProperty('--mwe-tracks', origin);
+                    host.toggleAttribute('data-mwe-track-override', explicit);
+                };
                 const coord = row ? 'clientX' : 'clientY';
                 grip.setPointerCapture(down.pointerId);
                 grip.onpointermove = move => {
                     const delta = move[coord] - down[coord];
-                    host.style[axis] = trackTemplate({ ...group, sizes: sizes(tracks, delta) },
-                        row ? host.clientWidth : host.clientHeight);
+                    host.setAttribute('data-mwe-track-override', '');
+                    sizeTracks(host, { ...group, sizes: sizes(tracks, delta) }, true, row ? host.clientWidth : host.clientHeight);
                 };
                 grip.onpointerup = up => {
                     const delta = up[coord] - down[coord];
-                    host.style[axis] = origin;
+                    restore();
                     if (Math.abs(delta) >= 2) mutate(() => { group.sizes = sizes(tracks, delta); });
                 };
                 grip.onlostpointercapture = () => {
-                    host.style[axis] = origin;
+                    restore();
                     grip.onpointermove = null;
                     grip.onpointerup = null;
                 };

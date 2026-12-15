@@ -1,0 +1,215 @@
+import { previewElements, previewNode } from './editor-dom.ts';
+import { ordered, titleCase } from './editor-fields.ts';
+import type { Item, Text } from './types.ts';
+
+let responderDescription = 0;
+
+export function sampleDispatch(doc: Document, item: Item, t: Text, selected: boolean) {
+    const { element, button } = previewElements(doc);
+    const bar = previewNode(element('div'), 'container_navbar_alarm');
+    bar.inert = true;
+    bar.toggleAttribute('data-mw-ready', selected);
+    if (item.simMode) bar.append(element('span', '', t('panel.selection') + ' 2'));
+    const shareLink = previewNode(element('a', '', t('editor.labelAlliance')), 'mission_alliance_share_btn');
+    bar.append(shareLink);
+    for (const key of ordered(item)) {
+        if (item.hidden?.includes(key)) continue;
+        const caption = t('editor.label' + titleCase(key));
+        const control = button(caption);
+        control.dataset.field = key;
+        if (key === 'next' && !item.buttonStyle) control.textContent = '→';
+        const style = item.buttonStyle === 'mixed' ? item.styles?.[key] ?? 'both' : item.buttonStyle;
+        if (style && style !== 'text') control.dataset.mwIcon = key;
+        if (style === 'icons') control.dataset.mwShort = '';
+        if (key === 'suggest' || key === 'clear') control.dataset.mwAction = key;
+        if (key === 'dispatch') previewNode(control, 'alert_btn');
+        if (key === 'next' || key === 'alliance') control.classList.add(key === 'next' ? 'alert_next' : 'alert_next_alliance');
+        if (key !== 'firstResponder') {
+            bar.append(control);
+            continue;
+        }
+        const responder = element('span', 'lssr-first-responder');
+        const share = control.cloneNode(true) as HTMLButtonElement;
+        share.dataset.mwIcon = 'firstResponder';
+        share.dataset.mwShort = '↗FR';
+        // This synthetic label has a unique ID and only describes the preview control.
+        const description = element('span', '', t('option.share'));
+        description.hidden = true;
+        description.id = 'mwe-fr-share-' + ++responderDescription;
+        share.setAttribute('aria-describedby', description.id);
+        if (style !== 'icons') control.dataset.mwShort = 'FR';
+        if (item.frMode !== 'share') responder.append(control);
+        if (item.frMode === 'split') responder.append(button('▾', 'btn btn-default btn-sm mw-fr-toggle'));
+        if (!item.frMode || item.frMode === 'separate' || item.frMode === 'share') responder.append(share, description);
+        bar.append(responder);
+    }
+    if (item.simMode) bar.append(previewNode(button(t('settings.close')), 'lightbox_close_inside'));
+    return bar;
+}
+
+export function sampleRules(doc: Document, key: string, item: Item, t: Text) {
+    const { element, button, search } = previewElements(doc);
+    if (key === 'filters') {
+        const filters = element('div', 'mw-filters');
+        filters.inert = true;
+        if (item.simMode) {
+            for (const [mode, count] of [['match', '3'], ['all', '6']]) {
+                const label = element('label');
+                const radio = Object.assign(element('input'), { type: 'radio', checked: mode === 'match' });
+                radio.dataset.filter = mode;
+                label.append(radio, t('option.' + mode), element('small', '', count));
+                filters.append(label);
+            }
+        }
+        filters.append(search(t('option.filterRules')), button(t('option.expand')));
+        if (item.simMode) {
+            const fold = button('⌃');
+            fold.setAttribute('aria-label', t('option.collapse'));
+            fold.setAttribute('aria-expanded', 'false');
+            filters.append(fold);
+        }
+        return filters;
+    }
+    const group = previewNode(element('div'), 'mission-aao-group');
+    const strip = previewNode(element('div'), 'mission_aao_no_category');
+    strip.inert = true;
+    for (const name of t('editor.sampleAAO').split(' · ')) {
+        const rule = button(name, 'aao_btn btn btn-default btn-sm');
+        const available = element('span', 'label label-success');
+        available.append(element('span', 'glyphicon', '✓'));
+        rule.prepend(available, ' ');
+        strip.append(rule);
+    }
+    group.append(strip);
+    return group;
+}
+
+export function sampleVehicles(doc: Document, key: string, item: Item, count: number, t: Text) {
+    const { element, button, search } = previewElements(doc);
+    if (key === 'filters') {
+        const filters = element('div', item.simMode ? 'mw-free' : 'mw-filters');
+        filters.inert = true;
+        const all = button(t('option.all'), '');
+        all.setAttribute('aria-pressed', 'true');
+        filters.append(t('option.available'), all, search(t('option.findUnit')), button(t('option.moreFilters'), ''));
+        return filters;
+    }
+    const form = previewNode(element('div'), 'mission-form');
+    const categories = previewNode(element('ul'), 'tabs');
+    categories.inert = true;
+    for (const name of [t('option.all'), t('option.organisation'), t('option.station')]) {
+        const tab = element('li', categories.children.length ? '' : 'active');
+        tab.append(element('a', '', name));
+        categories.append(tab);
+    }
+    form.append(categories);
+    const table = previewNode(element('table'), 'vehicle_show_table_preview');
+    const defaults = ['status', 'vehicle', 'station', 'time', 'check'];
+    const columns = [...new Set([...(item.columns ?? []), ...defaults])]
+        .filter(col => defaults.includes(col) && !item.hiddenColumns?.includes(col));
+    const head = table.createTHead().insertRow();
+    head.className = 'mw-columns';
+    for (const col of columns) {
+        const cell = element('th');
+        cell.append(element('span', ['status', 'check'].includes(col) ? 'mw-header-text' : '', t('option.' + col)));
+        cell.scope = 'col';
+        cell.dataset.mwColumn = col;
+        head.append(cell);
+    }
+    const body = table.createTBody();
+    for (let i = 1; i <= count; i++) {
+        const row = body.insertRow();
+        row.className = 'mw-columns';
+        row.style.setProperty('--mw-fms', '42px');
+        const station = t('editor.sampleSource');
+        if (item.simMode && i === 1) row.dataset.mwStation = station;
+        for (const col of columns) {
+            const cell = row.insertCell();
+            cell.dataset.mwColumn = col;
+            switch (col) {
+                case 'status': cell.append(element('span', 'building_list_fms building_list_fms_2', '2')); break;
+                case 'vehicle': cell.append(element('span', 'mission_vehicle_label', t('editor.sampleVehicle', { n: i }))); break;
+                case 'station': cell.append(element('span', 'mission_building_label', station)); break;
+                case 'time':
+                    cell.textContent = i + ':20';
+                    cell.dataset.mwTime = cell.textContent;
+                    break;
+                case 'check': cell.append(Object.assign(element('input', 'vehicle_checkbox'), { type: 'checkbox', inert: true })); break;
+            }
+        }
+    }
+    form.append(table);
+    return form;
+}
+
+export function sampleAssigned(doc: Document, key: string, item: Item, t: Text) {
+    const { element, search } = previewElements(doc);
+    const heading = element('div', 'mw-unit-heading', t('editor.label' + titleCase(key)) + ' · 1');
+    heading.dataset.field = key;
+    heading.toggleAttribute('data-active', key === 'requests');
+    const source = element('div', 'mw-unit-source');
+    const table = element('table');
+    const row = table.createTBody().insertRow();
+    row.dataset.mwaGroup = key;
+    row.style.setProperty('--mw-fms', '42px');
+    const status = key === 'requests' ? '5' : key === 'scene' ? '4' : '3';
+    const values: Record<string, string> = {
+        status, vehicle: t('editor.sampleVehicle', { n: status }), station: t('editor.sampleSource'),
+        eta: key === 'driving' ? '3:21' : '', crew: '2', owner: t('editor.sampleCreator'), actions: '',
+    };
+    const widths: Record<string, string> = { status: '42px', vehicle: '2fr', station: '1.4fr', eta: '66px', crew: '32px', owner: '1fr', actions: 'auto' };
+    const columns = [...new Set([...(item.assignedColumns ?? []), ...Object.keys(values)])]
+        .filter(col => col in values && !item.assignedHidden?.includes(col));
+    row.style.setProperty('--mwa-track', columns.map(col => widths[col]).join(' '));
+    if (key !== 'requests') {
+        const headers = row.cloneNode() as HTMLTableRowElement;
+        headers.className = 'tablesorter-headerRow';
+        table.createTHead().append(headers);
+        for (const col of columns) {
+            const label = t('editor.label' + titleCase(col));
+            const cell = element('th', '', col === 'crew' ? '●' : label);
+            if (['status', 'actions'].includes(col) || (col === 'eta' && key === 'scene')) cell.textContent = '';
+            cell.setAttribute('aria-label', label);
+            cell.scope = 'col';
+            cell.dataset.mwaColumn = col;
+            headers.append(cell);
+        }
+    }
+    for (const col of columns) {
+        const cell = row.insertCell();
+        cell.dataset.mwaColumn = col;
+        if (col === 'status') cell.append(element('span', 'building_list_fms building_list_fms_' + status, status));
+        else cell.textContent = values[col];
+        if (col === 'eta' && values.eta) cell.dataset.mwTime = values.eta;
+    }
+    source.append(table);
+    return key === 'requests' ? [search(t('native.unitSearch'), 'mw-unit-filter'), heading, source] : [heading, source];
+}
+
+export function sampleSelection(doc: Document, key: string, item: Item, t: Text) {
+    const { element, button } = previewElements(doc);
+    if (key === 'summary') {
+        const summary = element('span', '', t('option.reserved'));
+        summary.append(element('b', '', '2'));
+        return summary;
+    }
+    if (key === 'response') {
+        const response = element('span', 'mw-response');
+        const toggle = button(t('response.toggle'), '');
+        toggle.setAttribute('aria-pressed', 'true');
+        toggle.prepend(element('span', 'mw-response-key', 'S'));
+        response.append(toggle);
+        return response;
+    }
+    const list = element('div', 'mw-selection');
+    if (item.estimate !== false) list.append(element('small', '',
+        t('native.after', { needs: t('editor.sampleRequirements') })));
+    for (let i = 1; i <= 2; i++) {
+        const row = element('span');
+        row.append(element('b', '', t('editor.sampleVehicle', { n: i })));
+        if (item.simMode) row.append(element('span', '', t('editor.sampleSource')), element('small', '', i + ':20'));
+        row.append(button('⊖'));
+        list.append(row);
+    }
+    return list;
+}

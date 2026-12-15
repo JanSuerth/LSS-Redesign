@@ -1,14 +1,12 @@
-import { dockPicked, simFleetStyle } from './sim-fleet.ts';
-import { simAao, simAaoStyle } from './sim-aao.ts';
-import { simHeader, simHeaderStyle } from './sim-header.ts';
-import { simPaneStyle, simPeopleStyle, simStyle, simUnitsStyle } from './sim-style.ts';
+import { missionWindowCss } from './styles.ts';
+import { dockPicked } from './sim-fleet.ts';
+import { simAao } from './sim-aao.ts';
+import { simHeader } from './sim-header.ts';
 import { lineIcon } from './icons.ts';
-import { vehicleStyle } from './vehicle-style.ts';
-import { aaoStyle } from './aao-style.ts';
 import { missionClock } from './clock.ts';
 import { squareStatuses } from './native-view.ts';
 import { indicators } from './indicators.ts';
-import { dispatchStyle, styleDispatch } from './dispatch.ts';
+import { styleDispatch } from './dispatch.ts';
 import type { Module } from '../../core/modules.ts';
 import { storeFor, type Store } from '../../core/storage.ts';
 import { wordsFor } from '../../core/words.ts';
@@ -18,12 +16,11 @@ import { activate, activeLayout, layouts, presetsKey, saveDraft } from './preset
 import { renderTree } from './tree.ts';
 import { missionSettings } from './settings.ts';
 import { mountReplies } from './replies.ts';
-import { catalogStyle, mountCatalog } from './catalog.ts';
+import { mountCatalog } from './catalog.ts';
 import { mountActions } from './actions.ts';
 import type { Edit, Layout, Item, Text } from './types.ts';
-import { filters, filterCss, revealVehicles } from './filters.ts';
+import { filters, revealVehicles } from './filters.ts';
 import { mountPeople } from './people.ts';
-import { missionStyle } from './style.ts';
 
 function editor(doc: Document, store: Store, t: Text): Edit {
     return (layout, duplicate = false) => {
@@ -59,7 +56,7 @@ function start(doc: Document) {
     const close = doc.querySelector('.lssr-frame-bar .lssr-bar-close');
     if (close) close.before(tools);
     else header.append(tools);
-    const style = Object.assign(doc.createElement('style'), { id: 'mw-style', textContent: missionStyle + filterCss + catalogStyle + dispatchStyle + vehicleStyle + aaoStyle + simHeaderStyle + simAaoStyle + simFleetStyle + simStyle + simUnitsStyle + simPeopleStyle + simPaneStyle });
+    const style = Object.assign(doc.createElement('style'), { id: 'mw-style', textContent: missionWindowCss });
     doc.head.append(style);
     const navigation = Object.assign(doc.createElement('div'), { className: 'mw-navigation' });
     for (const id of ['mission_previous_mission_btn', 'mission_next_mission_btn']) {

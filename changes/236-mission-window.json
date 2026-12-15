@@ -11,6 +11,7 @@
     "SimModus: choose a response with or without lights and siren for the next dispatch beside the selection. Editions with the game's own switch keep it; others send the game's response field, as in v1 (#236).",
     "SimModus requirements show matching vehicles already en route beside what is still missing, as in v1 (#236).",
     "Mission window: the log shows a quiet line until the first reply arrives (#236).",
-    "SimModus: dispatch buttons use v1's icons and glowing aura again, and the header shows previous and next mission with their counts (#236)."
+    "SimModus: dispatch buttons use v1's icons and glowing aura again, and the header shows previous and next mission with their counts (#236).",
+    "The mission layout editor shows each preset with the same header, tabs, panels and dispatch colours as in the game (#236)."
   ]
 }

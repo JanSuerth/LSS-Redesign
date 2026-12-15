@@ -1,35 +1,9 @@
+import { previewElements, previewNode } from './editor-dom.ts';
+import { ordered, titleCase } from './editor-fields.ts';
+import { sampleAssigned, sampleDispatch, sampleRules, sampleSelection, sampleVehicles } from './editor-fleet.ts';
 import type { Item, Panel, Text, Tree } from './types.ts';
 
 export const scenarios = ['full', 'small', 'medium', 'large', 'mass', 'alliance', 'scheduled'];
-export const fields: Record<Panel, string[]> = {
-    info: ['address', 'creator', 'created', 'personnel', 'credits', 'category', 'source'],
-    help: ['vehicles', 'personnel', 'supplies', 'patients', 'prisoners', 'expansions', 'followups'],
-    requirements: ['stations', 'expansions', 'vehicles', 'conditions'],
-    missing: ['requirements', 'supplies'],
-    aao: ['filters', 'list'],
-    vehicles: ['distance', 'filters', 'list'],
-    assigned: ['requests', 'scene', 'driving'],
-    selection: ['summary', 'response', 'list'],
-    patients: ['summary', 'list'],
-    care: ['summary', 'list'],
-    prisoners: ['summary', 'list'],
-    log: ['messages', 'reply'],
-    actions: ['list'],
-    dispatch: ['dispatch', 'next', 'alliance', 'firstResponder', 'suggest', 'clear'],
-};
-
-const dispatchIcons: Record<string, string> = {
-    suggest: '✦', clear: '⌫', dispatch: '➤', next: '→', alliance: '↗', firstResponder: '⚑',
-};
-
-export const titleCase = (key: string) => key[0].toUpperCase() + key.slice(1);
-export function ordered(item: Item) {
-    if (item.panel === 'assigned' && item.group) return [item.group];
-    // The response choice exists only where the panel enables SimModus controls.
-    const keys = item.panel === 'selection' && !item.simMode ? fields.selection.filter(key => key !== 'response') : fields[item.panel];
-    return [...new Set([...(item.order ?? []).filter(key => keys.includes(key)), ...keys])];
-}
-
 const incidentCounts: Record<string, Partial<Record<Panel, number>>> = {
     full: { vehicles: 5, patients: 3, prisoners: 2, care: 4 },
     small: { vehicles: 2, patients: 0, prisoners: 0, care: 0, assigned: 0, missing: 0 },
@@ -41,26 +15,23 @@ const incidentCounts: Record<string, Partial<Record<Panel, number>>> = {
 };
 
 /** A read-only illustration. In particular there are no native IDs, inputs or dispatch handlers here. */
-export function sample(doc: Document, item: Item, scenario: string, t: Text): HTMLElement {
+export function sample(doc: Document, item: Item, scenario: string, t: Text, sim = false): HTMLElement {
     const { panel } = item;
     const count = incidentCounts[scenario][panel] ?? 1;
     const node = doc.createElement('div');
-    node.className = 'mwe-data';
+    node.className = 'mwe-data mw-live';
+    node.toggleAttribute('data-sim-mode', Boolean(item.simMode));
+    node.dataset.status = item.status ?? (item.view === 'compact' ? 'square' : 'native');
+    const { element, button, search } = previewElements(doc);
     node.dataset.view = item.view ?? (panel === 'help' || panel === 'requirements' ? 'compact' : 'native');
     node.dataset.panel = panel;
     if (!count) {
-        node.textContent = t('panel.' + panel) + ' ' + t('editor.na');
+        node.append(element('div', 'mw-empty', t('empty', { name: t('panel.' + panel) })));
         return node;
     }
     const more = doc.createElement('details');
     more.append(Object.assign(doc.createElement('summary'), { textContent: t('editor.details') }));
     const text = (field: string, n: number) => {
-        if (panel === 'dispatch') {
-            const style = item.buttonStyle === 'mixed' ? item.styles?.[field] ?? 'both' : item.buttonStyle;
-            const caption = t('editor.label' + titleCase(field));
-            if (style === 'icons') return dispatchIcons[field];
-            return style === 'both' ? dispatchIcons[field] + ' ' + caption : caption;
-        }
         if (panel === 'help' && (field === 'patients' || field === 'prisoners')) return t('editor.sampleHelp' + titleCase(field));
         if (field === 'distance') return '1.2 km';
         if (field === 'created') return '13:54';
@@ -73,41 +44,137 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text): HT
         }
         return t('editor.sample' + titleCase(field), { n: 6 * (incidentCounts[scenario].vehicles ?? 1) });
     };
+    if (panel === 'dispatch') {
+        node.append(sampleDispatch(doc, item, t, scenario !== 'scheduled'));
+        return node;
+    }
     const keys = ordered(item);
-    if (item.panel === 'log' && item.replyAbove) keys.reverse();
-    for (const field of keys) {
-        if (item.hidden?.includes(field)) continue;
-        const parent = item.collapsed?.includes(field) ? more : node;
-        const rows = field === 'list' ? panel === 'selection' ? 2 : count : 1;
-        for (let i = 1; i <= rows; i++) {
-            const row = doc.createElement('div');
-            row.dataset.sampleField = field;
-            if (panel === 'dispatch') row.title = t('editor.label' + titleCase(field));
-            if (panel === 'vehicles' && field === 'list' && !item.hiddenColumns?.includes('status')
-                || panel === 'assigned' && !item.assignedHidden?.includes('status')) {
-                const state = field === 'requests' ? '5' : field === 'scene' ? '4' : field === 'driving' ? '3' : '2';
-                const icon = Object.assign(doc.createElement('span'), { className: 'mwe-state', textContent: state });
-                icon.dataset.style = item.status ?? (item.view === 'compact' ? 'square' : 'native');
-                row.append(icon);
+    if (panel === 'log' && item.replyAbove) keys.reverse();
+    if (panel === 'assigned') node.classList.add('mw-units');
+
+    function field(key: string): HTMLElement[] {
+        if (panel === 'aao') return [sampleRules(doc, key, item, t)];
+        if (panel === 'vehicles' && key !== 'distance') return [sampleVehicles(doc, key, item, count, t)];
+        if (panel === 'assigned') return sampleAssigned(doc, key, item, t);
+        if (panel === 'selection') return [sampleSelection(doc, key, item, t)];
+        if (panel === 'missing' && key === 'requirements') {
+            const comparison = element('div', 'mw-comparison');
+            for (const need of text(key, 1).split(' · ')) {
+                const [amount, name] = need.split(' × ');
+                const row = element('div', '', name ?? need);
+                const missing = element('strong', '', amount);
+                missing.dataset.label = t('people.missing');
+                row.append(missing);
+                comparison.append(row);
             }
-            if ((item.view === 'table' || item.view === 'compare') && panel !== 'dispatch') {
-                row.append(Object.assign(doc.createElement('b'), { textContent: t('editor.label' + titleCase(field)) }));
-            }
-            row.append(text(field, i));
-            if (panel === 'patients' && field === 'list' && !item.peopleHidden?.includes('progress')) {
-                const progress = 20 + i * 7 % 80;
-                if (item.patientProgress !== 'percent') {
-                    const bar = Object.assign(doc.createElement('progress'), { max: 100, value: progress });
-                    bar.setAttribute('aria-label', t('editor.patientProgress'));
-                    row.append(bar);
-                }
-                if (item.patientProgress !== 'bar') row.append(' ' + progress + '%');
-            }
-            if (item.view === 'compare' && panel === 'help' && ['vehicles', 'personnel', 'supplies'].includes(field)) {
-                row.append(Object.assign(doc.createElement('span'), { className: 'mwe-compare', textContent: '2 / 3' }));
-            }
-            parent.append(row);
+            return [comparison];
         }
+        if (panel === 'info' && key === 'personnel') {
+            const crew = previewNode(element('div'), 'amount_of_people');
+            for (const metric of text(key, 1).split(' · ')) {
+                const label = element('span', 'amount_of_people_label');
+                label.append(element('span', 'label', metric));
+                crew.append(label);
+            }
+            return [crew];
+        }
+        if (panel === 'care' && key === 'list') {
+            const table = element('table', 'mwp-care');
+            const body = table.createTBody();
+            for (let i = 1; i <= count; i++) {
+                const row = body.insertRow();
+                const [text, need] = t('editor.sampleCare', { n: i }).split(' · ');
+                row.insertCell().textContent = text;
+                row.insertCell().textContent = '– / ' + need;
+            }
+            return [table];
+        }
+        if (panel === 'patients' && key === 'list') {
+            const list = previewNode(element('div'), 'patient_full_view');
+            for (let i = 1; i <= count; i++) {
+                const row = element('div', 'mission_patient');
+                row.dataset.mwpRow = '';
+                const [name, status] = text(key, i).split(' · ');
+                const fields = [...new Set([...(item.peopleColumns ?? []), 'name', 'status', 'progress'])]
+                    .filter(field => !item.peopleHidden?.includes(field));
+                for (const field of fields) {
+                    const value = element('span');
+                    value.dataset.mwpField = field;
+                    if (field === 'name') value.textContent = name;
+                    else if (field === 'status') value.textContent = status ?? '';
+                    else if (field === 'progress') {
+                        const progress = 20 + i * 7 % 80;
+                        if (item.patientProgress !== 'percent') {
+                            const bar = element('span', 'patient_progress progress');
+                            const fill = element('span', 'progress-bar');
+                            fill.style.width = progress + '%';
+                            bar.append(fill);
+                            value.append(bar);
+                        }
+                        if (item.patientProgress !== 'bar') value.append(progress + '%');
+                    } else continue;
+                    row.append(value);
+                }
+                list.append(row);
+            }
+            return [list];
+        }
+        if (panel === 'actions') {
+            const list = element('div', 'mw-action-list');
+            list.dataset.style = item.view ?? 'native';
+            const tools = element('div', 'mw-action-filters');
+            tools.append(search(t('option.search')));
+            const group = Object.assign(element('details'), { open: true });
+            group.append(element('summary', '', t('panel.actions')));
+            for (const action of text(key, 1).split(' · ')) {
+                const row = element('div', 'mw-action-row');
+                const meta = element('div', 'mw-action-meta');
+                meta.append(element('strong', '', action));
+                row.append(button('☆', ''), meta, button(action, ''));
+                group.append(row);
+            }
+            list.append(tools, group);
+            return [list];
+        }
+        if (panel === 'log' && key === 'messages') {
+            const list = previewNode(element('ul'), 'mission_replies');
+            const [time, message] = text(key, 1).split(' · ');
+            const entry = element('li');
+            entry.append(element('time', '', time), message ?? '');
+            list.append(entry);
+            return [list];
+        }
+        if (panel === 'log' && key === 'reply') {
+            const reply = previewNode(element('div'), 'new_mission_reply');
+            reply.append(search(text(key, 1)), button(t('save')));
+            return [reply];
+        }
+        const rows = key === 'list' ? count : 1;
+        return Array.from({ length: rows }, (_, i) => {
+            const line = element('div', 'mwe-sample-line');
+            if (item.view === 'table' || item.view === 'compare') line.append(element('b', '', t('editor.label' + titleCase(key))));
+            line.append(text(key, i + 1));
+            if (item.view === 'compare' && panel === 'help' && ['vehicles', 'personnel', 'supplies'].includes(key)) {
+                line.append(element('span', 'mwe-compare', '2 / 3'));
+            }
+            return line;
+        });
+    }
+
+    for (const key of keys) {
+        if (item.hidden?.includes(key)) continue;
+        const catalog = sim && panel === 'info' && ['credits', 'category', 'source'].includes(key);
+        const parent = catalog || item.collapsed?.includes(key) ? more : node;
+        const content = field(key);
+        if (panel === 'assigned') {
+            parent.append(...content);
+            continue;
+        }
+        const direct = (panel === 'aao' || panel === 'vehicles') && key === 'filters' || panel === 'selection';
+        const part = direct ? content[0] : element('div');
+        part.dataset.field = key;
+        if (!direct) part.append(...content);
+        parent.append(part);
     }
     if (more.children.length > 1) node.append(more);
     return node;

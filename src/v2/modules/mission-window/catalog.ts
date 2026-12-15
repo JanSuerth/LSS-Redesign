@@ -2,7 +2,7 @@ import { editionOf } from '../../core/storage.ts';
 import { readSimModel } from '../sim/model.ts';
 import { simVehicleTypes } from '../sim/needs.ts';
 import { chanceNames, creditFactor, loadMissionTypes, missionTypeKey } from '../sim/types.ts';
-import { ordered, titleCase } from './editor-samples.ts';
+import { ordered, titleCase } from './editor-fields.ts';
 import type { Item, Text } from './types.ts';
 
 const opened = new WeakSet<Document>();

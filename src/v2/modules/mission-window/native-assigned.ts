@@ -1,5 +1,5 @@
 import { textOf } from '../sim/model.ts';
-import { titleCase } from './editor-samples.ts';
+import { titleCase } from './editor-fields.ts';
 import { forecast } from './native-view.ts';
 import type { Item, Text } from './types.ts';
 
@@ -14,7 +14,7 @@ const widths: Record<string, string> = {
 const units = '.mw-stage:not([data-sim-mode]) #mw-area .mw-units';
 const row = `${units} .mw-unit-source tr[data-mwa-group]`;
 
-const css = `
+export const assignedCss = `
 .mw-units { display:flex; flex-direction:column; gap:3px; }
 .mw-units .mw-unit-filter { order:-1; width:100%; min-width:0; border:1px solid var(--lssr-field);
     background:var(--lssr-surface); color:inherit; font:inherit; min-height:28px; padding:2px 6px; }
@@ -245,7 +245,7 @@ export function assignedPanels(doc: Document, t: Text, move: Move) {
     function mount(item: Item, root: HTMLElement) {
         if (!placements.size) {
             shared = item;
-            const style = Object.assign(doc.createElement('style'), { textContent: css });
+            const style = Object.assign(doc.createElement('style'), { textContent: assignedCss });
             doc.head.append(style);
             cleanups.push(() => style.remove());
             const left = doc.getElementById('col_left');
