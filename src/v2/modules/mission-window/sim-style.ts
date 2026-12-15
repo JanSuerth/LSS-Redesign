@@ -274,6 +274,10 @@ ${units} .mw-unit-source tr[data-mwa-group=requests] { background:color-mix(in s
 ${units} .building_list_fms_5 { outline:0; }
 ${units} td[data-mw-time] { font-size:0 !important; }
 ${units} td[data-mw-time]::before { content:attr(data-mw-time); content:attr(data-mw-time) / ""; font:600 13px var(--mw-mono); }
+/* Arrival times read as SimDispatcher's timeline chips: a small tinted block in the status 3 tone (gold). */
+${units} tr[data-mwa-group] > td[data-mwa-column=eta][data-mw-time]::before {
+    display:inline-block; padding:1px 6px; background:color-mix(in srgb,var(--lssr-warning) 22%,transparent);
+    box-shadow:inset 3px 0 var(--lssr-warning); padding-inline-start:9px; font-size:12.5px; }
 ${units} td a:not(.btn) { color:var(--lssr-text); font-weight:600; text-decoration:none; }
 ${units} td[data-mwa-column=vehicle] small { color:var(--lssr-muted); font-weight:400; }
 ${units} td[data-mwa-column=owner] a:not(.btn) { color:var(--lssr-muted); font-weight:400; }
