@@ -11,6 +11,12 @@ export const simStyle = `
 /* The window frame keeps 32px free for the game's fixed alarm bar (windows/frame.ts). The mission window docks
    that bar in a panel, so it fills the frame below the title bar (all layouts). */
 body:has(> .lssr-frame-bar) #iframe-inside-container.mw-host { height:calc(100vh - var(--lssr-size-head,39px)) !important; }
+/* SimModus fits the stage to the window: no gap above it, and game rows left below it that hold only headings and
+   notices (no controls) stay out of view, so the window shows no second scrollbar. */
+#iframe-inside-container.mw-host:has(> .mw-stage[data-sim-mode]) { gap:0; }
+#iframe-inside-container.mw-host:has(> .mw-stage[data-sim-mode]) > :is(.row, .clearfix, div:empty) { margin-block:0 !important; }
+#iframe-inside-container.mw-host:has(> .mw-stage[data-sim-mode]) > .row > * { padding-block:0; min-height:0; }
+#iframe-inside-container.mw-host:has(> .mw-stage[data-sim-mode]) > .row > [id^=col_] > :is(.vehicles-at-mission-heading, .alert-info, br) { display:none; }
 ${s} { --mw-mono:${mono}; --mw-tint:color-mix(in srgb,var(--lssr-text) 10%,transparent);
     --mw-tint-2:color-mix(in srgb,var(--lssr-text) 16%,transparent); }
 ${s} :is(button,input,select,.btn,.label,.badge) { border-radius:0; }
