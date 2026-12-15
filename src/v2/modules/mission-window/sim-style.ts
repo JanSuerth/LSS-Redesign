@@ -8,8 +8,9 @@ const fleet = `${a} .mw-live[data-panel=vehicles][data-sim-mode]`;
 const bar = `${a} .mw-live[data-sim-mode] #container_navbar_alarm`;
 const mono = 'ui-monospace, Menlo, Consolas, monospace';
 export const simStyle = `
-/* In a v2 window the frame bar pads the body; the mission fills the rest exactly (all layouts). */
-body:has(> .lssr-frame-bar) #iframe-inside-container.mw-host { height:calc(100dvh - var(--lssr-size-head,39px)); }
+/* The window frame keeps 32px free for the game's fixed alarm bar (windows/frame.ts). The mission window docks
+   that bar in a panel, so it fills the frame below the title bar (all layouts). */
+body:has(> .lssr-frame-bar) #iframe-inside-container.mw-host { height:calc(100vh - var(--lssr-size-head,39px)) !important; }
 ${s} { --mw-mono:${mono}; --mw-tint:color-mix(in srgb,var(--lssr-text) 10%,transparent);
     --mw-tint-2:color-mix(in srgb,var(--lssr-text) 16%,transparent); }
 ${s} :is(button,input,select,.btn,.label,.badge) { border-radius:0; }
