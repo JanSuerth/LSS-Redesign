@@ -193,18 +193,24 @@ const units = `${a} .mw-sim-frame .mw-units`;
 export const simUnitsStyle = `
 /* Assigned vehicles: one grid for all groups, so columns line up as in v1. */
 ${a} .mw-sim-frame .mw-panel:has(> .mw-units) > .mw-panel-title { display:none; }
-${units} { gap:0; padding:0; font-size:14px; }
+${units} { gap:0; padding:0; font-size:14px; flex-flow:row wrap; align-content:flex-start; }
+${units} > :not(a), ${units} .mw-unit-source tr[data-mwa-group] { flex:1 0 100%; }
+${units} > .mw-unit-filter { flex:1 1 calc(100% - 20px); box-sizing:border-box; }
+${units} > a[href*=backalarm] { flex:none; display:inline-flex; align-items:center; min-height:28px; width:auto; margin:6px 0 6px 10px;
+    padding:0 12px; border:0; border-radius:0; background:var(--mw-tint); color:var(--lssr-text); font:600 12px var(--lssr-font); text-decoration:none; }
+${units} > a[href*=backalarm]:hover { background:var(--mw-tint-2); }
 ${units} .mw-unit-filter { margin:6px 10px; width:auto; min-height:28px; border-radius:0; font-size:12px; }
 ${units} .mw-unit-heading { min-height:30px; padding:4px 10px; border-bottom:1px solid var(--lssr-line);
     background:var(--lssr-surface-2); color:var(--lssr-muted); font:600 11.5px var(--lssr-font); letter-spacing:.05em; text-transform:uppercase; }
 ${units} .mw-unit-heading[data-field=requests][data-active] { color:var(--lssr-error); border-inline-start-width:3px; }
 ${units} .mw-unit-source tr[data-mwa-group] {
-    grid-template-columns:var(--mw-fms,42px) minmax(0,2fr) minmax(0,1.4fr) 92px 44px minmax(0,1fr) minmax(44px,auto);
+    grid-template-columns:42px minmax(0,2fr) minmax(0,1.4fr) 92px 44px minmax(0,1fr) minmax(44px,auto);
     min-height:42px; border-bottom:1px solid var(--lssr-line); background:var(--lssr-surface) !important; }
 ${units} .mw-unit-source tr.tablesorter-headerRow { min-height:30px; }
 ${units} .mw-unit-source tr[data-mwa-group] > * { padding:4px 8px; font-size:14px; border:0; background:transparent !important; }
 ${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=status] { grid-column:1; align-self:stretch; padding:0 !important; width:auto !important; min-width:0 !important; }
 ${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=vehicle] { grid-column:2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+${units} .mw-unit-source tr[data-mwa-group] > :is([data-mwa-column=vehicle],[data-mwa-column=station],[data-mwa-column=owner]) * { white-space:nowrap; display:inline; }
 ${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=station] { grid-column:3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 ${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=eta] { grid-column:4; text-align:start; }
 ${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=crew] { grid-column:5; text-align:center; font:600 13px var(--mw-mono); }
