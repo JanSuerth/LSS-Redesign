@@ -9,8 +9,8 @@ const bar = `${a} .mw-live[data-sim-mode] #container_navbar_alarm`;
 const mono = 'ui-monospace, Menlo, Consolas, monospace';
 export const simStyle = `
 /* The window frame keeps 32px free for the game's fixed alarm bar (windows/frame.ts). The mission window docks
-   that bar in a panel, so it fills the frame below the title bar (all layouts). */
-body:has(> .lssr-frame-bar) #iframe-inside-container.mw-host { height:calc(100vh - var(--lssr-size-head,39px)) !important; }
+   that bar in a panel, so it fills the frame below the title bar. */
+body:has(> .lssr-frame-bar) #iframe-inside-container.mw-host:has(> .mw-stage[data-sim-mode]) { height:calc(100vh - var(--lssr-size-head,39px)) !important; }
 /* SimModus fits the stage to the window: no gap above it, and game rows left below it that hold only headings and
    notices (no controls) stay out of view, so the window shows no second scrollbar. */
 #iframe-inside-container.mw-host:has(> .mw-stage[data-sim-mode]) { gap:0; }
