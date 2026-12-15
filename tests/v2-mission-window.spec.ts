@@ -101,7 +101,7 @@ test('switches tabs by keyboard and preserves the previous tab for the next miss
     await page.goto(origin + '/missions/1?kind=own&lang=en&patients=16&vehicleTable&aaoGrid');
     await page.locator('#mw-layout').selectOption('sim');
     const tabs = page.locator('.mw-tabbar');
-    const vehicles = tabs.getByRole('tab', { name: 'Vehicles', exact: true });
+    const vehicles = tabs.getByRole('tab', { name: 'Vehicles 8', exact: true });
     await vehicles.click();
     await expect(page.locator('#mission-aao-group')).toBeInViewport();
     await vehicles.press('ArrowRight');

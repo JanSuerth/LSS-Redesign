@@ -16,6 +16,7 @@ function nameOf(box: HTMLInputElement) {
 export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: HTMLElement | null) {
     const store = storeFor(doc.location.hostname);
     const buttons: HTMLElement[] = [];
+    const suggested = new Set<HTMLInputElement>();
     const estimates: HTMLElement[] = [];
     const comparisons: { target: HTMLElement; compact: boolean }[] = [];
     const signal = new AbortController();
@@ -56,6 +57,7 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
             for (const estimate of estimates) {
                 estimate.hidden = rows.length === 0;
                 estimate.textContent = t('native.after', { needs: needs.join(' · ') || '0' });
+                estimate.title = estimate.textContent;
             }
             for (const { target, compact } of comparisons) {
                 target.replaceChildren();
@@ -133,6 +135,12 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
             state.setAttribute('role', 'status');
             button('suggest', () => {
                 const { picks, open } = plan();
+                if (item.simMode && !picks.length && suggested.size) {
+                    for (const box of suggested) change(box, false);
+                    suggested.clear();
+                    state.textContent = '';
+                    return;
+                }
                 if (picks.length && item.suggestMode === 'preview') {
                     const names = picks.map(({ vehicle }) => nameOf(vehicle.box)).join('\n');
                     if (!window.confirm(t('native.preview') + '\n' + names)) return;
@@ -141,7 +149,10 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
                 for (const { vehicle: { box } } of picks) {
                     if (box.checked) continue;
                     change(box, true);
-                    if (box.checked) count++;
+                    if (box.checked) {
+                        count++;
+                        if (item.simMode) suggested.add(box);
+                    }
                 }
                 const unresolved = open.some(entry => entry.unknown || entry.afterPicks > 0) || count < picks.length;
                 state.textContent = t('native.added', { count }) + (unresolved ? ' · ' + t('native.unresolved') : '');
@@ -182,13 +193,16 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
         const empty = t('empty', { name: t('panel.selection') });
         const folded = new Set<string>();
         const draw = (selected: HTMLInputElement[]) => {
-            summary.textContent = selected.length ? t('native.selected', { count: selected.length }) : empty;
+            if (item.simMode) {
+                const count = Object.assign(doc.createElement('b'), { textContent: String(selected.length) });
+                summary.replaceChildren(t('option.reserved') + ' ', count);
+            } else summary.textContent = selected.length ? t('native.selected', { count: selected.length }) : empty;
             const rows = doc.createDocumentFragment();
             const groups = new Map<string, HTMLDetailsElement>();
             for (const box of selected) {
                 const name = nameOf(box) || t('panel.vehicles');
                 const remove = Object.assign(doc.createElement('button'), {
-                    type: 'button', className: 'btn btn-default btn-xs', textContent: '×', disabled: !available(box),
+                    type: 'button', className: 'btn btn-default btn-xs', textContent: item.simMode ? '⊖' : '×', disabled: !available(box),
                     title: t('native.remove', { name }),
                 });
                 remove.setAttribute('aria-label', remove.title);
@@ -198,10 +212,21 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
                     schedule();
                 });
                 const row = doc.createElement('span');
-                row.append(name);
+                if (list.classList.contains('mw-picked')) {
+                    const source = box.closest('tr');
+                    const station = textOf(source?.querySelector('.mission_building_label'));
+                    const time = source?.querySelector<HTMLElement>('[class*="alarm_distance_"]');
+                    row.append(Object.assign(doc.createElement('b'), { textContent: name, title: name }),
+                        Object.assign(doc.createElement('span'), { textContent: station, title: station }),
+                        Object.assign(doc.createElement('small'), { textContent: time?.dataset.mwTime || textOf(time) }));
+                } else row.append(name);
                 if (item.view === 'table') {
                     const station = textOf(box.closest('tr')?.querySelector('.mission_building_label'));
                     if (station) row.append(' · ', station);
+                }
+                if (suggested.has(box)) {
+                    row.dataset.suggested = '';
+                    row.title = t('native.suggest');
                 }
                 row.append(remove);
                 if (!item.groupByType) rows.append(row);
@@ -226,8 +251,16 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
                 }
             }
             const estimate = estimates.find(node => node.parentElement === list);
+            const focus = [...list.querySelectorAll('button')].indexOf(doc.activeElement as HTMLButtonElement);
             list.replaceChildren(rows);
+            if (focus >= 0) {
+                const buttons = list.querySelectorAll('button');
+                const search = list.parentElement?.querySelector<HTMLInputElement>('.mw-free input');
+                const fallback = search ?? [...boxes()].find(box => !box.disabled && box.getClientRects().length);
+                (buttons[Math.min(focus, buttons.length - 1)] ?? fallback)?.focus({ preventScroll: true });
+            }
             if (estimate) list.append(estimate);
+            if (list.classList.contains('mw-picked')) form.dispatchEvent(new Event('mw-picks'));
         };
         refresh.push(draw);
         schedule();
@@ -276,7 +309,10 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
         }
     }
 
-    form.addEventListener('change', schedule, { signal: signal.signal });
+    form.addEventListener('change', event => {
+        if (event.target instanceof HTMLInputElement && !event.target.checked) suggested.delete(event.target);
+        schedule();
+    }, { signal: signal.signal });
     observer.observe(form, { childList: true, subtree: true, attributes: true, attributeFilter: ['checked', 'disabled'] });
     for (const count of bar?.querySelectorAll('#vehicle_amount, .vehicle_amount_selected') ?? []) {
         observer.observe(count, { childList: true, subtree: true, characterData: true });

@@ -19,6 +19,12 @@ export function builtins(t: Text): Layout[] {
         { ...panel('dispatch'), buttonStyle: 'mixed', styles: { next: 'icons', alliance: 'icons', clear: 'icons' },
             order: ['suggest', 'clear', 'dispatch', 'next', 'alliance', 'firstResponder'] }, compact('selection'), compact('aao'),
         { ...compact('vehicles'), status: 'square', collapsed: ['distance'] });
+    const simFleet = () => {
+        const [bar, selection, rules, vehicles] = fleet().children as Item[];
+        for (const item of [bar, selection, rules, vehicles]) item.simMode = true;
+        vehicles.columns = ['status', 'vehicle', 'station', 'time', 'check'];
+        return column(['auto', 'auto', '1fr'], row(['2fr', '3fr'], selection, bar), rules, vehicles);
+    };
     const assigned = (): Item => ({ ...compact('assigned'), status: 'square' });
     const native = column(['1fr', 'auto'], row(['1fr', '1fr'],
         column(['auto', 'auto', 'auto', '1fr', '1fr'], panel('info'), panel('missing'),
@@ -28,7 +34,7 @@ export function builtins(t: Text): Layout[] {
     panel('dispatch'));
     const sim = row(['3fr', '7fr'], column(['auto', 'auto', '1fr', '1fr'], panel('info'), compact('missing'), help(), compact('care')),
         { ...tabs(['assigned', 'vehicles', 'people', 'actions', 'log'], ['⚑', '▤', '♟', '⚙', '✉'],
-            assigned(), fleet(), column(['3fr', '1fr'],
+            assigned(), simFleet(), column(['3fr', '1fr'],
                 { ...compact('patients'), peopleCollapsed: ['details'] }, compact('prisoners')),
             { ...compact('actions'), quickPosition: 'header',
                 quick: ['reload', 'help', 'share', 'recall'] }, { ...compact('log'), templateMode: 'menu' }),

@@ -15,7 +15,9 @@ test('compact AAO keeps the filter toolbar and native shortcuts reachable at lap
             await expect(panel.locator('[data-filter=search]')).toBeInViewport({ ratio: 1 });
             await expect(panel.locator('[data-filter=match]')).toBeInViewport({ ratio: 1 });
             await expect(panel.locator('.aao_btn').first()).toBeInViewport({ ratio: 1 });
+            if (id === 'sim') await panel.locator('[data-filter=all]').click();
             const last = panel.locator('[accesskey=k]');
+            await expect(last).toBeVisible();
             await last.focus();
             await expect(last).toBeInViewport({ ratio: 1 });
             await panel.locator('.mw-filters button[aria-label]').click();

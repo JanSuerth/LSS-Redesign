@@ -62,6 +62,9 @@ export function addPanelSettings(doc: Document, section: HTMLElement, item: Item
             section.append(row);
         });
     }
+    if (['aao', 'vehicles', 'selection', 'dispatch'].includes(item.panel)) {
+        flag('simMode', !!item.simMode, value => { item.simMode = value; });
+    }
     switch (item.panel) {
         case 'aao': {
             switches(['match', 'search', 'indicators', 'shortcuts', 'collapse']);

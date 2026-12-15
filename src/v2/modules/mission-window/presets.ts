@@ -55,6 +55,7 @@ function readTree(root: unknown): Tree | null {
                     assigned.add(id);
                 }
             }
+            if (node.simMode === true && ['vehicles', 'selection', 'aao', 'dispatch'].includes(panel)) item.simMode = true;
             if (node.view !== undefined) {
                 if (typeof node.view !== 'string' || !keyPattern.test(node.view)) return null;
                 item.view = node.view;

@@ -6,7 +6,7 @@ const unread = new WeakSet<Element>();
 
 export function indicators(doc: Document, tree: HTMLElement, t: Text) {
     const log = tree.querySelector('#mission_replies');
-    const tabs = [...tree.querySelectorAll<HTMLButtonElement>('[role=tab][aria-controls]')].map(button => ({
+    const tabs = [...tree.querySelectorAll<HTMLButtonElement>('.mw-tabbar > [role=tab][aria-controls]')].map(button => ({
         button, panel: doc.getElementById(button.getAttribute('aria-controls')!)!,
     })).filter(({ panel }) => panel);
     const refresh = () => {
@@ -15,6 +15,7 @@ export function indicators(doc: Document, tree: HTMLElement, t: Text) {
         }
         for (const { panel, button } of tabs) {
             const counts = [
+                ['available', panel.querySelectorAll('.mw-live[data-sim-mode] #mission-form .vehicle_checkbox:enabled').length],
                 ['requests', panel.querySelectorAll('tr[data-mwa-group=requests]').length],
                 ['patients', panel.querySelectorAll('.mission_patient').length],
                 ['unread', log && panel.contains(log) ? [...log.children].filter(entry => unread.has(entry)).length : 0],
@@ -34,7 +35,7 @@ export function indicators(doc: Document, tree: HTMLElement, t: Text) {
                 badge.title = t('option.' + key) + ' · ' + count;
                 badge.setAttribute('aria-label', badge.title);
                 // Include an actual word boundary between the visible tab name and its counter.
-                badge.textContent = ' ' + count;
+                if (badge.textContent !== ' ' + count) badge.textContent = ' ' + count;
             }
             const badges = [...button.querySelectorAll<HTMLElement>('.mw-counter')];
             button.setAttribute('aria-label', button.title + badges.map(badge => badge.textContent).join(''));
@@ -59,8 +60,8 @@ export function indicators(doc: Document, tree: HTMLElement, t: Text) {
         observer.observe(log, { childList: true });
     }
     for (const { panel } of tabs) observer.observe(panel, { attributes: true, attributeFilter: ['hidden'] });
-    for (const list of tree.querySelectorAll('#patient_full_view, .mw-unit-source')) {
-        observer.observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-mwa-group'] });
+    for (const list of tree.querySelectorAll('#patient_full_view, .mw-unit-source, .mw-live[data-sim-mode] #mission-form')) {
+        observer.observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-mwa-group', 'disabled'] });
     }
     doc.addEventListener('visibilitychange', refresh);
     refresh();

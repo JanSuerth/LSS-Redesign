@@ -1,5 +1,6 @@
-import { readSimModel, textOf } from '../sim/model.ts';
-import { simVehicleTypes } from '../sim/needs.ts';
+import { simFleet } from './sim-fleet.ts';
+import { textOf } from '../sim/model.ts';
+import { parseNeeds, simVehicleTypes } from '../sim/needs.ts';
 import { duration } from './native-view.ts';
 import { availableColumns, orderedKeys } from './options.ts';
 import type { Item, Text } from './types.ts';
@@ -63,7 +64,7 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text) {
         return node;
     }
     const search = input('search', 'search');
-    const customSearch = !target.querySelector('.mission_vehicle_search_input');
+    const customSearch = item.simMode || !target.querySelector('.mission_vehicle_search_input');
     if (!customSearch) search.remove();
     const available = input(rules ? 'match' : 'available');
     const selected = rules ? null : input('selected');
@@ -110,27 +111,36 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text) {
     }
     body.toggleAttribute('data-mw-no-search', !enabled('search'));
     if (tools.childElementCount) body.prepend(tools);
+    const fleet = item.simMode && matching && selected ? simFleet(body, tools, search, matching, selected, t) : null;
     let frame = 0;
     function apply() {
         frame = 0;
         const phrase = search.value.trim().toLocaleLowerCase();
         if (rules) {
+            let matching = 0, total = 0, shown = 0;
             for (const button of target!.querySelectorAll<HTMLElement>('.aao_btn, a.aao')) {
                 const id = button.getAttribute('aao_id') || button.id.replace(/^aao_/u, '');
                 const badge = (id && doc.getElementById('available_aao_' + id)) || button.querySelector('.label-success');
                 const match = badge?.classList.contains('label-success') && !button.classList.contains('aao_btn-disabled');
                 button.toggleAttribute('data-mw-filtered', (available.checked && !match)
                     || (!!phrase && !(button.title + ' ' + textOf(button)).toLocaleLowerCase().includes(phrase)));
+                total++;
+                if (match) matching++;
+                if (!button.hasAttribute('data-mw-filtered')) shown++;
             }
+            if (item.simMode) body.dispatchEvent(new CustomEvent('mw-rule-counts', { detail: { matching, total, shown } }));
             return;
         }
         const types = new Set<number>();
-        if (matching?.checked) {
+        if (matching?.checked || fleet) {
             const { typesByLabel, normalize } = simVehicleTypes(doc.location.hostname);
-            for (const need of readSimModel(doc).needs) {
-                if (need.kind === 'vehicles') for (const type of typesByLabel.get(normalize(need.label)) ?? []) types.add(type);
+            for (const need of parseNeeds(doc).vehicles) {
+                for (const type of typesByLabel.get(normalize(need.label)) ?? []) types.add(type);
             }
         }
+        fleet?.begin(types.size > 0 && !!target!.querySelector('input.vehicle_checkbox[vehicle_type_id]'));
+        const picked = fleet && body.querySelector('.mw-picked');
+        let focusIndex = -1, checked = 0;
         let hasDistance = false;
         let hasTravel = false;
         for (const box of target!.querySelectorAll<HTMLInputElement>('input.vehicle_checkbox, input[name="vehicle_ids[]"]')) {
@@ -146,15 +156,21 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text) {
             const seconds = duration(textOf(row.querySelector('[class*="alarm_distance_"]')));
             if (seconds !== undefined) hasTravel = true;
             if (Number.isFinite(km)) hasDistance = true;
-            const filtered = (available.checked && box.disabled) || (!!selected?.checked && !box.checked)
+            const reserved = picked && box.checked && !selected?.checked;
+            if (reserved && box === doc.activeElement) focusIndex = checked;
+            if (box.checked) checked++;
+            const filtered = reserved || (available.checked && box.disabled) || (!!selected?.checked && !box.checked)
                 || (matching?.checked && !types.has(Number(box.getAttribute('vehicle_type_id') ?? NaN)))
                 || (service.value && service.value !== organisation)
                 || (travel?.value && (seconds === undefined || seconds > travel.valueAsNumber * 60))
                 || (distance?.value && (!Number.isFinite(km) || km > distance.valueAsNumber))
-                || (phrase && ![row.textContent, row.getAttribute('vehicle_type'), row.getAttribute('building'), box.getAttribute('aria-label')]
+                || (phrase && ![row.textContent, row.getAttribute('vehicle_type'), row.getAttribute('building'), fleet ? fleet.originalLabel(box) : box.getAttribute('aria-label')]
                     .join(' ').toLocaleLowerCase().includes(phrase));
             row.toggleAttribute('data-mw-filtered', !!filtered);
+            fleet?.sync(row, box, !!filtered);
         }
+        if (focusIndex >= 0) picked?.querySelectorAll('button')[focusIndex]?.focus({ preventScroll: true });
+        fleet?.finish();
         if (travel) travel.hidden = !hasTravel;
         if (distance) distance.hidden = !hasDistance;
         if (customColumns) {
@@ -176,11 +192,14 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text) {
     const observer = new MutationObserver(schedule);
     observer.observe(target, { childList: true, subtree: true, attributes: true,
         attributeFilter: rules ? ['class'] : ['disabled', 'checked', 'data-distance'] });
+    if (fleet) target.addEventListener('mw-picks', schedule);
     const needs = doc.getElementById('missing_text');
     if (!rules && needs) observer.observe(needs, { childList: true, characterData: true, subtree: true });
     apply();
     return () => {
         observer.disconnect();
+        target.removeEventListener('mw-picks', schedule);
+        fleet?.dispose();
         for (const heading of headings) heading.removeAttribute('aria-level');
         for (const text of headers) text.remove();
         for (const field of searches) field.removeAttribute('placeholder');

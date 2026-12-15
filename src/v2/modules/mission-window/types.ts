@@ -1,6 +1,7 @@
 export const panels = ['info', 'help', 'requirements', 'missing', 'aao', 'vehicles', 'assigned', 'selection', 'patients', 'care', 'prisoners', 'log', 'actions', 'dispatch'] as const;
 export type Panel = typeof panels[number];
 export type Item = { kind: 'panel'; panel: Panel; view?: string; hidden?: string[]; order?: string[]; collapsed?: string[];
+    simMode?: boolean;
     clearMode?: 'now'|'confirm'|'undo';
     suggestMode?: 'add'|'preview';
     status?: 'native'|'square';

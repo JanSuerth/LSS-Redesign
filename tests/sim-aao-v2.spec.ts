@@ -1,0 +1,43 @@
+import { expect, test } from '@playwright/test';
+import { buildV2 } from '../scripts/build-v2.mts';
+import { fulfillFixture } from './read-fixture.ts';
+
+test('SimModus AAO filters track availability without replacing native buttons', async ({ context, page }) => {
+    await context.route('https://game.test/**', route =>
+        fulfillFixture(route, new URL(route.request().url()).pathname, { '/missions/1': 'mission.html' }));
+    await context.addInitScript(source => { window.unsafeWindow = window; new Function(source)(); }, await buildV2());
+    await page.goto('https://game.test/missions/1?kind=own&lang=de&aaoGrid&vehicleTable&gameFrame');
+    const first = page.locator('#mission_aao_no_category .aao_btn').first();
+    const original = await first.elementHandle();
+    await page.selectOption('#mw-layout', 'sim');
+    const rules = page.locator('.mw-live[data-panel=aao]');
+    const match = rules.getByRole('radio', { name: 'Passend' });
+    const all = rules.getByRole('radio', { name: 'Alle' });
+    await expect(match).toBeChecked();
+    await expect(rules.locator('label small')).toHaveText(['11', '18']);
+    await expect(rules.locator('.aao_btn:visible')).toHaveCount(11);
+    await first.locator('.label').evaluate(mark => mark.setAttribute('class', 'label label-danger'));
+    await expect(rules.locator('label small')).toHaveText(['10', '18']);
+    await expect(first).toBeHidden();
+    await all.check();
+    await expect(rules.locator('.aao_btn:visible')).toHaveCount(18);
+    const search = rules.locator('input[type=search]');
+    await search.fill('specialist');
+    const hotkey = rules.locator('[accesskey=k]');
+    await expect(hotkey).toBeVisible();
+    await match.check();
+    await expect(rules.locator('.mw-aao-empty')).toBeVisible();
+    await all.check();
+    await expect(rules.locator('.mw-aao-empty')).toBeHidden();
+    await search.fill('');
+    await rules.getByRole('button', { name: 'Alle Zeilen anzeigen' }).click();
+    await expect(rules).toHaveAttribute('data-mw-expanded');
+    await rules.getByRole('button', { name: 'Erste Zeile anzeigen' }).click();
+    await expect(rules).not.toHaveAttribute('data-mw-expanded');
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+    await hotkey.click();
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
+    await page.selectOption('#mw-layout', 'native');
+    expect(await first.evaluate((node, source) => node === source, original)).toBe(true);
+    await expect(rules.locator('[data-filter=match]')).toHaveAttribute('type', 'checkbox');
+});

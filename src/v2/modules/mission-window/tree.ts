@@ -105,10 +105,15 @@ export function trackTemplate(node: Group, available?: number): string {
         const child = node.children[index];
         // Before a draft has measurements, leave room for the first vehicle row.
         // Wrap the combined bar as one unit, using the width of its actual column.
+        if (node.kind === 'column' && child.kind === 'row' && sizes[index] === 'auto'
+            && !node.measured?.[index] && max === Infinity
+            && child.children.some(c => c.kind === 'panel' && c.panel === 'dispatch' && c.simMode)) {
+            return 'minmax(48px,max-content)';
+        }
         if (node.kind === 'column' && child.kind === 'panel' && sizes[index] === 'auto'
             && !node.measured?.[index] && max === Infinity) {
             if (child.panel === 'dispatch') return 'minmax(44px,max-content)';
-            if (child.panel === 'aao') return '94px';
+            if (child.panel === 'aao') return child.simMode ? '80px' : '94px';
             if (child.panel === 'selection') return '44px';
             if (child.panel === 'info') return 'clamp(84px,16%,122px)';
             if (child.panel === 'missing') return child.view === 'compact' ? 'clamp(128px,30%,204px)' : '84px';
