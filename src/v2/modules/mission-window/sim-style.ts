@@ -280,6 +280,13 @@ ${people} .mission_patient > .mwp-commands { grid-column:6; justify-self:end; }
 
 const pane = `${a} .mw-sim-frame > .mw-tabs`;
 export const simPaneStyle = `
+/* A two-panel column in a tab gives an empty second panel (prisoners, usually) only its title row. */
+${pane} .mw-split[data-kind=column]:has(> :nth-child(2):last-child > .mw-live > .mw-empty:not([hidden])):not(:has(> :first-child:nth-last-child(2) > .mw-live > .mw-empty:not([hidden]))) {
+    grid-template-rows:minmax(0,1fr) auto !important; }
+${pane} .mw-split[data-kind=column] > .mw-panel:nth-child(2):last-child:has(> .mw-live > .mw-empty:not([hidden])) > .mw-live { display:none; }
+${pane} .mw-split[data-kind=column] > .mw-panel:nth-child(2):last-child:has(> .mw-live > .mw-empty:not([hidden])) > .mw-panel-title {
+    display:flex; justify-content:space-between; color:var(--lssr-muted); }
+${pane} .mw-split[data-kind=column] > .mw-panel:nth-child(2):last-child:has(> .mw-live > .mw-empty:not([hidden])) > .mw-panel-title::after { content:"–"; }
 /* A tab with one panel needs no second heading: the tab names it. */
 ${pane} > .mw-panel > .mw-panel-title { display:none; }
 ${pane} > .mw-split > .mw-panel > .mw-panel-title {
