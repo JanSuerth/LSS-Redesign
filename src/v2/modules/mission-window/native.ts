@@ -232,6 +232,13 @@ export function nativePanels(doc: Document, t: Text) {
                 if (item.view === 'table' || item.view === 'compact') vehicles?.compare(part, item.view === 'compact');
                 notices.push({ field: part, update(shown) {
                     if (mirror) mirror.textContent = textOf(missing);
+                    // Only fold a structured, read-only notice. Unmapped content stays in view.
+                    const toggle = part.querySelector<HTMLButtonElement>('.mw-original-notice');
+                    if (toggle) toggle.hidden = !!mirror || !missing?.children.length
+                        || !!missing.querySelector('a,button,input,select,textarea,[tabindex],[role=button],[onclick]')
+                        || [...missing.childNodes].some(node => node instanceof Element
+                            ? !node.matches('[data-requirement-type="vehicles"],[data-requirement-type="personnel"]')
+                            : !!node.textContent?.trim());
                     part.hidden = !shown;
                     empty.hidden = [...parts.values()].some(p => !p.hidden && !item.hidden?.includes(p.dataset.field!));
                 } });

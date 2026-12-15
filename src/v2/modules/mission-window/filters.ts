@@ -34,6 +34,8 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text) {
     const headings = body.querySelectorAll(':is([data-field=distance] h4, h4#h2_free_vehicles):not([aria-level])');
     for (const heading of headings) heading.setAttribute('aria-level', '3');
     const headers: HTMLElement[] = [];
+    const searches = target.querySelectorAll<HTMLInputElement>('.mission_vehicle_search_input:not([placeholder])');
+    for (const field of searches) field.placeholder = t('option.search');
     if (!rules) {
         for (const cell of target.querySelectorAll('thead th[aria-label]:empty')) {
             const text = Object.assign(doc.createElement('span'), { className: 'mw-header-text', textContent: cell.getAttribute('aria-label') });
@@ -181,6 +183,7 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text) {
         observer.disconnect();
         for (const heading of headings) heading.removeAttribute('aria-level');
         for (const text of headers) text.remove();
+        for (const field of searches) field.removeAttribute('placeholder');
         cancelAnimationFrame(frame);
         target.removeEventListener('change', schedule);
         for (const node of target.querySelectorAll<HTMLElement>('[data-mw-filtered],[data-mw-column],tr.mw-columns')) {

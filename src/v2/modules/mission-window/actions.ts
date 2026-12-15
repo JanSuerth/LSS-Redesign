@@ -1,3 +1,4 @@
+import { lineIcon } from './icons.ts';
 import { storeFor } from '../../core/storage.ts';
 import { enabled, sources, targets, type Target } from './actions-native.ts';
 import { actionStyle } from './actions-style.ts';
@@ -137,6 +138,7 @@ export function mountActions(doc: Document, body: HTMLElement, item: Item, t: Te
         const trigger = button(icons[id] + ' ' + label);
         const shortcut = button(item.buttonStyle === 'text' || item.buttonStyle === 'labels' ? label
             : item.buttonStyle === 'both' ? trigger.textContent! : icons[id]);
+        if (shortcut.textContent === icons[id]) lineIcon(shortcut);
         for (const control of [trigger, shortcut]) {
             control.title = label;
             control.dataset.mwAction = id;

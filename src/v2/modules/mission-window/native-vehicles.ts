@@ -60,7 +60,11 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
             for (const { target, compact } of comparisons) {
                 target.replaceChildren();
                 if (compact) {
-                    target.textContent = rows.map(row => row.countText + ' × ' + row.label).join(' · ');
+                    for (const row of rows) {
+                        const line = doc.createElement('div');
+                        line.append(row.label + ' ', Object.assign(doc.createElement('strong'), { textContent: row.countText }));
+                        target.append(line);
+                    }
                 } else if (rows.length) {
                     const table = doc.createElement('table');
                     const head = table.createTHead().insertRow();
@@ -83,7 +87,16 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
     function compare(host: HTMLElement, compact: boolean) {
         const target = Object.assign(doc.createElement('div'), { className: 'mw-comparison' });
         comparisons.push({ target, compact });
-        host.prepend(target);
+        if (compact) {
+            // Keep the game notice available verbatim below the parsed list.
+            const toggle = Object.assign(doc.createElement('button'), {
+                type: 'button', className: 'mw-original-notice', textContent: t('people.details'),
+            });
+            toggle.setAttribute('aria-expanded', 'false');
+            toggle.setAttribute('aria-controls', 'missing_text');
+            toggle.onclick = () => toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+            host.prepend(target, toggle);
+        } else host.prepend(target);
         schedule();
     }
 

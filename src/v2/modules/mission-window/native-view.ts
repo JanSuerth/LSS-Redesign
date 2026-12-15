@@ -86,6 +86,14 @@ export function forecast(doc: Document, host: HTMLElement, t: Text, item: Item) 
         const remaining = planned ? before : secondsOf(textOf(end()));
         for (const cell of cells()) {
             const travel = duration(textOf(cell));
+            // Keep the native text available to the game and assistive technology.
+            // Only abbreviate plain text cells, never controls or mixed content.
+            if (item.view === 'compact' && travel !== undefined && !cell.childElementCount) {
+                const minutes = Math.floor(travel / 60);
+                const prefix = minutes >= 60 ? Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0') : minutes;
+                const clock = prefix + ':' + String(travel % 60).padStart(2, '0');
+                if (cell.dataset.mwTime !== clock) cell.dataset.mwTime = clock;
+            } else if (cell.hasAttribute('data-mw-time')) delete cell.dataset.mwTime;
             if (travel === undefined || !remaining || (planned ? item.scheduledForecast : item.forecast) === false) {
                 delete cell.dataset.mwArrival;
                 delete cell.dataset.mwLate;
@@ -108,6 +116,7 @@ export function forecast(doc: Document, host: HTMLElement, t: Text, item: Item) 
         cancelAnimationFrame(frame);
         for (const cell of cells()) {
             delete cell.dataset.mwArrival;
+            delete cell.dataset.mwTime;
             delete cell.dataset.mwLate;
         }
     };

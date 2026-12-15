@@ -300,3 +300,24 @@ test('first vehicle and wrapped dispatch buttons fit the initial viewport in eac
     }
     expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
 });
+
+test('SimModus keeps demand and care beside the fleet and retains the original notice', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(origin + '/missions/1?kind=own&lang=de&unitTables&vehicleTable&aaoGrid&gameFrame&distance&vehicleNeeds&patients=16&shared');
+    const original = await page.locator('#missing_text').elementHandle();
+    await page.selectOption('#mw-layout', 'sim');
+    const row = page.locator('#mission-form .mission_vehicle_label').first();
+    await expect(row).toBeInViewport();
+    await expect.poll(() => row.evaluate(el => el.getBoundingClientRect().top)).toBeLessThan(440);
+    const left = page.locator('#mw-area [data-mw-path="0"]');
+    await expect(left.locator('[data-panel=care].mw-panel')).toBeVisible();
+    await expect(left.locator('.mw-comparison > div').first()).toHaveText('ELW 1 2');
+    await left.locator('.mw-original-notice').click();
+    await expect(page.locator('#missing_text')).toBeVisible();
+    await left.locator('.mw-original-notice').click();
+    await page.locator('#missing_text').evaluate(node => node.append(Object.assign(document.createElement('button'), { textContent: 'Extra' })));
+    await expect(page.locator('#missing_text button')).toBeVisible();
+    await page.selectOption('#mw-layout', 'native');
+    expect(await page.locator('#missing_text').evaluate((node, source) => node === source, original)).toBe(true);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});

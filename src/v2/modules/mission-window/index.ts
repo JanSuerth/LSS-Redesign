@@ -1,3 +1,6 @@
+import { lineIcon } from './icons.ts';
+import { vehicleStyle } from './vehicle-style.ts';
+import { aaoStyle } from './aao-style.ts';
 import { missionClock } from './clock.ts';
 import { squareStatuses } from './native-view.ts';
 import { indicators } from './indicators.ts';
@@ -47,11 +50,12 @@ function start(doc: Document) {
     const pencil = Object.assign(doc.createElement('button'), { type: 'button', id: 'mw-edit', title: t('edit'), textContent: '✎' });
     pencil.setAttribute('aria-label', t('edit'));
     const tools = Object.assign(doc.createElement('div'), { className: 'mw-tools' });
+    lineIcon(pencil);
     tools.append(layout, pencil);
     const close = doc.querySelector('.lssr-frame-bar .lssr-bar-close');
     if (close) close.before(tools);
     else header.append(tools);
-    const style = Object.assign(doc.createElement('style'), { id: 'mw-style', textContent: missionStyle + filterCss + catalogStyle + dispatchStyle });
+    const style = Object.assign(doc.createElement('style'), { id: 'mw-style', textContent: missionStyle + filterCss + catalogStyle + dispatchStyle + vehicleStyle + aaoStyle });
     doc.head.append(style);
     const navigation = Object.assign(doc.createElement('div'), { className: 'mw-navigation' });
     for (const id of ['mission_previous_mission_btn', 'mission_next_mission_btn']) {

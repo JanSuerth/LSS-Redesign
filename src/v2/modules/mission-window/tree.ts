@@ -1,3 +1,4 @@
+import { lineIcon } from './icons.ts';
 import type { Group, Item, Panel, Text, Tree } from './types.ts';
 
 const css = `
@@ -11,7 +12,7 @@ const css = `
 .mw-tree,.mw-tabs { container-type:inline-size; }
 .mw-panel[data-panel=dispatch] > .mw-live { flex:none; }
 .mw-tree [role=tabpanel]:focus-visible { outline:2px solid var(--lssr-primary); outline-offset:-2px; }
-.mw-tabs { display:flex; flex-direction:column; gap:4px; overflow:hidden; }
+.mw-tabs { display:flex; flex-direction:column; gap:0; overflow:hidden; }
 .mw-tabs > [data-mw-path] { flex:1 1 0; }
 .mw-tabs[data-edge=bottom] { flex-direction:column-reverse; }
 .mw-tabs[data-edge=left] { flex-direction:row; }
@@ -21,18 +22,18 @@ const css = `
 .mw-tabs:is([data-edge=left],[data-edge=right]) > .mw-tabbar { flex-direction:column; max-width:45%; }
 .mw-tabbar > button { display:flex; align-items:center; justify-content:center; flex:1 0 auto; gap:5px;
     background:transparent; color:inherit; border:0; border-bottom:3px solid transparent;
-    font:inherit; padding:5px 8px; min-height:32px; min-width:32px; cursor:pointer; }
+    font:500 13px/1.4 var(--lssr-font); padding:7px 8px; min-height:32px; min-width:32px; cursor:pointer; }
 .mw-tabbar > button:hover { background:var(--lssr-surface-2); }
 .mw-tabbar > button[aria-selected=true] { border-color:var(--lssr-primary); font-weight:bold; background:var(--lssr-surface-2); }
 .mw-tabbar > button:focus-visible { outline:2px solid var(--lssr-primary); outline-offset:-3px; }
 .mw-tabbar [data-mode=icons] > .mw-tab-label { display:none; }
 @media (max-width:1199px) { .mw-tabbar [data-mode=responsive] > .mw-icon + .mw-tab-label { display:none; } }
 .mw-panel { position:relative; display:flex; flex-direction:column; overflow:auto; scrollbar-width:thin;
-    border-radius:var(--lssr-radius); border:1px solid var(--lssr-line); background:var(--lssr-surface); }
-.mw-panel > .mw-panel-title { position:sticky; top:0; z-index:1; margin:0; padding:5px 9px;
+    border-block-end:1px solid var(--lssr-line); background:var(--lssr-surface); }
+.mw-panel > .mw-panel-title { position:sticky; top:0; z-index:1; margin:0; padding:6px 10px;
     font:600 13px/1.4 var(--lssr-font); background:var(--lssr-surface-2); color:var(--lssr-text);
     border-bottom:1px solid var(--lssr-line); }
-.mw-panel > .mw-panel-body { padding:6px; min-width:0; }
+.mw-panel > .mw-panel-body { padding:7px 10px; min-width:0; }
 .mw-panel[data-panel=dispatch] > .mw-panel-body { padding:0; }
 `;
 
@@ -107,8 +108,10 @@ export function trackTemplate(node: Group, available?: number): string {
         if (node.kind === 'column' && child.kind === 'panel' && sizes[index] === 'auto'
             && !node.measured?.[index] && max === Infinity) {
             if (child.panel === 'dispatch') return 'minmax(44px,max-content)';
-            if (child.panel === 'aao') return 'clamp(64px,40% - 138px,170px)';
-            if (child.panel === 'selection' || child.panel === 'missing') return 'clamp(50px,24% - 78px,90px)';
+            if (child.panel === 'aao') return '94px';
+            if (child.panel === 'selection') return '44px';
+            if (child.panel === 'info') return 'clamp(84px,16%,122px)';
+            if (child.panel === 'missing') return child.view === 'compact' ? 'clamp(128px,30%,204px)' : '84px';
         }
         return pixels ? pixels + 'px'
             : `minmax(${min}px,${weight / (total || 1) * 100}fr)`;
@@ -191,6 +194,7 @@ export function renderTree(doc: Document, root: Tree, t: Text, content: (item: I
             if (icon && mode !== 'labels') {
                 const span = Object.assign(doc.createElement('span'), { className: 'mw-icon', textContent: icon });
                 span.setAttribute('aria-hidden', 'true');
+                if (raw?.startsWith('@tab.')) lineIcon(span);
                 button.append(span);
             }
             button.append(Object.assign(doc.createElement('span'), { className: 'mw-tab-label', textContent: name }));
