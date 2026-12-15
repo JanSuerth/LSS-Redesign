@@ -85,8 +85,16 @@ function library(doc: Document, store: Store, t: Text) {
         }));
         examples.append(row);
     }
-    const keys = doc.createElement('p');
-    keys.textContent = '{mission} · {address} · {progress} · {missing} · {remaining} · {patients} · {my_vehicles_en_route} · {arrival}';
+    const keys = doc.createElement('details');
+    keys.append(Object.assign(doc.createElement('summary'), { textContent: t('option.placeholders') }));
+    for (const key of ['mission', 'address', 'progress', 'missing', 'remaining', 'patients', 'my_vehicles_en_route', 'arrival']) {
+        const token = '{' + key + '}';
+        const description = t('option.token' + key);
+        keys.append(button(doc, token + ' · ' + description, () => {
+            text.setRangeText(token, text.selectionStart, text.selectionEnd, 'end');
+            text.focus();
+        }));
+    }
     box.append(list, examples, input, text, keys, save, button(doc, t('cancel'), () => set()), status);
     refresh();
     store.watch(libraryKey, value => {
@@ -111,9 +119,30 @@ export const missionFeatures: Module[] = ['vehicleSuggestion', 'clearSelection',
 export function mountReplies(doc: Document, store: Store, body: HTMLElement, item: Item, t: Text) {
     const reply = body.querySelector<HTMLElement>('[data-field="reply"]');
     if (reply && item.replyAbove) body.prepend(reply);
-    if (!reply || item.hideTemplates || !featureOn(store, 'replyTemplates')) return () => {};
+    if (!reply) return () => {};
+    // The game supplies a single-line input on some hosts and a textarea on others.
+    // Preserve native Enter on inputs and Shift+Enter on textareas. Never submit on
+    // Shift+Enter from a single-line field, which cannot store line breaks.
+    const keydown = (event: KeyboardEvent) => {
+        if (event.key !== 'Enter' || event.defaultPrevented || event.isComposing || !event.isTrusted) return;
+        const field = event.target;
+        if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) || field.id !== 'mission_reply_content') return;
+        if (event.shiftKey || event.repeat) {
+            if (event.repeat || field instanceof HTMLInputElement) event.preventDefault();
+            return;
+        }
+        if (field instanceof HTMLTextAreaElement && !event.altKey && !event.metaKey && !event.ctrlKey && field.value.trim()) {
+            const submit = field.form?.querySelector<HTMLButtonElement | HTMLInputElement>('[type=submit]:enabled');
+            if (!submit) return;
+            event.preventDefault();
+            submit.click();
+        }
+    };
+    reply.addEventListener('keydown', keydown);
+    const detach = () => reply.removeEventListener('keydown', keydown);
+    if (item.hideTemplates || !featureOn(store, 'replyTemplates')) return detach;
     const items = normalize(store.get(libraryKey));
-    if (!items.length) return () => {};
+    if (!items.length) return detach;
     const controls = doc.createElement('div');
     controls.className = 'mw-reply-templates';
     const fill = (entry: Template) => fillTemplate(entry.text, readSimModel(doc));
@@ -162,5 +191,5 @@ export function mountReplies(doc: Document, store: Store, body: HTMLElement, ite
     }
     if (item.templatesBelow) reply.append(controls);
     else reply.prepend(controls);
-    return () => controls.remove();
+    return () => { detach(); controls.remove(); };
 }

@@ -229,7 +229,7 @@ export function nativePanels(doc: Document, t: Text) {
                     observeSlots.observe(part, { childList: true });
                 }
                 add('supplies', ...supplies);
-                if (item.view === 'table') vehicles?.addEstimate(part);
+                if (item.view === 'table' || item.view === 'compact') vehicles?.compare(part, item.view === 'compact');
                 notices.push({ field: part, update(shown) {
                     if (mirror) mirror.textContent = textOf(missing);
                     part.hidden = !shown;
@@ -264,7 +264,7 @@ export function nativePanels(doc: Document, t: Text) {
             case 'selection':
                 if (vehicles) {
                     vehicles.selection(item, field('summary'), field('list'));
-                    if (item.estimate !== false) vehicles.addEstimate(root);
+                    if (item.estimate !== false) vehicles.addEstimate(field('list'));
                 }
                 break;
             case 'patients':

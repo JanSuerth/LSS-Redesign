@@ -1,3 +1,4 @@
+import { editionOf } from '../../core/storage.ts';
 import { readSimModel } from '../sim/model.ts';
 import { simVehicleTypes } from '../sim/needs.ts';
 import { chanceNames, creditFactor, loadMissionTypes, missionTypeKey } from '../sim/types.ts';
@@ -25,6 +26,14 @@ export function mountCatalog(doc: Document, entries: { body: HTMLElement; item: 
         overlayIndex: info.dataset.overlayIndex ?? '' });
     const hostname = doc.location.hostname;
     const names = chanceNames(hostname);
+    // Short labels in the game's catalog can differ from its live requirement text.
+    const responseLabels: Record<string, Record<string, string>> = {
+        'www.leitstellenspiel.de': { firetrucks: 'Löschfahrzeuge', police_cars: 'Funkstreifenwagen' },
+        'www.meldkamerspel.com': { firetrucks: 'Tankautospuiten' },
+        'www.missionchief.com': { firetrucks: 'Firetrucks' },
+        'www.missionchief.co.uk': { firetrucks: 'Fire engines' },
+    };
+    const aliases = responseLabels[editionOf(hostname)] ?? {};
     const label = (id: string) => translated.has(id) ? t('option.' + id)
         : Object.hasOwn(names, id) ? names[id] : id.replaceAll('_', ' ');
     const heading = (field: string) => t('editor.label' + titleCase(field));
@@ -101,7 +110,8 @@ export function mountCatalog(doc: Document, entries: { body: HTMLElement; item: 
                     if (response) cells.push(chance ? chance + ' %' : '–');
                     if (compare && response) {
                         table.className = 'mw-compare';
-                        const ids = field === 'vehicles' ? typesByLabel.get(normalize(name)) : undefined;
+                        const alias = Object.hasOwn(aliases, id) ? aliases[id] : name;
+                        const ids = field === 'vehicles' ? typesByLabel.get(normalize(alias)) ?? typesByLabel.get(normalize(name)) : undefined;
                         const coverage = (driving: boolean) => {
                             const units = model.assigned.filter(unit => unit.driving === driving);
                             const source = doc.getElementById(driving ? 'mission_vehicle_driving' : 'mission_vehicle_at_mission');
@@ -111,7 +121,9 @@ export function mountCatalog(doc: Document, entries: { body: HTMLElement; item: 
                         };
                         const scene = coverage(false);
                         const driving = coverage(true);
-                        const confirmed = model.needs.find(need => need.kind === 'vehicles' && normalize(need.label) === normalize(name));
+                        const confirmed = field === 'vehicles' && !doc.querySelector('#missing_text:is([hidden],.hidden)')
+                            ? model.needs.find(need => need.kind === 'vehicles'
+                                && [normalize(name), normalize(alias)].includes(normalize(need.label))) : undefined;
                         const pending = confirmed?.amount ?? (chance || scene === null || driving === null ? '?' : Math.max(0, count - scene - driving));
                         cells.push(String(scene ?? '?'), String(driving ?? '?'), String(pending));
                     }
@@ -128,7 +140,11 @@ export function mountCatalog(doc: Document, entries: { body: HTMLElement; item: 
                 const conditions = Object.entries(type.conditions ?? {});
                 quantities('stations', conditions.filter(([id]) => /_stations$/u.test(id)));
                 quantities('vehicles', conditions.filter(([id]) => /_vehicles$/u.test(id)));
-                quantities('expansions', conditions.filter(([id]) => !/_(stations|vehicles)$/u.test(id)));
+                quantities('expansions', conditions.filter(([id]) => /_(expansions|extensions)$/u.test(id)));
+                // Some editions provide flat, untyped capabilities. Do not invent a
+                // station, extension or vehicle classification from the name.
+                const unclassified = conditions.filter(([id]) => !/_(stations|vehicles|expansions|extensions)$/u.test(id));
+                if (unclassified.length) quantities('conditions', unclassified);
             } else {
                 const needs = Object.entries(type.response ?? {});
                 const supplies = new Set(['water_needed', 'foam_needed']);
@@ -161,11 +177,15 @@ export function mountCatalog(doc: Document, entries: { body: HTMLElement; item: 
         body.append(button);
         buttons.push(button);
     }
-    const observer = new MutationObserver(() => void draw());
+    const observer = new MutationObserver(records => {
+        if (records.every(record => record.target instanceof Element && record.target.closest('td[id^=vehicle_drive_]'))) return;
+        void draw();
+    });
     observer.observe(info, { attributes: true, attributeFilter: ['data-mission-type', 'data-additive-overlays', 'data-overlay-index'] });
     for (const id of ['mission_vehicle_driving', 'mission_vehicle_at_mission', 'missing_text']) {
         const source = doc.getElementById(id);
-        if (source) observer.observe(source, { childList: true, subtree: true });
+        if (source) observer.observe(source, { childList: true, subtree: true, attributes: true,
+            attributeFilter: id === 'missing_text' ? ['hidden', 'style', 'class'] : ['vehicle_type_id'] });
     }
     void draw();
     return () => {

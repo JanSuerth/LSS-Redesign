@@ -20,6 +20,18 @@ export const missionStyle = `
 .mw-original-nav { display:none !important; }
 .mw-reply-templates { display:flex; flex-wrap:wrap; gap:4px; margin-block:4px; }
 .mw-reply-templates button { white-space:normal; text-align:left; }
+#mw-area .mw-selection > small { flex:1 0 100%; color:var(--lssr-muted); }
+#mw-area .mw-live :is(#mission_help,#container_navbar_alarm,#mission-aao-group) .btn-default:not([style*="color"]),
+#mw-area .mw-live #mission_help.btn-default {
+    color:var(--lssr-text); background-color:var(--lssr-surface-2); border-color:var(--lssr-field); }
+#mw-area #container_navbar_alarm .btn-success {
+    color:var(--lssr-on-success); background-color:var(--lssr-success); border-color:var(--lssr-success); }
+#mw-area #container_navbar_alarm .btn:disabled { opacity:.62; }
+#mw-area #container_navbar_alarm .btn:focus-visible { outline:2px solid var(--lssr-primary); outline-offset:2px; }
+.mw-comparison table { width:100%; table-layout:fixed; font-variant-numeric:tabular-nums; }
+.mw-comparison :is(th,td) { text-align:right; padding:2px; border-bottom:1px solid var(--lssr-line); }
+.mw-comparison :is(th,td):first-child { text-align:left; width:40%; }
+.mw-comparison:not(:empty) ~ #missing_text { margin-top:5px; font-size:12px; }
 .mw-counter { display:inline-block; padding:1px 5px; font-size:12px; font-weight:700;
     color:var(--lssr-text); background:var(--lssr-surface-3); border-radius:12px; }
 .mw-counter[data-counter=requests] { outline:1px solid var(--lssr-error); }

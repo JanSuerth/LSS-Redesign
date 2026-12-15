@@ -191,3 +191,68 @@ test('SimDispatcher status remains square at the full row height, including wrap
     await page.selectOption('#mw-layout', 'native');
     expect(await row.evaluate(node => (node as HTMLElement).style.getPropertyValue('--mw-fms'))).toBe('');
 });
+
+test('scheduled header retains the game timer and switches to remaining work at zero', async ({ page }) => {
+    await page.goto(origin + '/missions/1?scheduled&lang=de');
+    const header = page.locator('#mission_progress_info');
+    await expect(header.locator('.mw-planned')).toContainText('Dauer');
+    await expect(header.locator('.mw-planned time')).toHaveAttribute('datetime', /^\d{4}-/u);
+    await expect(header.locator('.progress')).toBeHidden();
+    await header.locator('[id^=mission_countdown_start_in]').evaluate(node => {
+        clearInterval(window.__countdownTimer);
+        if (node !== window.__nativeCountdown) throw new Error('Timer was replaced');
+        node.textContent = '00:00';
+    });
+    await expect(header.locator('.mw-planned')).toBeHidden();
+    await expect(header.locator('.progress')).toBeVisible();
+    await expect(header.locator('[role=progressbar]')).toHaveAttribute('aria-valuenow', '75');
+});
+
+test('Shift+Enter never submits a reply and multiline fields keep line breaks', async ({ page }) => {
+    await page.goto(origin + '/missions/1?kind=alliance&lang=en');
+    const field = page.locator('#mission_reply_content');
+    await field.fill('Sample');
+    await field.press('Shift+Enter');
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+    await field.evaluate(input => {
+        const area = document.createElement('textarea');
+        area.id = input.id;
+        input.replaceWith(area);
+    });
+    await field.fill('Sample');
+    await field.press('Shift+Enter');
+    await expect(field).toHaveValue('Sample\n');
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+    await field.press('Enter');
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
+});
+
+test('AAO search and availability retain native shortcuts, colors and handlers', async ({ page }) => {
+    await page.goto(origin + '/missions/1?kind=own&lang=en&vehicleTable&aaoGrid&patients=16');
+    await page.selectOption('#mw-layout', 'sim');
+    const aao = page.locator('.mw-live[data-panel=aao]');
+    await aao.locator('input[type=search]').fill('Police');
+    const rule = aao.locator('a.aao_btn:visible');
+    await expect(rule).toHaveCount(1);
+    await expect(rule).toHaveCSS('background-color', 'rgb(14, 59, 110)');
+    await rule.click();
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
+    await aao.locator('input[type=search]').fill('');
+    await aao.locator('[data-filter=match]').check();
+    await expect(aao.locator('[data-fixture-available=false]:visible')).toHaveCount(0);
+    await expect(aao.locator('[accesskey=k]')).toHaveCount(1);
+});
+
+test('arrival margin has a fixed 30 second boundary and never estimates from a distance', async ({ page }) => {
+    await page.goto(origin + '/missions/1?kind=own&vehicleTable&lang=en');
+    await page.locator('#mission_progress_info').evaluate(node => {
+        node.append(Object.assign(document.createElement('span'), { id: 'mission_countdown_sample', textContent: '01:00' }));
+    });
+    const travel = page.locator('.alarm_distance_0_1');
+    for (const [seconds, expected] of [['01:01', 'After estimated end'], ['01:00', 'Close'], ['00:30', 'Close'], ['00:29', 'Before estimated end']]) {
+        await travel.evaluate((node, value) => node.textContent = value, seconds);
+        await expect(travel).toHaveAttribute('data-mw-arrival', expected);
+    }
+    await travel.evaluate(node => node.textContent = '0.5 km');
+    await expect(travel).not.toHaveAttribute('data-mw-arrival');
+});

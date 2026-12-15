@@ -1,3 +1,4 @@
+import { missionClock } from './clock.ts';
 import { squareStatuses } from './native-view.ts';
 import { indicators } from './indicators.ts';
 import { dispatchStyle, styleDispatch } from './dispatch.ts';
@@ -74,25 +75,7 @@ function start(doc: Document) {
         if (node instanceof HTMLButtonElement && node.form?.id) node.setAttribute('form', node.form.id);
         navigation.append(node);
     }
-    const progress = doc.getElementById('mission_progress_info');
-    const startIn = doc.querySelector<HTMLElement>('[id^="mission_countdown_start_in"]');
-    const remaining = doc.querySelector<HTMLElement>('[id^="mission_countdown_"]:not([id*="start"])');
-    if (progress && remaining) progress.append(remaining);
-    if (progress && startIn) {
-        const planned = Object.assign(doc.createElement('span'), { className: 'mw-planned' });
-        const label = startIn.previousSibling;
-        if (label?.nodeType === Node.TEXT_NODE && label.textContent?.trim()) planned.append(label);
-        else planned.append(t('starts') + ' ');
-        planned.append(startIn);
-        progress.append(planned);
-        const update = () => {
-            const waiting = Boolean(startIn.textContent?.trim().replace(/[0:\s]/gu, '')) && !startIn.hidden;
-            planned.hidden = !waiting;
-            progress.classList.toggle('mw-waiting', waiting);
-        };
-        update();
-        new MutationObserver(update).observe(startIn, { childList: true, subtree: true, characterData: true, attributes: true });
-    }
+    missionClock(doc, t);
     const area = Object.assign(doc.createElement('div'), { id: 'mw-area' });
     header.after(area);
     host.classList.add('mw-host');

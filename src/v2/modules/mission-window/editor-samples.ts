@@ -4,7 +4,7 @@ export const scenarios = ['full', 'small', 'medium', 'large', 'mass', 'alliance'
 export const fields: Record<Panel, string[]> = {
     info: ['address', 'creator', 'created', 'personnel', 'credits', 'category', 'source'],
     help: ['vehicles', 'personnel', 'supplies', 'patients', 'prisoners', 'expansions', 'followups'],
-    requirements: ['stations', 'expansions', 'vehicles'],
+    requirements: ['stations', 'expansions', 'vehicles', 'conditions'],
     missing: ['requirements', 'supplies'],
     aao: ['filters', 'list'],
     vehicles: ['distance', 'filters', 'list'],

@@ -17,6 +17,7 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
     const store = storeFor(doc.location.hostname);
     const buttons: HTMLElement[] = [];
     const estimates: HTMLElement[] = [];
+    const comparisons: { target: HTMLElement; compact: boolean }[] = [];
     const signal = new AbortController();
     const boxes = () => [...form.querySelectorAll<HTMLInputElement>(selector)];
     const checked = () => boxes().filter(box => box.checked);
@@ -32,7 +33,7 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
         model.vehicles = model.vehicles.filter(({ box }) => /^\d+$/u.test(box.getAttribute('vehicle_type_id') ?? ''));
         const notice = doc.getElementById('missing_text');
         if (notice?.hidden || notice?.classList.contains('hidden')) model.needs = [];
-        return planSimVehicles(model, doc.location.hostname);
+        return { ...planSimVehicles(model, doc.location.hostname), needs: model.needs };
     }
 
     function schedule() {
@@ -41,16 +42,49 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
             frame = 0;
             const selected = checked();
             for (const update of refresh) update(selected);
-            if (!estimates.length) return;
+            if (!estimates.length && !comparisons.length) return;
             const missing = doc.getElementById('missing_text');
-            const remaining = missing && !missing.hidden && !missing.classList.contains('hidden') && textOf(missing) ? plan().open : [];
-            const needs = remaining.filter(entry => entry.unknown || entry.afterSelection > 0)
-                .map(entry => (entry.unknown ? '?' : entry.afterSelection) + ' × ' + entry.label);
+            const preview = missing && !missing.hidden && !missing.classList.contains('hidden') && textOf(missing) ? plan() : null;
+            const estimatesByLabel = [...preview?.open ?? []];
+            const rows = (preview?.needs ?? []).map(need => {
+                const index = estimatesByLabel.findIndex(entry => entry.label === need.label);
+                const estimate = need.kind === 'vehicles' && index >= 0 ? estimatesByLabel.splice(index, 1)[0] : undefined;
+                const left = !estimate || estimate.unknown ? null : estimate.afterSelection;
+                return { ...need, left };
+            });
+            const needs = rows.filter(row => row.left !== 0).map(row => (row.left ?? '?') + ' × ' + row.label);
             for (const estimate of estimates) {
-                estimate.hidden = remaining.length === 0;
+                estimate.hidden = rows.length === 0;
                 estimate.textContent = t('native.after', { needs: needs.join(' · ') || '0' });
             }
+            for (const { target, compact } of comparisons) {
+                target.replaceChildren();
+                if (compact) {
+                    target.textContent = rows.map(row => row.countText + ' × ' + row.label).join(' · ');
+                } else if (rows.length) {
+                    const table = doc.createElement('table');
+                    const head = table.createTHead().insertRow();
+                    for (const key of ['requirements', 'needed', 'selected', 'estimated']) {
+                        head.append(Object.assign(doc.createElement('th'), { scope: 'col', textContent: t('option.' + key) }));
+                    }
+                    const body = table.createTBody();
+                    for (const { label, countText, amount, left } of rows) {
+                        const row = body.insertRow();
+                        for (const value of [label, countText, left == null ? '?' : amount - left, left ?? '?']) {
+                            row.insertCell().textContent = String(value);
+                        }
+                    }
+                    target.append(table);
+                }
+            }
         });
+    }
+
+    function compare(host: HTMLElement, compact: boolean) {
+        const target = Object.assign(doc.createElement('div'), { className: 'mw-comparison' });
+        comparisons.push({ target, compact });
+        host.prepend(target);
+        schedule();
     }
 
     function addEstimate(host: HTMLElement) {
@@ -178,7 +212,9 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
                     group.firstElementChild!.textContent = type + ' (' + (group.childElementCount - 1) + ')';
                 }
             }
+            const estimate = estimates.find(node => node.parentElement === list);
             list.replaceChildren(rows);
+            if (estimate) list.append(estimate);
         };
         refresh.push(draw);
         schedule();
@@ -239,5 +275,5 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
         cancelAnimationFrame(frame);
         for (const button of buttons) button.remove();
     }
-    return { dispatch, selection, addEstimate, restore, schedule };
+    return { dispatch, selection, addEstimate, compare, restore, schedule };
 }

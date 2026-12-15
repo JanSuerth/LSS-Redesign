@@ -36,7 +36,7 @@ const css = `
 // Shipped layouts need a stable initial footprint before the editor first measures them.
 // Neither automatic nor fixed tracks in the game depend on the current mission's DOM.
 const initialHeight: Partial<Record<Panel, number>> = {
-    dispatch: 64, info: 148, aao: 116, selection: 94, missing: 100,
+    dispatch: 64, info: 148, aao: 170, selection: 90, missing: 84,
 };
 export function trackMinimum(node: Group, index: number) {
     const child = node.children[index];
