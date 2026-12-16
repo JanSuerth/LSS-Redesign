@@ -57,6 +57,11 @@ export function railCounts(tree: HTMLElement, t: Text, editing: boolean, jump: (
             patients.hidden = !total;
             badge(patients, count, count ? t('native.openPatients') : t('panel.patients'));
         },
-        dispose() { observer.disconnect(); },
+        dispose() {
+            observer.disconnect();
+            patients.remove();
+            badge(needs, 0, t('panel.missing'));
+            badge(support, 0, t('panel.care'));
+        },
     };
 }

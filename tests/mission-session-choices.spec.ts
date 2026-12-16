@@ -28,6 +28,7 @@ test('SimModus remembers the free fleet filter but never a search or a temporary
     await page.goto(mission + '&lang=de&vehicleTable');
     await expect(fits).toBeHidden();
     await expect(all).toHaveAttribute('aria-pressed', 'true');
+    await all.click();
     await page.goto(url);
     await expect(fits).toHaveAttribute('aria-pressed', 'true');
     await tools.getByRole('button', { name: 'Filter', exact: true }).click();

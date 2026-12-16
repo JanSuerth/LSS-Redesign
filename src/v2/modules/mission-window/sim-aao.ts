@@ -64,7 +64,7 @@ function rememberCategory(body: HTMLElement, group: HTMLElement) {
     const links = body.querySelectorAll<HTMLAnchorElement>(':is(#aao-tabs, #mission-aao-group .nav-tabs) li > a[href^="#"]');
     if (!links.length || body.dataset.groups === 'true') return () => {};
     const doc = body.ownerDocument;
-    const choice = sessionChoice(doc, 'aao-category');
+    const choice = sessionChoice(doc, 'aao-category-' + links.length);
     const entries = [...links].map(link => {
         const pane = doc.getElementById(link.hash.slice(1));
         return pane?.matches('.tab-pane') && group.contains(pane) ? { link, tab: link.parentElement!, pane } : null;
@@ -141,7 +141,7 @@ export function simAao(body: HTMLElement, t: Text) {
     empty.setAttribute('role', 'status');
     group.before(empty);
     // Only the game's first availability pass blocks the strip. Some editions
-    // leave individual rules grey indefinitely, so keep the v1 five-second limit.
+    // leave all rules grey indefinitely, so keep the v1 five-second limit.
     let ready = false;
     let timer: number | undefined;
     const counts = (event: Event) => {

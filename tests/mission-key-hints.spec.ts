@@ -42,6 +42,8 @@ test('SimModus annotates the native controls and proxies without adding any game
     });
     await expect(page.locator(load)).toHaveAttribute('title', 'Load additional vehicles (L)');
     await expect(page.locator('[data-mw-action=load]').first()).toHaveAttribute(keys, 'L');
+    await page.locator(load).evaluate(el => el.setAttribute('aria-disabled', 'true'));
+    await expect(page.locator('[data-mw-action=load]').first()).not.toHaveAttribute(keys, /.+/, { timeout: 1000 });
     await page.keyboard.press('n');
     await page.selectOption('#mw-layout', 'native');
     expect(await alarm.evaluate((el, node) => el === node, original)).toBe(true);

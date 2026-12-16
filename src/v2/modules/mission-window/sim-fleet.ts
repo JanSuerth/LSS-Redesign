@@ -64,7 +64,7 @@ export function simFleet(body: HTMLElement, tools: HTMLElement, search: HTMLInpu
     const choose = (fit: boolean) => {
         matching.checked = fit;
         selected.checked = false;
-        remember();
+        if (!fits.hidden) remember();
         changed();
     };
     all.onclick = () => choose(false);

@@ -163,7 +163,8 @@ test('SimModus waits only for the first AAO availability pass and keeps the vehi
     await rules.locator('.aao_btn').evaluateAll(nodes => {
         for (const node of nodes) {
             const ready = node.getAttribute('data-fixture-available') === 'true';
-            node.querySelector('.label')!.className = 'label ' + (ready ? 'label-success' : 'label-danger');
+            if (!ready) continue; // Permanently grey rules must not block available ones.
+            node.querySelector('.label')!.className = 'label label-success';
         }
     });
     await expect(filters).not.toHaveAttribute('aria-busy', { timeout: 2000 });
