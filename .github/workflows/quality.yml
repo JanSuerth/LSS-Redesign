@@ -32,17 +32,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          previous=$(gh run list --workflow quality.yml --branch main --event schedule --status completed \
-            --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          if [[ -n "$previous" ]]; then
-            gh run download "$previous" --name quality-snapshot --dir .local/quality \
-              || echo "::warning::Previous quality snapshot unavailable"
-          fi
+          candidates=$(gh run list --workflow quality.yml --branch main --event schedule --status completed \
+            --limit 5 --json databaseId --jq '.[].databaseId')
+          for previous in $candidates; do
+            dir="$RUNNER_TEMP/quality-$previous"
+            if gh run download "$previous" --name quality-snapshot --dir "$dir" && [[ -s "$dir/latest.json" ]]; then
+              echo "QUALITY_BASELINE=$dir/latest.json" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          done
+          echo "::warning::No previous quality snapshot available"
       - run: npm run quality
       - name: Store aggregate counts for the next run
-        if: always() && github.event_name == 'schedule' && hashFiles('.local/quality/latest.md') != ''
+        if: always() && github.event_name == 'schedule'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: quality-snapshot
           path: .local/quality/latest.json
+          include-hidden-files: true
+          if-no-files-found: error
           retention-days: 30

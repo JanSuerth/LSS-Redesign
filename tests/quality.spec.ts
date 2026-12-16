@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { JSONReportSuite } from '@playwright/test/reporter';
-import { count, incomplete, summary } from '../scripts/quality.mts';
+import { count, incomplete, parseBaseline, summary } from '../scripts/quality.mts';
 
 const baseline = { time: '2026-01-01T00:00:00Z', revision: 'abc', results: {
     controls: { passed: 1000, total: 1000 }, installer: { passed: 1, total: 1 },
@@ -49,4 +49,10 @@ test('incomplete evidence fails the run while axe stays advisory', () => {
 test('a shrinking suite can also regress', () => {
     const report = summary({ ...baseline, results: { controls: { passed: 5, total: 9 } } }, baseline);
     expect(report).toContain('Regression, Fewer checks');
+});
+
+test('invalid saved measurements cannot be compared as valid baselines', () => {
+    expect(parseBaseline(JSON.stringify(baseline))).toEqual(baseline);
+    expect(() => parseBaseline(JSON.stringify({ ...baseline, score: {} }))).toThrow();
+    expect(() => parseBaseline('{"results":{"a":{"passed":2,"total":1}}}')).toThrow();
 });

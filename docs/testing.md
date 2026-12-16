@@ -104,7 +104,7 @@ The development build exercises the layout source directly. To test installer-ow
 
 Run `npm run quality` after the setup above, including `npm run extension:setup`. Repeat after each improvement
 and before handoff. The Project quality workflow runs on Mondays at 04:17 UTC and on demand. Every run repeats
-all checks, including previously perfect suites. On main, the workflow looks for the last scheduled run's
+all checks, including previously perfect suites. On main, the workflow looks for the most recent available scheduled
 aggregate snapshot (retained for 30 days). Without that baseline, rows appear as New. Locally, compare `.local/quality/latest.md` with
 the preceding measurement using the Change column. The raw counts and PR measurements stay in
 `.local/quality/history.jsonl`. Keep runs in one checkout sequential.

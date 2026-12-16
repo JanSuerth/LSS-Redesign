@@ -73,6 +73,17 @@ function readEvidence<T>(file: string, parse: (text: string) => T): T | undefine
     }
 }
 
+export function parseBaseline(text: string): Snapshot {
+    const data = JSON.parse(text) as Snapshot;
+    if (!data?.results || typeof data.results !== 'object' || Array.isArray(data.results)
+        || Object.values(data.results).some(row => !Number.isSafeInteger(row?.passed)
+            || !Number.isSafeInteger(row.total) || row.passed < 0 || row.passed > row.total)) {
+        throw new Error('Invalid quality baseline');
+    }
+    if (data.score !== undefined) parseScore(JSON.stringify(data.score));
+    return data;
+}
+
 function assess() {
     const dir = '.local/quality';
     mkdirSync(dir, { recursive: true });
@@ -117,14 +128,15 @@ function assess() {
             }
         } else results['PR measurement'] = { passed: 0, total: 1 };
         const latest = dir + '/latest.json';
-        const previous = existsSync(latest) ? readEvidence(latest, text => JSON.parse(text) as Snapshot) : undefined;
+        const baseline = process.env.QUALITY_BASELINE ?? latest;
+        const previous = existsSync(baseline) ? readEvidence(baseline, parseBaseline) : undefined;
         if (incomplete(results)) process.exitCode = 1;
         const markdown = summary(snapshot, previous);
         console.log(markdown);
+        writeFileSync(latest, JSON.stringify(snapshot, null, 2));
         writeFileSync(dir + '/latest.md', markdown);
         if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);
         appendFileSync(dir + '/history.jsonl', JSON.stringify(snapshot) + '\n');
-        writeFileSync(latest, JSON.stringify(snapshot, null, 2));
     } finally {
         rmSync(temp, { recursive: true, force: true });
     }
