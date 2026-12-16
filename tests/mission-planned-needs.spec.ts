@@ -26,6 +26,8 @@ async function open(page: Page, { narrow = false, noForm = false } = {}) {
             const left = document.getElementById('col_left')!;
             const requirement = [...left.childNodes].find(node => node.nodeValue?.startsWith('Benötigte ELW 1:'))!;
             requirement.nodeValue = 'Benötigte ELW 1: 4';
+            left.append(document.createElement('br'), 'Benötigte Polizeimotorräder: 1',
+                document.createElement('br'), 'Benötigte MEK-Fahrzeuge: 2');
             left.append(document.createElement('br'), 'Benötigtes Personal: 3', document.createElement('br'));
             document.querySelector('#mission_vehicle_at_mission a[vehicle_type_id]')!.setAttribute('vehicle_type_id', '3');
             for (const [index, eta] of ['00:01:59', '00:02:00', '00:02:01'].entries()) {
@@ -170,4 +172,48 @@ test('rebinds the start clock and removes the forecast when the game removes it'
     await expect(row(page, 'ELW 1')).toHaveText(['ELW 1', '4', '1', '0', '3']);
     await clock.evaluate(el => el.remove());
     await expect(page.locator(tableSelector)).toHaveCount(0);
+});
+
+test('ignores a spanning link row but keeps vehicles with missing type data unknown', async ({ page }) => {
+    await open(page);
+    const elw = row(page, 'ELW 1');
+    const scene = page.locator('#mission_vehicle_at_mission');
+    await expect(elw).toHaveText(['ELW 1', '4', '1', '2', '1']);
+    await scene.evaluate(table => {
+        const cell = (table as HTMLTableElement).tBodies[0].insertRow().insertCell();
+        cell.colSpan = 6;
+        cell.append(Object.assign(document.createElement('a'), { href: '#', textContent: 'More' }));
+        table.querySelector('a[vehicle_type_id]')!.setAttribute('vehicle_type_id', '4');
+    });
+    await expect(elw).toHaveText(['ELW 1', '4', '0', '2', '2']);
+    await expect(scene.getByText('More')).toHaveCount(1);
+    await scene.evaluate(table => {
+        const cell = (table as HTMLTableElement).tBodies[0].insertRow().insertCell();
+        cell.append(Object.assign(document.createElement('span'), { className: 'building_list_fms building_list_fms_4' }));
+    });
+    await expect(elw).toHaveText(['ELW 1', '4', '?', '2', '?']);
+});
+
+test('an absent driving table means no arrivals until the game adds it', async ({ page }) => {
+    await open(page);
+    const elw = row(page, 'ELW 1');
+    await expect(elw).toHaveText(['ELW 1', '4', '1', '2', '1']);
+    await page.locator('#mission_vehicle_driving').evaluate(table => {
+        const parent = table.parentElement!;
+        table.remove();
+        document.addEventListener('restore-driving', () => parent.append(table), { once: true });
+    });
+    await expect(elw).toHaveText(['ELW 1', '4', '1', '0', '3']);
+    await page.evaluate(() => document.dispatchEvent(new Event('restore-driving')));
+    await expect(elw).toHaveText(['ELW 1', '4', '1', '2', '1']);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});
+
+test('German planned police requirements use both MEK vehicle types and motorcycles', async ({ page }) => {
+    await open(page);
+    await page.locator('#mission_vehicle_driving a[vehicle_type_id]').evaluateAll(links => {
+        links.forEach((link, index) => link.setAttribute('vehicle_type_id', String([81, 82, 95][index])));
+    });
+    await expect(row(page, 'MEK-Fahrzeuge')).toHaveText(['MEK-Fahrzeuge', '2', '0', '2', '0']);
+    await expect(row(page, 'Polizeimotorräder')).toHaveText(['Polizeimotorräder', '1', '0', '0', '1']);
 });

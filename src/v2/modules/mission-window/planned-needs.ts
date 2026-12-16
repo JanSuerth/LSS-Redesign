@@ -1,3 +1,4 @@
+import { editionOf } from '../../core/storage.ts';
 import { secondsOf, textLines, textOf } from '../sim/model.ts';
 import { readCount, simVehicleTypes } from '../sim/needs.ts';
 import { duration } from './native-view.ts';
@@ -39,7 +40,10 @@ function requirements(lines: ChildNode[], types: Types) {
 }
 
 function coverage(needs: Requirement[], tables: Element[], types: Types, start: number): Coverage[] {
-    const units = tables.flatMap(table => [...table.querySelectorAll('tbody tr')].map(row => {
+    // Alliance tables can end with a single spanning link, without a vehicle or status.
+    const vehicleRow = (row: HTMLTableRowElement) => row.cells.length !== 1 || row.cells[0].colSpan === 1
+        || !!row.querySelector('[vehicle_type_id],.building_list_fms,a[href^="/vehicles/"]');
+    const units = tables.flatMap(table => [...table.querySelectorAll<HTMLTableRowElement>('tbody > tr')].filter(vehicleRow).map(row => {
         const id = row.querySelector('[vehicle_type_id]')?.getAttribute('vehicle_type_id') ?? '';
         const type = textOf(row.querySelector('small:not(.visible-xs)')).replace(/^\((.*)\)$/u, '$1');
         const status = row.querySelector('.building_list_fms');
@@ -57,7 +61,8 @@ function coverage(needs: Requirement[], tables: Element[], types: Types, start: 
         const unknown = (driving: boolean) => units.some(unit => unit.driving === driving && unit.id === undefined && unit.type !== label);
         const scene = !tables.some(table => table.id === 'mission_vehicle_at_mission') || unknown(false) ? undefined : matches.filter(unit => !unit.driving).length;
         const route = matches.filter(unit => unit.driving);
-        const timely = !tables.some(table => table.id === 'mission_vehicle_driving') || unknown(true) || route.some(unit => unit.eta === undefined)
+        // The game omits the entire driving table when nobody is en route.
+        const timely = unknown(true) || route.some(unit => unit.eta === undefined)
             ? undefined : route.filter(unit => unit.eta! <= start).length;
         const late = route.filter(unit => unit.eta !== undefined && unit.eta > start).length;
         return { ...need, scene, timely, late };
@@ -101,6 +106,11 @@ export function metMessage(doc: Document, t: Text) {
 /** Watch the native clocks. Only replace the display when a deadline or count actually changes. */
 export function plannedNeeds(doc: Document, start: HTMLElement, lines: ChildNode[], update: (rows: Coverage[]) => void) {
     const types = simVehicleTypes(doc.location.hostname);
+    // These labels describe planned coverage only. Keep the selection planner unchanged.
+    if (editionOf(doc.location.hostname) === 'www.leitstellenspiel.de') {
+        types.typesByLabel.set(types.normalize('Polizeimotorräder'), [95]);
+        types.typesByLabel.set(types.normalize('MEK-Fahrzeuge'), [81, 82]);
+    }
     const needs = requirements(lines, types);
     if (!needs.length) return () => {};
     let last = '';
@@ -135,8 +145,8 @@ export function plannedNeeds(doc: Document, start: HTMLElement, lines: ChildNode
             observer.observe(table, { childList: true, characterData: true, subtree: true, attributeFilter: ['vehicle_type_id', 'class'] });
             if (table.parentElement) slots.observe(table.parentElement, { childList: true });
         }
-        const left = doc.getElementById('col_left');
-        if (left) slots.observe(left, { childList: true });
+        // An initially empty group may gain its first table after the layout has mounted.
+        for (const host of doc.querySelectorAll('#col_left,.mw-unit-source')) slots.observe(host, { childList: true });
         schedule();
     }
     // The layout moves the game's tables into their panels during this render.
