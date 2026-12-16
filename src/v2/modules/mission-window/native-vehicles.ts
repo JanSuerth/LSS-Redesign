@@ -1,5 +1,5 @@
 import { enabled, targets } from './actions-native.ts';
-import { markSuggestion, suggestionGap } from './suggestion-view.ts';
+import { markSuggestion, selectionTable, suggestionGap } from './suggestion-view.ts';
 import { missingRow } from './missing-row.ts';
 // The native checkboxes are the single source of truth. No action in this file submits a form.
 import { featureOn } from '../../core/modules.ts';
@@ -30,7 +30,11 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
     const checked = () => boxes().filter(box => box.checked);
     const available = (box: HTMLInputElement) => box.isConnected && form.contains(box) && box.matches(selector + ':enabled');
     const refresh: ((list: HTMLInputElement[], preview: ReturnType<typeof plan> | null) => void)[] = [];
-    const observer = new MutationObserver(schedule);
+    const observer = new MutationObserver(records => {
+        if (records.some(record => record.type !== 'characterData' ||
+            record.target.parentElement?.closest('#vehicle_amount,.vehicle_amount_selected') ||
+            record.target.parentElement?.closest('tr')?.querySelector(selector + ':checked'))) schedule();
+    });
     let frame = 0;
     let undoTimer = 0;
 
@@ -246,7 +250,8 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
                 summary.replaceChildren(t('option.reserved') + ' ', count);
             } else summary.textContent = selected.length ? t('native.selected', { count: selected.length }) : empty;
             const rows = doc.createDocumentFragment();
-            const groups = new Map<string, HTMLDetailsElement>();
+            const groups = new Map<string, { details: HTMLDetailsElement; count: number }>();
+            const tables = new Map<Node, ReturnType<typeof selectionTable>>();
             for (const box of selected) {
                 const name = nameOf(box) || t('panel.vehicles');
                 const remove = Object.assign(doc.createElement('button'), {
@@ -259,25 +264,10 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
                     change(box, false);
                     schedule();
                 });
-                const row = doc.createElement('span');
-                if (list.classList.contains('mw-picked')) {
-                    const source = box.closest('tr');
-                    const station = textOf(source?.querySelector('.mission_building_label'));
-                    const time = source?.querySelector<HTMLElement>('[class*="alarm_distance_"]');
-                    row.append(Object.assign(doc.createElement('b'), { textContent: name, title: name }),
-                        Object.assign(doc.createElement('span'), { textContent: station, title: station }),
-                        Object.assign(doc.createElement('small'), { textContent: shortTime(time) }));
-                } else row.append(name);
-                if (item.view === 'table') {
-                    const station = textOf(box.closest('tr')?.querySelector('.mission_building_label'));
-                    if (station) row.append(' · ', station);
-                }
-                const reason = suggested.get(box);
-                if (reason) markSuggestion(row, reason, t);
-                row.append(remove);
-                if (!item.groupByType) rows.append(row);
-                else {
-                    const type = box.closest('tr')?.getAttribute('vehicle_type') || t('option.unknown');
+                const source = box.closest('tr');
+                let parent: HTMLElement | DocumentFragment = rows;
+                if (item.groupByType) {
+                    const type = source?.getAttribute('vehicle_type') || t('option.unknown');
                     let group = groups.get(type);
                     if (!group) {
                         const details = doc.createElement('details');
@@ -288,12 +278,35 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
                             else folded.add(type);
                         });
                         details.append(doc.createElement('summary'));
-                        groups.set(type, details);
+                        group = { details, count: 0 };
+                        groups.set(type, group);
                         rows.append(details);
-                        group = details;
                     }
-                    group.append(row);
-                    group.firstElementChild!.textContent = type + ' (' + (group.childElementCount - 1) + ')';
+                    parent = group.details;
+                    parent.firstElementChild!.textContent = type + ' (' + ++group.count + ')';
+                }
+                const reason = suggested.get(box);
+                const station = textOf(source?.querySelector('.mission_building_label')) || source?.getAttribute('building') || '';
+                const time = shortTime(source?.querySelector<HTMLElement>('[class*="alarm_distance_"]'));
+                if (item.view === 'table') {
+                    let table = tables.get(parent);
+                    if (!table) {
+                        table = selectionTable(doc, t);
+                        tables.set(parent, table);
+                        parent.append(table.table);
+                    }
+                    const row = table.add(name, station, time, remove);
+                    if (reason) markSuggestion(row, reason, t);
+                } else {
+                    const row = doc.createElement('span');
+                    if (list.classList.contains('mw-picked')) {
+                        row.append(Object.assign(doc.createElement('b'), { textContent: name, title: name }),
+                            Object.assign(doc.createElement('span'), { textContent: station, title: station }),
+                            Object.assign(doc.createElement('small'), { textContent: time }));
+                    } else row.append(name);
+                    if (reason) markSuggestion(row, reason, t);
+                    row.append(remove);
+                    parent.append(row);
                 }
             }
             if (showGaps && preview && item.simMode) {
@@ -316,7 +329,7 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
             }
             const estimate = estimates.find(node => node.parentElement === list);
             const loading = list.querySelector('.mw-gap button:focus');
-            const focus = [...list.querySelectorAll('span > button')].indexOf(doc.activeElement as HTMLButtonElement);
+            const focus = [...list.querySelectorAll('span > button, .mw-selection-table td > button')].indexOf(doc.activeElement as HTMLButtonElement);
             const gapScroll = list.querySelector('.mw-gaps')?.scrollTop;
             list.replaceChildren(rows);
             const gaps = list.querySelector('.mw-gaps');
@@ -326,7 +339,7 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
                     .find(node => node.getAttribute('aria-label') === loading.getAttribute('aria-label'));
                 (next ?? bar?.querySelector<HTMLButtonElement>('[data-mw-action=suggest]'))?.focus({ preventScroll: true });
             } else if (focus >= 0) {
-                const buttons = list.querySelectorAll<HTMLButtonElement>('span > button');
+                const buttons = list.querySelectorAll<HTMLButtonElement>('span > button, .mw-selection-table td > button');
                 const search = list.parentElement?.querySelector<HTMLInputElement>('.mw-free input');
                 const fallback = search ?? [...boxes()].find(box => !box.disabled && box.getClientRects().length);
                 (buttons[Math.min(focus, buttons.length - 1)] ?? fallback)?.focus({ preventScroll: true });
@@ -385,21 +398,40 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
         if (event.target instanceof HTMLInputElement && !event.target.checked) suggested.delete(event.target);
         schedule();
     }, { signal: signal.signal });
-    observer.observe(form, { childList: true, subtree: true, attributes: true, attributeFilter: ['checked', 'disabled', 'data-mw-time'] });
-    // Vehicles en route live outside the form; their rows count toward the requirements. Only rows coming and going
-    // matter: the arrival cells change every second and must not wake the planner.
-    const driving = doc.getElementById('mission_vehicle_driving');
-    if (driving) {
-        // The parent sees the table replaced; the table and its bodies see rows come and go.
-        if (driving.parentElement) observer.observe(driving.parentElement, { childList: true });
-        observer.observe(driving, { childList: true });
-        for (const body of (driving as HTMLTableElement).tBodies ?? []) observer.observe(body, { childList: true });
+    observer.observe(form, { childList: true, subtree: true, characterData: true,
+        attributeFilter: ['checked', 'disabled', 'data-mw-time', 'vehicle_type_id', 'vehicle_type', 'building'] });
+    // A status update can precede the move between the native tables. Rebind
+    // when the game replaces a table, but ignore all ticking ETA text.
+    const units = new MutationObserver(records => {
+        if (records.some(record => record.attributeName === 'vehicle_type_id' ||
+            (record.target instanceof Element && record.target.matches(record.attributeName ? '.building_list_fms' : 'table,tbody,tr')))) schedule();
+    });
+    const slots = new MutationObserver(records => {
+        if (records.some(record => [...record.addedNodes, ...record.removedNodes]
+            .some(node => node instanceof Element && node.matches('#mission_vehicle_driving,#mission_vehicle_at_mission')))) {
+            bindUnits();
+            schedule();
+        }
+    });
+    function bindUnits() {
+        units.disconnect();
+        slots.disconnect();
+        for (const table of doc.querySelectorAll('#mission_vehicle_driving,#mission_vehicle_at_mission,.mw-unit-source .mw-transfer')) {
+            if (table.parentElement) slots.observe(table.parentElement, { childList: true });
+            units.observe(table, { childList: true, subtree: true, attributeFilter: ['vehicle_type_id', 'class'] });
+        }
+        for (const host of doc.querySelectorAll('#col_left,.mw-unit-source')) slots.observe(host, { childList: true });
     }
+    queueMicrotask(() => {
+        if (!signal.signal.aborted && comparisons.some(entry => entry.compact)) bindUnits();
+    });
     for (const count of bar?.querySelectorAll('#vehicle_amount, .vehicle_amount_selected') ?? []) {
         observer.observe(count, { childList: true, subtree: true, characterData: true });
     }
     function restore() {
         observer.disconnect();
+        units.disconnect();
+        slots.disconnect();
         bar?.removeAttribute('data-mw-ready');
         signal.abort();
         clearTimeout(undoTimer);

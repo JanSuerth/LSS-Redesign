@@ -2,7 +2,7 @@ import { featureOn, type Module } from '../../core/modules.ts';
 import { type Store } from '../../core/storage.ts';
 import { wordsFor } from '../../core/words.ts';
 import { readSimModel } from '../sim/model.ts';
-import { fillTemplate, validTemplates } from '../sim/template.ts';
+import { fillTemplate, placeholders, validTemplates } from '../sim/template.ts';
 import type { Item, Text } from './types.ts';
 
 const libraryKey = 'mission.replyTemplates';
@@ -87,7 +87,7 @@ function library(doc: Document, store: Store, t: Text) {
     }
     const keys = doc.createElement('details');
     keys.append(Object.assign(doc.createElement('summary'), { textContent: t('option.placeholders') }));
-    for (const key of ['mission', 'address', 'progress', 'missing', 'remaining', 'patients', 'my_vehicles_en_route', 'arrival']) {
+    for (const key of placeholders) {
         const token = '{' + key + '}';
         const description = t('option.token' + key);
         keys.append(button(doc, token + ' · ' + description, () => {

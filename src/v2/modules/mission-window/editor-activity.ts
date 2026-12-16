@@ -1,5 +1,5 @@
 import { mentionButton } from './log-mentions.ts';
-import { actionGroup, actionRow, simActionFilters } from './action-row.ts';
+import { actionShortcut, actionGroup, actionRow, simActionFilters } from './action-row.ts';
 import { previewElements, previewNode } from './editor-dom.ts';
 import { actionKeys, orderedKeys } from './options.ts';
 import type { Item, Text } from './types.ts';
@@ -72,4 +72,15 @@ export function sampleLog(doc: Document, key: string, t: Text, mentions: boolean
     group.append(element('input', 'form-control'), addon);
     reply.append(element('h4', '', t('editor.sampleReply')), chat, group);
     return reply;
+}
+
+export function sampleShortcuts(doc: Document, item: Item, t: Text) {
+    const quick = Object.assign(doc.createElement('div'), { className: 'mw-quick', inert: true });
+    for (const id of new Set(item.quick)) {
+        const button = actionShortcut(doc, item, id, t);
+        button.inert = true;
+        quick.append(button);
+    }
+    if (!quick.childElementCount) quick.textContent = t('empty', { name: t('panel.shortcuts') });
+    return quick;
 }

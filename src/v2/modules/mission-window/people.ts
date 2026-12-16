@@ -101,7 +101,8 @@ function care(doc: Document, body: HTMLElement, alert: HTMLElement, item: Item, 
     controls.append(result);
     extra.append(rows, controls);
     const listener = new MutationObserver(changes => {
-        if (changes.every(change => change.target instanceof Element && change.target.closest('td[id^=vehicle_drive_]'))) return;
+        if (changes.every(change => change.target instanceof Element && (change.target.closest('td[id^=vehicle_drive_]') ||
+            (change.attributeName === 'class' && change.target.closest('table') && !change.target.matches('.building_list_fms'))))) return;
         if (!frame) frame = requestAnimationFrame(refresh);
     });
     function refresh() {
@@ -111,11 +112,13 @@ function care(doc: Document, body: HTMLElement, alert: HTMLElement, item: Item, 
         const missing = doc.getElementById('missing_text');
         const sceneTable = doc.getElementById('mission_vehicle_at_mission');
         const drivingTable = doc.getElementById('mission_vehicle_driving');
-        for (const source of [alert, missing, sceneTable, drivingTable]) {
+        const transfers = [...doc.querySelectorAll<HTMLTableElement>('.mw-unit-source .mw-transfer')];
+        for (const host of doc.querySelectorAll('.mw-unit-source')) listener.observe(host, { childList: true });
+        for (const source of [alert, missing, sceneTable, drivingTable, ...transfers]) {
             if (!source) continue;
             const notice = source === alert || source === missing;
             listener.observe(source, { childList: true, subtree: true, characterData: notice,
-                attributes: true, attributeFilter: notice ? ['hidden', 'style', 'class'] : ['vehicle_type_id'] });
+                attributes: true, attributeFilter: notice ? ['hidden', 'style', 'class'] : ['vehicle_type_id', 'class'] });
         }
         const nativeContent = alert.querySelector('button, a, input, select, textarea, progress, .progress, [role=button], [tabindex], summary');
         const shown = alert.isConnected && !alert.hidden && alert.style.display !== 'none' && !!(textOf(alert) || nativeContent);
@@ -207,10 +210,15 @@ function care(doc: Document, body: HTMLElement, alert: HTMLElement, item: Item, 
     return () => {
         listener.disconnect();
         cancelAnimationFrame(frame);
-        if (alert.parentElement === original) original.replaceWith(alert);
+        if (original.parentNode) original.replaceWith(...original.querySelectorAll(':scope > .alert'));
         container.remove();
         counts.remove();
     };
+}
+
+export function arrangePrisoners(item: Item) {
+    return item.view === 'table' || (item.view === 'compact' &&
+        !!(item.peopleColumns?.length || item.peopleHidden?.length || item.peopleCollapsed?.length));
 }
 
 function prisoners(doc: Document, body: HTMLElement, list: HTMLElement, item: Item, t: Text) {
@@ -235,7 +243,7 @@ function prisoners(doc: Document, body: HTMLElement, list: HTMLElement, item: It
         }
         // Keep unknown markup intact. Only label fields the native prisoner card actually exposes.
         const cells = new Map<HTMLElement, string>();
-        if (item.view === 'table') for (const card of cases) {
+        if (arrangePrisoners(item)) for (const card of cases) {
             for (const node of [...card.childNodes]) {
                 if (node.nodeType === Node.TEXT_NODE && textOf(node)) {
                     const wrapper = doc.createElement('span');
@@ -251,7 +259,7 @@ function prisoners(doc: Document, body: HTMLElement, list: HTMLElement, item: It
             }
         }
         const keys = visible(['name', 'details', 'transport'].filter(key => [...cells.values()].includes(key)));
-        heading.hidden = !keys.length;
+        heading.hidden = item.view !== 'table' || !keys.length;
         heading.replaceChildren(...keys.map(key => Object.assign(doc.createElement('span'), { textContent: t('people.' + key) })));
         body.style.setProperty('--mwp-tracks', 'repeat(' + Math.max(1, keys.length) + ', minmax(74px, 1fr))');
         for (const [node, key] of cells) {

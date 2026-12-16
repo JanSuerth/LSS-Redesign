@@ -6,7 +6,7 @@ import { missingRow } from './missing-row.ts';
 import { sampleCare } from './editor-care.ts';
 import { assignedGrid, unitSummary, unitWarning } from './assigned-grid.ts';
 import { samplePeople } from './editor-people.ts';
-import { sampleActions, sampleLog } from './editor-activity.ts';
+import { sampleActions, sampleLog, sampleShortcuts } from './editor-activity.ts';
 import { previewElements, previewNode } from './editor-dom.ts';
 import { ordered, titleCase } from './editor-fields.ts';
 import { sampleAssigned, sampleDispatch, sampleRules, sampleSelection, sampleVehicles } from './editor-fleet.ts';
@@ -55,6 +55,10 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text, sim
         }
         return t('editor.sample' + titleCase(field), { n: 6 * (incidentCounts[scenario].vehicles ?? 1) });
     };
+    if (panel === 'shortcuts') {
+        node.append(sampleShortcuts(doc, { ...item, quick: item.quick ?? ['reload', 'help', 'share', 'recall'] }, t));
+        return node;
+    }
     if (panel === 'dispatch') {
         node.append(sampleDispatch(doc, item, t, scenario !== 'scheduled'));
         return node;
@@ -124,7 +128,14 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text, sim
         });
     }
 
+    // The filter toolbar is independent of the game's category tabs.
+    if (panel === 'vehicles' || panel === 'aao') {
+        const tools = field('tools')[0];
+        if (tools.childElementCount) node.append(tools);
+        if (panel === 'aao') node.style.setProperty('--mw-columns', String(item.aaoColumns ?? 4));
+    }
     for (const key of keys) {
+        if (panel === 'aao' && key === 'filters') continue;
         if (item.hidden?.includes(key)) continue;
         if (panel === 'info' && key === 'overlay' && scenario !== 'alliance') continue;
         if (panel === 'info' && key === 'patients' && !incidentCounts[scenario].patients) continue;

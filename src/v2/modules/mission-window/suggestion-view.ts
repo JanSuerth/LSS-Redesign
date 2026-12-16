@@ -27,3 +27,24 @@ export function suggestionGap(doc: Document, t: Text, label: string, count: numb
     }
     return row;
 }
+
+/** One shared table per selection or type group. The removal button belongs to the caller. */
+export function selectionTable(doc: Document, t: Text) {
+    const table = doc.createElement('table');
+    table.className = 'mw-selection-table';
+    table.setAttribute('aria-label', t('panel.selection'));
+    const head = table.createTHead().insertRow();
+    for (const key of ['option.vehicle', 'option.station', 'option.time', 'editor.remove']) {
+        head.append(Object.assign(doc.createElement('th'), { scope: 'col', textContent: t(key) }));
+    }
+    const body = table.createTBody();
+    function add(name: string, station: string, time: string, remove: HTMLButtonElement) {
+        const row = body.insertRow();
+        row.insertCell().append(Object.assign(doc.createElement('b'), { textContent: name }));
+        row.insertCell().textContent = station || '–';
+        row.insertCell().textContent = time || '–';
+        row.insertCell().append(remove);
+        return row;
+    }
+    return { table, add };
+}

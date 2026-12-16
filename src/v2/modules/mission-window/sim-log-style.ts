@@ -12,6 +12,10 @@ ${messages} > li {
     display:flow-root; max-width:none; align-self:stretch; padding:10px 14px; border:0; border-inline-start:3px solid var(--lssr-info);
     border-radius:0; background:var(--lssr-surface-2); font:13px/1.5 var(--lssr-font); overflow-wrap:anywhere; }
 ${messages} > li:is(.own,.own_message,[data-own=true],[data-mw-own]) { border-inline-start-color:var(--lssr-warning); }
+${log}[data-view=table] #mission_replies { display:flex; flex-direction:column; }
+${log}[data-view=table] #mission_replies > li { align-self:flex-start; max-width:85%; border-radius:10px 10px 10px 0; }
+${log}[data-view=table] #mission_replies > li:is(.own,.own_message,[data-own=true],[data-mw-own]) {
+    align-self:flex-end; background:var(--lssr-surface-3); border-radius:10px 10px 0 10px; }
 ${messages} > li:is(:hover,:focus-within) { box-shadow:inset 0 0 0 1px var(--lssr-line); }
 ${messages} > li > :is(.mw-log-time,time,.mission_reply_time) {
     float:inline-end; font:500 12px/24px var(--mw-mono); color:var(--lssr-muted); margin-inline-start:10px; }

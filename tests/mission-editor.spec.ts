@@ -205,6 +205,69 @@ test.describe('mission editor', () => {
         await expect(dialog.locator('.mwe-section select[aria-label=Player]')).toHaveValue('hidden');
     });
 
+    test('a personal SimModus keeps its styling, saved column widths and narrow rail through re-editing', async ({ page }) => {
+        await page.locator('.mwe-cancel').click();
+        await page.locator('#mw-layout').selectOption('sim');
+        const live = page.locator('#iframe-inside-container > .mw-stage');
+        const dialog = page.locator('dialog.lssr-mw-editor');
+        await page.locator('#mw-edit').click();
+        await dialog.locator('.mw-sim-left .mw-panel[data-panel=info] .mwe-bar button').nth(1).click();
+        await dialog.locator('select[aria-label=Width]').selectOption('px');
+        const width = dialog.locator('input[aria-label=Width]');
+        await width.fill('348');
+        await width.press('Tab');
+        await expect(dialog.locator('.mw-sim-left')).toHaveCSS('width', '348px');
+        page.once('dialog', prompt => prompt.accept('My Sim'));
+        await dialog.locator('.mwe-save').click();
+        await expect(live).toHaveAttribute('data-sim-mode', '');
+        await expect(live.locator('.mw-sim-left')).toHaveCSS('width', '348px');
+        await expect(live.locator('.mw-sim-state')).toBeVisible();
+        await page.reload();
+        await expect(live.locator('.mw-sim-left')).toHaveCSS('width', '348px');
+        await page.locator('#mw-edit').click();
+        await expect(dialog.locator('.mw-sim-left')).toHaveCSS('width', '348px');
+        await dialog.locator('.mwe-cancel').click();
+        await page.setViewportSize({ width: 900, height: 720 });
+        await expect(live.locator('.mw-sim-rail')).toBeVisible();
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await expect(live.locator('.mw-sim-left')).toHaveCSS('width', '348px');
+        await page.locator('#mw-layout').selectOption('sim');
+        await expect(live.locator('.mw-sim-left')).toHaveCSS('width', '400px');
+    });
+
+    test('a shortcut panel can be docked outside Actions without copying actions or invoking them', async ({ page }) => {
+        await page.locator('.mwe-cancel').click();
+        await page.locator('#mw-layout').selectOption('sim');
+        await page.locator('#mw-edit').click();
+        const dialog = page.locator('dialog.lssr-mw-editor');
+        await dialog.locator('.mw-sim-frame > .mw-tabs > .mw-tabbar button').nth(3).click();
+        const actions = dialog.locator('.mw-panel[data-panel=actions]');
+        await actions.locator('.mwe-bar button').nth(1).evaluate((b: HTMLButtonElement) => b.click());
+        const position = dialog.locator('select:has(option[value=panel])');
+        await position.selectOption('panel');
+        const panel = dialog.locator('.mw-panel[data-panel=shortcuts]');
+        await expect(panel).toBeVisible();
+        await expect(panel.locator('.mw-quick button')).toHaveCount(4);
+        await expect(dialog.locator('.mission_header_info .mw-quick')).toHaveCount(0);
+        await panel.locator('.mwe-bar button').first().evaluate((b: HTMLButtonElement) => b.click());
+        await dialog.locator('.mwe-edges button[data-zone=bottom]').click();
+        await expect(dialog.locator('.mw-tree > .mw-split > .mw-panel[data-panel=shortcuts]')).toBeVisible();
+        page.once('dialog', prompt => prompt.accept('Docked'));
+        await dialog.locator('.mwe-save').click();
+        const buttons = page.locator('#mw-area .mw-panel[data-panel=shortcuts] .mw-quick button');
+        await expect(buttons).toHaveCount(4);
+        await expect(page.locator('#mw-area .mw-sim-left #missionH1')).toBeVisible();
+        await expect(page.locator('#mw-area .mw-panel[data-panel=actions] .mw-quick')).toHaveCount(0);
+        await page.locator('#mw-edit').click();
+        await panel.locator('.mwe-bar button').nth(1).evaluate((b: HTMLButtonElement) => b.click());
+        await position.selectOption('footer');
+        await expect(panel).toHaveCount(0);
+        await expect(dialog.locator('.mwe-preview > .mw-navigation .mw-quick button')).toHaveCount(4);
+        await dialog.locator('.mwe-cancel').click();
+        await expect(buttons).toHaveCount(4);
+        expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+    });
+
     test('the SimModus tab bar preserves selected identities after editing and adapts to width', async ({ page }) => {
         await page.locator('.mwe-cancel').click();
         await page.locator('#mw-layout').selectOption('sim');

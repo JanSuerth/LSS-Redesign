@@ -31,6 +31,9 @@ export const peopleStyle = `
 .mw-live[data-view=compact] [data-mwp-row] { display:flex; flex-wrap:wrap; }
 .mw-live[data-view=table] [data-mwp-row], .mw-live .mwp-heading { display:grid; grid-template-columns:var(--mwp-tracks); gap:5px; }
 .mw-live .mwp-heading { padding:4px 4px 4px 7px; background:var(--lssr-surface-2); font-weight:600; font-size:12px; }
+.mw-live [data-mwp-pairs] { display:contents; }
+.mw-live [data-mwp-pairs] > br { display:none; }
+.mw-live [data-mwp-pairs] > [data-mwp-field] { grid-column:var(--mwp-index); }
 .mw-live [data-mwp-field] { order:var(--mwp-index); min-width:0; overflow-wrap:anywhere; }
 .mw-live[data-view=table] [data-mwp-field] { grid-column:var(--mwp-index); }
 .mw-live [data-mwp-field=name] { font-weight:600; }
@@ -50,6 +53,8 @@ export const peopleStyle = `
 .mw-live .mwp-care :is(td,th):first-child { text-align:start; }
 .mw-live .mwp-care progress { display:block; accent-color:var(--lssr-primary); width:100%; height:7px; }
 .mw-live[data-view=compact] :is(#mission_prisoners,#prisoner_full_view) :is(.mission_prisoner,td) { padding:3px; width:auto; float:none; }
+.mw-live[data-view=compact] .mission_prisoner:has(> [data-mwp-field]) {
+  display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
 .mw-live[data-view=table] :is(#mission_prisoners,#prisoner_full_view) .mission_prisoner {
   display:grid; grid-template-columns:var(--mwp-tracks); align-items:center; padding:4px; gap:6px; border-bottom:1px solid var(--lssr-line); }
 .mw-live[data-view=table]:is([data-panel=patients],[data-panel=prisoners]) [data-field=list] { overflow-x:auto; }

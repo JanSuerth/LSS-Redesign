@@ -16,17 +16,17 @@ export function builtins(t: Text): Layout[] {
         { ...panel('patients'), view },
         { ...panel('care'), view }, { ...panel('prisoners'), view });
     const help = () => tabs(['help', 'requirements'], ['?', '✓'], panel('help'), panel('requirements'));
-    const fleet = () => column(['auto', 'auto', 'auto', '1fr'],
+    const fleet = (status: Item['status'] = 'square') => column(['auto', 'auto', 'auto', '1fr'],
         { ...panel('dispatch'), buttonStyle: 'mixed', styles: { next: 'icons', alliance: 'icons', clear: 'icons' },
             order: ['suggest', 'clear', 'dispatch', 'next', 'alliance', 'firstResponder'] }, compact('selection'), compact('aao'),
-        { ...compact('vehicles'), status: 'square', collapsed: ['distance'] });
+        { ...compact('vehicles'), status, collapsed: ['distance'] });
     const simFleet = () => {
         const [bar, selection, rules, vehicles] = fleet().children as Item[];
         for (const item of [bar, selection, rules, vehicles]) item.simMode = true;
         vehicles.columns = ['status', 'vehicle', 'station', 'time', 'check'];
         return column(['auto', 'auto', '1fr'], row(['2fr', '3fr'], selection, bar), rules, vehicles);
     };
-    const assigned = (): Item => ({ ...compact('assigned'), status: 'square' });
+    const assigned = (status: Item['status'] = 'square'): Item => ({ ...compact('assigned'), status });
     const native = column(['1fr', 'auto'], row(['1fr', '1fr'],
         column(['auto', 'auto', 'auto', '1fr', '1fr'], info(), panel('missing'),
             compact('aao'), help(), panel('assigned')),
@@ -40,13 +40,13 @@ export function builtins(t: Text): Layout[] {
                 { ...compact('patients'), peopleCollapsed: ['details'] }, compact('prisoners')),
             { ...compact('actions'), quickPosition: 'header',
                 columns: ['requests', 'recall', 'unitRecall', 'groupRecall', 'distance', 'load', 'share', 'reload', 'help', 'finish'],
-                quick: ['reload', 'help', 'share', 'recall', 'finish'] }, { ...compact('log'), templateMode: 'menu' }),
+                quick: ['reload', 'help', 'share', 'recall'] }, { ...compact('log'), templateMode: 'menu' }),
             initial: 1, tabMode: 'individual', modes: Array(5).fill('responsive') });
     const small = row(['1fr', '3fr'], column(['auto', 'auto', '1fr'], { ...info(), view: 'compact' }, compact('missing'), help()),
         tabs(['vehicles', 'assigned', 'people', 'actions', 'log'], ['▤', '⚑', '♟', '⚙', '✉'],
-            fleet(), assigned(), people(), compact('actions'), compact('log')));
+            fleet('native'), assigned('native'), people(), compact('actions'), compact('log')));
     const wide = row(['3fr', '5fr', '4fr'],
         column(['auto', 'auto', '1fr', '1fr'], info(), compact('missing'), help(), tabs(['log', 'actions'], [], panel('log'), panel('actions'))),
         fleet(), column(['1fr', '1fr'], assigned(), people()));
-    return [make('native', native), make('sim', sim, 'header'), make('compact', small), make('overview', wide, 'header')];
+    return [make('native', native), { ...make('sim', sim, 'header'), simMode: true }, make('compact', small), make('overview', wide, 'header')];
 }

@@ -2,7 +2,7 @@ import { secondsOf, textOf } from '../sim/model.ts';
 import type { Item, Text } from './types.ts';
 
 const live = '.mw-stage:not([data-sim-mode]) #mw-area .mw-live';
-const status = `${live} :is(#mission-form,.mw-unit-source) tbody td:has(.building_list_fms)`;
+const status = `${live}[data-status=square] :is(#mission-form,.mw-unit-source) tbody td:has(.building_list_fms)`;
 
 export const nativeCss = `
 .mw-live { overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
@@ -19,10 +19,15 @@ export const nativeCss = `
 .mw-live[data-view=compact] .mission_patient .progress { height:6px; background:var(--lssr-surface-3); }
 .mw-live[data-view=compact] .mission_patient .progress-bar { height:100%; }
 .mw-live .mw-selection { display:flex; gap:4px; flex-wrap:wrap; margin-top:3px; }
-.mw-live .mw-selection > span { display:flex; align-items:center; justify-content:space-between; gap:5px;
+.mw-live .mw-selection > details { width:100%; min-width:0; }
+.mw-live .mw-selection-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:12px; }
+.mw-live .mw-selection-table :is(th,td) { text-align:start; vertical-align:middle; padding:3px; border-bottom:1px solid var(--lssr-line); }
+.mw-live .mw-selection-table :is(th,td):nth-last-child(-n+2) { width:21%; text-align:center; }
+.mw-live .mw-selection-table small { display:block; }
+.mw-live .mw-selection > span, .mw-live .mw-selection > details > span { display:flex; align-items:center; justify-content:space-between; gap:5px;
     background:var(--lssr-surface-2); padding-inline-start:5px; border-radius:var(--lssr-radius); }
 .mw-live .mw-selection button { min-width:24px; min-height:24px; padding:0 6px; color:inherit; background:transparent; }
-.mw-live:is([data-view=compact],[data-view=table]) .mw-selection > span { width:100%; }
+#mw-area .mw-live[data-view=compact][data-panel=selection] .mw-selection > span { width:100%; }
 .mw-live[data-view=compact] #mission-aao-group .aao-tab.active { display:contents; }
 .mw-live[data-view=compact] #mission_aao_no_category { margin:0; display:flex; flex-wrap:wrap; gap:4px; }
 .mw-live #mission-aao-group .aao_btn { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
@@ -40,9 +45,13 @@ export const nativeCss = `
     min-width:6.5em; }
 #mw-area .mw-live[data-status=square] #mission-form tr td:has(.mission_vehicle_label) { min-width:8em; }
 #mw-area .mw-live[data-status=square][data-view=compact] #mission-form tbody td { font-size:12px; line-height:1.25; }
-#mw-area .mw-live[data-status=square] .mw-unit-source tr > [data-mwa-column=vehicle] { min-width:9em; }
+#mw-area .mw-live[data-status=square] .mw-unit-source tr > [data-mwa-column=vehicle] { min-width:8em; }
 #mw-area .mw-live[data-status=square] .mw-unit-source tr > :is([data-mwa-column=station],[data-mwa-column=owner]) {
-    min-width:6em; }
+    min-width:4em; }
+#mw-area .mw-live[data-status=square] .mw-unit-source tr[data-mwa-footer] .btn {
+    max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+#mw-area .mw-live[data-status=square] .mw-unit-source tr > [data-mwa-column=eta] .btn {
+    max-width:100%; white-space:normal; }
 /* Bootstrap hides individual columns at this breakpoint. Size the remaining
    cells by their content so that the ETA cannot land in a collapsed track. */
 @media (max-width:767px) {
@@ -78,11 +87,8 @@ ${status} {
 }
 ${status} .building_list_fms {
     position:absolute; inset:0 auto 0 0; transform:none; display:grid; place-items:center;
-    width:var(--mw-fms,36px); height:100%; margin:0; padding:0; border-radius:0; font:700 19px/1 var(--mw-mono);
+    width:var(--mw-fms,36px); height:var(--mw-fms,36px); margin:0; padding:0; border-radius:0; font:700 19px/1 var(--mw-mono);
     box-shadow:inset 0 -1px var(--lssr-line);
-}
-${live}[data-status=square] :is(#mission-form,.mw-unit-source) tbody td .building_list_fms {
-    width:var(--mw-fms,36px); height:var(--mw-fms,36px);
 }
 `;
 
@@ -100,6 +106,12 @@ export function duration(value: string) {
     return match && Number(match[3]) < 60 ? Number(match[1] ?? 0) * 3600 + Number(match[2] ?? 0) * 60 + Number(match[3]) : undefined;
 }
 
+// An old clock can remain in the DOM after the game has hidden it.
+export function timerSeconds(timer: HTMLElement | null) {
+    if (!timer?.isConnected || timer.hidden || timer.style.display === 'none' || timer.classList.contains('hidden')) return;
+    return secondsOf(textOf(timer));
+}
+
 /** Forecast labels stay outside the cell's text, which the game reads and replaces every second. */
 export function forecast(doc: Document, host: HTMLElement, t: Text, item: Item) {
     const start = () => doc.querySelector<HTMLElement>('[id^="mission_countdown_start_in"]');
@@ -108,10 +120,9 @@ export function forecast(doc: Document, host: HTMLElement, t: Text, item: Item) 
     let frame = 0;
     const update = () => {
         frame = 0;
-        const scheduled = start();
-        const before = scheduled && !scheduled.hidden ? secondsOf(textOf(scheduled)) : undefined;
+        const before = timerSeconds(start());
         const planned = before !== undefined && before > 0;
-        const remaining = planned ? before : secondsOf(textOf(end()));
+        const remaining = planned ? before : timerSeconds(end());
         for (const cell of cells()) {
             const travel = duration(textOf(cell));
             // Keep the native text available to the game and assistive technology.
@@ -132,10 +143,19 @@ export function forecast(doc: Document, host: HTMLElement, t: Text, item: Item) 
             cell.toggleAttribute('data-mw-late', delta < 0);
         }
     };
-    const observer = new MutationObserver(() => { if (!frame) frame = requestAnimationFrame(update); });
-    for (const source of [start(), end(), doc.getElementById('mission_progress_info'), host]) {
-        if (source) observer.observe(source, { childList: true, characterData: true, subtree: true });
+    const observer = new MutationObserver(records => {
+        if (!frame && records.some(record => !record.attributeName ||
+            (record.target instanceof HTMLElement && record.target.id.startsWith('mission_countdown_')))) {
+            frame = requestAnimationFrame(update);
+        }
+    });
+    const progress = doc.getElementById('mission_progress_info');
+    for (const source of [progress, start(), end()]) {
+        if (!source || progress !== source && progress?.contains(source)) continue;
+        observer.observe(source, { childList: true, characterData: true, subtree: true,
+            attributeFilter: ['hidden', 'style', 'class'] });
     }
+    observer.observe(host, { childList: true, characterData: true, subtree: true });
     frame = requestAnimationFrame(update);
     return () => {
         observer.disconnect();

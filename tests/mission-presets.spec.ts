@@ -45,6 +45,21 @@ test('editing a bundled layout saves a separate copy only after naming it, then 
     expect(presets(store).personal).toHaveLength(2);
 });
 
+test('older SimModus copies regain their presentation without relying on a translated name', () => {
+    const { simMode, ...legacy } = builtins(t)[1];
+    expect(simMode).toBe(true);
+    const copy = { ...legacy, id: 'own-legacy', name: 'Training' };
+    const state = normalizePresets({ version: 1, personal: [copy], active: copy.id });
+    expect(state.personal[0]).toEqual({ ...copy, simMode: true });
+    const file = serializeLayout(state.personal[0], 'source.test')!;
+    expect(parseLayout(file.code)?.layout.simMode).toBe(true);
+    expect(parseLayout(file.json)?.layout.simMode).toBe(true);
+    const custom = { ...copy, root: { ...copy.root, kind: 'column' } };
+    expect(normalizePresets({ version: 1, personal: [custom] }).personal[0].simMode).toBeUndefined();
+    const native = { ...builtins(t)[0], id: 'own-native', name: 'SimModus' };
+    expect(normalizePresets({ version: 1, personal: [native] }).personal[0].simMode).toBeUndefined();
+});
+
 test('both sharing formats include layout data only and survive cross-edition round trips', () => {
     const personal: Layout = {
         id: 'own-private', name: 'Übersicht 🚒', navigation: 'header',

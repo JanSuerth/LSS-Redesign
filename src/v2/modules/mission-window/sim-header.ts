@@ -1,5 +1,8 @@
 import { lineIcon } from './icons.ts';
-import type { Text } from './types.ts';
+import { builtins } from './builtins.ts';
+import { simFrame } from './editor-model.ts';
+import { dockPicked } from './sim-fleet.ts';
+import type { Layout, Text, Tree } from './types.ts';
 
 // Reuse the visible information fields so collapsed or hidden details stay private.
 export function headerFacts(header: HTMLElement, left: Element, id: string, t: Text) {
@@ -55,14 +58,43 @@ ${scope} .mw-sim-number:not(:empty) {
     display:flex; align-items:center; padding:0 10px; font-size:12px; font-weight:600; white-space:nowrap; }
 ${scope} .mw-sim-number { font-family:var(--mw-mono); border-inline-end:1px solid var(--lssr-line); }
 ${scope} .mw-sim-meta { display:block; align-self:center; max-width:19ch; padding:0 8px; font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--lssr-muted); }
-@media (max-width:999px) {
-    ${scope} > .mission_header_info .mw-navigation .mw-nav-label { display:none; }
+${scope} #mission_progress_info.mw-waiting { padding-inline:6px; font-size:12px; text-wrap:balance; }
+${scope} #mission_progress_info > :is(.mission_header_info_progress,span) { margin-inline:0; }
+${scope} > .mission_header_info > .mw-navigation :is(.btn,button,a)[data-mw-nav] { padding-inline:6px; }
+/* Live links use generated labels, while the editor and delegated controls use spans.
+   Keep the direction in the accessible name and leave both arrows and counters in flow. */
+@media (max-width:1240px) {
+    ${scope} > .mission_header_info .mw-navigation .mw-nav-label,
+    ${scope} .mw-navigation #mission_previous_mission_btn[data-mw-label]::after,
+    ${scope} .mw-navigation #mission_next_mission_btn[data-mw-label]::before {
+        position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+    ${scope} > .mission_header_info > .mw-navigation :is(.btn,button,a)[data-mw-nav] { padding-inline:4px; }
     ${scope} .mw-sim-meta { max-width:9ch; }
     ${scope} .mw-sim-number:not(:empty) { padding-inline:6px; }
     ${scope} .mission_header_info #mission_progress_info { flex-basis:100px; padding-inline:8px; }
 }
-@media (max-width:860px) {
-    ${scope} .mw-sim-meta { display:none; }
+@media (max-width:1300px) {
+    ${scope} #mission_progress_info.mw-waiting ~ .mw-sim-state { font-size:12px; padding-inline:6px; }
+    ${scope} #mission_progress_info.mw-waiting ~ .mw-sim-number:not(:empty) { padding-inline:4px; }
+}
+@media (max-width:1040px) {
+    ${scope} .mission_header_info .mw-sim-state { font-size:12px; padding:4px 8px; }
+    ${scope} .mw-sim-meta { max-width:6ch; padding-inline:3px; }
+    ${scope} .mw-tools > select { max-width:94px; font-size:13px; padding-inline:2px; }
+}
+@media (max-width:1000px) {
+    ${scope} .mission_header_info .mw-quick button:has(.mw-symbol) { min-width:26px; padding-inline:2px; }
+    ${scope} #mission_progress_info.mw-waiting ~ .mw-sim-meta { display:none; }
+}
+@media (max-width:900px) {
+    ${scope} .mw-sim-meta, ${scope} .mw-sim-state > .mw-symbol { display:none; }
+    ${scope} .mission_header_info .mw-sim-state { padding-inline:4px; }
+    ${scope} .mission_header_info > .mw-tools { padding-inline:1px; gap:1px; }
+    ${scope} .mission_header_info #mission_progress_info { flex-basis:76px; font-size:12px; padding-inline:4px; gap:4px; }
+    ${scope} #mission_progress_info .mission_header_info_progress { min-width:24px; }
+    ${scope} .mission_header_info #mission_progress_info.mw-waiting {
+        order:2; flex-basis:100%; justify-content:center; padding-block:2px; }
+    ${scope} .mw-sim-number:not(:empty) { padding-inline:3px; font-size:11px; }
 }
 ${scope} :is(.mw-sim-number,.mw-sim-meta):empty { display:none; }
 ${scope} .mw-sim-state {
@@ -72,11 +104,10 @@ ${scope}[data-tone=r] { --mw-tone:var(--lssr-error); --mw-tone-text:var(--lssr-o
 ${scope}[data-tone=y] { --mw-tone:var(--lssr-warning); --mw-tone-text:var(--lssr-on-warning); }
 ${scope}[data-tone=g] { --mw-tone:var(--lssr-success); --mw-tone-text:var(--lssr-on-success); }
 ${scope}[data-tone=b] { --mw-tone:var(--lssr-info); --mw-tone-text:var(--lssr-on-info); }
-${scope} .mw-sim-frame {
-    position:relative; gap:0; grid-template-columns:400px minmax(0,1fr) !important; }
+${scope} .mw-sim-frame { position:relative; gap:0; }
+${scope} .mw-sim-frame:not([data-mwe-track-override]) { grid-template-columns:400px minmax(0,1fr) !important; }
 ${scope} .mw-sim-left {
-    background:var(--lssr-surface-2); border-inline-end:4px solid var(--lssr-surface-3); gap:0;
-    grid-template-rows:140px minmax(152px,27%) minmax(138px,1fr) minmax(144px,1fr) !important; }
+    background:var(--lssr-surface-2); border-inline-end:4px solid var(--lssr-surface-3); gap:0; }
 ${scope} .mw-sim-left .mw-panel { background:transparent; }
 #mw-area .mw-sim-left .mw-panel-title { padding:7px 10px; font-weight:700; }
 ${scope} .mw-sim-left .mw-panel[data-panel=info] > .mw-panel-title { order:-1; }
@@ -89,10 +120,10 @@ ${scope} .mw-sim-left .mw-panel[data-panel=missing]:has(.mw-comparison:not(:empt
     box-shadow:inset 3px 0 var(--lssr-error); }
 ${scope} .mw-sim-rail { display:none; }
 @container (max-width:1199px) {
-    ${scope} .mw-sim-frame { grid-template-columns:320px minmax(0,1fr) !important; }
+    ${scope} .mw-sim-frame:not([data-mwe-track-override]) { grid-template-columns:320px minmax(0,1fr) !important; }
 }
 @container (max-width:999px) {
-    ${scope} .mw-sim-frame { grid-template-columns:48px minmax(0,1fr) !important; }
+    ${scope} .mw-sim-frame[data-kind=row] { grid-template-columns:48px minmax(0,1fr) !important; }
     ${scope} .mw-sim-rail { display:flex; flex-direction:column; align-items:center; gap:4px;
         padding:8px 0; background:var(--lssr-surface-2); overflow:auto; }
     ${scope} .mw-sim-rail button { display:grid; place-items:center; height:36px; width:36px; flex:none; position:relative;
@@ -107,21 +138,43 @@ ${scope} .mw-sim-rail { display:none; }
     ${scope} .mw-sim-left[data-open] { display:grid; position:absolute; inset:0 auto 0 48px;
         z-index:5; width:min(360px,80vw); box-shadow:8px 0 24px #0004; }
 }
-@media (max-width:760px) {
-    ${scope} .mw-sim-state { font-size:12px; padding:4px 8px; }
-    ${scope} #mission_progress_info { flex-basis:88px; padding:0 8px; }
-}
 `;
 
-// The shipped SimModus keeps the original mission title and icon together in
-// the information pane. Its controls, metadata and active updates stay intact.
-export function simHeader(doc: Document, header: HTMLElement, tree: HTMLElement, t: Text) {
-    const stage = header.parentElement!;
-    const frame = tree.querySelector<HTMLElement>('[data-mw-path=""][data-kind=row]');
-    const left = frame?.querySelector<HTMLElement>('[data-mw-path="0"][data-kind=column]');
-    if (!frame || !left) return () => {};
+// Use the same structural checks after a save, an import and in the editor.
+// A moved selection is independent, and a redesigned root must never lose a
+// complete column to a narrow-window rail that has no buttons for its panels.
+export function simColumns(tree: HTMLElement, layout: Layout, t: Text) {
+    const selection = tree.querySelector('.mw-panel[data-panel=selection]');
+    const pair = selection?.parentElement;
+    if (pair?.matches('[data-kind=row]') && pair.querySelector(':scope > [data-panel=dispatch]')
+        && pair.parentElement?.querySelector(':scope > [data-panel=vehicles]')) dockPicked(tree);
+    // Edge docking wraps the original columns in a new split. Find the actual
+    // pair instead of treating its new parent as the SimModus frame.
+    const source = simFrame(layout.root);
+    if (!source || source.node.kind !== 'row') return;
+    const root = source.node;
+    const frame = tree.querySelector<HTMLElement>('[data-mw-path="' + source.path + '"]');
+    const left = frame?.querySelector<HTMLElement>(':scope > [data-kind=column]');
+    if (!frame || !left) return;
+    const defaults = builtins(t).find(item => item.simMode)?.root;
+    if (defaults?.kind !== 'row') return;
+    function apply(element: HTMLElement, node: Tree, base: Tree) {
+        const tracks = (value: Tree) => value.kind === 'panel' ? '' : JSON.stringify(value.sizes);
+        const changed = tracks(node) !== tracks(base) || (node.kind !== 'panel' && node.limits?.some(size => size !== 'auto'));
+        element.toggleAttribute('data-mwe-track-override', !!changed);
+    }
+    apply(frame, root, defaults);
+    apply(left, root.children[0], defaults.children[0]);
     frame.classList.add('mw-sim-frame');
     left.classList.add('mw-sim-left');
+    return { frame, left };
+}
+
+export function simHeader(doc: Document, header: HTMLElement, tree: HTMLElement, layout: Layout, t: Text) {
+    const stage = header.parentElement!;
+    const columns = simColumns(tree, layout, t);
+    if (!columns) return () => {};
+    const { frame, left } = columns;
     left.id = 'mw-sim-left';
     const general = header.querySelector<HTMLElement>('#mission_general_info');
     const anchor = doc.createComment('mission title');

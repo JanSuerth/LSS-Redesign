@@ -63,7 +63,10 @@ test('mission layout code and JSON imports protect bundled layouts, with confirm
         buffer: Buffer.from(JSON.stringify({ ...json, name: 'Study', navigation: 'header', edition: 'other.test' })),
     });
     await button('Overwrite').click();
-    await expect(settings.getByText(/another game edition/u)).toBeVisible();
+    const imported = settings.getByText(/another game edition/u);
+    await expect(imported).toBeVisible();
+    await expect(imported).toContainText('Resource suggestion');
+    await expect(imported).toContainText('Reply templates');
     await copy.getByRole('button', { name: 'Activate' }).click();
     await copy.locator('[aria-expanded]').click();
     page.once('dialog', dialog => dialog.dismiss());

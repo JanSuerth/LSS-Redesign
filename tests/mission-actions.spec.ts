@@ -94,7 +94,7 @@ test('filter preferences persist per layout and remain separate from shortcuts',
     await list.locator('details[data-category=mission] summary').click();
     await expect(list.locator('[data-entry=finish]')).toBeHidden();
     await page.locator('#mw-layout').selectOption('sim');
-    await expect(page.locator('.mission_header_info .mw-quick button')).toHaveCount(5);
+    await expect(page.locator('.mission_header_info .mw-quick button')).toHaveCount(4);
     await expect(page.locator('.mw-action-filters button').first()).toHaveAttribute('aria-pressed', 'false');
     await page.locator('#mw-layout').selectOption('own-actions');
     await expect(list.locator('[data-entry=finish]')).toBeHidden();
@@ -253,7 +253,9 @@ for (const [width, theme] of [[1280, 'light'], [640, 'dark']] as const) {
         await page.setViewportSize({ width, height: 760 });
         await open(page, {}, 'kind=own&theme=' + theme);
         await page.selectOption('#mw-layout', 'sim');
-        const finish = page.locator('.mw-quick [data-mw-action=finish]');
+        await expect(page.locator('.mw-quick [data-mw-action=finish]')).toHaveCount(0);
+        await page.locator('.mw-sim-frame > .mw-tabs > .mw-tabbar button').nth(3).click();
+        const finish = page.locator('.mw-action-list [data-mw-action=finish]');
         await expect(finish).toBeVisible();
         await expect(finish).toContainText('Costs coins');
         await expect(finish).toHaveAccessibleName(/Costs coins/);
@@ -276,7 +278,7 @@ for (const [width, theme] of [[1280, 'light'], [640, 'dark']] as const) {
         expect(audit.violations.map(rule => [rule.id, rule.nodes[0].target])).toEqual([]);
         await page.locator('#mw-edit').click();
         const editor = page.locator('.lssr-mw-editor');
-        await expect(editor.locator('.mw-quick [data-mw-action=finish]')).toHaveJSProperty('inert', true);
+        await expect(editor.locator('.mw-quick [data-mw-action=finish]')).toHaveCount(0);
         await expect(editor.locator('.mw-action-rail')).toHaveJSProperty('inert', true);
         await expect(page.locator('body')).toHaveAttribute('data-presses', 'finish,');
     });
@@ -305,7 +307,8 @@ test('SimModus asks before spending coins when there is no native confirmation',
     await open(page, {}, 'kind=own');
     await page.selectOption('#mw-layout', 'sim');
     await page.locator('#mission_finish_now_btn').evaluate(el => el.removeAttribute('data-confirm'));
-    const finish = page.locator('.mw-quick [data-mw-action=finish]');
+    await page.locator('.mw-sim-frame > .mw-tabs > .mw-tabbar button').nth(3).click();
+    const finish = page.locator('.mw-action-list [data-mw-action=finish]');
     const messages: string[] = [];
     page.on('dialog', async dialog => {
         messages.push(dialog.message());

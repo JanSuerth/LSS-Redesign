@@ -31,7 +31,7 @@ dialog.lssr-mw-editor {
     display:grid; place-items:center; width:40px; height:40px; flex:none;
     background:var(--mw-tone); color:var(--mw-tone-text);
 }
-.lssr-mw-editor .mw-sim-left > .mw-panel { min-height:min-content; }
+.lssr-mw-editor .mw-sim-left:not([data-mwe-track-override]) > .mw-panel { min-height:min-content; }
 .lssr-mw-editor .mwe-data[data-panel=info] .mwe-sample-line { padding:0; border:0; }
 .lssr-mw-editor .mwe-current { outline:2px solid var(--lssr-link); outline-offset:-2px; }
 .lssr-mw-editor .mwe-bar {

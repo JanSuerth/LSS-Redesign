@@ -230,6 +230,7 @@ missionWindow:
     prisoners: "Prisoners"
     log: "Mission log"
     actions: "Mission actions"
+    shortcuts: "Action shortcuts"
     dispatch: "Dispatch bar"
   vehicleSuggestion: "Resource suggestion"
   vehicleSuggestionAbout: "Suggest available vehicles for outstanding requirements."
@@ -319,7 +320,7 @@ missionWindow:
     off: "Off"
     header: "Header"
     footer: "Footer"
-    panel: "Action panel"
+    panel: "Separate shortcuts panel"
     reload: "Reload mission"
     help: "Mission help"
     recall: "Recall vehicles"
@@ -365,6 +366,13 @@ missionWindow:
     tokenpatients: "Patient count"
     tokenmy_vehicles_en_route: "My vehicles en route"
     tokenarrival: "Last arrival of my vehicles"
+    tokenmy_vehicles_on_scene: "My vehicles on scene"
+    tokenmy_vehicles_total: "All my assigned vehicles"
+    tokenfirst_arrival: "First arrival of my vehicles"
+    tokenlast_arrival: "Last arrival of my vehicles"
+    tokenpatients_with_open_needs: "Patients with outstanding needs"
+    tokenprisoners: "Prisoner count"
+    tokenaffected_people: "Affected people"
     requirements: "Requirement"
     estimated: "Estimated remaining"
   editor:
@@ -508,6 +516,7 @@ missionWindow:
     helpPrisoners: "Prisoner transport"
     helpLog: "Mission log and replies"
     helpActions: "Available mission actions"
+    helpShortcuts: "Shortcuts configured in Mission actions"
     helpDispatch: "Dispatch controls and enabled features"
     clearMode: "Clear selection"
     now: "Immediately"
@@ -538,6 +547,7 @@ missionWindow:
     labelCrew: "Crew"
     labelOwner: "Player"
     labelActions: "Actions"
+    labelShortcuts: "Action shortcuts"
     labelName: "Name"
     labelProgress: "Progress"
     labelNeeds: "Needs"
@@ -643,6 +653,7 @@ missionWindow:
     code: Layout code
     importCode: Import code
     imported: "Imported “{name}”."
+    disabledFeatures: "These features are turned off in this edition: {names}."
     edition: This layout comes from another game edition. Panels without data keep their place and show N/A.
     conflict: "“{name}” already exists. How would you like to import this layout?"
     overwrite: Overwrite

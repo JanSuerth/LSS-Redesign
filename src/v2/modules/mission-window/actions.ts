@@ -10,6 +10,7 @@ const multiple = new Set(['requests', 'unitRecall', 'groupRecall', 'distance']);
 export function mountActions(doc: Document, body: HTMLElement, item: Item, t: Text, header: HTMLElement, footer: HTMLElement) {
     const store = storeFor(doc.location.hostname);
     const layout = doc.querySelector<HTMLSelectElement>('#mw-layout')?.value ?? 'native';
+    const simMode = !!header.closest('.mw-stage[data-sim-mode]');
     const key = 'mission.actions.' + layout;
     const saved = store.get(key);
     const preferences = new Set(Array.isArray(saved) ? saved.filter(s => typeof s === 'string'
@@ -31,7 +32,11 @@ export function mountActions(doc: Document, body: HTMLElement, item: Item, t: Te
     quick.setAttribute('aria-label', t('option.position'));
     if (item.quickPosition === 'header') header.append(quick);
     if (item.quickPosition === 'footer') footer.append(quick);
-    if (item.quickPosition === 'panel') body.prepend(quick);
+    if (item.quickPosition === 'panel') {
+        // Old saved layouts kept their shortcuts inside Actions.
+        const slot = body.closest('#mw-area')?.querySelector<HTMLElement>('.mw-live[data-panel=shortcuts]');
+        (slot ?? body).prepend(quick);
+    }
     const dialog = doc.createElement('dialog');
     dialog.className = 'mw-action-options';
     doc.body.append(dialog);
@@ -134,7 +139,7 @@ export function mountActions(doc: Document, body: HTMLElement, item: Item, t: Te
         trigger.setAttribute('aria-label', label);
         trigger.onclick = shortcut.onclick = event => activate(event, id, name);
         star.onclick = () => update(id, !preferences.has(id));
-        const group = groupFor(actionGroup(id, layout === 'sim'));
+        const group = groupFor(actionGroup(id, simMode));
         group.append(row);
         entries.set(id, { row, star, trigger, shortcut, state, group, done: false, available: 0 });
     }
@@ -143,8 +148,10 @@ export function mountActions(doc: Document, body: HTMLElement, item: Item, t: Te
         if (entry) quick.append(entry.shortcut);
     }
     quick.hidden = !quick.childElementCount;
+    const emptySlot = quick.closest('.mw-live[data-panel=shortcuts]')?.querySelector<HTMLElement>('.mw-empty');
+    if (emptySlot) emptySlot.hidden = !quick.hidden;
     list.append(none);
-    const sim = layout === 'sim' ? simActionFilters(list, filters, item, t, filter) : null;
+    const sim = simMode ? simActionFilters(list, filters, item, t, filter) : null;
 
     function filter() {
         const onlyStars = option('favorites') && preferences.has('onlyFavorites');
@@ -182,11 +189,11 @@ export function mountActions(doc: Document, body: HTMLElement, item: Item, t: Te
             const choices = targets(doc, id);
             for (const choice of choices) mapped.add(choice.node);
             entry.done = completed(id);
-            const countRequests = layout === 'sim' && id === 'requests';
+            const countRequests = simMode && id === 'requests';
             const available = countRequests ? choices.filter(choice => enabled(choice.node)).length
                 : Number(!entry.done && choices.some(choice => enabled(choice.node)));
             entry.available = available;
-            if (layout === 'sim' && !list.hidden && !item.hiddenColumns?.includes(id) && (countRequests || id === 'reload')) {
+            if (simMode && !list.hidden && !item.hiddenColumns?.includes(id) && (countRequests || id === 'reload')) {
                 open += available;
             }
             const status = word(entry.done ? 'done' : !entry.available ? 'unavailable' : id === 'finish' ? 'paid' : 'available');
@@ -194,7 +201,7 @@ export function mountActions(doc: Document, body: HTMLElement, item: Item, t: Te
                 : id === 'finish' ? choices[0]?.label : multiple.has(id) ? choices.length : '';
             labels.set(id, detail ? status + ' · ' + detail : status);
         }
-        if (layout === 'sim' && list.dataset.mwOpen !== String(open)) list.dataset.mwOpen = String(open);
+        if (simMode && list.dataset.mwOpen !== String(open)) list.dataset.mwOpen = String(open);
         // A game update may introduce an action shape we do not recognise. Keep the
         // original field accessible rather than hiding a control with no equivalent.
         if (native) {

@@ -1,4 +1,4 @@
-export const panels = ['info', 'situation', 'help', 'requirements', 'missing', 'aao', 'vehicles', 'assigned', 'selection', 'patients', 'care', 'prisoners', 'log', 'actions', 'dispatch'] as const;
+export const panels = ['info', 'situation', 'help', 'requirements', 'missing', 'aao', 'vehicles', 'assigned', 'selection', 'patients', 'care', 'prisoners', 'log', 'actions', 'shortcuts', 'dispatch'] as const;
 export type Panel = typeof panels[number];
 export type Item = { kind: 'panel'; panel: Panel; view?: string; hidden?: string[]; order?: string[]; collapsed?: string[];
     simMode?: boolean;
@@ -61,6 +61,8 @@ export type Group = {
 };
 export type Tree = Item | Group;
 export interface Layout {
+    /** SimModus presentation survives copying, renaming and cross-edition sharing. */
+    simMode?: boolean;
     id: string;
     name: string;
     root: Tree;

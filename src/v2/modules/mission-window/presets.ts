@@ -1,5 +1,6 @@
 // Mission layouts have their own per-edition store. Only layout data crosses the sharing boundary (#237).
 import type { Store } from '../../core/storage.ts';
+import { simFrame } from './editor-model.ts';
 import { builtins } from './builtins.ts';
 import { panels, type Group, type Layout, type Panel, type Text, type Tree } from './types.ts';
 
@@ -168,7 +169,12 @@ function readLayout(raw: unknown, id: string): Layout | null {
     if (!record(raw) || !validName(raw.name)) return null;
     const root = readTree(raw.root);
     if (!root || (raw.navigation !== 'footer' && raw.navigation !== 'header')) return null;
-    const layout = { id, name: cleanName(raw.name), root, navigation: raw.navigation } satisfies Layout;
+    const layout: Layout = { id, name: cleanName(raw.name), root, navigation: raw.navigation };
+    // Before the layout marker, only the four SimModus fleet panels carried the flag.
+    const fleetCount = (node: Tree): number => node.kind === 'panel' ? Number(!!node.simMode)
+        : node.children.reduce((sum, child) => sum + fleetCount(child), 0);
+    if (typeof raw.simMode === 'boolean') layout.simMode = raw.simMode;
+    else if (fleetCount(root) === 4 && simFrame(root)) layout.simMode = true;
     return new TextEncoder().encode(JSON.stringify(layout)).length <= maxBytes ? layout : null;
 }
 
@@ -272,8 +278,8 @@ export function saveDraft(doc: Document, store: Store, t: Text, draft: Layout, d
 export function serializeLayout(layout: Layout, edition: string) {
     const safe = readLayout(layout, '');
     if (!safe) return null;
-    const { name, root, navigation } = safe;
-    const json = JSON.stringify({ format: 'lssr-mission', version: 1, edition, name, root, navigation });
+    const { name, root, navigation, simMode } = safe;
+    const json = JSON.stringify({ format: 'lssr-mission', version: 1, edition, name, root, navigation, simMode });
     const data = new TextEncoder().encode(json);
     let bytes = '';
     for (let i = 0; i < data.length; i += 8192) bytes += String.fromCharCode(...data.subarray(i, i + 8192));

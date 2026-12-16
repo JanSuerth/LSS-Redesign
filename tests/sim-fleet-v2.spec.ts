@@ -173,3 +173,102 @@ test('partial availability preserves suggestions and undo restores their reasons
     await expect(gap).toContainText('1 × ELW 1');
     expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
 });
+
+test('the extended selection table keeps live station, travel time and per-vehicle removal', async ({ page }) => {
+    await page.addInitScript(() => {
+        const root = { kind: 'column', children: [
+            { kind: 'panel', panel: 'vehicles' },
+            { kind: 'panel', panel: 'selection', view: 'table' },
+        ] };
+        localStorage.setItem('lssr2:game.test:mission.presets', JSON.stringify({ version: 1, active: 'own-list',
+            personal: [{ name: 'Table', id: 'own-list', root, navigation: 'footer' }] }));
+    });
+    await page.goto('https://game.test/missions/1?kind=own&vehicleTable&lang=en');
+    const boxes = page.locator('#mission-form .vehicle_checkbox');
+    await boxes.first().check();
+    await boxes.nth(1).check();
+    const table = page.locator('.mw-selection table');
+    await expect(table.getByRole('columnheader')).toHaveText(['Vehicle', 'Station', 'Travel time', 'Remove']);
+    const first = table.locator('tbody tr').first();
+    await expect(first.locator('td')).toHaveText(['Engine 12-131', 'Fire station Sampletown Centre', '0:10', '×']);
+    await page.locator('.alarm_distance_0_1').evaluate(el => { el.firstChild!.nodeValue = '01:30'; });
+    await expect(first.locator('td').nth(2)).toHaveText('1:30');
+    await first.getByRole('button').press('Enter');
+    await expect(boxes.first()).not.toBeChecked();
+    await expect(boxes.nth(1)).toBeChecked();
+    await expect(first.getByRole('button')).toBeFocused();
+    await first.getByRole('button').press('Enter');
+    await expect(table).toHaveCount(0);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});
+
+test('the service filter works by itself and follows organization updates', async ({ page }) => {
+    await page.addInitScript(() => {
+        const root = { kind: 'panel', panel: 'vehicles', disabledOptions: ['search', 'matching', 'selected', 'available', 'travel'] };
+        localStorage.setItem('lssr2:game.test:mission.presets', JSON.stringify({ version: 1, active: 'own-service',
+            personal: [{ name: 'Service', id: 'own-service', root, navigation: 'footer' }] }));
+    });
+    await page.goto('https://game.test/missions/1?kind=own&vehicleTable&lang=en');
+    const boxes = page.locator('#mission-form .vehicle_checkbox');
+    await boxes.first().evaluate(box => box.setAttribute('data-organization', 'Fire'));
+    const service = page.locator('.mw-filters select');
+    await expect(service).toBeVisible();
+    await service.selectOption('Fire');
+    await expect(page.locator('#mission-form .vehicle_checkbox:visible')).toHaveCount(1);
+    await boxes.nth(2).evaluate(box => box.closest('tr')!.setAttribute('data-organisation', 'Fire'));
+    await expect(page.locator('#mission-form .vehicle_checkbox:visible')).toHaveCount(2);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});
+
+test('travel filter follows live changes to an existing text node', async ({ page }) => {
+    await page.goto('https://game.test/missions/1?kind=own&vehicleTable&lang=en');
+    await page.locator('.mw-live[data-panel=vehicles] [data-filter=travel]').fill('1');
+    const boxes = page.locator('#mission-form .vehicle_checkbox:visible');
+    await expect(boxes).toHaveCount(1);
+    await page.locator('.alarm_distance_1_1').evaluate(el => { el.firstChild!.nodeValue = '00:35'; });
+    await expect(boxes).toHaveCount(2);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});
+
+test('editor and live views respect hidden categories, AAO settings and extended selection fields', async ({ page }) => {
+    await page.addInitScript(() => {
+        const root = { kind: 'column', children: [
+            { kind: 'panel', panel: 'aao', view: 'compact', simMode: true, hidden: ['filters'],
+                disabledOptions: ['search', 'indicators', 'match', 'collapse'] },
+            { kind: 'panel', panel: 'vehicles', simMode: true, hidden: ['filters'], disabledOptions: ['search', 'matching'] },
+            { kind: 'panel', panel: 'selection', view: 'table', groupByType: true },
+        ] };
+        localStorage.setItem('lssr2:game.test:mission.presets', JSON.stringify({ version: 1, active: 'own-fields',
+            personal: [{ name: 'Fields', id: 'own-fields', root, navigation: 'footer' }] }));
+    });
+    await page.goto('https://game.test/missions/1?kind=own&vehicleTable&aaoGrid&lang=en');
+    await expect(page.locator('.mw-live[data-panel=vehicles] .mw-free input')).toHaveCount(0);
+    await expect(page.locator('.mw-live[data-panel=vehicles] #tabs')).toBeHidden();
+    await expect(page.locator('.mw-live[data-panel=aao] .aao_btn .label:visible')).toHaveCount(0);
+    await page.locator('#mw-edit').click();
+    const editor = page.locator('dialog.lssr-mw-editor .mw-stage');
+    await expect(editor.locator('.mw-live[data-panel=vehicles] .mw-free')).toHaveCount(1);
+    const vehicles = editor.locator('.mw-live[data-panel=vehicles]');
+    await expect(vehicles.locator('.mw-free input')).toHaveCount(0);
+    await expect(vehicles.locator('ul[data-mwe-node=tabs]')).toHaveCount(0);
+    await expect(editor.locator('.mw-live[data-panel=aao] .aao_btn .label, .mw-filters input')).toHaveCount(0);
+    await expect(editor.locator('.mw-selection details .mw-selection-table tbody tr')).toHaveCount(2);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});
+
+test('native AAO checkbox changes followed by a counter text update refresh picked rows', async ({ page }) => {
+    await page.goto('https://game.test/missions/1?kind=own&lang=en&vehicleTable&liveBar');
+    await page.selectOption('#mw-layout', 'sim');
+    const box = page.locator('#mission-form input.vehicle_checkbox').first();
+    await expect(box).toBeVisible();
+    // The game can update checkbox properties and an existing text node without firing change.
+    for (const checked of [true, false]) {
+        await box.evaluate((node, value) => {
+            (node as HTMLInputElement).checked = value;
+            document.querySelector('#container_navbar_alarm .vehicle_amount_selected')!.firstChild!.nodeValue = value ? '1' : '0';
+        }, checked);
+        await expect(page.locator('.mw-picked button')).toHaveCount(Number(checked));
+    }
+    await expect(box).toBeVisible();
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});

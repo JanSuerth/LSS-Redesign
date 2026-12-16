@@ -1,7 +1,8 @@
 import { indicators } from './indicators.ts';
 // Layout editing (#242) lives in a modal preview. The actual mission stays mounted and inert.
 import { addPanelSettings } from './options.ts';
-import { acceptsTabs, dock, panelCounts, positions, prepareTabs, removeNode, reorder, repeatable, type Position, type Zone } from './editor-model.ts';
+import { sampleShortcuts } from './editor-activity.ts';
+import { acceptsTabs, dock, itemOf, syncShortcuts, panelCounts, positions, prepareTabs, removeNode, reorder, repeatable, type Position, type Zone } from './editor-model.ts';
 import { previewNode } from './editor-dom.ts';
 import { previewSimLayout, sampleHeader } from './editor-preview.ts';
 import { previewCss } from './editor-preview-style.ts';
@@ -18,7 +19,7 @@ const categories: Record<string, Panel[]> = {
     units: ['assigned'],
     people: ['patients', 'care', 'prisoners'],
     communication: ['log'],
-    actions: ['actions'],
+    actions: ['actions', 'shortcuts'],
 };
 const directions = ['left', 'top', 'bottom', 'right'] as const;
 const pages = ['segments', 'properties', 'layout'] as const;
@@ -81,7 +82,6 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
     notice.setAttribute('role', 'status');
     const original = structuredClone(layout);
     prepareTabs(original.root, true);
-    const originalGroups = new Map(positions(original.root).map(pos => [pos.path, pos.node]));
     let draft = structuredClone(original);
     let tree: ReturnType<typeof renderTree> | undefined;
     let selected: Item | undefined;
@@ -115,7 +115,7 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
     modal.append(el('style', '', previewCss() + editorCss), canvas, tool);
     doc.body.append(modal);
     modal.showModal();
-    const stopWatching = floatTool(modal, tool, handle, corner, draft.id === 'sim');
+    const stopWatching = floatTool(modal, tool, handle, corner, !!draft.simMode);
     modal.addEventListener('keydown', event => {
         if (event.key === 'Escape') {
             event.preventDefault();
@@ -149,6 +149,9 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
             if (parent?.measured?.[index]) measured.set(node, parent.kind + JSON.stringify(node));
         }
         action();
+        syncShortcuts(draft, before);
+        const actions = itemOf(draft, 'actions');
+        if (actions && actions.quickPosition !== itemOf(before, 'actions')?.quickPosition) reveal(actions);
         prepareTabs(draft.root);
         const all = positions(draft.root);
         for (const { parent, node, index } of all) {
@@ -184,7 +187,7 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
         if (selected && !positions(draft.root).some(p => p.node === selected)) selected = undefined;
         drawCanvas();
         // Widths are now known, including for groups just moved to a different column.
-        const measured = (draft.id !== 'sim' || history.length) && measureAutomatic(canvas, draft.root, t);
+        const measured = (!draft.simMode || history.length) && measureAutomatic(canvas, draft.root, t);
         if (measured && history.length) {
             for (const { node, path } of positions(draft.root)) {
                 if (node.kind === 'panel' || node.kind === 'tabs' || !node.measured?.length) continue;
@@ -328,7 +331,7 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
     function drawCanvas() {
         tree?.dispose();
         cards.clear();
-        const sim = draft.id === 'sim';
+        const sim = !!draft.simMode;
         stage.toggleAttribute('data-sim-mode', sim);
         const general = sampleHeader(header, footer, draft, scenario.value, t);
         if (!panelCounts(draft.root).size) {
@@ -338,7 +341,12 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
         // Before the first edit, use the preset's shipped tracks. Measurements
         // made for a saved draft must not resize an untouched preview.
         const root = history.length ? draft.root : original.root;
-        tree = renderTree(doc, root, t, item => sample(doc, item, scenario.value, t, sim), true);
+        const actions = itemOf(draft, 'actions');
+        tree = renderTree(doc, root, t, item => {
+            const body = sample(doc, item, scenario.value, t, sim);
+            if (item.panel === 'shortcuts' && actions) body.replaceChildren(sampleShortcuts(doc, actions, t));
+            return body;
+        }, true);
         data.replaceChildren(tree, footer);
         for (const { node, path } of positions(draft.root)) {
             const group = data.querySelector<HTMLElement>('[data-mw-path="' + path + '"]');
@@ -348,11 +356,6 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
                 continue;
             }
             if (node.kind !== 'tabs') {
-                const original = originalGroups.get(path);
-                if (sim && original?.kind === node.kind) {
-                    const trackChanged = JSON.stringify([node.sizes, node.limits]) !== JSON.stringify([original.sizes, original.limits]);
-                    group.toggleAttribute('data-mwe-track-override', trackChanged);
-                }
                 splitHandles(node, group);
                 continue;
             }
@@ -365,7 +368,7 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
                 tabDrag(tab, node, index);
             }
         }
-        if (sim) previewSimLayout(tree, general, t);
+        if (sim) previewSimLayout(tree, general, draft, t);
         indicators(doc, tree, t, true);
         if (pending) choose(pending);
         retainFocus();
@@ -485,6 +488,7 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
                 };
                 group.append(el('summary', '', label(category)));
                 for (const id of ids) {
+                    if (id === 'shortcuts' && !counts.has('actions')) continue;
                     const count = counts.get(id) ?? 0;
                     const used = count && !repeatable.has(id);
                     if (available && used) continue;
@@ -584,7 +588,7 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
         };
         const views = item.panel === 'help' ? ['compact', 'table', 'compare']
             : item.panel === 'requirements' ? ['compact', 'table'] : ['native', 'compact', 'table'];
-        if (item.panel !== 'situation') setting('view', views, views.includes(item.view ?? '') ? item.view! : views[0], v => { item.view = v; });
+        if (item.panel !== 'situation' && item.panel !== 'shortcuts') setting('view', views, views.includes(item.view ?? '') ? item.view! : views[0], v => { item.view = v; });
         if (item.panel === 'dispatch') {
             setting('clearMode', ['now', 'confirm', 'undo'], item.clearMode ?? 'undo',
                 v => { item.clearMode = v as Item['clearMode']; });
@@ -646,7 +650,8 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
         if (item.panel === 'selection') {
             section.append(check(label('estimate'), item.estimate !== false, v => mutate(() => { item.estimate = v; })));
         }
-        addPanelSettings(doc, section, item, t, action => mutate(action));
+        const settings = item.panel === 'shortcuts' ? itemOf(draft, 'actions') : item;
+        if (settings) addPanelSettings(doc, section, settings, t, action => mutate(action));
         // Each split controls one dimension. Walk outward to find the nearest divider for each axis.
         let child: Tree = item;
         const seen = new Set<string>();
@@ -696,7 +701,7 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
             section.append(line, field(label(parent.kind === 'row' ? 'maxWidth' : 'maxHeight'), maximum));
         }
         if (['assigned', 'patients', 'care', 'prisoners'].includes(item.panel)) columnControls(item, item.panel === 'assigned');
-        if (item.group) return;
+        if (item.group || item.panel === 'shortcuts') return;
         section.append(el('strong', '', label('fields')));
         const keys = ordered(item);
         keys.forEach((key, index) => {

@@ -1,5 +1,4 @@
-import { featureOn } from '../../core/modules.ts';
-import { storeFor } from '../../core/storage.ts';
+import { suggestionScopes } from './people-suggestions.ts';
 import { previewElements } from './editor-dom.ts';
 import { careCell, careCount, careHeading, careListFields, careSummaryFields } from './people.ts';
 import type { Item, Text } from './types.ts';
@@ -41,8 +40,7 @@ export function sampleCare(doc: Document, item: Item, key: string, t: Text, coun
         details.setAttribute('aria-expanded', 'false');
         controls.append(details);
     }
-    const enabled = featureOn(storeFor(doc.location.hostname), 'vehicleSuggestion');
-    const suggestions = (scope: 'all' | 'single') => enabled && (!item.peopleSuggestions || item.peopleSuggestions.includes(scope));
+    const suggestions = suggestionScopes(doc, item);
     if (suggestions('all')) controls.append(button(label('suggestAll'), 'btn btn-xs btn-default mwp-suggest'));
     const columns = visible(listFields);
     if (!columns.length || (!custom && !suggestions('single'))) return [controls];

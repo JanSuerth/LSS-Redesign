@@ -199,6 +199,50 @@ export function nativePanels(doc: Document, t: Text) {
         }
     }
 
+    function peopleSlots(item: Item): [string, string][] {
+        if (item.panel === 'patients') return [
+            ['summary', '#patient_button_form'], ['summary', '#patient_missing_requirements'], ['list', '#patient_full_view'],
+        ];
+        if (item.panel === 'care') return [['summary', '.alert:has(#tooltip-affected_people)']];
+        return [['summary', '#prisoner_button_form'], ['list', '#prisoner_full_view, #mission_prisoners']];
+    }
+
+    // List contents are handled by the individual panels. Rebind those handlers only
+    // when the game removes, replaces or first inserts a complete native block.
+    function observePeople(root: HTMLElement, item: Item, mount: () => () => void) {
+        const slots = peopleSlots(item).map(([key, selector]) => ({
+            key, selector, target: root.querySelector<HTMLElement>('[data-field=' + key + ']')!,
+            source: root.querySelector<HTMLElement>(selector),
+        }));
+        const empty = root.querySelector<HTMLElement>('.mw-empty')!;
+        function visibility() {
+            for (const { target } of slots) {
+                (target.closest('details') ?? target).hidden = !slots.some(slot => slot.target === target && slot.source);
+            }
+            empty.hidden = slots.some(slot => slot.source && !item.hidden?.includes(slot.key));
+        }
+        visibility();
+        let dispose = mount();
+        const observer = new MutationObserver(records => {
+            if (!records.some(record => [...record.addedNodes, ...record.removedNodes].some(node =>
+                node instanceof HTMLElement && slots.some(slot => node === slot.source || node.matches(slot.selector))))) return;
+            const next = slots.map(slot => slot.target.querySelector<HTMLElement>(slot.selector) ?? one(slot.selector));
+            if (next.every((node, i) => node === slots[i].source)) return;
+            dispose();
+            slots.forEach((slot, i) => {
+                slot.source = next[i];
+                if (slot.source && !slot.target.contains(slot.source)) move(slot.source, slot.target);
+            });
+            visibility();
+            dispose = mount();
+        });
+        for (const node of [scope, byId('col_left'), byId('col_right'), byId('col_left')?.parentElement]) {
+            if (node) observer.observe(node, { childList: true });
+        }
+        for (const { target } of slots) observer.observe(target, { childList: true, subtree: item.panel === 'care' });
+        return () => { observer.disconnect(); dispose(); };
+    }
+
     function content(item: Item) {
         const root = div();
         root.className = 'mw-live';
@@ -353,15 +397,14 @@ export function nativePanels(doc: Document, t: Text) {
                 }
                 break;
             case 'patients':
-                add('summary', byId('patient_button_form'), byId('patient_missing_requirements'));
-                add('list', byId('patient_full_view'));
-                break;
             case 'care':
-                add('summary', byId('tooltip-affected_people')?.closest<HTMLElement>('.alert'));
-                break;
             case 'prisoners':
-                add('summary', byId('prisoner_button_form'));
-                add('list', byId('prisoner_full_view') ?? byId('mission_prisoners'));
+                // Keep insertion points even when the game adds the first list later.
+                for (const [key, selector] of peopleSlots(item)) {
+                    const target = field(key);
+                    const source = one(selector);
+                    if (source) move(source, target);
+                }
                 break;
             case 'log': {
                 add('reply', byId('new_mission_reply'));
@@ -418,5 +461,5 @@ export function nativePanels(doc: Document, t: Text) {
         for (const undo of cleanup.reverse()) undo();
         style.remove();
     }
-    return { content, restore };
+    return { content, restore, observePeople };
 }

@@ -221,3 +221,39 @@ test('German planned police requirements use both MEK vehicle types and motorcyc
     await expect(row(page, 'MEK-Fahrzeuge')).toHaveText(['MEK-Fahrzeuge', '2', '0', '2', '0']);
     await expect(row(page, 'Polizeimotorräder')).toHaveText(['Polizeimotorräder', '1', '0', '0', '1']);
 });
+
+test('a hidden deadline stops both forecasts and a replacement clock can take over', async ({ page }) => {
+    await open(page);
+    const scheduled = page.locator(countdownSelector);
+    const planned = page.locator(tableSelector);
+    const available = page.locator('#mission-form .alarm_distance_0_1');
+    const driving = page.locator('#vehicle_drive_1');
+    await expect(available).toHaveAttribute('data-mw-arrival', 'Bis zum Start');
+    await expect(driving).toHaveAttribute('data-mw-arrival', 'Bis zum Start');
+    await scheduled.evaluate(el => {
+        const end = document.createElement('span');
+        end.id = 'mission_countdown_current';
+        end.textContent = '00:01:00';
+        document.getElementById('mission_progress_info')!.append(end);
+        (el as HTMLElement).style.display = 'none';
+    });
+    await expect(planned).toBeHidden();
+    await expect(available).toHaveAttribute('data-mw-arrival', 'Vor Einsatzende');
+    await expect(driving).toHaveAttribute('data-mw-arrival', 'Nach Einsatzende');
+    const end = page.locator('#mission_countdown_current');
+    await end.evaluate(el => el.setAttribute('hidden', ''));
+    await expect(available).not.toHaveAttribute('data-mw-arrival');
+    await expect(driving).not.toHaveAttribute('data-mw-arrival');
+    await expect(available).toHaveAttribute('data-mw-time', '0:10');
+    await scheduled.evaluate(el => {
+        const next = el.cloneNode(true) as HTMLElement;
+        next.style.display = '';
+        el.replaceWith(next);
+    });
+    await expect(planned).toBeVisible();
+    await expect(driving).toHaveAttribute('data-mw-arrival', 'Bis zum Start');
+    await scheduled.evaluate(el => el.classList.add('hidden'));
+    await expect(planned).toBeHidden();
+    await expect(driving).not.toHaveAttribute('data-mw-arrival');
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});

@@ -230,6 +230,7 @@ missionWindow:
     prisoners: "Gefangene"
     log: "Rückmeldungen"
     actions: "Einsatzaktionen"
+    shortcuts: "Aktionsleiste"
     dispatch: "Alarmierungsleiste"
   vehicleSuggestion: "Ressourcen-Vorschlag"
   vehicleSuggestionAbout: "Verfügbare Fahrzeuge für offene Anforderungen vorschlagen."
@@ -319,7 +320,7 @@ missionWindow:
     off: "Aus"
     header: "Kopfzeile"
     footer: "Fußleiste"
-    panel: "Aktionssegment"
+    panel: "Separate Aktionsleiste"
     reload: "Einsatz neu laden"
     help: "Einsatzhilfe"
     recall: "Fahrzeuge zurückalarmieren"
@@ -365,6 +366,13 @@ missionWindow:
     tokenpatients: "Patientenzahl"
     tokenmy_vehicles_en_route: "Meine Fahrzeuge auf Anfahrt"
     tokenarrival: "Letzte Ankunft meiner Fahrzeuge"
+    tokenmy_vehicles_on_scene: "Meine Fahrzeuge vor Ort"
+    tokenmy_vehicles_total: "Alle meine eingesetzten Fahrzeuge"
+    tokenfirst_arrival: "Erste Ankunft meiner Fahrzeuge"
+    tokenlast_arrival: "Letzte Ankunft meiner Fahrzeuge"
+    tokenpatients_with_open_needs: "Patienten mit offenem Bedarf"
+    tokenprisoners: "Anzahl Gefangener"
+    tokenaffected_people: "Anzahl Betroffener"
     requirements: "Anforderung"
     estimated: "Offen (geschätzt)"
   editor:
@@ -508,6 +516,7 @@ missionWindow:
     helpPrisoners: "Gefangenentransport"
     helpLog: "Einsatzverlauf und Rückmeldungen"
     helpActions: "Verfügbare Einsatzaktionen"
+    helpShortcuts: "Schnellzugriffe aus den Einsatzaktionen"
     helpDispatch: "Alarmierung und aktivierte Funktionen"
     clearMode: "Auswahl löschen"
     now: "Sofort"
@@ -538,6 +547,7 @@ missionWindow:
     labelCrew: "Besatzung"
     labelOwner: "Spieler"
     labelActions: "Aktionen"
+    labelShortcuts: "Aktionsleiste"
     labelName: "Name"
     labelProgress: "Fortschritt"
     labelNeeds: "Bedarf"
@@ -643,6 +653,7 @@ missionWindow:
     code: Layout-Code
     importCode: Code importieren
     imported: "„{name}“ wurde importiert."
+    disabledFeatures: "In dieser Spielversion sind folgende Funktionen ausgeschaltet: {names}."
     edition: Dieses Layout stammt aus einer anderen Spielversion. Segmente ohne Daten behalten ihren Platz und zeigen N/A an.
     conflict: "„{name}“ existiert bereits. Wie möchtest du das Layout importieren?"
     overwrite: Überschreiben

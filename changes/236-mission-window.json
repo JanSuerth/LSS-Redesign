@@ -1,6 +1,12 @@
 {
   "component": "layout",
   "changelog": [
+    "Compact uses the game’s native status badges. SimModus keeps full-height square badges by default (#227, #228).",
+    "Personal SimModus copies keep their appearance, edited column widths and panel positions. Older copies with the original split and all four SimModus fleet panels regain the same presentation (#236, #237, #242).",
+    "Dock action shortcuts separately or keep them in the header or footer. Finish immediately remains in Actions and only appears as a shortcut when you choose it (#233).",
+    "Reply templates can now include vehicles on scene, all assigned vehicles, first and last arrival, patients with outstanding needs, prisoners and affected people (#232, #245).",
+    "The extended selection table shows stations and travel times. Filters, arrival forecasts, patient controls and care requirements follow live changes, including replaced tables and radio requests (#227, #228, #229, #230, #231, #244).",
+    "SimModus keeps navigation counters and layout controls together on narrow screens. Scheduled missions show their times in a dedicated line when space is tight (#223).",
     "SimModus now shows the mission number, creation details, origin station, sharing status and expansions. Filter actions directly, review game feedback below the header and distinguish authors in the log (#223, #232, #233, #236).",
     "SimModus shows open needs in the sidebar, pending actions on the tab, shortcut hints and a loading state for dispatch rules. Filters, grouping and help sections remember session choices per layout (#225, #226, #227, #230, #233, #236, #244).",
     "SimModus mission log highlights identifiable own replies and lets you add an @mention to a draft without sending it (#232).",

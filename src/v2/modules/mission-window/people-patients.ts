@@ -8,8 +8,9 @@ type State = typeof states[number];
 const columns = ['name', 'status', 'progress', 'needs', 'details', 'transport'];
 
 function requirements(card: HTMLElement): Need[] {
-    const alert = card.querySelector<HTMLElement>('.alert-danger, .alert-warning');
-    if (!alert || alert.hidden || alert.style.display === 'none') return [];
+    const alert = [...card.querySelectorAll<HTMLElement>('.alert-danger, .alert-warning')]
+        .find(node => !node.hidden && !node.classList.contains('hidden') && node.style.display !== 'none' && textOf(node));
+    if (!alert) return [];
     return textOf(alert).replace(/^[^:：]*[:：]\s*/u, '').split(/\s*,\s*/u).filter(Boolean).map(label => ({ label, amount: 1 }));
 }
 
@@ -37,7 +38,13 @@ function reveal(link: HTMLElement) {
         }
         if (ancestor instanceof HTMLDetailsElement) ancestor.open = true;
     }
-    link.closest('.mw-units')?.querySelector<HTMLButtonElement>('.mw-unit-heading[data-field=requests][aria-expanded=false]')?.click();
+    const units = link.closest('.mw-units');
+    units?.querySelector<HTMLButtonElement>('.mw-unit-heading[data-field=requests][aria-expanded=false]')?.click();
+    const search = units?.querySelector<HTMLInputElement>('.mw-unit-filter');
+    if (search?.value && link.closest('tr[data-mwa-hidden]')) {
+        search.value = '';
+        search.dispatchEvent(new Event('input'));
+    }
     requestAnimationFrame(() => {
         if (!link.isConnected) return;
         link.scrollIntoView({ block: 'nearest' });
@@ -141,9 +148,37 @@ export function patients(doc: Document, body: HTMLElement, list: HTMLElement, it
         const text = textOf(node);
         return /transport|vervoer/iu.test(text) && !/zielklinik|destination|transportziel|bestemming/iu.test(text) ? 'transport' : 'details';
     }
-    // Keep game controls, progress nodes and text nodes alive. Only the name and progress need
-    // a wrapper for layout. Remove each wrapper in place when switching to another layout.
-    const decorate = (card: HTMLElement, state: State, needs: Need[], visible: string[]) => {
+    // A native small block can hold both the transport status and a destination. Split only
+    // complete label pairs and keep the original nodes, including separators, for teardown.
+    function patientDetails(card: HTMLElement) {
+        const fields: HTMLElement[] = [];
+        for (const block of card.querySelectorAll<HTMLElement>(':scope > small, :scope > .patient_detail')) {
+            const pairs = [...block.querySelectorAll<HTMLElement>(':scope > .label-left')];
+            const mixed = pairs.length > 1 && new Set(pairs.map(detailType)).size > 1;
+            if (block.hasAttribute('data-mwp-pairs') && !block.querySelector(':scope > [data-mwp-wrap]')) {
+                block.removeAttribute('data-mwp-pairs');
+            }
+            if ((mixed || block.hasAttribute('data-mwp-pairs')) &&
+                pairs.every(left => left.nextElementSibling?.classList.contains('label-right'))) {
+                block.dataset.mwpPairs = '';
+                block.removeAttribute('data-mwp-field');
+                block.removeAttribute('data-mwp-concealed');
+                block.style.removeProperty('--mwp-index');
+                for (const left of pairs) {
+                    const right = left.nextElementSibling!;
+                    const pair = doc.createElement('span');
+                    pair.dataset.mwpWrap = '';
+                    left.before(pair);
+                    while (pair.nextSibling && pair.nextSibling !== right) pair.append(pair.nextSibling);
+                    pair.append(right);
+                }
+                fields.push(...block.querySelectorAll<HTMLElement>(':scope > [data-mwp-wrap]'));
+            } else fields.push(block);
+        }
+        return fields;
+    }
+    // Keep game controls, progress nodes and text nodes alive. Remove each layout wrapper on teardown.
+    const decorate = (card: HTMLElement, state: State, needs: Need[], visible: string[], fields: HTMLElement[]) => {
         card.dataset.mwpRow = '';
         card.dataset.mwpState = state;
         const add = (node: HTMLElement, key: string) => {
@@ -168,12 +203,15 @@ export function patients(doc: Document, body: HTMLElement, list: HTMLElement, it
         const single = commands.querySelector<HTMLElement>('.mwp-suggest');
         if (single) single.hidden = !needs.length;
         if (item.patientTransport !== 'status' && !item.peopleHidden?.includes('transport')) {
-            const request = commands.querySelector('button[data-mwp-request]');
+            const request = commands.querySelector<HTMLButtonElement>('button[data-mwp-request]');
+            const collapsed = custom && !expanded && !!item.peopleCollapsed?.includes('transport');
             const found = requestLink(doc, card);
             if (!found) request?.remove();
-            else if (!request) {
+            else if (request) request.hidden = collapsed;
+            else {
                 const action = button(label(item.patientTransport === 'locate' ? 'locate' : 'open'), () => {});
                 action.dataset.mwpRequest = '';
+                action.hidden = collapsed;
                 action.onclick = event => {
                     if (!event.isTrusted) return;
                     const target = requestLink(doc, card);
@@ -186,6 +224,7 @@ export function patients(doc: Document, body: HTMLElement, list: HTMLElement, it
         }
         if (!custom) return;
         const name = card.querySelector<HTMLElement>('[data-mwp-field=name]') ??
+            card.querySelector<HTMLElement>(':scope > .patient_name') ??
             [...card.childNodes].find(child => child.nodeType === Node.TEXT_NODE && textOf(child));
         if (name) add(name instanceof HTMLElement ? name : wrap(name), 'name');
         let badge = card.querySelector<HTMLElement>('[data-mwp-field=status]');
@@ -204,9 +243,7 @@ export function patients(doc: Document, body: HTMLElement, list: HTMLElement, it
             updatePercent(wrapper, progress.querySelector<HTMLElement>('.progress-bar'));
         }
         for (const node of card.querySelectorAll<HTMLElement>(':scope > .alert')) add(node, 'needs');
-        for (const node of card.querySelectorAll<HTMLElement>(':scope > small, :scope > .patient_detail')) {
-            add(node, detailType(node));
-        }
+        for (const node of fields) add(node, detailType(node));
     };
     function groupRow(key: string) {
         const row = el('mwp-group mwp-line');
@@ -264,7 +301,8 @@ export function patients(doc: Document, body: HTMLElement, list: HTMLElement, it
         counts.hidden = summary === 'never' || (summary === 'auto' && count < (item.summaryThreshold ?? 31));
         if (counts.hidden) filter = undefined;
         const numbers = { needs: 0, stopped: 0, running: 0 };
-        const optional = new Set([...list.querySelectorAll('.mission_patient > small, .mission_patient > .patient_detail')].map(detailType));
+        const fields = patients.map(card => custom ? patientDetails(card) : []);
+        const optional = new Set(fields.flat().map(detailType));
         const visible = order.filter(key => (expanded || !item.peopleCollapsed?.includes(key)) &&
             (key !== 'details' && key !== 'transport' || optional.has(key)));
         heading.hidden = item.view !== 'table' || useGroups;
@@ -279,12 +317,12 @@ export function patients(doc: Document, body: HTMLElement, list: HTMLElement, it
         }
         for (const group of groups.values()) group.cards = [];
         let hasNeeds = false;
-        for (const card of patients) {
+        for (const [index, card] of patients.entries()) {
             const needs = requirements(card);
             hasNeeds ||= !!needs.length;
             const state = stateOf(card, needs);
             numbers[state]++;
-            decorate(card, state, needs, visible);
+            decorate(card, state, needs, visible, fields[index]);
             let hidden = !!filter && filter !== state;
             if (text) {
                 const name = card.querySelector('[data-mwp-field=name], .patient_name') ??
@@ -302,7 +340,8 @@ export function patients(doc: Document, body: HTMLElement, list: HTMLElement, it
             card.toggleAttribute('data-mwp-out', hidden);
         }
         if (details) details.hidden = !order.some(key =>
-            item.peopleCollapsed?.includes(key) && list.querySelector('[data-mwp-field=' + key + ']'));
+            item.peopleCollapsed?.includes(key) && (list.querySelector('[data-mwp-field=' + key + ']') ||
+                (key === 'transport' && list.querySelector('[data-mwp-request]'))));
         let index = 0;
         for (const [key, { row, toggle, cards: members }] of groups) {
             if (!members.length) {
@@ -358,6 +397,7 @@ export function patients(doc: Document, body: HTMLElement, list: HTMLElement, it
                 node.style.removeProperty('--mwp-index');
                 if (node.hasAttribute('data-mwp-wrap')) node.replaceWith(...node.childNodes);
             }
+            for (const block of card.querySelectorAll('[data-mwp-pairs]')) block.removeAttribute('data-mwp-pairs');
             for (const key of ['data-mwp-row', 'data-mwp-state', 'data-mwp-out']) card.removeAttribute(key);
             card.style.removeProperty('--mwp-sort');
         }

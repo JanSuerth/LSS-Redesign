@@ -502,8 +502,8 @@ document.getElementById('form_settings')?.addEventListener('submit', event => {
             + `${station(name, index)}</small></label></td>`
             + `<td class="alarm_distance_${index}_1">${time(index)}</td>`
             + `<td class="hidden-xs">${station(name, index)}</td></tr>`).join('');
-        document.getElementById('vehicle_show_table_all')!.innerHTML = '<thead><tr><th style="width: 20px" aria-label="Select"></th>'
-            + '<th style="width: 20px" aria-label="Status"></th><th>Vehicle</th><th>Travel time</th><th class="hidden-xs">Station</th></tr>'
+        document.getElementById('vehicle_show_table_all')!.innerHTML = '<thead><tr><th style="width: 20px" aria-label="Select"><span class="fixture-column-name">Select</span></th>'
+            + '<th style="width: 20px" aria-label="Status"><span class="fixture-column-name">Status</span></th><th>Vehicle</th><th>Travel time</th><th class="hidden-xs">Station</th></tr>'
             + '<tr><th colspan="5"><input type="text" class="mission_vehicle_search_input" aria-label="Search vehicles"></th></tr></thead>'
             + `<tbody>${rows}</tbody>`;
     }

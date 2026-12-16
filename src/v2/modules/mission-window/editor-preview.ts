@@ -1,14 +1,14 @@
-import { headerFacts } from './sim-header.ts';
+import { headerFacts, simColumns } from './sim-header.ts';
 import { actionShortcut } from './action-row.ts';
 import { previewElements, previewNode } from './editor-dom.ts';
 import { lineIcon } from './icons.ts';
-import { dockPicked } from './sim-fleet.ts';
+import { itemOf } from './editor-model.ts';
 import type { Layout, Text } from './types.ts';
 
 export function sampleHeader(header: HTMLElement, footer: HTMLElement, layout: Layout, scenario: string, t: Text) {
     const { element, button } = previewElements(header.ownerDocument);
     const scheduled = scenario === 'scheduled';
-    const sim = layout.id === 'sim';
+    const sim = !!layout.simMode;
     const tone = scheduled ? 'b' : scenario === 'small' ? 'r' : 'y';
     header.parentElement!.dataset.tone = tone;
     const general = previewNode(element('div'), 'mission_general_info');
@@ -17,6 +17,7 @@ export function sampleHeader(header: HTMLElement, footer: HTMLElement, layout: L
 
     const progress = previewNode(element('div'), 'mission_progress_info');
     if (scheduled) {
+        progress.classList.add('mw-waiting');
         progress.append(element('span', 'mw-planned', t('editor.start')));
     } else {
         const track = element('div', 'mission_header_info_progress');
@@ -29,7 +30,7 @@ export function sampleHeader(header: HTMLElement, footer: HTMLElement, layout: L
         bar.append(fill);
         track.append(bar);
         progress.append(track);
-        if (!sim) progress.append('06:24');
+        progress.append(element('span', '', '06:24'));
     }
 
     const navigation = element('div', 'mw-navigation');
@@ -45,23 +46,23 @@ export function sampleHeader(header: HTMLElement, footer: HTMLElement, layout: L
     if (layout.navigation === 'header') header.append(navigation);
     else footer.append(...navigation.children);
 
-    if (sim) {
-        const quick = element('div', 'mw-quick');
-        const actions = layout.root.kind === 'row' ? layout.root.children[1] : undefined;
-        const item = actions?.kind === 'tabs' ? actions.children.find(child => child.kind === 'panel' && child.panel === 'actions') : undefined;
-        if (item?.kind === 'panel') {
-            for (const action of new Set(item.quickPosition === 'header' ? item.quick : [])) {
-                const icon = actionShortcut(header.ownerDocument, item, action, t);
-                icon.inert = true;
-                icon.disabled = action === 'finish' && scenario === 'alliance';
-                quick.append(icon);
-            }
+    const quick = element('div', 'mw-quick');
+    const item = itemOf(layout, 'actions');
+    if (item && (item.quickPosition === 'header' || item.quickPosition === 'footer')) {
+        for (const action of new Set(item.quick)) {
+            const icon = actionShortcut(header.ownerDocument, item, action, t);
+            icon.inert = true;
+            icon.disabled = action === 'finish' && scenario === 'alliance';
+            quick.append(icon);
         }
+        if (quick.childElementCount) (item.quickPosition === 'header' ? header : footer).append(quick);
+    }
+    if (sim) {
         const state = element('div', 'mw-sim-state', t('simState.' + tone));
-        const symbol = element('span', '', scheduled ? '▣' : tone === 'r' ? '⊗' : '◷');
+        const symbol = element('span', 'mw-symbol', scheduled ? '▣' : tone === 'r' ? '⊗' : '◷');
         symbol.setAttribute('aria-hidden', 'true');
         state.prepend(symbol);
-        header.append(quick, state);
+        header.append(state);
     }
     const tools = element('div', 'mw-tools');
     const preset = Object.assign(element('select'), { inert: true });
@@ -73,18 +74,15 @@ export function sampleHeader(header: HTMLElement, footer: HTMLElement, layout: L
     return general;
 }
 
-export function previewSimLayout(tree: HTMLElement, general: HTMLElement, t: Text) {
+export function previewSimLayout(tree: HTMLElement, general: HTMLElement, layout: Layout, t: Text) {
     const doc = tree.ownerDocument;
     const { element } = previewElements(doc);
-    const frame = tree.querySelector<HTMLElement>('[data-mw-path=""][data-kind=row]');
-    const left = frame?.querySelector<HTMLElement>('[data-mw-path="0"][data-kind=column]');
-    if (!frame || !left) return;
-    frame.classList.add('mw-sim-frame');
-    left.classList.add('mw-sim-left');
+    const columns = simColumns(tree, layout, t);
+    if (!columns) return;
+    const { frame, left } = columns;
     left.querySelector('.mw-panel[data-panel=info]')?.prepend(general);
     const header = tree.closest('.mw-stage')?.querySelector<HTMLElement>('.mission_header_info');
     if (header) headerFacts(header, left, '1', t);
-    dockPicked(tree);
 
     const rail = element('div', 'mw-sim-rail');
     let active: HTMLButtonElement | undefined;

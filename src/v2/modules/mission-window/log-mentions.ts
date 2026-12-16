@@ -40,7 +40,7 @@ function markHeader(row: HTMLElement, profile: HTMLAnchorElement) {
 }
 
 // Only decorate the game's message rows. Keep the original text, links and composer intact.
-export function logMentions(body: HTMLElement, t: Translate) {
+export function logMentions(body: HTMLElement, t: Translate, mentions = true) {
     const doc = body.ownerDocument;
     const list = body.querySelector('#mission_replies');
     if (!list) return () => {};
@@ -52,9 +52,10 @@ export function logMentions(body: HTMLElement, t: Translate) {
     function decorate(row: HTMLElement) {
         const profile = row.querySelector<HTMLAnchorElement>('a[href^="/profile/"]');
         const author = profile && name(profile);
-        if (author) markHeader(row, profile);
+        if (mentions && author) markHeader(row, profile);
         const own = !!profile && !!self && profile.pathname === self.pathname;
         row.toggleAttribute('data-mw-own', own);
+        if (!mentions) return;
         const existing = row.querySelector('.mw-mention');
         if (!author || !field()) {
             existing?.remove();

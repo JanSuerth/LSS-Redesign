@@ -230,6 +230,7 @@ missionWindow:
     prisoners: "Gevangenen"
     log: "Inzetlogboek"
     actions: "Inzetacties"
+    shortcuts: "Snelacties"
     dispatch: "Alarmeringsbalk"
   vehicleSuggestion: "Voertuigvoorstel"
   vehicleSuggestionAbout: "Beschikbare voertuigen voor openstaande aanvragen voorstellen."
@@ -319,7 +320,7 @@ missionWindow:
     off: "Uit"
     header: "Kopregel"
     footer: "Voetregel"
-    panel: "Actiepaneel"
+    panel: "Apart paneel voor snelacties"
     reload: "Inzet vernieuwen"
     help: "Inzethulp"
     recall: "Voertuigen terugroepen"
@@ -365,6 +366,13 @@ missionWindow:
     tokenpatients: "Aantal patiënten"
     tokenmy_vehicles_en_route: "Mijn voertuigen onderweg"
     tokenarrival: "Laatste aankomst van mijn voertuigen"
+    tokenmy_vehicles_on_scene: "Mijn voertuigen ter plaatse"
+    tokenmy_vehicles_total: "Al mijn ingezette voertuigen"
+    tokenfirst_arrival: "Eerste aankomst van mijn voertuigen"
+    tokenlast_arrival: "Laatste aankomst van mijn voertuigen"
+    tokenpatients_with_open_needs: "Patiënten met openstaande behoeften"
+    tokenprisoners: "Aantal gevangenen"
+    tokenaffected_people: "Aantal betrokkenen"
     requirements: "Vereiste"
     estimated: "Resterend (schatting)"
   editor:
@@ -508,6 +516,7 @@ missionWindow:
     helpPrisoners: "Arrestantenvervoer"
     helpLog: "Logboek en reacties"
     helpActions: "Beschikbare acties"
+    helpShortcuts: "Snelacties ingesteld bij Inzetacties"
     helpDispatch: "Alarmering en ingeschakelde functies"
     clearMode: "Selectie wissen"
     now: "Meteen"
@@ -538,6 +547,7 @@ missionWindow:
     labelCrew: "Bemanning"
     labelOwner: "Speler"
     labelActions: "Acties"
+    labelShortcuts: "Snelacties"
     labelName: "Naam"
     labelProgress: "Voortgang"
     labelNeeds: "Benodigdheden"
@@ -643,6 +653,7 @@ missionWindow:
     code: Indelingscode
     importCode: Code importeren
     imported: "‘{name}’ is geïmporteerd."
+    disabledFeatures: "Deze functies zijn uitgeschakeld in deze spelversie: {names}."
     edition: Deze indeling komt uit een andere spelversie. Panelen zonder gegevens behouden hun plaats en tonen N/A.
     conflict: "‘{name}’ bestaat al. Hoe wil je deze indeling importeren?"
     overwrite: Overschrijven

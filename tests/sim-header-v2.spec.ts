@@ -72,3 +72,43 @@ test('SimModus follows game metadata, keeps the profile and offers a safe statio
     await expect(info.locator('[data-field=origin]')).toHaveCount(0);
     expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
 });
+
+test('SimModus keeps native navigation counts and planned times readable at laptop widths', async ({ context, page }) => {
+    await context.route('https://game.test/**', route =>
+        fulfillFixture(route, new URL(route.request().url()).pathname, { '/missions/1': 'mission.html' }));
+    await context.addInitScript(source => { window.unsafeWindow = window; new Function(source)(); }, await buildV2());
+    const header = page.locator('.mw-stage > .mission_header_info');
+    for (const planned of [false, true]) {
+        await page.goto('https://game.test/missions/1?kind=own&lang=de&vehicleTable&missionMeta&liveBar&shared'
+            + (planned ? '&scheduled&theme=dark' : ''));
+        await page.selectOption('#mw-layout', 'sim');
+        // Standalone game pages replace the navigation with links containing only arrows and counters.
+        await header.evaluate(el => {
+            el.querySelector('.mw-sim-number')!.textContent = '#1234567890';
+            const progress = el.querySelector('#mission_progress_info')!;
+            if (!progress.classList.contains('mw-waiting')) {
+                progress.append(Object.assign(document.createElement('span'), { id: 'mission_countdown_sample', textContent: '00:12:34' }));
+            }
+            const nav = el.querySelector('.mw-navigation')!;
+            nav.replaceChildren(...['previous', 'next'].map(direction => {
+                const link = document.createElement('a');
+                link.id = 'mission_' + direction + '_mission_btn';
+                link.href = '#';
+                link.append(Object.assign(document.createElement('span'), { className: 'badge', textContent: '124' }));
+                return link;
+            }));
+        });
+        for (const width of [1280, 1024, 960, 760]) {
+            await page.setViewportSize({ width, height: 800 });
+            await expect(header.locator('.mw-navigation .badge:visible')).toHaveCount(2);
+            await expect(header.locator('#mw-layout')).toBeVisible();
+            await expect(header.locator('#mw-edit')).toBeVisible();
+            expect((await header.boundingBox())!.height, String(width)).toBeLessThan(planned && width === 760 ? 65 : 42);
+            expect(await header.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+            const progress = header.locator('#mission_progress_info');
+            expect(await progress.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+            if (planned) expect((await progress.locator('.mw-planned').boundingBox())!.height).toBeLessThan(25);
+            else await expect(progress.locator('#mission_countdown_sample')).toBeVisible();
+        }
+    }
+});

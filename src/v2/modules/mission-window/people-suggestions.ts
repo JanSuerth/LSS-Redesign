@@ -6,11 +6,16 @@ import type { Item, Text } from './types.ts';
 
 export interface Need { label: string; amount: number }
 
+export function suggestionScopes(doc: Document, item: Item) {
+    const enabled = featureOn(storeFor(doc.location.hostname), 'vehicleSuggestion');
+    return (scope: 'all' | 'group' | 'single') => enabled && (!item.peopleSuggestions || item.peopleSuggestions.includes(scope));
+}
+
 export function suggestions(doc: Document, item: Item, t: Text, result: HTMLElement) {
     const store = storeFor(doc.location.hostname);
-    const enabled = featureOn(store, 'vehicleSuggestion');
+    const allowed = suggestionScopes(doc, item);
     return (scope: 'all' | 'group' | 'single', wanted: () => Need[]) => {
-        if (!enabled || (item.peopleSuggestions && !item.peopleSuggestions.includes(scope))) return null;
+        if (!allowed(scope)) return null;
         const button = doc.createElement('button');
         button.type = 'button';
         button.className = 'btn btn-xs btn-default mwp-suggest';

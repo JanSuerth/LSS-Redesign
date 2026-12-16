@@ -1,3 +1,5 @@
+import { arrangePrisoners } from './people.ts';
+import { suggestionScopes } from './people-suggestions.ts';
 import { previewElements, previewNode } from './editor-dom.ts';
 import type { Item, Text } from './types.ts';
 
@@ -36,6 +38,12 @@ export function samplePeople(doc: Document, panel: string, key: string, item: It
         heading.style.setProperty('--mwp-tracks', tracks);
         heading.append(...columns.map(field => element('span', '', label(field))));
     }
+    const allowed = suggestionScopes(doc, item);
+    function suggestion(scope: 'all' | 'group' | 'single') {
+        const control = button(label(scope === 'all' ? 'suggestAll' : 'suggest'), 'btn btn-xs btn-default mwp-suggest');
+        control.dataset.scope = scope;
+        return control;
+    }
     const numbers = [0, 0, 0];
     const sampleNeed = t('editor.sampleVehicles').split(' · ')[0];
     for (let i = 1; i <= count; i++) {
@@ -69,8 +77,7 @@ export function samplePeople(doc: Document, panel: string, key: string, item: It
             fields.status = element('span', 'label', label(state));
             if (state === 'needs') fields.needs = element('div', 'alert alert-danger', sampleNeed);
         }
-        // Prisoner columns apply to table view. Compact and native views show the game's card as it is.
-        const arrange = patients ? custom : table;
+        const arrange = patients ? custom : arrangePrisoners(item);
         for (const [position, field] of (arrange ? columns : keys).entries()) {
             const value = fields[field];
             if (!value) continue;
@@ -80,10 +87,26 @@ export function samplePeople(doc: Document, panel: string, key: string, item: It
             }
             row.append(value);
         }
+        if (patients && state === 'needs' && allowed('single')) {
+            const commands = element('div', 'mwp-commands label');
+            commands.append(suggestion('single'));
+            row.append(commands);
+        }
         list.append(row);
     }
 
-    if (!patients) return table && columns.length ? [heading, list] : [list];
+    const folded = custom && item.peopleCollapsed?.some(field => keys.includes(field) && !item.peopleHidden?.includes(field));
+    if (!patients) {
+        const elements = table && columns.length ? [heading, list] : [list];
+        if (folded) {
+            const tools = element('div', 'mwp-line');
+            const details = button(label('details'));
+            details.setAttribute('aria-expanded', 'false');
+            tools.append(details);
+            elements.unshift(tools);
+        }
+        return elements;
+    }
     const controls = element('div', 'mwp-controls');
     const toolbar = element('div', 'mwp-line');
     if (item.patientSearch === 'toggle') {
@@ -97,7 +120,8 @@ export function samplePeople(doc: Document, panel: string, key: string, item: It
         choice.setAttribute('aria-pressed', String(mode === (groups ? 'group' : 'single')));
         toolbar.append(choice);
     }
-    if (custom && item.peopleCollapsed?.some(field => keys.includes(field) && !item.peopleHidden?.includes(field))) {
+    if (numbers[0] && allowed('all')) toolbar.append(suggestion('all'));
+    if (folded) {
         const details = button(label('details'));
         details.setAttribute('aria-expanded', 'false');
         toolbar.append(details);
@@ -125,6 +149,7 @@ export function samplePeople(doc: Document, panel: string, key: string, item: It
         const toggle = button('▸ ' + numbers[index] + ' × ' + label(state) + (state === 'needs' ? ' · ' + sampleNeed : ''));
         toggle.setAttribute('aria-expanded', 'false');
         group.append(toggle);
+        if (state === 'needs' && allowed('group')) group.append(suggestion('group'));
         list.append(group);
     });
     return [controls, list];

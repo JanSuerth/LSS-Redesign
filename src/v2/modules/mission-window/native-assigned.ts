@@ -78,6 +78,10 @@ ${row} > :is([data-mwa-column=station],[data-mwa-column=owner]) > a {
 ${units}[data-status=square] .mw-unit-source tr[data-mwa-group] > :is([data-mwa-column=station],[data-mwa-column=owner]) > a {
     white-space:normal; overflow:visible; text-overflow:clip;
 }
+/* Long station names increase both the height and width of square status badges. */
+${units}[data-view=compact][data-status=square] .mw-unit-source tr[data-mwa-group] > td:not([data-mwa-column=status]) {
+    padding-inline:2px; line-height:1.25;
+}
 ${row} > :is([data-mwa-column=eta],[data-mwa-column=crew]) { font-family:var(--mw-mono); }
 ${row} > [data-mwa-column=vehicle] small { color:var(--mw-muted); }
 `;

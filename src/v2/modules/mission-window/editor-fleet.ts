@@ -1,9 +1,10 @@
+import { availableColumns, orderedKeys } from './options.ts';
 import { languageOf } from '../../core/words.ts';
 import { stationCaption } from './sim-fleet.ts';
 import { decorateCrew } from './assigned-grid.ts';
 import { featureOn } from '../../core/modules.ts';
 import { storeFor } from '../../core/storage.ts';
-import { markSuggestion, suggestionGap } from './suggestion-view.ts';
+import { markSuggestion, selectionTable, suggestionGap } from './suggestion-view.ts';
 import { previewElements, previewNode } from './editor-dom.ts';
 import { ordered, titleCase } from './editor-fields.ts';
 import type { Item, Text } from './types.ts';
@@ -55,10 +56,11 @@ export function sampleDispatch(doc: Document, item: Item, t: Text, selected: boo
 
 export function sampleRules(doc: Document, key: string, item: Item, t: Text) {
     const { element, button, search } = previewElements(doc);
-    if (key === 'filters') {
+    const enabled = (name: string) => !item.disabledOptions?.includes(name);
+    if (key === 'tools') {
         const filters = element('div', 'mw-filters');
         filters.inert = true;
-        if (item.simMode) {
+        if (item.simMode && enabled('match')) {
             for (const [mode, count] of [['match', '3'], ['all', '6']]) {
                 const label = element('label');
                 const radio = Object.assign(element('input'), { type: 'radio', checked: mode === 'match' });
@@ -67,12 +69,13 @@ export function sampleRules(doc: Document, key: string, item: Item, t: Text) {
                 filters.append(label);
             }
         }
-        filters.append(search(t('option.filterRules')));
-        if (!item.simMode || item.view !== 'compact') filters.append(button(t('option.expand')));
-        if (item.simMode) {
-            const fold = button('⌃');
+        if (!item.simMode && enabled('match')) filters.append(sampleCheckbox(doc, t, 'match'));
+        if (enabled('search')) filters.append(search(t(item.simMode ? 'option.filterRules' : 'option.search')));
+        if (!item.simMode && item.view === 'compact') filters.append(button(t('option.expand')));
+        if (enabled('collapse')) {
+            const fold = button(item.simMode ? '⌃' : '−');
             fold.setAttribute('aria-label', t('option.collapse'));
-            fold.setAttribute('aria-expanded', 'false');
+            fold.setAttribute('aria-expanded', 'true');
             filters.append(fold);
         }
         return filters;
@@ -82,40 +85,70 @@ export function sampleRules(doc: Document, key: string, item: Item, t: Text) {
     strip.inert = true;
     for (const name of t('editor.sampleAAO').split(' · ')) {
         const rule = button(name, 'aao_btn btn btn-default btn-sm');
-        const available = element('span', 'label label-success');
-        available.append(element('span', 'glyphicon', '✓'));
-        rule.prepend(available, ' ');
+        if (enabled('indicators')) {
+            const available = element('span', 'label label-success');
+            available.append(element('span', 'glyphicon', '✓'));
+            rule.prepend(available, ' ');
+        }
         strip.append(rule);
     }
     group.append(strip);
     return group;
 }
 
+function sampleCheckbox(doc: Document, t: Text, key: string) {
+    const label = doc.createElement('label');
+    label.append(Object.assign(doc.createElement('input'), { type: 'checkbox' }), ' ' + t('option.' + key));
+    return label;
+}
+
 export function sampleVehicles(doc: Document, key: string, item: Item, count: number, t: Text) {
     const { element, button, search } = previewElements(doc);
-    if (key === 'filters') {
+    const enabled = (name: string) => !item.disabledOptions?.includes(name);
+    if (key === 'tools') {
         const filters = element('div', item.simMode ? 'mw-free' : 'mw-filters');
         filters.inert = true;
-        const all = button(t('option.all'), '');
-        all.setAttribute('aria-pressed', 'true');
-        filters.append(t('option.available'), all);
-        if (item.simMode && !item.disabledOptions?.includes('matching')) filters.append(button(t('option.vehicleMatch'), ''));
-        filters.append(search(t('option.findUnit')), button(t('option.moreFilters'), ''));
+        if (item.simMode) {
+            const all = button(t('option.all'), '');
+            all.setAttribute('aria-pressed', 'true');
+            filters.append(t('option.available'), all);
+            if (enabled('matching')) filters.append(button(t('option.vehicleMatch'), ''));
+            if (enabled('search')) filters.append(search(t('option.findUnit')));
+            if (['matching', 'selected', 'available', 'travel', 'organisation'].some(enabled) || item.collapsed?.includes('distance')) {
+                filters.append(button(t('option.moreFilters'), ''));
+            }
+        } else {
+            if (enabled('search')) filters.append(search(t('option.search')));
+            for (const option of ['available', 'selected', 'matching']) {
+                if (enabled(option)) filters.append(sampleCheckbox(doc, t, option));
+            }
+            if (enabled('travel')) {
+                for (const option of ['travel', 'distance']) {
+                    filters.append(Object.assign(element('input'), { type: 'number', placeholder: t('option.' + option) }));
+                }
+            }
+            if (enabled('organisation')) {
+                const service = element('select');
+                service.append(element('option', '', t('option.organisation')));
+                filters.append(service);
+            }
+        }
         return filters;
     }
-    const form = previewNode(element('div'), 'mission-form');
-    const categories = previewNode(element('ul'), 'tabs');
-    categories.inert = true;
-    for (const name of [t('option.all'), t('option.organisation'), t('option.station')]) {
-        const tab = element('li', categories.children.length ? '' : 'active');
-        tab.append(element('a', '', name));
-        categories.append(tab);
+    if (key === 'filters') {
+        const categories = previewNode(element('ul'), 'tabs');
+        categories.inert = true;
+        for (const name of [t('option.all'), t('option.organisation'), t('option.station')]) {
+            const tab = element('li', categories.children.length ? '' : 'active');
+            tab.append(element('a', '', name));
+            categories.append(tab);
+        }
+        return categories;
     }
-    form.append(categories);
+    const form = previewNode(element('div'), 'mission-form');
     const table = previewNode(element('table'), 'vehicle_show_table_preview');
-    const defaults = ['status', 'vehicle', 'station', 'time', 'check'];
-    const columns = [...new Set([...(item.columns ?? []), ...defaults])]
-        .filter(col => defaults.includes(col) && !item.hiddenColumns?.includes(col));
+    const columns = orderedKeys(availableColumns, item.columns)
+        .filter(col => col === 'check' || !item.hiddenColumns?.includes(col));
     const head = table.createTHead().insertRow();
     head.className = 'mw-columns';
     for (const col of columns) {
@@ -203,7 +236,8 @@ export function sampleAssigned(doc: Document, key: string, item: Item, t: Text, 
 export function sampleSelection(doc: Document, key: string, item: Item, t: Text) {
     const { element, button } = previewElements(doc);
     if (key === 'summary') {
-        const summary = element('span', '', t('option.reserved'));
+        if (!item.simMode) return element('span', '', t('native.selected', { count: 2 }));
+        const summary = element('span', '', t('option.reserved') + ' ');
         summary.append(element('b', '', '2'));
         return summary;
     }
@@ -220,13 +254,29 @@ export function sampleSelection(doc: Document, key: string, item: Item, t: Text)
     const [ladder, engine] = t('editor.sampleRequirements').split(' · ').map(need => need.split(' × ')[1] ?? need);
     if (item.estimate !== false) list.append(element('small', '',
         t('native.after', { needs: t('editor.sampleRequirements') })));
+    const parent = item.groupByType ? element('details') : list;
+    if (parent instanceof HTMLDetailsElement) {
+        parent.open = true;
+        parent.append(element('summary', '', engine + ' (2)'));
+        list.append(parent);
+    }
+    const table = item.view === 'table' ? selectionTable(doc, t) : undefined;
+    if (table) parent.append(table.table);
     for (let i = 1; i <= 2; i++) {
+        const name = t('editor.sampleVehicle', { n: i });
+        const remove = button(item.simMode ? '⊖' : '×');
+        remove.setAttribute('aria-label', t('native.remove', { name }));
+        if (table) {
+            const row = table.add(name, t('editor.sampleSource'), i + ':20', remove);
+            if (suggest && i === 2) markSuggestion(row, engine, t);
+            continue;
+        }
         const row = element('span');
-        row.append(element('b', '', t('editor.sampleVehicle', { n: i })));
+        row.append(element('b', '', name));
         if (item.simMode) row.append(element('span', '', t('editor.sampleSource')), element('small', '', i + ':20'));
         if (suggest && i === 2) markSuggestion(row, engine, t);
-        row.append(button('⊖'));
-        list.append(row);
+        row.append(remove);
+        parent.append(row);
     }
     if (suggest) {
         const gap = suggestionGap(doc, t, ladder, 1, 0, true);

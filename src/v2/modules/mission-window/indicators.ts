@@ -138,7 +138,7 @@ export function indicators(doc: Document, tree: HTMLElement, t: Text, editing = 
         observer.observe(actions, { attributeFilter: ['data-mw-open'] });
     }
     for (const { panel } of tabs) observer.observe(panel, { attributes: true, attributeFilter: ['hidden'] });
-    for (const list of tree.querySelectorAll('#patient_full_view, .mw-unit-source, .mw-live[data-sim-mode] #mission-form')) {
+    for (const list of tree.querySelectorAll('.mw-live[data-panel=patients], .mw-unit-source, .mw-live[data-sim-mode] #mission-form')) {
         observer.observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-mwa-group', 'data-mwp-state', 'disabled'] });
     }
     doc.addEventListener('visibilitychange', refresh);

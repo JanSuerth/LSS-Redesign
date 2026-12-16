@@ -190,7 +190,12 @@ test('SimDispatcher status remains square at the full row height, including wrap
             return Math.max(Math.abs(height - badge.height), Math.abs(height - badge.width));
         })).toBeLessThan(1);
     }
+    await page.selectOption('#mw-layout', 'compact');
+    await expect(page.locator('.mw-live[data-panel=vehicles]')).toHaveAttribute('data-status', 'native');
+    await expect(page.locator('.mw-live[data-panel=assigned]')).toHaveAttribute('data-status', 'native');
+    await expect(row.locator('.building_list_fms').first()).toHaveCSS('border-radius', '3px');
     await page.selectOption('#mw-layout', 'native');
+    await expect(row.locator('.building_list_fms').first()).toHaveCSS('border-radius', '3px');
     expect(await row.evaluate(node => (node as HTMLElement).style.getPropertyValue('--mw-fms'))).toBe('');
 });
 
@@ -206,6 +211,17 @@ test('scheduled header retains the game timer and switches to remaining work at 
         node.textContent = '00:00';
     });
     await expect(header.locator('.mw-planned')).toBeHidden();
+    await expect(header.locator('.mw-duration')).toBeVisible();
+    await expect(header.locator('.mw-duration')).toContainText('Dauer');
+    await header.locator('[id^=mission_countdown_start_in]').evaluate(node => {
+        const replacement = node.cloneNode() as HTMLElement;
+        replacement.textContent = '00:32';
+        node.replaceWith(replacement);
+    });
+    await expect(header.locator('.mw-planned')).toBeVisible();
+    await header.locator('[id^=mission_countdown_start_in]').evaluate(node => node.classList.add('hidden'));
+    await expect(header.locator('.mw-planned')).toBeHidden();
+    await expect(header.locator('.mw-duration')).toBeVisible();
     await expect(header.locator('.progress')).toBeVisible();
     await expect(header.locator('[role=progressbar]')).toHaveAttribute('aria-valuenow', '75');
 });
@@ -345,5 +361,54 @@ test('standalone layouts keep the viewport when the game resets the host height 
         }
     }
     expect(await host.evaluate(el => (el as HTMLElement).style.height)).toBe('auto');
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});
+
+for (const language of ['de', 'en', 'nl']) {
+    test('reply variables insert current person counts without sending in ' + language, async ({ page }) => {
+        await page.addInitScript(() => {
+            localStorage.setItem('lssr2:game.test:feature.replyTemplates', 'true');
+            localStorage.setItem('lssr2:game.test:mission.replyTemplates', JSON.stringify([{
+                name: 'Sample', text: '{patients_with_open_needs}/{prisoners}/{affected_people}/{first_arrival}',
+            }]));
+        });
+        await page.goto(origin + '/missions/1?kind=alliance&lang=' + language);
+        await page.evaluate(() => {
+            document.getElementById('col_left')!.insertAdjacentHTML('beforeend',
+                '<div id="patient_full_view"><div class="mission_patient"><div class="alert-danger">RTW</div></div></div>'
+                + '<div id="prisoner_full_view"><div class="mission_prisoner">A</div></div>'
+                + '<div class="alert"><span id="tooltip-affected_people"></span>12 people</div>');
+        });
+        await page.locator('.mw-reply-templates select').selectOption({ index: 1 });
+        await expect(page.locator('#mission_reply_content')).toHaveValue('1/1/12/');
+        await page.selectOption('#mw-layout', 'sim');
+        await expect(page.locator('#mission_reply_content')).toHaveValue('1/1/12/');
+        expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+    });
+}
+
+test('late native people panels rebind after replacement and survive changing layouts', async ({ page }) => {
+    await page.goto(origin + '/missions/1?kind=alliance&lang=en');
+    await page.selectOption('#mw-layout', 'sim');
+    await page.evaluate(() => {
+        document.getElementById('col_left')!.insertAdjacentHTML('beforeend',
+            '<div id="patient_full_view"><div class="mission_patient"><div class="alert-warning">RTW</div></div></div>'
+            + '<div class="alert"><span id="tooltip-affected_people"></span>12 people</div>');
+    });
+    const patients = page.locator('.mw-live[data-panel=patients] #patient_full_view');
+    await expect(patients.locator('[data-mwp-state=needs]')).toHaveCount(1);
+    const counts = page.locator('.mw-live[data-panel=care] .mwp-counts');
+    await expect(counts).toContainText('12');
+    await page.locator('#tooltip-affected_people').evaluate(node => {
+        node.closest('.alert')!.outerHTML = '<div class="alert"><span id="tooltip-affected_people"></span>17 people</div>';
+    });
+    await expect(counts).toContainText('17');
+    await patients.evaluate(list => {
+        list.outerHTML = '<div id="patient_full_view"><div class="mission_patient">Sample</div></div>';
+    });
+    await expect(patients.locator('[data-mwp-state=stopped]')).toHaveCount(1);
+    await page.selectOption('#mw-layout', 'overview');
+    await expect(page.locator('#tooltip-affected_people')).toHaveCount(1);
+    await expect(patients).toHaveCount(1);
     expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
 });

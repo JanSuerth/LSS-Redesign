@@ -10,7 +10,7 @@ export function dockPicked(tree: HTMLElement) {
     const list = tree.querySelector<HTMLElement>('.mw-live[data-panel=selection] .mw-selection');
     const fleet = tree.querySelector<HTMLElement>('.mw-live[data-panel=vehicles]');
     if (!list || !fleet) return;
-    const estimate = list.querySelector('small');
+    const estimate = list.querySelector(':scope > small');
     if (estimate) list.before(estimate);
     list.classList.add('mw-picked');
     fleet.prepend(list);
@@ -122,6 +122,7 @@ export function simFleet(body: HTMLElement, tools: HTMLElement, search: HTMLInpu
         originalLabel(box: HTMLInputElement) { return labels.has(box) ? labels.get(box) : box.getAttribute('aria-label'); },
         finish() {
             none.hidden = count > 0;
+            more.hidden = !tools.querySelector(':scope > :not([hidden])') && !body.querySelector('details [data-field=distance]');
             loadState.disconnect();
             const links = [...body.querySelectorAll<HTMLElement>('.missing_vehicles_load')];
             for (const link of links) loadState.observe(link, { attributeFilter: ['class', 'hidden', 'aria-disabled', 'style'] });
@@ -199,6 +200,8 @@ ${fleet} #mission-form table[id^=vehicle_show_table_] { table-layout:fixed; }
     padding:1px 5px; background:var(--lssr-surface-3); margin-inline-start:5px; }
 #mw-area .mw-live[data-sim-mode] .mw-selection { flex-wrap:nowrap; overflow:auto; scrollbar-width:thin; }
 #mw-area .mw-live[data-sim-mode] .mw-selection > span { white-space:nowrap; max-width:none; }
+#mw-area .mw-live[data-sim-mode][data-panel=selection] .mw-selection { flex-wrap:wrap; }
+#mw-area .mw-live[data-sim-mode][data-panel=selection] .mw-selection > span { white-space:normal; max-width:100%; }
 #mw-area .mw-live[data-sim-mode] .mw-selection > small {
     flex:1 1 auto; min-width:100px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #mw-area .mw-live[data-sim-mode][data-panel=selection] > small {

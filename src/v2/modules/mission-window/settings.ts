@@ -1,4 +1,6 @@
 import { editionOf, type Store } from '../../core/storage.ts';
+import { featureOn } from '../../core/modules.ts';
+import { positions } from './editor-model.ts';
 import { sample } from './editor-samples.ts';
 import { activate, askName, layouts, maxImportBytes, nameConflict, parseLayout, presets, presetsKey, putLayout, serializeLayout } from './presets.ts';
 import type { Edit, Layout, Text, Tree } from './types.ts';
@@ -177,6 +179,26 @@ export function missionSettings(doc: Document, store: Store, t: Text, edit: Edit
         code.select();
     }
 
+    // Layouts are portable. Feature switches belong to the destination edition and
+    // are intentionally neither imported nor enabled by loading a layout.
+    function editionNotice(layout: Layout) {
+        const disabled = new Set<string>();
+        function check(feature: string, labelKey = feature) {
+            if (!featureOn(store, feature)) disabled.add(t(labelKey));
+        }
+        for (const { node } of positions(layout.root)) {
+            if (node.kind !== 'panel') continue;
+            if (node.panel === 'dispatch') {
+                check('firstResponder', 'option.firstResponder');
+                check('clearSelection');
+                check('vehicleSuggestion');
+            }
+            if ((node.panel === 'patients' || node.panel === 'care') && node.peopleSuggestions?.length !== 0) check('vehicleSuggestion');
+            if (node.panel === 'log' && !node.hideTemplates && !node.hidden?.includes('reply')) check('replyTemplates');
+        }
+        return ' ' + label('edition') + (disabled.size ? ' ' + t('settings.disabledFeatures', { names: [...disabled].join(', ') }) : '');
+    }
+
     function receive() {
         const code = codeBox();
         const file = make('input');
@@ -197,7 +219,7 @@ export function missionSettings(doc: Document, store: Store, t: Text, edit: Edit
                 if (!putLayout(doc, store, t, { ...layout, id, name }, false)) return;
                 closeSheet();
                 changed();
-                message.textContent = t('settings.imported', { name }) + (data.edition !== edition ? ' ' + label('edition') : '');
+                message.textContent = t('settings.imported', { name }) + (data.edition !== edition ? editionNotice(layout) : '');
             };
             if (!collision) {
                 finish('', layout.name);

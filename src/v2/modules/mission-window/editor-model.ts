@@ -107,6 +107,38 @@ export function removeNode(layout: Layout, node: Tree) {
     layout.root = compact(layout.root);
 }
 
+export function itemOf(layout: Layout, panel: Panel): Item | undefined {
+    function find(node: Tree): Item | undefined {
+        if (node.kind === 'panel') return node.panel === panel ? node : undefined;
+        for (const child of node.children) {
+            const item = find(child);
+            if (item) return item;
+        }
+    }
+    return find(layout.root);
+}
+
+// The shortcut panel owns its position. The Actions panel remains the only
+// owner of the shortcut selection and of all native action handlers.
+export function syncShortcuts(layout: Layout, before: Layout) {
+    const actions = itemOf(layout, 'actions');
+    const bar = itemOf(layout, 'shortcuts');
+    if (!actions) {
+        if (bar) removeNode(layout, bar);
+        return;
+    }
+    const previous = itemOf(before, 'shortcuts');
+    if (bar && !previous) actions.quickPosition = 'panel';
+    else if (!bar && previous && actions.quickPosition === 'panel') actions.quickPosition = 'off';
+    else if (bar && actions.quickPosition !== 'panel') removeNode(layout, bar);
+    else if (!bar && actions.quickPosition === 'panel' && itemOf(before, 'actions')?.quickPosition !== 'panel') {
+        const pos = positions(layout.root).find(entry => entry.node === actions)!;
+        const split: Group = { kind: 'column', sizes: ['auto', '1fr'], children: [{ kind: 'panel', panel: 'shortcuts' }, actions] };
+        if (pos.parent) pos.parent.children[pos.index] = split;
+        else layout.root = split;
+    }
+}
+
 export function acceptsTabs(pos: Position) {
     return pos.parent?.kind === 'tabs' || pos.tabs < 2;
 }
@@ -141,4 +173,10 @@ export function dock(layout: Layout, item: Item, target: Tree, zone: Zone) {
     }
     if (source?.parent) removeChild(source.parent, oldIndex);
     layout.root = compact(layout.root);
+}
+
+export function simFrame(root: Tree) {
+    return positions(root).find(({ node }) => node.kind === 'row' && node.children.length === 2
+        && node.children[0].kind === 'column' && node.children[1].kind === 'tabs'
+        && positions(node.children[0]).some(({ node: child }) => child.kind === 'panel' && child.panel === 'info'));
 }

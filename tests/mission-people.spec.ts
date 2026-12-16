@@ -217,3 +217,76 @@ test('a replaced native care alert survives switching layouts', async ({ page })
     expect(await replacement.evaluate(node => node.isConnected)).toBe(true);
     await expect(page.locator('#tooltip-affected_people')).toHaveCount(1);
 });
+
+test('mixed patient details keep transport visible and restore the original label pairs', async ({ page }) => {
+    const preset = custom({ view: 'compact', peopleCollapsed: ['details'] });
+    await page.addInitScript(value => localStorage.setItem('lssr2:game.test:mission.presets', JSON.stringify(value)), preset);
+    await page.goto('https://game.test/missions/1?kind=own&lang=en&patients');
+    const card = page.locator('.mission_patient').first();
+    const block = card.locator('small');
+    await block.evaluate(node => node.insertAdjacentHTML('beforeend',
+        '<br><span class="label label-left">Destination:</span> <a class="label label-right" href="#sample">Example hospital</a>'));
+    const destination = block.getByRole('link', { name: 'Example hospital', includeHidden: true });
+    const native = await destination.elementHandle();
+    await expect(destination).toBeHidden();
+    await expect(block.getByText('Transport:')).toBeVisible();
+    await page.locator('.mwp-controls').getByRole('button', { name: 'Details' }).click();
+    await expect(destination).toBeVisible();
+    await destination.evaluate(node => { node.textContent = 'Another hospital'; });
+    await page.selectOption('#mw-layout', 'native');
+    const restored = block.locator(':scope > a');
+    await expect(restored).toHaveText('Another hospital');
+    expect(await restored.evaluate((node, source) => node === source, native)).toBe(true);
+    await expect(block.locator(':scope > br')).toHaveCount(1);
+});
+
+test('collapsed transport hides the radio shortcut and locating a request clears a conflicting filter', async ({ page }) => {
+    const preset = custom({ view: 'compact', peopleCollapsed: ['transport'], patientTransport: 'locate' });
+    await page.addInitScript(value => localStorage.setItem('lssr2:game.test:mission.presets', JSON.stringify(value)), preset);
+    await page.goto('https://game.test/missions/1?kind=own&lang=en&patients&unitTables');
+    const card = page.locator('.mission_patient').first();
+    await card.evaluate(node => {
+        // Some editions provide a linked vehicle without a separate transport label.
+        document.querySelectorAll('.mission_patient small').forEach(label => label.remove());
+        node.append(Object.assign(document.createElement('a'), { href: '/vehicles/12', textContent: 'Vehicle' }));
+    });
+    const filter = page.locator('.mw-unit-filter');
+    await filter.fill('No matching vehicle');
+    const target = page.locator('#vehicle_row_12 a[href="/vehicles/12"]');
+    await expect(target).toBeHidden();
+    const shortcut = card.locator('[data-mwp-request]');
+    await expect(shortcut).toBeHidden();
+    await page.locator('.mwp-controls').getByRole('button', { name: 'Details' }).click();
+    await shortcut.click();
+    await expect(target).toBeFocused();
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});
+
+test.describe('prisoner fields on touch laptops', () => {
+    test.use({ hasTouch: true });
+    test('compact fields follow saved settings and native actions survive switching views', async ({ page }) => {
+        const preset = custom({});
+        preset.personal[0].root = { kind: 'panel', panel: 'prisoners', view: 'compact',
+            peopleColumns: ['transport', 'name'], peopleCollapsed: ['transport'], peopleHidden: ['details'] };
+        await page.addInitScript(value => localStorage.setItem('lssr2:game.test:mission.presets', JSON.stringify(value)), preset);
+        await page.goto('https://game.test/missions/1?kind=own&lang=nl&prisoners');
+        const panel = page.locator('.mw-live[data-panel=prisoners]');
+        const action = panel.locator('[data-native-action]');
+        const native = await action.elementHandle();
+        await panel.locator('.mission_prisoner').last().evaluate(card => {
+            const name = Object.assign(document.createElement('span'), { className: 'prisoner_name', textContent: 'Sample B' });
+            card.append(name, Object.assign(document.createElement('small'), { textContent: 'Other details' }));
+        });
+        await expect(action).toBeHidden();
+        await panel.locator('.mwp-line button[aria-expanded]').tap();
+        await expect(action).toBeVisible();
+        await expect(panel.locator('.prisoner_name')).toHaveCSS('order', '2');
+        await expect(panel.locator('small')).toBeHidden();
+        await action.focus();
+        await page.keyboard.press('Enter');
+        expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
+        await page.selectOption('#mw-layout', 'native');
+        expect(await action.evaluate((node, source) => node === source, native)).toBe(true);
+        await expect(panel.locator('[data-mwp-field]')).toHaveCount(0);
+    });
+});

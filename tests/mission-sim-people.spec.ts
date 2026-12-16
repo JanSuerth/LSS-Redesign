@@ -71,3 +71,21 @@ test('the SimModus editor illustrates both people panels with scoped game hooks'
     await expect(patients.locator('.mission_patient')).toHaveCount(16);
     await expect(prisoners.locator('.mw-empty')).toBeAttached();
 });
+
+test('patient preview only illustrates the enabled suggestion scopes and keeps them inert', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('lssr2:game.test:feature.vehicleSuggestion', 'true'));
+    await page.goto('https://game.test/missions/1?kind=own&lang=en&patients');
+    await page.selectOption('#mw-layout', 'sim');
+    await page.locator('#mw-edit').click();
+    const editor = page.locator('dialog.lssr-mw-editor');
+    const patients = editor.locator('.mwe-card[data-panel=patients]');
+    for (const scope of ['all', 'single']) {
+        await expect(patients.locator('.mwp-suggest[data-scope=' + scope + ']')).toHaveJSProperty('inert', true);
+    }
+    await editor.getByRole('tab', { name: /^People/u }).click();
+    await editor.getByRole('button', { name: 'Properties · Patients' }).click();
+    await editor.getByRole('combobox', { name: 'Grouping', exact: true }).selectOption('group');
+    await expect(patients.locator('.mwp-group .mwp-suggest')).toHaveJSProperty('inert', true);
+    await expect(patients.locator('.mwp-group [data-scope=group]')).toHaveCount(1);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});

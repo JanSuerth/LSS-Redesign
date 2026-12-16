@@ -2,7 +2,6 @@ import { logMentions } from './log-mentions.ts';
 import { keyHints } from './key-hints.ts';
 import { mountSituation } from './situation.ts';
 import { missionWindowCss } from './styles.ts';
-import { dockPicked } from './sim-fleet.ts';
 import { simAao } from './sim-aao.ts';
 import { simHeader } from './sim-header.ts';
 import { lineIcon } from './icons.ts';
@@ -122,7 +121,7 @@ function start(doc: Document) {
             host.classList.add('mw-host');
         }
         teardown?.();
-        stage.toggleAttribute('data-sim-mode', current.id === 'sim');
+        stage.toggleAttribute('data-sim-mode', !!current.simMode);
         area.replaceChildren();
         const native = nativePanels(doc, t);
         const cleanup: (() => void)[] = [native.restore];
@@ -144,11 +143,11 @@ function start(doc: Document) {
                 if (item.panel === 'actions') afterMount.push(() => cleanup.push(mountActions(doc, body, item, t, header, footer)));
                 if (item.panel === 'aao' || item.panel === 'vehicles') cleanup.push(filters(doc, body, item, t));
                 if (item.panel === 'patients' || item.panel === 'care' || item.panel === 'prisoners') {
-                    cleanup.push(mountPeople(doc, body, item, t));
+                    cleanup.push(native.observePeople(body, item, () => mountPeople(doc, body, item, t)));
                 }
                 if (item.panel === 'log') {
                     cleanup.push(mountReplies(doc, store, body, item, t));
-                    if (current.id === 'sim') cleanup.push(logMentions(body, t));
+                    if (current.simMode || item.view === 'table') cleanup.push(logMentions(body, t, !!current.simMode));
                 }
                 return body;
             }, false, current.id);
@@ -159,10 +158,9 @@ function start(doc: Document) {
             const footer = current.navigation === 'footer' ? navigation : Object.assign(doc.createElement('div'), { className: 'mw-navigation' });
             if (footer !== navigation) area.append(footer);
             cleanup.push(mountCatalog(doc, catalog, t));
-            if (current.id === 'sim') dockPicked(tree);
             for (const mount of afterMount) mount();
-            if (current.id === 'sim') {
-                cleanup.push(simHeader(doc, header, tree, t));
+            if (current.simMode) {
+                cleanup.push(simHeader(doc, header, tree, current, t));
                 cleanup.push(keyHints(doc, tree));
             }
             cleanup.push(indicators(doc, tree, t));

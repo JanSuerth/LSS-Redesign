@@ -196,3 +196,34 @@ test('template placeholders come from the model, in German and Dutch names, and 
     expect(result.unknown).toBe('{unbekannt} {} {Einsatz} !');
     expect(result.valid).toEqual([true, false, false, false, false]);
 });
+
+test('reply variables count transferred units once and compare arrival times numerically', async ({ page }) => {
+    await open(page);
+    const result = await page.evaluate(() => {
+        const rows = document.querySelectorAll<HTMLTableRowElement>('#mission_vehicle_driving tbody tr');
+        for (const [index, time] of ['9:02', '01:00:00', 'unknown'].entries()) {
+            const row = rows[index];
+            row.cells[3].textContent = time;
+            row.cells[row.cells.length - 1].insertAdjacentHTML('beforeend', '<a href="/vehicles/9/backalarm">Recall</a>');
+        }
+        const transfer = document.createElement('div');
+        transfer.className = 'mw-unit-source';
+        transfer.innerHTML = '<table class="mw-transfer"><tbody></tbody></table>';
+        rows[2].querySelector('.building_list_fms')!.className = 'building_list_fms building_list_fms_5';
+        transfer.querySelector('tbody')!.append(rows[2]);
+        document.body.append(transfer);
+        const model = window.sim.readSimModel(document);
+        const fill = (text: string) => window.sim.fillTemplate(text, model);
+        return {
+            times: fill('{first_arrival}|{last_arrival}|{arrival}'),
+            driving: fill('{my_vehicles_en_route}'),
+            scene: fill('{my_vehicles_on_scene}'),
+            all: fill('{my_vehicles_total}'),
+            moved: rows[2].cells[1].querySelector('a')!.textContent!,
+        };
+    });
+    expect(result.times).toBe('9:02|01:00:00|01:00:00');
+    expect(result.driving).not.toContain(result.moved);
+    expect(result.scene).toContain(result.moved);
+    expect(result.all.split(result.moved)).toHaveLength(2);
+});

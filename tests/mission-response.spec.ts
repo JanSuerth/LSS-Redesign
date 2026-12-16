@@ -92,3 +92,24 @@ test('only SimModus selections mount the response control', async ({ page }) => 
     await page.locator('#mw-layout').selectOption('sim');
     await expect(page.locator('.mw-response')).toHaveCount(1);
 });
+
+test('en-route counts follow status changes and a replacement table without a layout reload', async ({ page }) => {
+    await page.goto('https://www.leitstellenspiel.de/missions/1?kind=own&lang=de&unitTables&vehicleTable&vehicleNeeds&liveBar');
+    await page.selectOption('#mw-layout', 'sim');
+    const table = page.locator('#mission_vehicle_driving');
+    const pending = page.locator('.mw-sim-left .mw-comparison > div', { hasText: 'ELW 1' }).locator('.mw-pending');
+    await table.evaluate(el => {
+        const replacement = el.cloneNode(true) as HTMLTableElement;
+        replacement.querySelector('a[vehicle_type_id]')!.setAttribute('vehicle_type_id', '3');
+        el.replaceWith(replacement);
+    });
+    await expect(pending).toHaveText('+1 anfahrend');
+    const status = table.locator('.building_list_fms').first();
+    await status.evaluate(el => el.classList.replace('building_list_fms_3', 'building_list_fms_4'));
+    await expect(pending).toHaveCount(0);
+    await status.evaluate(el => el.classList.replace('building_list_fms_4', 'building_list_fms_3'));
+    await expect(pending).toHaveText('+1 anfahrend');
+    await table.locator('tbody > tr').first().evaluate(row => row.remove());
+    await expect(pending).toHaveCount(0);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});

@@ -150,11 +150,15 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text) {
         for (const box of target!.querySelectorAll<HTMLInputElement>('input.vehicle_checkbox, input[name="vehicle_ids[]"]')) {
             const row = box.closest('tr');
             if (!row) continue;
-            const organisation = row.dataset.organisation || row.dataset.organization || box.dataset.organisation || row.getAttribute('organization');
+            const organisation = row.dataset.organisation || row.dataset.organization || box.dataset.organisation || box.dataset.organization
+                || row.getAttribute('organisation') || row.getAttribute('organization');
             if (organisation && !services.has(organisation)) {
                 services.add(organisation);
                 service.append(Object.assign(doc.createElement('option'), { value: organisation, textContent: organisation }));
-                if (enabled('organisation')) tools.append(service);
+                if (enabled('organisation') && !tools.contains(service)) {
+                    tools.append(service);
+                    if (!tools.parentElement) body.prepend(tools);
+                }
             }
             const km = Number.parseFloat(row.dataset.distance || box.dataset.distance || '');
             const seconds = duration(textOf(row.querySelector('[class*="alarm_distance_"]')));
@@ -195,8 +199,9 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text) {
     tools.addEventListener('input', schedule);
     target.addEventListener('change', schedule);
     const observer = new MutationObserver(schedule);
-    observer.observe(target, { childList: true, subtree: true, attributes: true,
-        attributeFilter: rules ? ['class'] : ['disabled', 'checked', 'data-distance', 'vehicle_type_id'] });
+    observer.observe(target, { childList: true, subtree: true, characterData: !rules,
+        attributeFilter: rules ? ['class'] : ['disabled', 'checked', 'data-distance', 'vehicle_type_id', 'vehicle_type', 'building',
+            'data-organization', 'data-organisation', 'organization', 'organisation'] });
     if (fleet) target.addEventListener('mw-picks', schedule);
     // The native panel tracks inserts and replacements as well as changes to the current notice.
     if (!rules) target.addEventListener('mw-needs', schedule);

@@ -104,3 +104,38 @@ test('the SimModus editor shows care counts, known and unknown comparisons, and 
     await editor.locator('.mwe-scenario').selectOption('small');
     await expect(preview.locator('.mw-empty')).toBeAttached();
 });
+
+test('split radio requests count once for care, including changes to the transferred vehicle', async ({ page }) => {
+    const root = { kind: 'column', children: [
+        { kind: 'panel', panel: 'care', view: 'table' },
+        { kind: 'panel', panel: 'assigned', group: 'requests' },
+        { kind: 'panel', panel: 'assigned', group: 'driving' },
+        { kind: 'panel', panel: 'assigned', group: 'scene' },
+    ] };
+    await page.addInitScript(root => {
+        const id = 'own-care';
+        localStorage.setItem('lssr2:www.leitstellenspiel.de:mission.presets', JSON.stringify({
+            version: 1, active: id, personal: [{ id, name: 'Care', root, navigation: 'footer' }],
+        }));
+    }, root);
+    await page.goto(`${fixture}?kind=own&lang=de&patients&unitTables`);
+    const vehicle = page.locator('.mw-transfer #vehicle_row_12 a[vehicle_type_id]');
+    await expect(vehicle).toBeAttached();
+    const row = page.locator('#vehicle_row_12');
+    await expect(row.locator('[data-mwa-column=crew]')).toHaveText('9');
+    await expect(row.locator('[data-mwa-column=vehicle]')).toContainText('LF 20');
+    await page.locator('#tooltip-affected_people').evaluate(node => {
+        node.closest('.alert')!.querySelector('.col-md-11 > div:nth-child(2)')!.textContent = 'Benötigte Fahrzeuge: 3 Löschfahrzeuge';
+    });
+    const scene = page.locator('.mwp-care tbody tr').filter({ hasText: 'Löschfahrzeuge' }).locator('td[data-care-field=scene]');
+    await expect(scene).toHaveText('2');
+    await vehicle.evaluate(node => node.setAttribute('vehicle_type_id', '9999'));
+    await expect(scene).toHaveText('1');
+    await vehicle.evaluate(node => node.setAttribute('vehicle_type_id', '1'));
+    await expect(scene).toHaveText('2');
+    await page.locator('#vehicle_row_12 .building_list_fms').evaluate(node => {
+        node.classList.replace('building_list_fms_5', 'building_list_fms_4');
+    });
+    await expect(vehicle).toHaveCount(0);
+    await expect(scene).toHaveText('2');
+});

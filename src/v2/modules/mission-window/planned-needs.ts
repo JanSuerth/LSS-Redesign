@@ -1,7 +1,7 @@
 import { editionOf } from '../../core/storage.ts';
-import { secondsOf, textLines, textOf } from '../sim/model.ts';
+import { textLines, textOf } from '../sim/model.ts';
 import { readCount, simVehicleTypes } from '../sim/needs.ts';
-import { duration } from './native-view.ts';
+import { duration, timerSeconds } from './native-view.ts';
 import type { Text } from './types.ts';
 
 interface Requirement { label: string; total: number }
@@ -119,8 +119,8 @@ export function plannedNeeds(doc: Document, start: HTMLElement, lines: ChildNode
     const schedule = () => {
         if (!frame) frame = requestAnimationFrame(() => {
             frame = 0;
-            const seconds = secondsOf(textOf(start));
-            const rows = start.isConnected && !start.hidden && start.style.display !== 'none' && seconds && seconds > 0
+            const seconds = timerSeconds(start);
+            const rows = seconds && seconds > 0
                 ? coverage(needs, tables, types, seconds) : [];
             const key = JSON.stringify(rows);
             if (last !== key) {
@@ -139,7 +139,7 @@ export function plannedNeeds(doc: Document, start: HTMLElement, lines: ChildNode
         slots.disconnect();
         start = doc.getElementById(start.id) ?? start;
         if (start.parentElement) slots.observe(start.parentElement, { childList: true });
-        observer.observe(start, { childList: true, characterData: true, subtree: true, attributeFilter: ['hidden', 'style'] });
+        observer.observe(start, { childList: true, characterData: true, subtree: true, attributeFilter: ['hidden', 'style', 'class'] });
         tables.splice(0, tables.length, ...doc.querySelectorAll('#mission_vehicle_at_mission,#mission_vehicle_driving,.mw-unit-source .mw-transfer'));
         for (const table of tables) {
             observer.observe(table, { childList: true, characterData: true, subtree: true, attributeFilter: ['vehicle_type_id', 'class'] });

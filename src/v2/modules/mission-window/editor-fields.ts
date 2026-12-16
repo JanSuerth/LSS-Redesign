@@ -15,6 +15,7 @@ export const fields: Record<Panel, string[]> = {
     prisoners: ['summary', 'list'],
     log: ['messages', 'reply'],
     actions: ['list'],
+    shortcuts: [],
     dispatch: ['dispatch', 'next', 'alliance', 'firstResponder', 'suggest', 'clear'],
 };
 

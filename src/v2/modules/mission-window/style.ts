@@ -51,7 +51,7 @@ body:not(:has(> .lssr-frame-bar)) #iframe-inside-container.mw-host {
     padding:4px 7px; background:var(--lssr-surface-2); border-inline-start:2px solid var(--lssr-line); }
 .mw-live[data-panel=log][data-view=table] #mission_replies > li {
     max-width:85%; align-self:flex-start; border-radius:10px 10px 10px 0; }
-.mw-live[data-panel=log][data-view=table] #mission_replies > li:is(.own,.own_message,[data-own=true]) {
+.mw-live[data-panel=log][data-view=table] #mission_replies > li:is(.own,.own_message,[data-own=true],[data-mw-own]) {
     align-self:flex-end; border-color:var(--lssr-primary); border-radius:10px 10px 0 10px; }
 .mw-navigation:empty { display:none; }
 .mw-tools :is(button,select) { font:14px var(--lssr-font); color:var(--lssr-text);
