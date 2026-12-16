@@ -1,3 +1,6 @@
+import { languageOf } from '../../core/words.ts';
+import { stationCaption } from './sim-fleet.ts';
+import { decorateCrew } from './assigned-grid.ts';
 import { featureOn } from '../../core/modules.ts';
 import { storeFor } from '../../core/storage.ts';
 import { markSuggestion, suggestionGap } from './suggestion-view.ts';
@@ -64,7 +67,8 @@ export function sampleRules(doc: Document, key: string, item: Item, t: Text) {
                 filters.append(label);
             }
         }
-        filters.append(search(t('option.filterRules')), button(t('option.expand')));
+        filters.append(search(t('option.filterRules')));
+        if (!item.simMode || item.view !== 'compact') filters.append(button(t('option.expand')));
         if (item.simMode) {
             const fold = button('⌃');
             fold.setAttribute('aria-label', t('option.collapse'));
@@ -94,7 +98,9 @@ export function sampleVehicles(doc: Document, key: string, item: Item, count: nu
         filters.inert = true;
         const all = button(t('option.all'), '');
         all.setAttribute('aria-pressed', 'true');
-        filters.append(t('option.available'), all, search(t('option.findUnit')), button(t('option.moreFilters'), ''));
+        filters.append(t('option.available'), all);
+        if (item.simMode && !item.disabledOptions?.includes('matching')) filters.append(button(t('option.vehicleMatch'), ''));
+        filters.append(search(t('option.findUnit')), button(t('option.moreFilters'), ''));
         return filters;
     }
     const form = previewNode(element('div'), 'mission-form');
@@ -125,7 +131,10 @@ export function sampleVehicles(doc: Document, key: string, item: Item, count: nu
         row.className = 'mw-columns';
         row.style.setProperty('--mw-fms', '42px');
         const station = t('editor.sampleSource');
-        if (item.simMode && i === 1) row.dataset.mwStation = station;
+        if (item.simMode && i === 1) {
+            row.dataset.mwStation = stationCaption(station, 1.2, new Intl.NumberFormat(languageOf(doc) || 'en').format);
+            row.dataset.mwFit = '';
+        }
         for (const col of columns) {
             const cell = row.insertCell();
             cell.dataset.mwColumn = col;
@@ -145,7 +154,7 @@ export function sampleVehicles(doc: Document, key: string, item: Item, count: nu
     return form;
 }
 
-export function sampleAssigned(doc: Document, key: string, item: Item, t: Text) {
+export function sampleAssigned(doc: Document, key: string, item: Item, t: Text, sim: boolean) {
     const { element } = previewElements(doc);
     const heading = element('div', 'mw-unit-heading', t('editor.label' + titleCase(key)) + ' · 1');
     heading.dataset.field = key;
@@ -184,6 +193,7 @@ export function sampleAssigned(doc: Document, key: string, item: Item, t: Text) 
         cell.dataset.mwaColumn = col;
         if (col === 'status') cell.append(element('span', 'building_list_fms building_list_fms_' + status, status));
         else cell.textContent = values[col];
+        if (sim && col === 'crew') decorateCrew(cell, t, 2, 3);
         if (col === 'eta' && values.eta) cell.dataset.mwTime = values.eta;
     }
     source.append(table);

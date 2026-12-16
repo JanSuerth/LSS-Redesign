@@ -1,5 +1,62 @@
 import type { Text } from './types.ts';
 
+// Keep native shortcuts and the tab order intact. Count clipped rules rather than
+// hiding them, including those inside a category with its own horizontal scroll.
+function fitRules(body: HTMLElement, group: HTMLElement, more: HTMLButtonElement, search: HTMLInputElement | null, t: Text) {
+    let frame = 0;
+    more.setAttribute('aria-controls', group.id);
+    function measure() {
+        frame = 0;
+        const searching = !!search?.value.trim();
+        const expanded = more.getAttribute('aria-expanded') === 'true';
+        body.toggleAttribute('data-mw-expanded', searching || expanded);
+        if (searching || expanded) {
+            if (more.hidden !== searching) more.hidden = searching;
+            more.removeAttribute('title');
+            more.removeAttribute('aria-description');
+            return;
+        }
+        const strip = group.getBoundingClientRect();
+        if (!strip.width) return;
+        const bounds = new Map<Element, DOMRect>();
+        let overflow = 0;
+        for (const rule of group.querySelectorAll('.aao_btn, a.aao')) {
+            const box = rule.getBoundingClientRect();
+            if (!box.width) continue;
+            const row = rule.closest('.tab-pane > .row');
+            if (row && !bounds.has(row)) bounds.set(row, row.getBoundingClientRect());
+            const inner = row ? bounds.get(row)! : strip;
+            if (box.left < Math.max(strip.left, inner.left) - 0.5 || box.right > Math.min(strip.right, inner.right) + 0.5) overflow++;
+        }
+        // A category tab or another game control can be beyond the last rule.
+        const hide = !overflow && group.scrollWidth <= group.clientWidth;
+        if (more.hidden !== hide) more.hidden = hide;
+        const expand = t('option.expand');
+        const caption = overflow ? t('native.moreRules', { count: overflow }) : expand;
+        if (more.textContent !== caption) more.textContent = caption;
+        const description = t('option.expandRules');
+        if (more.title !== description) {
+            more.title = description;
+            more.setAttribute('aria-description', description);
+        }
+    }
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(measure); };
+    const resize = new ResizeObserver(schedule);
+    resize.observe(group);
+    body.addEventListener('mw-rule-counts', schedule);
+    group.addEventListener('scroll', schedule, true);
+    group.ownerDocument.fonts.addEventListener('loadingdone', schedule);
+    more.addEventListener('click', schedule);
+    return () => {
+        resize.disconnect();
+        body.removeEventListener('mw-rule-counts', schedule);
+        group.removeEventListener('scroll', schedule, true);
+        group.ownerDocument.fonts.removeEventListener('loadingdone', schedule);
+        more.removeEventListener('click', schedule);
+        cancelAnimationFrame(frame);
+    };
+}
+
 // The tabs switch the existing availability filter. Never proxy a game shortcut
 // or clone its button: the game owns both availability and click handling.
 export function simAao(body: HTMLElement, t: Text) {
@@ -38,14 +95,22 @@ export function simAao(body: HTMLElement, t: Text) {
         empty.hidden = detail.shown > 0 || !detail.total;
     };
     body.addEventListener('mw-rule-counts', counts);
+    const more = tools.querySelector<HTMLButtonElement>('button[aria-expanded]:not([aria-label])');
+    const stop = more && fitRules(body, group, more, search, t);
     tools.dispatchEvent(new Event('input'));
     return () => {
+        stop?.();
         body.removeEventListener('mw-rule-counts', counts);
         empty.remove();
     };
 }
 
 export const simAaoStyle = `
+/* Only the unmeasured, automatic SimModus track consumes this property.
+   The editor's saved sizes and any manually resized rows keep their own track. */
+#mw-area .mw-split:has(> .mw-panel[data-panel=aao] > .mw-live[data-sim-mode][data-mw-expanded]:not([data-mw-folded])) {
+    --mw-aao-height:fit-content(clamp(80px,30vh,360px)); }
+#mw-area .mw-panel[data-panel=aao]:has(> .mw-live[data-sim-mode][data-mw-expanded]) { min-height:80px; }
 #mw-area .mw-panel[data-panel=aao]:has(> .mw-live[data-sim-mode]) > .mw-panel-title::before {
     content:''; width:9px; height:7px; transform:rotate(30deg) skewX(-30deg) scale(.8);
     border:1px solid currentColor; box-shadow:2px 2px var(--lssr-surface-2), 3px 3px currentColor; margin-inline-end:7px; }
@@ -73,11 +138,20 @@ export const simAaoStyle = `
 #mw-area .mw-live[data-sim-mode][data-panel=aao] .mw-filters > button[aria-expanded=true]::before {
     transform:translateY(2px) rotate(225deg); }
 #mw-area .mw-live[data-sim-mode][data-panel=aao] .mw-filters > button:not([aria-label]) {
-    margin-inline-start:auto; white-space:nowrap; min-width:max-content; font-size:11px; padding-inline:4px; }
+    margin-inline-start:auto; white-space:nowrap; min-width:max-content; font-size:12px; padding-inline:7px; }
+#mw-area .mw-live[data-sim-mode][data-panel=aao] .mw-filters > button[aria-controls="mission-aao-group"] {
+    background:var(--lssr-surface-3); font-variant-numeric:tabular-nums; }
+#mw-area .mw-live[data-sim-mode][data-panel=aao] .mw-filters > button[aria-controls="mission-aao-group"]:hover {
+    background:var(--lssr-surface); }
+#mw-area .mw-live[data-sim-mode][data-panel=aao] .mw-filters > button[aria-label]:has(+ button[hidden]) { margin-inline-start:auto; }
 #mw-area .mw-live[data-sim-mode][data-mw-folded] .mw-filters > button:not([aria-label]) { display:none; }
 #mw-area .mw-live[data-sim-mode][data-mw-folded] .mw-filters > button[aria-label] { margin-inline-start:auto; }
 #mw-area .mw-live[data-sim-mode][data-panel=aao] > [data-field=list] { padding:5px 9px; }
 #mw-area .mw-live[data-sim-mode] #mission-aao-group > #mission_aao_no_category { order:-1; }
+#mw-area .mw-live[data-sim-mode][data-view=compact][data-mw-expanded] #mission-aao-group {
+    display:flex; flex-wrap:wrap; gap:5px; align-items:start; }
+#mw-area .mw-live[data-sim-mode][data-view=compact]:not([data-mw-expanded]) #mission-aao-group > div:has(> #aao-tabs) {
+    min-width:min(100%,320px); }
 #mw-area .mw-live[data-sim-mode] #mission-aao-group .aao_btn {
     font-size:12px; font-weight:600; padding:3px 7px; min-height:26px; }
 #mw-area .mw-live[data-sim-mode] #mission-aao-group .aao_btn > .label:has(.glyphicon) {

@@ -1,3 +1,5 @@
+import { languageOf } from '../../core/words.ts';
+import { enabled } from './actions-native.ts';
 import { textOf } from '../sim/model.ts';
 import type { Text } from './types.ts';
 
@@ -13,16 +15,23 @@ export function dockPicked(tree: HTMLElement) {
     fleet.prepend(list);
 }
 
+export function stationCaption(station: string, km: number, format: (value: number) => string) {
+    return Number.isFinite(km) && km >= 0 ? station + ' · ' + format(km) + ' km' : station;
+}
+
 // Keep the original checkbox, labels, form association and game handlers.
 export function simFleet(body: HTMLElement, tools: HTMLElement, search: HTMLInputElement,
     matching: HTMLInputElement, selected: HTMLInputElement, t: Text) {
     const doc = body.ownerDocument;
+    const format = new Intl.NumberFormat(languageOf(doc) || 'en', { maximumFractionDigits: 2 }).format;
+    const limit = Object.assign(doc.createElement('span'), { className: 'mw-loaded', hidden: true });
+    limit.setAttribute('role', 'status');
     const toolbar = Object.assign(doc.createElement('div'), { className: 'mw-free' });
     const button = (key: string) => Object.assign(doc.createElement('button'), {
         type: 'button', textContent: t('option.' + key),
     });
     const all = button('all');
-    const fits = button('match');
+    const fits = button('vehicleMatch');
     const more = button('moreFilters');
     const none = Object.assign(doc.createElement('p'), { className: 'mw-empty', textContent: t('option.noUnits'), hidden: true });
     none.setAttribute('role', 'status');
@@ -33,7 +42,7 @@ export function simFleet(body: HTMLElement, tools: HTMLElement, search: HTMLInpu
         search.setAttribute('aria-label', search.placeholder);
         toolbar.append(search);
     }
-    toolbar.append(more);
+    toolbar.append(more, limit);
     body.prepend(toolbar);
     body.append(none);
     const expanded = (open: boolean) => {
@@ -52,10 +61,12 @@ export function simFleet(body: HTMLElement, tools: HTMLElement, search: HTMLInpu
     all.onclick = () => choose(false);
     fits.onclick = () => choose(true);
     search.addEventListener('input', changed);
+    const loadState = new MutationObserver(changed);
     const labels = new WeakMap<HTMLInputElement, string | null>();
     let previous: string | undefined;
     let group: Element | null;
     let count = 0;
+    let loaded = 0;
     let initial = true;
     function begin(canMatch: boolean) {
         fits.hidden = !canMatch;
@@ -65,15 +76,19 @@ export function simFleet(body: HTMLElement, tools: HTMLElement, search: HTMLInpu
         initial = false;
         previous = undefined;
         group = null;
-        count = 0;
+        count = loaded = 0;
         all.setAttribute('aria-pressed', String(!matching.checked && !selected.checked));
         fits.setAttribute('aria-pressed', String(matching.checked));
     }
-    function sync(row: HTMLTableRowElement, box: HTMLInputElement, filtered: boolean) {
+    function sync(row: HTMLTableRowElement, box: HTMLInputElement, filtered: boolean, match: boolean, km: number) {
+        loaded++;
+        const isMatch = match && !box.disabled && !box.checked;
+        row.toggleAttribute('data-mw-fit', isMatch);
         const name = textOf(row.querySelector('.mission_vehicle_label')) || row.getAttribute('vehicle_caption');
         if (name) {
             if (!labels.has(box)) labels.set(box, box.getAttribute('aria-label'));
-            const label = t(box.checked ? 'native.remove' : 'option.pickUnit', { name });
+            const label = t(box.checked ? 'native.remove' : 'option.pickUnit', { name })
+                + (isMatch ? ' · ' + t('option.vehicleMatch') : '');
             if (box.getAttribute('aria-label') !== label) box.setAttribute('aria-label', label);
         }
         // Group consecutive rows only. Never sort or reparent a game row.
@@ -84,7 +99,8 @@ export function simFleet(body: HTMLElement, tools: HTMLElement, search: HTMLInpu
         count++;
         const station = textOf(row.querySelector('.mission_building_label')) || row.getAttribute('building') || '';
         if (station && (group !== row.parentElement || previous !== station)) {
-            if (row.dataset.mwStation !== station) row.dataset.mwStation = station;
+            const caption = stationCaption(station, km, format);
+            if (row.dataset.mwStation !== caption) row.dataset.mwStation = caption;
         } else delete row.dataset.mwStation;
         group = row.parentElement;
         previous = station;
@@ -92,9 +108,20 @@ export function simFleet(body: HTMLElement, tools: HTMLElement, search: HTMLInpu
     return {
         begin, sync,
         originalLabel(box: HTMLInputElement) { return labels.has(box) ? labels.get(box) : box.getAttribute('aria-label'); },
-        finish() { none.hidden = count > 0; },
+        finish() {
+            none.hidden = count > 0;
+            loadState.disconnect();
+            const links = [...body.querySelectorAll<HTMLElement>('.missing_vehicles_load')];
+            for (const link of links) loadState.observe(link, { attributeFilter: ['class', 'hidden', 'aria-disabled', 'style'] });
+            const canLoad = links.some(enabled);
+            limit.hidden = !canLoad;
+            const label = canLoad ? t('native.loadedLimit', { count: loaded }) : '';
+            if (limit.textContent !== label) limit.textContent = label;
+        },
         dispose() {
+            loadState.disconnect();
             search.removeEventListener('input', changed);
+            for (const row of body.querySelectorAll('[data-mw-fit]')) row.removeAttribute('data-mw-fit');
             for (const row of body.querySelectorAll('[data-mw-station]')) row.removeAttribute('data-mw-station');
             for (const box of body.querySelectorAll<HTMLInputElement>('input[type=checkbox]')) {
                 const label = labels.get(box);

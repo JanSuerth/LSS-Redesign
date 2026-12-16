@@ -140,7 +140,7 @@ export function trackTemplate(node: Group, available?: number): string {
         if (node.kind === 'column' && child.kind === 'panel' && sizes[index] === 'auto'
             && !node.measured?.[index] && max === Infinity) {
             if (child.panel === 'dispatch') return 'minmax(44px,max-content)';
-            if (child.panel === 'aao') return child.simMode ? '80px' : '94px';
+            if (child.panel === 'aao') return child.simMode ? 'var(--mw-aao-height,80px)' : '94px';
             if (child.panel === 'selection') return '44px';
             if (child.panel === 'info') return 'clamp(84px,16%,122px)';
             if (child.panel === 'missing') return child.view === 'compact' ? 'clamp(128px,30%,204px)' : '84px';

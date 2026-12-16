@@ -1,4 +1,5 @@
-import { assignedGrid } from './assigned-grid.ts';
+import { crewMax } from '../sim/needs.ts';
+import { assignedGrid, decorateCrew, unitSummary, unitWarning } from './assigned-grid.ts';
 import { textOf } from '../sim/model.ts';
 import { titleCase } from './editor-fields.ts';
 import { forecast } from './native-view.ts';
@@ -17,6 +18,17 @@ const row = `${units} .mw-unit-source tr[data-mwa-group]`;
 
 export const assignedCss = `
 .mw-units { display:flex; flex-direction:column; gap:3px; }
+.mw-units .mw-unit-summary, .mw-units .mw-unit-warning {
+    order:-3; box-sizing:border-box; padding:6px 10px; font:600 12px/1.35 var(--lssr-font);
+    font-variant-numeric:tabular-nums; background:var(--lssr-surface-2); color:var(--lssr-text); }
+.mw-units .mw-unit-warning { order:-2; border-inline-start:3px solid var(--lssr-warning);
+    background:color-mix(in srgb,var(--lssr-warning) 10%,var(--lssr-surface)); }
+.mw-stage:not([data-tone=b]) .mw-units:not(.mwe-data) > .mw-unit-warning { display:none; }
+.mw-units .mw-unit-source tr[data-mwa-footer] { display:block; order:var(--mwa-order); flex:1 0 100%; }
+.mw-units .mw-unit-source tr[data-mwa-footer] > td { display:block; }
+.mw-units td[data-mwa-max] { white-space:nowrap; padding-inline:2px !important; }
+.mw-units td[data-mwa-max]::after { content:'/' attr(data-mwa-max); font-weight:400; }
+#mw-area .mw-units tr[data-mwa-group] > td[data-mwa-low] { color:var(--lssr-warning-text); }
 .mw-units .mw-unit-filter { order:-1; width:100%; min-width:0; border:1px solid var(--lssr-field);
     background:var(--lssr-surface); color:inherit; font:inherit; min-height:28px; padding:2px 6px; }
 .mw-units .mw-unit-heading { text-align:start; min-height:28px; border:0; padding:4px;
@@ -86,6 +98,8 @@ interface Placement {
 // A combined panel places rows visually using CSS. In separate panels, a row that
 // changes group must move temporarily, with an anchor for returning it on resolution.
 export function assignedPanels(doc: Document, t: Text, move: Move) {
+    const sim = !!doc.getElementById('mw-area')?.closest('.mw-stage[data-sim-mode]');
+    let summary: HTMLElement | undefined;
     const source = {
         scene: doc.querySelector<HTMLTableElement>('#mission_vehicle_at_mission'),
         driving: doc.querySelector<HTMLTableElement>('#mission_vehicle_driving'),
@@ -106,8 +120,9 @@ export function assignedPanels(doc: Document, t: Text, move: Move) {
     const observer = new MutationObserver(records => {
         for (const change of records) {
             // Ignore the game's per-second arrival text changes.
-            if (change.target instanceof Element && change.target.closest('td[id^="vehicle_drive_"]')) continue;
-            if (change.type === 'attributes' && !(change.target as Element).matches('.building_list_fms')) continue;
+            const element = change.target instanceof Element ? change.target : change.target.parentElement;
+            if (element?.closest('td[id^="vehicle_drive_"]')) continue;
+            if (change.attributeName === 'class' && !element?.matches('.building_list_fms')) continue;
             schedule();
             break;
         }
@@ -138,7 +153,8 @@ export function assignedPanels(doc: Document, t: Text, move: Move) {
     });
     function listen() {
         for (const node of [source.scene, source.driving, ...[...placements.values()].map(group => group.target)]) {
-            if (node) observer.observe(node, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+            if (node) observer.observe(node, { childList: true, subtree: true, characterData: sim,
+                attributeFilter: sim ? ['class', 'vehicle_type_id'] : ['class'] });
         }
     }
     const transferred = (row: HTMLTableRowElement) =>
@@ -182,6 +198,20 @@ export function assignedPanels(doc: Document, t: Text, move: Move) {
             const table = source[group];
             if (!table) continue;
             for (const row of table.rows) {
+                // The game appends a spanning link to long alliance tables. Preserve it as a footer.
+                if (row.cells.length === 1 && row.cells[0].colSpan > 1
+                    && !row.querySelector('[vehicle_type_id],.building_list_fms,a[href^="/vehicles/"]')) {
+                    const place = placements.get(group);
+                    if (place) {
+                        delete row.dataset.mwaGroup;
+                        row.dataset.mwaFooter = '';
+                        row.style.setProperty('--mwa-order', String(place.rank + 3));
+                        row.toggleAttribute('data-mwa-hidden', !place.open || !!place.button.hidden);
+                        decorated.add(row);
+                    }
+                    continue;
+                }
+                delete row.dataset.mwaFooter;
                 rows.push({ row, origin: group, destination: group, head: row.parentElement === table.tHead });
             }
         }
@@ -229,6 +259,7 @@ export function assignedPanels(doc: Document, t: Text, move: Move) {
             const title = group.count ? group.label + ' · ' + group.count : t('empty', { name: group.label });
             if (title !== group.button.textContent) group.button.textContent = title;
         }
+        let crew: number | undefined = 0;
         for (const { row, origin, destination, head } of rows) {
             const place = placements.get(destination);
             if (!place) continue;
@@ -239,6 +270,23 @@ export function assignedPanels(doc: Document, t: Text, move: Move) {
             row.toggleAttribute('data-mwa-hidden', !place.open || !!place.button.hidden || !match || (head && !place.count));
             columnsFor(row, origin);
             decorated.add(row);
+            if (!sim || head) continue;
+            const cell = row.querySelector<HTMLTableCellElement>('td[data-mwa-column=crew]');
+            const raw = textOf(cell);
+            const count = /^\d+$/u.test(raw) ? Number(raw) : NaN;
+            if (!Number.isFinite(count)) crew = undefined;
+            else if (crew !== undefined) crew += count;
+            if (cell) {
+                const type = row.querySelector('[vehicle_type_id]')?.getAttribute('vehicle_type_id') ?? '';
+                decorateCrew(cell, t, count, /^\d+$/u.test(type) ? crewMax(doc.location.hostname, type) : undefined);
+            }
+        }
+        if (summary) {
+            const driving = placements.get('driving')?.count ?? 0;
+            const scene = (placements.get('scene')?.count ?? 0) + (placements.get('requests')?.count ?? 0);
+            const next = unitSummary(doc, t, driving, scene, shared.assignedHidden?.includes('crew') ? undefined : crew);
+            summary.hidden = !driving && !scene;
+            if (summary.textContent !== next.textContent) summary.textContent = next.textContent;
         }
         listen();
     }
@@ -253,6 +301,11 @@ export function assignedPanels(doc: Document, t: Text, move: Move) {
             if (left) replacements.observe(left, { childList: true });
         }
         root.classList.add('mw-units');
+        if (sim && !item.group) {
+            summary = unitSummary(doc, t, 0, 0);
+            summary.hidden = true;
+            root.append(summary, unitWarning(doc, t));
+        }
         assignedGrid(root, shared);
         cleanups.push(() => root.style.removeProperty('--mwa-sim-track'));
         const filter = Object.assign(doc.createElement('input'), { type: 'search', className: 'mw-unit-filter', placeholder: t('native.unitSearch') });
@@ -313,11 +366,13 @@ export function assignedPanels(doc: Document, t: Text, move: Move) {
         for (const row of originals.keys()) restoreRow(row);
         for (const row of decorated) {
             delete row.dataset.mwaGroup;
+            delete row.dataset.mwaFooter;
             row.style.removeProperty('--mwa-order');
             row.style.removeProperty('--mwa-track');
             row.removeAttribute('data-mwa-hidden');
             for (const cell of row.cells) {
                 if (cell.tagName === 'TH') cell.querySelector(':scope > .mw-header-text')?.remove();
+                if (cell.dataset.mwaMax) decorateCrew(cell, t, 0);
                 delete cell.dataset.mwaColumn;
                 cell.style.removeProperty('--mwa-col');
                 cell.removeAttribute('data-mwa-hidden');

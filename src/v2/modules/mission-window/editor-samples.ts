@@ -4,7 +4,7 @@ import { catalogGroup } from './catalog.ts';
 import { sampleCatalog } from './editor-catalog.ts';
 import { missingRow } from './missing-row.ts';
 import { sampleCare } from './editor-care.ts';
-import { assignedGrid } from './assigned-grid.ts';
+import { assignedGrid, unitSummary, unitWarning } from './assigned-grid.ts';
 import { samplePeople } from './editor-people.ts';
 import { sampleActions, sampleLog } from './editor-activity.ts';
 import { previewElements, previewNode } from './editor-dom.ts';
@@ -61,15 +61,20 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text, sim
     if (panel === 'assigned') {
         node.classList.add('mw-units');
         assignedGrid(node, item);
+        if (sim && !item.group) {
+            node.append(unitSummary(doc, t, 1, 2, item.assignedHidden?.includes('crew') ? undefined : 6));
+            if (scenario === 'scheduled') node.append(unitWarning(doc, t));
+        }
         node.append(search(t('native.unitSearch'), 'mw-unit-filter'));
     }
 
     function field(key: string): HTMLElement[] {
+        if (panel === 'info' && key === 'patients') return [];
         if (panel === 'situation') return sampleSituation(doc, key, t);
         if (panel === 'help' || panel === 'requirements') return sampleCatalog(doc, item, key, t);
         if (panel === 'aao') return [sampleRules(doc, key, item, t)];
         if (panel === 'vehicles' && key !== 'distance') return [sampleVehicles(doc, key, item, count, t)];
-        if (panel === 'assigned') return sampleAssigned(doc, key, item, t);
+        if (panel === 'assigned') return sampleAssigned(doc, key, item, t, sim);
         if (panel === 'selection') return [sampleSelection(doc, key, item, t)];
         if (panel === 'missing' && key === 'requirements') {
             if (scenario === 'scheduled' && (item.view === 'compact' || item.view === 'table')) {
@@ -118,6 +123,7 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text, sim
 
     for (const key of keys) {
         if (item.hidden?.includes(key)) continue;
+        if (panel === 'info' && key === 'patients' && !incidentCounts[scenario].patients) continue;
         const folded = item.collapsed?.includes(key);
         const individual = folded && ['info', 'situation', 'missing', 'help', 'requirements', 'care'].includes(panel);
         const parent = individual ? doc.createElement('details') : folded ? more : node;

@@ -111,6 +111,7 @@ export function nativePanels(doc: Document, t: Text) {
             && !notice.classList.contains('hidden') && textOf(notice));
         noticeShown = shown;
         for (const entry of notices) entry.update(shown);
+        form?.dispatchEvent(new Event('mw-needs'));
         vehicles?.schedule();
     }
     for (const source of [scope, byId('col_left'), byId('col_left')?.parentElement, missing?.parentElement]) {
@@ -239,6 +240,7 @@ export function nativePanels(doc: Document, t: Text) {
                 else metadata('creator', profile ?? null, () => textOf(profile), []);
                 metadata('created', heading, () => heading?.getAttribute('data-original-title') || heading?.title || '', ['data-original-title', 'title']);
                 add('personnel', people);
+                if (byId('patient_full_view') && !item.hidden?.includes('patients')) field('patients');
                 break;
             case 'help':
                 add('vehicles', help, details);

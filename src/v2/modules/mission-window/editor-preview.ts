@@ -121,25 +121,3 @@ export function previewSimLayout(tree: HTMLElement, general: HTMLElement, t: Tex
     });
     frame.prepend(rail);
 }
-
-export function sampleTabCounts(tree: HTMLElement) {
-    const { element } = previewElements(tree.ownerDocument);
-    for (const tab of tree.querySelectorAll('button[data-mw-tab]')) {
-        const panel = tree.querySelector('#' + tab.getAttribute('aria-controls'));
-        for (const [key, selector] of [
-            ['requests', 'tr[data-mwa-group=requests]'],
-            ['available', '.mw-live[data-sim-mode] .vehicle_checkbox'],
-            ['patients', '.mission_patient'],
-        ]) {
-            const n = panel?.querySelectorAll(selector).length;
-            if (!n) continue;
-            const badge = element('span', 'mw-counter', ' ' + n);
-            badge.dataset.counter = key;
-            badge.setAttribute('aria-hidden', 'true');
-            tab.append(badge);
-        }
-        const label = tab.getAttribute('title') ?? '';
-        const badges = [...tab.querySelectorAll('.mw-counter')];
-        tab.setAttribute('aria-label', label + badges.map(badge => badge.textContent).join(''));
-    }
-}

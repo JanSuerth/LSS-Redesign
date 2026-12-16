@@ -40,9 +40,9 @@ ${a} .mw-sim-frame > .mw-tabs > .mw-tabbar > button[aria-selected=true] {
     background:var(--lssr-surface); color:var(--lssr-text); font-weight:400; }
 ${a} .mw-sim-frame .mw-counter {
     padding:0 5px; border-radius:0; background:var(--lssr-surface-2); color:var(--lssr-text); font:700 11px/16px var(--lssr-font); }
-${a} .mw-sim-frame .mw-tabbar > button[aria-selected=true] .mw-counter:not([data-counter=requests]) {
+${a} .mw-sim-frame .mw-tabbar > button[aria-selected=true] .mw-counter:not([data-counter=requests],[data-open-needs]) {
     background:var(--mw-alarm); color:var(--mw-alarm-text); }
-${a} .mw-sim-frame .mw-counter[data-counter=requests] { background:var(--lssr-error); color:var(--lssr-on-error); font-size:12px; }
+${a} .mw-sim-frame .mw-counter:is([data-counter=requests],[data-open-needs]) { background:var(--lssr-error); color:var(--lssr-on-error); font-size:12px; }
 
 /* Left column: sections stack at their own height and the column scrolls, as in v1. */
 /* A flex column, so each section keeps its full content height and long lists push the next section down. */
@@ -190,6 +190,10 @@ ${fleet} .mw-free button:hover { color:var(--lssr-text); }
 ${fleet} .mw-free button:is([aria-pressed=true],[aria-expanded=true]) {
     background:var(--lssr-primary); color:var(--lssr-on-primary); }
 ${fleet} .mw-free input { flex:1 1 180px; background:var(--lssr-surface); padding-inline:10px; }
+${fleet} .mw-loaded { font-size:12px; color:var(--lssr-warning-text); font-weight:600; }
+${fleet} #mission-form tr[data-mw-fit] > td[data-mw-column=vehicle] {
+    box-shadow:inset 3px 0 var(--lssr-success); background:color-mix(in srgb,var(--lssr-success) 8%,transparent); }
+${fleet} #mission-form tr[data-mw-fit] .mission_vehicle_label::before { content:'✓ '; color:var(--lssr-success); }
 ${fleet} #mission-form .missing_vehicles_load {
     display:flex; align-items:center; justify-content:center; gap:6px; min-height:32px; margin:0; border:0; border-radius:0;
     background:color-mix(in srgb,var(--lssr-info) 12%,var(--lssr-surface)); color:var(--lssr-text); font:600 12px var(--lssr-font);

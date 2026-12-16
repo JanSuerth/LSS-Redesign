@@ -132,9 +132,10 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text) {
             return;
         }
         const types = new Set<number>();
-        if (matching?.checked || fleet) {
+        const notice = doc.getElementById('missing_text');
+        if ((matching?.checked || fleet) && notice && !notice.hidden && notice.style.display !== 'none' && !notice.classList.contains('hidden')) {
             const { typesByLabel, normalize } = simVehicleTypes(doc.location.hostname);
-            for (const need of parseNeeds(doc).vehicles) {
+            for (const need of parseNeeds(notice).vehicles) {
                 for (const type of typesByLabel.get(normalize(need.label)) ?? []) types.add(type);
             }
         }
@@ -159,15 +160,16 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text) {
             const reserved = picked && box.checked && !selected?.checked;
             if (reserved && box === doc.activeElement) focusIndex = checked;
             if (box.checked) checked++;
+            const match = types.has(Number(box.getAttribute('vehicle_type_id') || NaN));
             const filtered = reserved || (available.checked && box.disabled) || (!!selected?.checked && !box.checked)
-                || (matching?.checked && !types.has(Number(box.getAttribute('vehicle_type_id') ?? NaN)))
+                || (matching?.checked && !match)
                 || (service.value && service.value !== organisation)
                 || (travel?.value && (seconds === undefined || seconds > travel.valueAsNumber * 60))
                 || (distance?.value && (!Number.isFinite(km) || km > distance.valueAsNumber))
                 || (phrase && ![row.textContent, row.getAttribute('vehicle_type'), row.getAttribute('building'), fleet ? fleet.originalLabel(box) : box.getAttribute('aria-label')]
                     .join(' ').toLocaleLowerCase().includes(phrase));
             row.toggleAttribute('data-mw-filtered', !!filtered);
-            fleet?.sync(row, box, !!filtered);
+            fleet?.sync(row, box, !!filtered, match, km);
         }
         if (focusIndex >= 0) picked?.querySelectorAll('button')[focusIndex]?.focus({ preventScroll: true });
         fleet?.finish();
@@ -191,14 +193,15 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text) {
     target.addEventListener('change', schedule);
     const observer = new MutationObserver(schedule);
     observer.observe(target, { childList: true, subtree: true, attributes: true,
-        attributeFilter: rules ? ['class'] : ['disabled', 'checked', 'data-distance'] });
+        attributeFilter: rules ? ['class'] : ['disabled', 'checked', 'data-distance', 'vehicle_type_id'] });
     if (fleet) target.addEventListener('mw-picks', schedule);
-    const needs = doc.getElementById('missing_text');
-    if (!rules && needs) observer.observe(needs, { childList: true, characterData: true, subtree: true });
+    // The native panel tracks inserts and replacements as well as changes to the current notice.
+    if (!rules) target.addEventListener('mw-needs', schedule);
     apply();
     return () => {
         observer.disconnect();
         target.removeEventListener('mw-picks', schedule);
+        target.removeEventListener('mw-needs', schedule);
         fleet?.dispose();
         for (const heading of headings) heading.removeAttribute('aria-level');
         for (const text of headers) text.remove();

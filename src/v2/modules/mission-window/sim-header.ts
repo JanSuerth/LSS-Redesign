@@ -67,7 +67,11 @@ export function simHeader(doc: Document, header: HTMLElement, tree: HTMLElement,
     const anchor = doc.createComment('mission title');
     if (general) {
         general.before(anchor);
-        left.querySelector('.mw-panel[data-panel=info]')?.prepend(general);
+        const info = left.querySelector('.mw-panel[data-panel=info]');
+        info?.prepend(general);
+        // The native heading already supplies content even when all optional facts are hidden.
+        const empty = info?.querySelector<HTMLElement>('.mw-live > .mw-empty');
+        if (empty) empty.hidden = true;
     }
 
     const state = Object.assign(doc.createElement('div'), { className: 'mw-sim-state' });
@@ -91,7 +95,7 @@ export function simHeader(doc: Document, header: HTMLElement, tree: HTMLElement,
     function update() {
         const image = general?.querySelector('img')?.getAttribute('src') ?? '';
         const tone = progress?.classList.contains('mw-waiting') ? 'b'
-            : units?.querySelector('tr[data-mwa-group]') ? (missing?.hasAttribute('data-mw-notice') ? 'y' : 'g')
+            : units?.querySelector('tbody tr[data-mwa-group]') ? (missing?.hasAttribute('data-mw-notice') ? 'y' : 'g')
             : /_gelb\./u.test(image) ? 'y' : /_gruen\./u.test(image) ? 'g' : 'r';
         if (stage.dataset.tone === tone) return;
         stage.dataset.tone = tone;

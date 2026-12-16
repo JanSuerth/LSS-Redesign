@@ -78,6 +78,14 @@ export const missionStyle = `
 #mw-area .mw-panel[data-panel=selection] .mw-live {
     display:flex; align-items:center; gap:8px; padding:5px 10px; min-height:100%; font-size:13px; }
 #mw-area .mw-live[data-panel=selection] [data-field=summary] { font-weight:600; flex:none; }
+#mw-area .mw-patient-link:not([hidden]) {
+    display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; text-align:start; width:100%;
+    border:0; border-top:1px solid var(--lssr-line); margin-top:6px; padding:6px 0 2px;
+    background:transparent; color:var(--lssr-text); font:12px/1.4 var(--lssr-font); }
+#mw-area .mw-patient-link span { white-space:nowrap; }
+#mw-area .mw-patient-link::after { content:'→'; content:'→' / ''; margin-inline-start:auto; }
+#mw-area .mw-patient-link:hover { background:var(--mw-tint); }
+#mw-area .mw-patient-link[data-open-needs] span:last-child b { background:var(--lssr-error); color:var(--lssr-on-error); padding:1px 5px; }
 #mw-area .mw-selection { margin:0; align-items:center; min-width:0; flex-wrap:wrap; }
 #mw-area .mw-selection > span { max-width:100%; overflow-wrap:anywhere; flex:none; width:auto; }
 #mw-area .mw-selection > small { font-size:12px; flex:1 1 100%; color:var(--lssr-muted); }

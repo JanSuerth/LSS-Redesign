@@ -1,8 +1,9 @@
+import { indicators } from './indicators.ts';
 // Layout editing (#242) lives in a modal preview. The actual mission stays mounted and inert.
 import { addPanelSettings } from './options.ts';
 import { acceptsTabs, dock, panelCounts, positions, prepareTabs, removeNode, reorder, repeatable, type Position, type Zone } from './editor-model.ts';
 import { previewNode } from './editor-dom.ts';
-import { previewSimLayout, sampleHeader, sampleTabCounts } from './editor-preview.ts';
+import { previewSimLayout, sampleHeader } from './editor-preview.ts';
 import { previewCss } from './editor-preview-style.ts';
 import { ordered, titleCase } from './editor-fields.ts';
 import { measureAutomatic, sample, scenarios } from './editor-samples.ts';
@@ -365,7 +366,7 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
             }
         }
         if (sim) previewSimLayout(tree, general, t);
-        sampleTabCounts(tree);
+        indicators(doc, tree, t, true);
         if (pending) choose(pending);
         retainFocus();
     }
