@@ -5,7 +5,12 @@ const dispatch = `${area} #container_navbar_alarm`;
 export const missionStyle = `
 #iframe-inside-container.mw-host {
     display:flex; flex-direction:column; gap:5px; background:var(--lssr-page); color:var(--lssr-text);
-    box-sizing:border-box; width:100%; height:calc(100dvh - 32px); padding:0; padding-inline:0 !important; overflow:auto;
+    box-sizing:border-box; width:100%; padding:0; padding-inline:0 !important; overflow:auto;
+}
+/* Standalone missions receive an inline height:auto from the game. Keep a definite
+   height for the percentage-sized stage. Framed missions reserve their own title bar. */
+body:not(:has(> .lssr-frame-bar)) #iframe-inside-container.mw-host {
+    height:calc(100dvh - 32px) !important;
 }
 .mw-host > .mw-stage {
     display:flex; flex-direction:column; gap:0; flex:0 0 100%; min-width:0; min-height:0;

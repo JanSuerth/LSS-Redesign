@@ -324,3 +324,26 @@ test('SimModus keeps demand and care beside the fleet and retains the original n
     expect(await page.locator('#missing_text').evaluate((node, source) => node === source, original)).toBe(true);
     expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
 });
+
+test('standalone layouts keep the viewport when the game resets the host height to auto', async ({ page }) => {
+    await page.goto(origin + '/missions/1?kind=alliance&lang=de&vehicleTable&unitTables&patients=16&manyVehicles&aaoGrid');
+    const host = page.locator('#iframe-inside-container');
+    await host.evaluate(el => { (el as HTMLElement).style.height = 'auto'; });
+    for (const [width, height] of [[1280, 900], [960, 760]]) {
+        await page.setViewportSize({ width, height });
+        for (const id of ['sim', 'overview', 'compact', 'native']) {
+            await page.selectOption('#mw-layout', id);
+            await expect(page.locator('.mw-stage'), id + ' at ' + width).toHaveCSS('height', (height - 32) + 'px', { timeout: 1500 });
+            await expect(page.locator('.vehicle_checkbox').first()).toBeInViewport();
+            if (id === 'sim') {
+                const tabs = page.locator('.mw-sim-frame > .mw-tabs > .mw-tabbar button');
+                await tabs.first().click();
+                await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
+                await tabs.nth(1).click();
+                await expect(page.locator('.vehicle_checkbox').first()).toBeInViewport();
+            }
+        }
+    }
+    expect(await host.evaluate(el => (el as HTMLElement).style.height)).toBe('auto');
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});

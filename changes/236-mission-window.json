@@ -1,6 +1,7 @@
 {
   "component": "layout",
   "changelog": [
+    "Mission layouts stay usable when a mission opens directly in a browser tab and the game resets its height (#236).",
     "SimModus: expand long AAO lists, spot matching vehicles and station distances, check crew numbers and jump from mission details to patients with outstanding needs (#226, #227, #228, #230).",
     "Mission window: switch between four layouts, arrange panels and tabs in a separate editor with seven synthetic scenarios, and share personal layouts as files or codes (#236, #237, #242).",
     "SimModus puts missing resources and care on the left, with compact AAO controls, shorter travel times and the dispatch bar next to the selection (#236).",
