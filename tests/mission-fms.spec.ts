@@ -1,0 +1,45 @@
+import { expect, test } from '@playwright/test';
+import { buildV2 } from '../scripts/build-v2.mts';
+import { fulfillFixture } from './read-fixture.ts';
+
+test('square vehicle statuses do not squeeze other columns or stay enlarged after resizing Overview', async ({ context, page }) => {
+    await context.route('https://game.test/**', route =>
+        fulfillFixture(route, new URL(route.request().url()).pathname, { '/missions/1': 'mission.html' }));
+    await context.addInitScript(source => { window.unsafeWindow = window; new Function(source)(); }, await buildV2());
+    const resize = (width: number) => page.setViewportSize({ width, height: 900 });
+    await resize(1440);
+    await page.goto('https://game.test/missions/1?kind=own&lang=de&vehicleTable&unitTables&theme=dark');
+    await page.selectOption('#mw-layout', 'overview');
+    const tables = page.locator('#vehicle_show_table_all, #mission_vehicle_driving, #mission_vehicle_at_mission');
+    await expect(tables).toHaveCount(3);
+    const measure = () => tables.evaluateAll(elements => elements.map(table => {
+        const badges = [...table.querySelectorAll('tbody .building_list_fms')];
+        const rows = badges.map(badge => {
+            const rect = badge.getBoundingClientRect();
+            const row = badge.closest('tr')!;
+            const height = row.getBoundingClientRect().height;
+            return {
+                width: badge.closest('td')!.clientWidth,
+                columns: [...row.cells].map(cell => cell.clientWidth),
+                fits: [...row.cells].every(cell => !cell.clientWidth || cell.scrollWidth <= cell.clientWidth + 1),
+                square: height > 0 && Math.abs(rect.width - height) < 1 && Math.abs(rect.height - height) < 1,
+            };
+        });
+        return {
+            columns: rows.map(row => row.columns),
+            width: Math.max(...rows.map(row => row.width)),
+            fits: rows.length > 0 && rows.every(row => row.fits && row.square),
+        };
+    }));
+    const bounded = async () => {
+        await expect.poll(async () => (await measure()).every(table => table.fits && table.width <= 120)).toBe(true);
+    };
+    await bounded();
+    const wide = await measure();
+    for (const width of [980, 828, 580]) {
+        await resize(width);
+        await bounded();
+    }
+    await resize(1440);
+    await expect.poll(measure).toEqual(wide);
+});

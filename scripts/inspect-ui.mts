@@ -30,6 +30,8 @@
         const header = find('.mission_header_info');
         const left = size(find('#col_left'));
         const right = size(find('#col_right'));
+        const box = [...doc.querySelectorAll('#mission-form input.vehicle_checkbox')].find(visible);
+        const rect = box?.getBoundingClientRect();
         const countdown = find('span[id^="mission_countdown_start_in"]');
         return {
             viewport: viewports(doc),
@@ -38,12 +40,13 @@
             columnWidths: { left: left?.[0] ?? null, right: right?.[0] ?? null },
             scheduledCountdown: Boolean(countdown),
             dispatchRules: Boolean(find('#mission-aao-group')),
-            vehicleList: Boolean(find('#col_right #mission-form')),
+            vehicleList: Boolean(find('#col_right #mission-form, #mw-area #mission-form')),
+            firstVehicleInView: box && rect ? doc.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === box : null,
             allianceReplies: Boolean(find('#new_mission_reply, #mission_replies')),
             nativeActionBar: Boolean(find('#container_navbar_alarm')),
             facts: Boolean(find('.lssw-scheduled-facts')),
             requirements: Boolean(find('.lssw-scheduled-requirements')),
-            restyled: doc.body.classList.contains('lssw-mission'),
+            restyled: doc.body.classList.contains('lssw-mission') || Boolean(find('.mw-host #mw-area')),
             lssmStickySpacer: Boolean(header?.nextElementSibling?.id.endsWith('ecw-sticky_header-heightdiv')),
             specialRightsSwitch: switches(doc),
         };

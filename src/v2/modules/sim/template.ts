@@ -2,7 +2,11 @@
 // (src/layout/19-sim-mission-tools.js lines 8-16 and 631-661). Both are pure: they read the model and the text only
 // and leave the page untouched.
 
-import type { readSimModel } from './model.ts';
+import { secondsOf, type readSimModel } from './model.ts';
+
+export const placeholders = ['mission', 'address', 'progress', 'missing', 'remaining', 'patients',
+    'my_vehicles_en_route', 'my_vehicles_on_scene', 'my_vehicles_total', 'arrival', 'first_arrival', 'last_arrival',
+    'patients_with_open_needs', 'prisoners', 'affected_people'] as const;
 
 interface ReplyTemplate {
     name: string;
@@ -26,10 +30,15 @@ export function validTemplates(value: unknown): value is ReplyTemplate[] {
  * Fills the variables of a reply template from the mission (v1 fillSimTemplate).
  */
 export function fillTemplate(text: string, model: ReturnType<typeof readSimModel>) {
-    const own = model.assigned.filter(vehicle => vehicle.own && vehicle.driving);
+    const assigned = model.assigned.filter(vehicle => vehicle.own);
+    const own = assigned.filter(vehicle => vehicle.driving);
     // The game's "[Verband]" or "[Alliance]" prefix says nothing in a reply to the alliance.
     const title = model.title.replace(/^\s*\[[^\]]+\]\s*/u, '');
-    const arrival = own.map(vehicle => vehicle.eta).filter(Boolean).sort().at(-1) ?? '';
+    const times = own.flatMap(({ eta }) => {
+        const seconds = secondsOf(eta);
+        return seconds === undefined ? [] : [{ seconds, eta }];
+    }).sort((a, b) => a.seconds - b.seconds);
+    const arrival = times.at(-1)?.eta ?? '';
     const missing = model.needs.map(need => `${need.countText} ${need.label}`).join(', ');
     const progress = model.percent === undefined ? '' : `${model.percent} %`;
     const myVehicles = own.map(vehicle => vehicle.name).join(', ');
@@ -50,6 +59,14 @@ export function fillTemplate(text: string, model: ReturnType<typeof readSimModel
         patients: String(model.patients.length),
         meine_fahrzeuge: myVehicles,
         my_vehicles: myVehicles,
+        my_vehicles_en_route: myVehicles,
+        my_vehicles_on_scene: assigned.filter(vehicle => !vehicle.driving).map(vehicle => vehicle.name).join(', '),
+        my_vehicles_total: assigned.map(vehicle => vehicle.name).join(', '),
+        first_arrival: times[0]?.eta ?? '',
+        last_arrival: arrival,
+        patients_with_open_needs: String(model.patients.filter(patient => patient.needs.length > 0).length),
+        prisoners: String(model.prisoners),
+        affected_people: model.care.affected === undefined ? '' : String(model.care.affected),
     };
     // Dutch names of the same variables.
     Object.assign(values, { inzet: values.einsatz, locatie: values.ort, voortgang: values.fortschritt, ontbreekt: values.fehlt,

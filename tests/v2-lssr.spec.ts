@@ -293,6 +293,9 @@ test('a backup holds the language and each feature with its own settings, and re
     const file = JSON.parse(readFileSync(await download.path(), 'utf8'));
     expect(file.settings.language).toBe('en');
     expect(file.settings.features).toEqual({
+        clearSelection: { on: false, values: {} },
+        vehicleSuggestion: { on: false, values: {} },
+        replyTemplates: { on: false, values: {} },
         firstResponder: { on: true, values: { 'firstResponder.mode': 'alarm', 'firstResponder.types': [3, 7] } },
     });
 
@@ -331,6 +334,9 @@ test('a backup holds the language and each feature with its own settings, and re
     expect(await stored()).toEqual({
         language: 'auto',
         'feature.firstResponder': true,
+        'feature.clearSelection': false,
+        'feature.vehicleSuggestion': false,
+        'feature.replyTemplates': false,
         'firstResponder.mode': 'alarm',
         'firstResponder.types': [3, 7],
         'firstResponder.hotkey': '',

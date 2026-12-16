@@ -9,6 +9,7 @@ import { fillBackup } from './backup.ts';
 import { applyCompact, applyMissionStatus, compactKey, missionStatusKey, missionStatusOf } from '../sim/list.ts';
 import { chatHintKey, chatHintOf } from '../desktop/hints.ts';
 import { fillFeatures } from './features.ts';
+import { layoutSettings } from '../mission-window/index.ts';
 import { fillLayouts } from './layouts.ts';
 import { fillRedesign, redesignCss } from './redesign.ts';
 import { barCss } from '../skins/blocks.ts';
@@ -173,6 +174,7 @@ export function createLssrWindow(doc: Document, store: Store, t: Text) {
     tabPanels[tabs.indexOf('redesign')].append(skinsBox, languageChoice(doc, t, shown), channelChoice(doc, t));
     use('skins', service => fillRedesign(doc, skinsBox, t, service));
     fillLayout(doc, tabPanels[0], t, shown);
+    tabPanels[0].append(layoutSettings(doc, shown));
     fillBackup(doc, tabPanels[tabs.indexOf('backup')], t, store, () => {
         for (const reread of [...rereads]) reread();
     });

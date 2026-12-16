@@ -20,6 +20,7 @@ export const skinTokens = [
     'error', 'on-error',
     'warning', 'on-warning', 'warning-text', // warning-text: the accent as text on a surface
     'info', 'on-info', 'info-text',
+    'responder', 'on-responder', // blue across skins, distinct from alliance sharing
     'font',
     'radius', // corners of controls and boxes
 ] as const;
@@ -48,6 +49,7 @@ const drkLight: TokenSet = {
     page: '#efeeea', surface: '#ffffff', 'surface-2': '#ebf5ff', 'surface-3': '#dceafa',
     text: '#554f4a', muted: '#595959', line: '#d9d9d9', field: '#767676', link: '#002d55',
     primary: '#e60005', 'on-primary': '#ffffff',
+    responder: '#165ca8', 'on-responder': '#ffffff',
     success: '#00784b', 'on-success': '#ffffff',
     error: '#a51e0f', 'on-error': '#ffffff',
     warning: '#f59100', 'on-warning': '#000000', 'warning-text': '#804600',
@@ -58,6 +60,7 @@ const drkDark: TokenSet = {
     page: '#091727', surface: '#102335', 'surface-2': '#002d55', 'surface-3': '#183c5b',
     text: '#ffffff', muted: '#c5d6e5', line: '#42607a', field: '#8faac2', link: '#92d5ff',
     primary: '#ff8177', 'on-primary': '#000000',
+    responder: '#92d5ff', 'on-responder': '#000000',
     success: '#65dbab', 'on-success': '#000000',
     error: '#ff9999', 'on-error': '#000000',
     warning: '#f59100', 'on-warning': '#000000', 'warning-text': '#ffc266',
@@ -74,6 +77,7 @@ export const skins: readonly Skin[] = [
             page: '#fafafa', surface: '#fff', 'surface-2': '#f5f5f5', 'surface-3': '#e8e8e8',
             text: '#333', muted: '#777', line: '#ddd', field: '#ccc', link: '#337ab7',
             primary: '#337ab7', 'on-primary': '#fff',
+            responder: '#337ab7', 'on-responder': '#fff',
             success: '#5cb85c', 'on-success': '#fff',
             error: '#d9534f', 'on-error': '#fff',
             warning: '#f0ad4e', 'on-warning': '#fff', 'warning-text': '#8a6d3b',
@@ -84,6 +88,7 @@ export const skins: readonly Skin[] = [
             page: '#2b2b2b', surface: '#505050', 'surface-2': '#404040', 'surface-3': '#2b2b2b',
             text: '#fff', muted: '#ddd', line: '#3a3a3a', field: '#252525', link: '#5bc0de',
             primary: '#337ab7', 'on-primary': '#fff',
+            responder: '#337ab7', 'on-responder': '#fff',
             success: '#5cb85c', 'on-success': '#fff',
             error: '#e74c3c', 'on-error': '#fff',
             warning: '#f0ad4e', 'on-warning': '#fff', 'warning-text': '#f0ad4e',
@@ -100,6 +105,7 @@ export const skins: readonly Skin[] = [
             text: '#172234', muted: 'color-mix(in oklab, #172234 76%, transparent)',
             line: '#0000001a', field: '#00000030', link: '#1c5dc5',
             primary: '#1c5dc5', 'on-primary': '#f3f5f9',
+            responder: '#1c5dc5', 'on-responder': '#f3f5f9',
             success: '#107823', 'on-success': '#f3f6f3',
             error: '#bc001c', 'on-error': '#f9f4f3',
             warning: '#c87c00', 'on-warning': '#1e0d00', 'warning-text': '#824800',
@@ -112,6 +118,7 @@ export const skins: readonly Skin[] = [
             text: '#ecf9ff', muted: 'color-mix(in oklab, #ecf9ff 64%, transparent)',
             line: '#ffffff12', field: '#ffffff33', link: '#00bafe',
             primary: '#2f73a7', 'on-primary': '#f6f9fd',
+            responder: '#2f73a7', 'on-responder': '#f6f9fd',
             success: '#00d390', 'on-success': '#030903',
             error: '#ff6266', 'on-error': '#000000',
             warning: '#fcb700', 'on-warning': '#0c0601', 'warning-text': '#fcb700',

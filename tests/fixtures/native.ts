@@ -182,7 +182,8 @@ document.getElementById('form_settings')?.addEventListener('submit', event => {
                     button.href = '#';
                     button.className = 'btn btn-xs btn-default aao aao_searchable aao_btn';
                     button.dataset.nativeAction = '';
-                    if (accesskey) button.setAttribute('accesskey', accesskey);
+                    // The live game writes an empty accesskey on rules without a shortcut.
+                    button.setAttribute('accesskey', accesskey ?? '');
                     if (background) button.style.cssText = `background-color: ${background}; color: ${color ?? '#000'};`;
                     // With aaoPending the game has not worked out availability yet: grey labels, as the page arrives.
                     const label = query.has('aaoPending') ? 'label-default' : available ? 'label-success' : 'label-danger';
@@ -501,8 +502,8 @@ document.getElementById('form_settings')?.addEventListener('submit', event => {
             + `${station(name, index)}</small></label></td>`
             + `<td class="alarm_distance_${index}_1">${time(index)}</td>`
             + `<td class="hidden-xs">${station(name, index)}</td></tr>`).join('');
-        document.getElementById('vehicle_show_table_all')!.innerHTML = '<thead><tr><th style="width: 20px" aria-label="Select"></th>'
-            + '<th style="width: 20px" aria-label="Status"></th><th>Vehicle</th><th>Travel time</th><th class="hidden-xs">Station</th></tr>'
+        document.getElementById('vehicle_show_table_all')!.innerHTML = '<thead><tr><th style="width: 20px" aria-label="Select"><span class="fixture-column-name">Select</span></th>'
+            + '<th style="width: 20px" aria-label="Status"><span class="fixture-column-name">Status</span></th><th>Vehicle</th><th>Travel time</th><th class="hidden-xs">Station</th></tr>'
             + '<tr><th colspan="5"><input type="text" class="mission_vehicle_search_input" aria-label="Search vehicles"></th></tr></thead>'
             + `<tbody>${rows}</tbody>`;
     }
@@ -544,6 +545,34 @@ document.getElementById('form_settings')?.addEventListener('submit', event => {
             event.preventDefault();
             window.__firstResponderActions.push(action.dataset.frAction!);
         });
+    }
+    if (left && query.has('liveBar')) {
+        // As live in the German game (2026-12-15): the bar's own controls sit in Bootstrap wrappers, and the submit
+        // button with its "dispatch and continue" twin sits in a button group at the top of the vehicle form.
+        const bar = document.getElementById('container_navbar_alarm')!;
+        for (const node of bar.querySelectorAll('#mission_alarm_btn, button[form="mission-form"]')) node.remove();
+        bar.insertAdjacentHTML('afterbegin', '<div class="container-fluid"><div class="navbar-header flex-row flex-nowrap align-items-center">'
+            + '<div class="flex-row flex-nowrap"><a id="mission_alarm_btn" class="btn btn-success hidden-xs navbar-btn btn-sm vehicle_amount_selected_title" href="#dispatch" data-native-action>Dispatch <span class="badge vehicle_amount_selected">0</span></a>'
+            + '<a class="btn btn-success navbar-btn hidden-xs btn-sm alert_next" href="#next" data-native-action><span class="glyphicon glyphicon-arrow-right"></span></a></div>'
+            + '<div class="btn-group"><a id="mission_previous_mission_btn" class="btn btn-sm btn-default navbar-btn" href="/missions/0">Previous</a>'
+            + '<a id="mission_next_mission_btn" class="btn btn-sm btn-success navbar-btn" href="/missions/2">Next</a></div>'
+            + '<div class="flex-row flex-nowrap"></div><div id="navbar-alarm-spacer" class="flex-grow-1 hidden-xs"></div></div></div>');
+        const form = document.getElementById('mission-form')!;
+        form.insertAdjacentHTML('afterbegin', '<div class="pull-right"><div class="btn-group" id="dispatch_buttons">'
+            + '<input type="submit" id="alert_btn" class="btn btn-success" value="Dispatch" data-native-action>'
+            + '<a id="alert_next_btn" class="btn btn-success alert_next" href="#next" data-native-action><span class="glyphicon glyphicon-arrow-right"></span></a></div></div>');
+        form.addEventListener('submit', event => event.preventDefault());
+    }
+    if (left && query.has('aaoCategories')) {
+        // Rules sorted into the player's own categories: one tab per category above a grid of columns.
+        const group = document.getElementById('mission-aao-group')!;
+        const names = ['Engine', 'Ladder', 'Ambulance', 'Patrol', 'Command unit', 'Rescue', 'Hazmat', 'Boat', 'Pump', 'Foam', 'Tow truck', 'Helicopter'];
+        const columns = [0, 1, 2, 3, 4, 5].map(index => `<div class="col-sm-2 col-xs-4">${names.slice(index * 2, index * 2 + 2)
+            .map(name => `<a href="#" class="btn btn-xs btn-default aao aao_searchable aao_btn" data-native-action><span class="label label-success"><span class="glyphicon glyphicon-ok"></span></span> ${name}</a><br>`).join('')}</div>`).join('');
+        group.insertAdjacentHTML('beforeend', '<div><ul class="nav nav-tabs" id="aao-tabs"><li class="active"><a href="#aao_category_1">Units</a></li><li><a href="#aao_category_2">Extra</a></li></ul>'
+            + `<div class="tab-content"><div id="aao_category_1" class="aao-tab tab-pane fade active in"><div class="row">${columns}</div></div>`
+            + '<div id="aao_category_2" class="aao-tab tab-pane fade"><div class="row"></div></div></div></div><br><div id="aao_without_category" class="aao-tab active pull-right"></div><div class="clearfix"></div>');
+        for (const link of group.querySelectorAll('a')) link.addEventListener('click', event => event.preventDefault());
     }
     if (left && query.has('distance')) {
         // The game's maximum distance choices: links that reload the mission, at the foot of the left column, with

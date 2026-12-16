@@ -70,3 +70,89 @@ test('the reply field follows replacement forms and respects the game’s own na
     await field.evaluate(node => node.setAttribute('aria-label', 'Native label'));
     await expect(field).toHaveAccessibleName('Native label');
 });
+
+test('SimModus shows a quiet empty log line until the first native reply', async ({ page }) => {
+    await page.goto(origin + '/missions/1?kind=alliance&lang=de');
+    const log = page.locator('#mission_replies');
+    await expect(log).toBeAttached();
+    const none = page.locator('.mw-log-empty');
+    await expect(none).toBeHidden();
+    await log.evaluate(list => list.replaceChildren());
+    await expect(none).toBeVisible();
+    await expect(none).toHaveText('Noch keine Rückmeldungen.');
+    await log.evaluate(list => list.append(Object.assign(document.createElement('li'), { textContent: 'Test' })));
+    await expect(none).toBeHidden();
+});
+
+test('SimModus marks own replies and inserts a mention without losing a draft or sending', async ({ page }) => {
+    await page.goto(origin + '/missions/1?kind=alliance&lang=de&shared&vehicleTable');
+    await page.evaluate(() => {
+        document.body.append(Object.assign(document.createElement('a'), { id: 'navbar_profile_link', href: '/profile/2' }));
+    });
+    const field = page.locator('#mission_reply_content');
+    const original = await field.elementHandle();
+    await page.selectOption('#mw-layout', 'sim');
+    await page.locator('.mw-sim-frame > .mw-tabs > .mw-tabbar button').nth(4).click();
+    const log = page.locator('#mission_replies');
+    await field.fill('Test 123');
+    const reply = log.getByRole('button', { name: 'Coordinator antworten' });
+    await reply.click();
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('@Coordinator Test 123');
+    await reply.press('Enter');
+    await expect(field).toHaveValue('@Coordinator Test 123');
+    await log.evaluate(list => {
+        const row = document.createElement('li');
+        row.innerHTML = '<a href="/profile/2">Team:</a> Message';
+        list.append(row);
+    });
+    await expect(log.locator('[data-mw-own]')).toHaveCount(1);
+    await expect(log.getByRole('button', { name: 'Team antworten' })).toBeVisible();
+    await log.locator('a').last().evaluate(el => el.setAttribute('href', '/profile/3'));
+    await expect(log.locator('[data-mw-own]')).toHaveCount(0);
+    await page.selectOption('#mw-layout', 'native');
+    await expect(log.locator('.mw-mention')).toHaveCount(0);
+    await expect(field).toHaveValue('@Coordinator Test 123');
+    expect(await field.evaluate((el, node) => el === node, original)).toBe(true);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});
+
+for (const [width, theme] of [[1280, 'light'], [760, 'dark']] as const) {
+    test(`SimModus aligns live reply headers and reflects the native chat choice at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 720 });
+        await page.goto(origin + '/missions/1?kind=alliance&lang=de&shared&vehicleTable&theme=' + theme);
+        const log = page.locator('#mission_replies');
+        const nodes = await log.evaluateHandle(list => {
+            const row = document.createElement('li');
+            row.innerHTML = '[20:33] <a href="/profile/2">Team</a>: Unterstützung ist unterwegs.';
+            list.append(row);
+            return { row, nodes: [...row.childNodes], html: row.innerHTML };
+        });
+        await page.selectOption('#mw-layout', 'sim');
+        await page.locator('.mw-sim-frame > .mw-tabs > .mw-tabbar button').nth(4).click();
+        await expect(log.locator('.mw-log-time')).toHaveCount(2);
+        await expect(log.locator('.mw-log-break')).toHaveCount(2);
+        expect(await log.evaluate(el => [...el.children].every(row => {
+            const author = row.querySelector('a')!.getBoundingClientRect();
+            const stamp = row.querySelector('.mw-log-time')!.getBoundingClientRect();
+            return Math.abs(author.y + author.height / 2 - stamp.y - stamp.height / 2) < 3 && author.right < stamp.left;
+        }))).toBe(true);
+        const chat = page.locator('#mission_reply_alliance_chat');
+        const send = page.locator('#new_mission_reply .input-group-addon');
+        const color = () => send.evaluate(el => getComputedStyle(el).backgroundColor);
+        const sharedColor = await color();
+        await chat.uncheck();
+        expect(await color()).not.toBe(sharedColor);
+        await expect(send.getByRole('button')).toHaveText('Senden');
+        await chat.check();
+        expect(await color()).toBe(sharedColor);
+        const scan = await new AxeBuilder({ page }).include('#new_mission_reply').include('#mission_replies')
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+        expect(scan.violations).toEqual([]);
+        await page.selectOption('#mw-layout', 'native');
+        expect(await nodes.evaluate(({ row, nodes, html }) =>
+            row.isConnected && row.innerHTML === html && nodes.every((node, i) => row.childNodes[i] === node))).toBe(true);
+        await expect(log.locator('.mw-log-time,.mw-log-break')).toHaveCount(0);
+        expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+    });
+}

@@ -73,3 +73,20 @@ test('the desktop layout is stored in Tampermonkey and applies live in every ope
     await page.close();
     await other.close();
 });
+
+test('mission layouts switch in Tampermonkey and the editor never dispatches', async () => {
+    const page = await context.newPage();
+    await page.goto('https://game.test/frame?lang=de&loader=extension');
+    const frame = page.frameLocator('iframe');
+    const chooser = frame.locator('#mw-layout');
+    await expect(chooser).toHaveValue('native');
+    await chooser.selectOption('overview');
+    await frame.locator('#mw-edit').click();
+    await expect(frame.locator('.mwe-scenario')).toHaveValue('full');
+    await frame.locator('.mwe-cancel').click();
+    await page.reload();
+    await expect(chooser).toHaveValue('overview');
+    await chooser.selectOption('native');
+    expect(await chooser.evaluate(() => window.__nativeActions)).toBe(0);
+    await page.close();
+});

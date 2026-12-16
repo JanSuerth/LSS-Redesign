@@ -17,14 +17,14 @@ export function startMissionNames(doc: Document): () => void {
         }
         const bar = doc.querySelector<HTMLElement>('#mission_progress_info .progress > .progress-bar[role="progressbar"]');
         if (bar) {
-            if (!bar.matches('[aria-labelledby], [title]:not([title=""])')) want(bar, 'aria-label', t('progress'));
-            // The bar draws the work still left; it is exposed as the progress made, unless the game gives another range.
+            if (!bar.matches('[aria-labelledby], [title]:not([title=""])')) want(bar, 'aria-label', t('remainingWork'));
+            // The bar draws the work still left; expose that same remaining share, unless the game gives another range.
             const scale = (bar.getAttribute('aria-valuemin') ?? '0') === '0' && (bar.getAttribute('aria-valuemax') ?? '100') === '100';
             const done = scale ? progressOf(bar) : undefined;
             if (done !== undefined) {
                 want(bar, 'aria-valuemin', '0');
                 want(bar, 'aria-valuemax', '100');
-                want(bar, 'aria-valuenow', String(done));
+                want(bar, 'aria-valuenow', String(100 - done));
             }
         }
         // The picture tells whether the required units are there, which the progress alone does not.
@@ -48,6 +48,7 @@ export function startMissionNames(doc: Document): () => void {
         observe(doc.getElementById('mission_progress_info'));
         observe(doc.getElementById('mission-form'));
         observe(doc.getElementById('new_mission_reply'));
+        observe(doc.getElementById('new_mission_reply')?.parentElement, false);
         observe(doc.getElementById('col_right'), false);
         // The game builds parts of the window late.
         observe(doc.body, false);

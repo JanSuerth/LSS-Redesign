@@ -24,7 +24,7 @@ const addGameControls = (page: Page) => page.evaluate(row => {
 
 test('mission window: icons without text are named or marked as decoration', async ({ context, page }) => {
     const harness = await prepare(context);
-    await page.goto('https://game.test/missions/1?kind=own&lang=en&theme=light');
+    await page.goto('https://game.test/missions/1?kind=own&lang=en&theme=light&vehicleTable');
     await expect(page.locator('body')).toHaveClass(/lssw-mission/);
     await addGameControls(page);
     await expect(page.locator('#sonderreche_icon')).toHaveAttribute('alt', '');
@@ -35,8 +35,11 @@ test('mission window: icons without text are named or marked as decoration', asy
     // Rows of another vehicle tab arrive later.
     await page.locator('#vehicle_show_table_all tbody').evaluate((body, row) => body.insertAdjacentHTML('beforeend', row), vehicleRow(2));
     await expect(page.getByRole('img', { name: 'Equipment' })).toHaveCount(2);
+    const headers = page.locator('#vehicle_show_table_all thead tr:first-child th');
+    await expect(headers.nth(0)).toHaveAccessibleName('Select');
+    await expect(headers.nth(1)).toHaveAccessibleName('Status');
     const results = await new AxeBuilder({ page }).include('#vehicle_list_step')
-        .withRules(['image-alt', 'link-name', 'role-img-alt']).analyze();
+        .withRules(['image-alt', 'link-name', 'role-img-alt', 'empty-table-header']).analyze();
     expect(results.violations.flatMap(violation => violation.nodes.map(node => `${violation.id}: ${node.target.join(' ')}`))).toEqual([]);
     expect(harness.errors).toEqual([]);
 });

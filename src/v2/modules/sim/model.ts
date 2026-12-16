@@ -79,6 +79,51 @@ export function textLines(nodes: readonly ChildNode[]) {
     });
 }
 
+export const supplySelector = '[id^="mission_water_holder_"], [id^="mission_foam_holder_"], [id^="mission_pump_holder_"]';
+
+/** The situation panel can refresh without scanning the vehicle and patient tables. */
+export function readSituation(crew: Element | null, holders: Element[]) {
+    // People on scene and the water supply.
+    const people = [...crew?.querySelectorAll('.amount_of_people_label') ?? []].map(label => {
+        const badge = label.querySelector('.label');
+        const copy = label.cloneNode(true) as Element;
+        copy.querySelector('.label')?.remove();
+        return { label: textOf(copy), value: textOf(badge), tone: badge?.classList.contains('label-danger') ? 'miss' : badge?.classList.contains('label-success') ? 'ok' : '' };
+    });
+    // Water, foam and pumping: the game's bars of what is on scene and en route.
+    // Each bar names its part in its class (at_mission, driving, selected, missing) and carries the amounts.
+    const supplies = holders.map(holder => {
+        const bars = [...holder.querySelectorAll<HTMLElement>('.progress-bar')].map(node => {
+            const part = /_at_mission_/u.test(node.className) ? 'at' : /_driving_/u.test(node.className) ? 'driving'
+                : /_selected_/u.test(node.className) ? 'selected' : /_missing_/u.test(node.className) ? 'missing' : 'at';
+            const native = part !== 'missing' && node.getAttribute('data-water-has');
+            const amount = native || /[\d.,]+\s*$/u.exec(textOf(node))?.[0];
+            const need = node.getAttribute('data-need_water');
+            return {
+                part,
+                width: node.style.display === 'none' ? 0 : Math.max(0, Math.min(100, Number.parseFloat(node.style.width) || 0)),
+                amount: amount ? readCount(amount) : NaN,
+                need: need ? readCount(need) : undefined,
+            };
+        });
+        const sum = (part: typeof bars[number]['part']) => bars.filter(bar => bar.part === part).reduce((total, bar) => total + (Number.isFinite(bar.amount) ? bar.amount : 0), 0);
+        const need = bars.map(bar => bar.need).find(Number.isFinite);
+        const have = sum('at') + sum('driving');
+        const missingBar = bars.find(bar => bar.part === 'missing');
+        return {
+            key: holder.id,
+            kind: /water/u.test(holder.id) ? 'water' : /foam/u.test(holder.id) ? 'foam' : 'pump',
+            text: textOf(holder),
+            have,
+            need: need,
+            // Live, the missing bar carries 0 in its data; its text and the need tell the amount.
+            missing: need !== undefined ? Math.max(0, need - have) : missingBar && Number.isFinite(missingBar.amount) ? missingBar.amount : 0,
+            bars: bars.filter(bar => bar.part !== 'missing' && bar.width > 0),
+        };
+    });
+    return { people, supplies };
+}
+
 /**
  * Reads the whole mission window from the game's markup. Read-only.
  */
@@ -104,16 +149,22 @@ export function readSimModel(doc: Document = document) {
     const start = all('[id^="mission_countdown_start_in"]')[0];
 
     // Assigned vehicles: the tables of vehicles en route and at the mission.
-    const readAssigned = (table: HTMLTableElement | null, driving: boolean) => [...table?.tBodies[0]?.rows ?? []].filter(row => row.cells.length > 2).map(row => {
+    const readAssigned = (table: HTMLTableElement | null, sourceDriving: boolean) =>
+        [...table?.tBodies ?? []].flatMap(body => [...body.rows]).filter(row => row.cells.length > 2).map(row => {
         const cells = [...row.cells];
         const status = row.querySelector('.building_list_fms');
+        // A live FMS transition can precede the game's table refresh. Split panels also
+        // move the original row into a transfer table, preserving its original cells.
+        const hasEta = sourceDriving || !!row.querySelector('[data-mwa-column=eta],td[id^=vehicle_drive_]');
+        const driving = status?.classList.contains('building_list_fms_3') ? true
+            : status?.matches('.building_list_fms_4,.building_list_fms_5') ? false : hasEta;
         const link = cells[1]?.querySelector('a[href^="/vehicles/"]');
         const typeText = textOf(cells[1]?.querySelector('small:not(.visible-xs)')).replace(/^\((.*)\)$/u, '$1');
         const stationCell = cells[2];
         const stationLink = stationCell?.querySelector('a[href^="/buildings/"]');
         const owner = row.querySelector('td.hidden-xs a[href^="/profile/"]') ?? row.querySelector('a[href^="/profile/"]');
         const recall = row.querySelector('a[href*="backalarm"]');
-        const countCell = driving ? cells[4] : cells[3];
+        const countCell = hasEta ? cells[4] : cells[3];
         return {
             key: row.id || link?.getAttribute('href') || textOf(cells[1]),
             row,
@@ -127,7 +178,7 @@ export function readSimModel(doc: Document = document) {
             station: cleanTextOf(stationCell),
             stationTitle: stationCell?.querySelector('[title]')?.getAttribute('title') ?? '',
             stationLink,
-            eta: driving ? textOf(cells[3]) : '',
+            eta: driving && hasEta ? textOf(cells[3]) : '',
             crew: /^\d+$/u.test(textOf(countCell)) ? textOf(countCell) : '',
             owner: textOf(owner),
             ownerLink: owner,
@@ -138,6 +189,7 @@ export function readSimModel(doc: Document = document) {
     const assigned = [
         ...readAssigned(byId('mission_vehicle_driving') as HTMLTableElement | null, true),
         ...readAssigned(byId('mission_vehicle_at_mission') as HTMLTableElement | null, false),
+        ...all<HTMLTableElement>('.mw-unit-source .mw-transfer').flatMap(table => readAssigned(table, false)),
     ];
 
     // Free vehicles: the dispatch form's table and its category tabs.
@@ -217,6 +269,8 @@ export function readSimModel(doc: Document = document) {
     // Care for affected people and responders.
     const careNode = byId('tooltip-affected_people')?.closest('.alert');
     const careText = textOf(careNode);
+    const summary = textOf(careNode?.querySelector('.col-md-11 > div') ?? careNode).split(/\.(?!\d)|[:：]/u)[0];
+    const affected = summary.match(/\d+(?:[.,]\d{3})*/u)?.[0];
     const careNumbers = [...careText.matchAll(/\d+(?:[.,]\d{3})*/gu)].map(match => readCount(match[0]));
     // "148 Betroffene und 202 Einsatzkräfte müssen versorgt werden. Benötigtes Personal: 22 Betreuungshelfer und
     // 4 Verpflegungshelfer. Benötigte …ausstattung: 2" – each sentence with a colon names needs.
@@ -237,13 +291,14 @@ export function readSimModel(doc: Document = document) {
     const patientNodes = all('.mission_patient');
     const patients = patientNodes.map((card, index) => {
         const progress = card.querySelector<HTMLElement>('.progress-bar');
-        const needAlert = card.querySelector('.alert-danger, .alert-warning');
+        const needAlert = card.querySelector<HTMLElement>('.alert-danger, .alert-warning');
         const nameCopy = card.cloneNode(true) as Element;
         // Live, the name is the card's own text; the details are pairs of labels in a small block.
         for (const remove of nameCopy.querySelectorAll('.progress, .alert, script, style, .label, small:has(.label)')) remove.remove();
         const pairs = [...card.querySelectorAll('.label-left')].map(left => `${textOf(left)} ${textOf(left.nextElementSibling)}`.trim());
         const details = pairs.length ? pairs.join(' · ') : textOf(card.querySelector('.patient_detail, .small, table'));
-        const needText = textOf(needAlert).replace(/^[^:：]*[:：]\s*/u, '');
+        const needText = (needAlert?.matches('[hidden],.hidden') || needAlert?.style.display === 'none'
+            ? '' : textOf(needAlert)).replace(/^[^:：]*[:：]\s*/u, '');
         return {
             key: progress?.id || String(index),
             name: textOf(nameCopy) || `#${index + 1}`,
@@ -257,42 +312,7 @@ export function readSimModel(doc: Document = document) {
     });
     const patientMissing = byId('patient_missing_requirements');
 
-    // People on scene and the water supply.
-    const people = all('#amount_of_people .amount_of_people_label').map(label => {
-        const badge = label.querySelector('.label');
-        const copy = label.cloneNode(true) as Element;
-        copy.querySelector('.label')?.remove();
-        return { label: textOf(copy), value: textOf(badge), tone: badge?.classList.contains('label-danger') ? 'miss' : badge?.classList.contains('label-success') ? 'ok' : '' };
-    });
-    // Water, foam and pumping: the game's bars of what is on scene and en route.
-    // Each bar names its part in its class (at_mission, driving, selected, missing) and carries the amounts.
-    const supplies = all('[id^="mission_water_holder_"], [id^="mission_foam_holder_"], [id^="mission_pump_holder_"]').map(holder => {
-        const bars = [...holder.querySelectorAll<HTMLElement>('.progress-bar')].map(node => {
-            const part = /_at_mission_/u.test(node.className) ? 'at' : /_driving_/u.test(node.className) ? 'driving'
-                : /_selected_/u.test(node.className) ? 'selected' : /_missing_/u.test(node.className) ? 'missing' : 'at';
-            const amount = node.getAttribute('data-water-has');
-            return {
-                part,
-                width: node.style.display === 'none' ? 0 : Math.max(0, Math.min(100, Number.parseFloat(node.style.width) || 0)),
-                amount: amount !== null && part !== 'missing' ? readCount(amount) : readCount(/[\d.,]+\s*$/u.exec(textOf(node))?.[0] ?? ''),
-                need: readCount(node.getAttribute('data-need_water') ?? ''),
-            };
-        });
-        const sum = (part: typeof bars[number]['part']) => bars.filter(bar => bar.part === part).reduce((total, bar) => total + (Number.isFinite(bar.amount) ? bar.amount : 0), 0);
-        const need = bars.map(bar => bar.need).find(Number.isFinite);
-        const have = sum('at') + sum('driving');
-        const missingBar = bars.find(bar => bar.part === 'missing');
-        return {
-            key: holder.id,
-            kind: /water/u.test(holder.id) ? 'water' : /foam/u.test(holder.id) ? 'foam' : 'pump',
-            text: textOf(holder),
-            have,
-            need: need,
-            // Live, the missing bar carries 0 in its data; its text and the need tell the amount.
-            missing: need !== undefined ? Math.max(0, need - have) : missingBar && Number.isFinite(missingBar.amount) ? missingBar.amount : 0,
-            bars: bars.filter(bar => bar.part !== 'missing' && bar.width > 0),
-        };
-    });
+    const { people, supplies } = readSituation(byId('amount_of_people'), all(supplySelector));
 
     // Facts the game writes as lines before the dispatch rules (planned and shared missions).
     const left = byId('col_left');
@@ -373,8 +393,10 @@ export function readSimModel(doc: Document = document) {
         facts,
         needs,
         missingShown,
-        care: { shown: Boolean(careNode), text: careText, numbers: careNumbers, needs: careNeeds },
+        care: { shown: Boolean(careNode), text: careText, numbers: careNumbers, needs: careNeeds,
+            affected: affected ? readCount(affected) : undefined },
         patients,
+        prisoners: all('#prisoner_full_view .mission_prisoner, #mission_prisoners .mission_prisoner').length,
         patientSummary: textOf(byId('patient_button_text')),
         patientMissing: patientMissing && isVisible(patientMissing) ? textOf(patientMissing) : '',
         people,

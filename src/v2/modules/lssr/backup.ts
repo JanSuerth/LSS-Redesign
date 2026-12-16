@@ -1,6 +1,7 @@
 // Backup and restore in the LSSR window (#172): one file per edition with the layout, the own layouts and the window
 // positions, and the settings: the skin (#157), the language (#161) and each feature's switch and own settings (#160).
 // v2 reads only its own files, never v1's (#165).
+import { normalizePresets, presetsKey } from '../mission-window/presets.ts';
 import { featureKey, featureOn, type Module } from '../../core/modules.ts';
 import { use } from '../../core/services.ts';
 import { editionOf, type Store } from '../../core/storage.ts';
@@ -109,6 +110,7 @@ export function fillBackup(doc: Document, container: HTMLElement, t: Text, store
             exported: new Date().toISOString(),
             settings: {
                 skin: skinOf(store.get(skinKey)),
+                missionLayouts: normalizePresets(store.get(presetsKey)),
                 missionStatus: missionStatusOf(store.get(missionStatusKey)),
                 compactMissions: store.get(compactKey) === true,
                 chatHint: chatHintOf(store.get(chatHintKey)),
@@ -161,8 +163,9 @@ export function fillBackup(doc: Document, container: HTMLElement, t: Text, store
     restore.addEventListener('click', () => {
         if (!pending) return;
         desktop?.importData({ layout: pending.layout, presets: pending.presets });
-        const { skin, compactMissions, missionStatus, chatHint, language, features: saved } =
+        const { skin, missionLayouts, compactMissions, missionStatus, chatHint, language, features: saved } =
             (pending.settings ?? {}) as Record<string, unknown>;
+        if (missionLayouts !== undefined) store.set(presetsKey, normalizePresets(missionLayouts));
         if (missionStatus !== undefined) {
             store.set(missionStatusKey, missionStatusOf(missionStatus));
             applyMissionStatus(doc, missionStatus);
