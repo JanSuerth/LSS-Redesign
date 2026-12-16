@@ -1,5 +1,6 @@
 const people = '.mw-stage:not([data-sim-mode]) #mw-area .mw-live';
 const patients = `${people}[data-panel=patients]`;
+const simCare = '.mw-stage[data-sim-mode] .mw-live[data-panel=care]';
 
 export const peopleStyle = `
 .mw-live .mwp-line { display:flex; flex-wrap:wrap; gap:4px; align-items:center; padding:2px 0; min-width:0; }
@@ -83,4 +84,22 @@ ${patients} .mwp-percent { font:600 12px/1.3 var(--mw-mono); white-space:nowrap;
 ${patients} .mwp-commands { padding:0; }
 ${people} :is(.mwp-care td:last-child,.mwp-counts strong) { font:600 12px/1.4 var(--mw-mono); }
 ${people} .mwp-care :is(td,th) { padding:5px 0; }
+
+${simCare} :is([data-field],.mwp-care-original,.mwp-care td,.mwp-care th,.mwp-suggest) {
+  min-width:0; overflow-wrap:anywhere; }
+${simCare} .mwp-counts { gap:3px 12px; padding:0 0 4px; color:var(--lssr-muted); font-size:12px; }
+${simCare} .mwp-care-value, ${simCare} .mwp-care td:not([data-care-field=need],[data-care-field=suggest]) {
+  color:var(--lssr-text); font:600 12px/1.4 var(--mw-mono); }
+${simCare} :is(.mwp-care-original,.mwp-care th) {
+  color:var(--lssr-muted); font:600 12px/1.4 var(--lssr-font); }
+${simCare} .mwp-care-original > summary { min-height:24px; padding-block:4px; }
+${simCare} .mwp-care { table-layout:auto; }
+${simCare} .mwp-care :is(td,th) {
+  padding:4px; vertical-align:middle; text-align:end; background:transparent; }
+${simCare} .mwp-care [data-care-field=need] { width:100%; text-align:start; }
+${simCare} .mwp-care :is(td,th):first-child { padding-inline-start:0; }
+${simCare} .mwp-care :is(td,th):last-child { padding-inline-end:0; }
+${simCare} .mwp-care [data-care-field=fulfilled] { white-space:nowrap; }
+${simCare} .mwp-care progress { max-width:9ch; margin-inline-start:auto; }
+${simCare} .mwp-suggest { white-space:normal; }
 `;

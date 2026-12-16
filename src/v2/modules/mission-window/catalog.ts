@@ -8,6 +8,8 @@ import type { Item, Text } from './types.ts';
 const opened = new WeakSet<Document>();
 const translated = new Set(['fire_stations', 'police_stations', 'rescue_stations', 'water_needed', 'foam_needed',
     'average_min_fire_personnel', 'average_min_police_personnel', 'fire', 'police', 'rescue']);
+const catalogPanel = '.mw-stage[data-sim-mode] .mw-live:is([data-panel=help],[data-panel=requirements])';
+const comparison = '.mw-catalog-group .mw-compare';
 
 export const catalogStyle = `
 .mw-catalog { margin-block:4px; }
@@ -16,7 +18,106 @@ export const catalogStyle = `
 .mw-catalog :is(td,th) { text-align:right; padding:2px 3px; }
 .mw-catalog :is(td,th):first-child { width:40%; text-align:left; }
 .mw-catalog th { border-bottom:1px solid var(--lssr-line); }
+${catalogPanel} { min-width:0; overflow-wrap:anywhere; }
+.mw-catalog.mw-catalog-group { margin:5px 0 8px; min-width:0; font-size:12.5px; line-height:1.35; overflow-wrap:anywhere; }
+.mw-catalog-group :is(table,table.mw-compare) { min-width:0; border-collapse:collapse; }
+.mw-catalog-group :is(td,th) { vertical-align:top; padding:3px 2px; border-bottom:1px solid var(--lssr-line); }
+.mw-catalog-group th { font-weight:600; hyphens:auto; }
+.mw-catalog-group :is(td,th):first-child { width:auto; }
+.mw-catalog-group th:not(:first-child) { width:22%; }
+${comparison} th:not(:first-child) { font-size:11px; padding-inline:1px; }
+${comparison} th:nth-child(2) { width:15%; }
+${comparison} th:nth-child(3) { width:13%; }
+${comparison} th:nth-child(4) { width:13%; }
+${comparison} th:nth-child(5) { width:15%; }
+${comparison} th:nth-child(6) { width:18%; }
+.mw-panel[data-panel=help]:has(${comparison}) { container-type:inline-size; }
+@container (max-width:340px) {
+    ${comparison}, ${comparison} :is(thead,tbody) { display:block; }
+    ${comparison} tr { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.2fr); }
+    ${comparison} th:nth-child(n) { width:auto; }
+    ${comparison} :is(td,th):first-child { grid-column:1 / -1; }
+    ${comparison} td:first-child { border-bottom:0; padding-bottom:0; }
+}
+.mw-catalog-group a { color:var(--lssr-link); }
+.mw-catalog-heading { display:block; font-weight:600; padding-block-end:3px; border-bottom:1px solid var(--lssr-line); }
+.mw-catalog-list { list-style:none; margin:0; padding:0; }
+.mw-catalog-list > li { padding:3px 0; border-bottom:1px solid var(--lssr-line); }
+.mw-catalog-list.mw-catalog-quantities { display:grid; grid-template-columns:minmax(6ch,max-content) minmax(0,1fr); }
+.mw-catalog-quantities > li { display:grid; grid-template-columns:subgrid; grid-column:1 / -1; column-gap:6px; }
+.mw-catalog-quantities > li > :first-child { text-align:right; font-variant-numeric:tabular-nums; }
+.mw-catalog-summary { display:flex; justify-content:space-between; gap:6px; }
+.mw-catalog-summary > :last-child { flex:none; font-variant-numeric:tabular-nums; }
+${catalogPanel} .lssr-type-details dl { grid-template-columns:fit-content(45%) minmax(0,1fr); }
 `;
+
+interface Quantity {
+    name: string;
+    count: string;
+    chance?: number;
+    coverage?: string[];
+}
+
+export function catalogGroup(doc: Document, content: (Node | string)[], grouped = true): HTMLDivElement {
+    const node = Object.assign(doc.createElement('div'), { className: 'mw-catalog' });
+    node.classList.toggle('mw-catalog-group', grouped);
+    node.append(...content);
+    return node;
+}
+
+export function catalogList(doc: Document, heading: string, values: (Node | string)[]): HTMLElement[] {
+    const title = Object.assign(doc.createElement('strong'), { className: 'mw-catalog-heading', textContent: heading });
+    const list = Object.assign(doc.createElement('ul'), { className: 'mw-catalog-list' });
+    list.setAttribute('role', 'list');
+    list.setAttribute('aria-label', heading);
+    for (const value of values) {
+        const row = doc.createElement('li');
+        row.append(value);
+        list.append(row);
+    }
+    return [title, list];
+}
+
+export function catalogSummary(doc: Document, heading: string, value: string): HTMLElement {
+    const row = Object.assign(doc.createElement('div'), { className: 'mw-catalog-summary' });
+    row.append(Object.assign(doc.createElement('strong'), { textContent: heading }),
+        Object.assign(doc.createElement('span'), { textContent: value }));
+    return row;
+}
+
+export function catalogQuantities(doc: Document, item: Item, field: string, t: Text, values: Quantity[], grouped = true): (HTMLElement | string)[] {
+    const heading = t('editor.label' + titleCase(field));
+    const response = item.panel === 'help' && field !== 'supplies';
+    if (item.view !== 'table' && item.view !== 'compare') {
+        const description = ({ name, chance }: Quantity) => name + (chance ? ' (' + chance + ' %)' : '');
+        if (!grouped) return [heading + ' · ' + values.map(value => value.count + ' × ' + description(value)).join(' · ')];
+        const [title, list] = catalogList(doc, heading, values.map(value => {
+            const row = doc.createDocumentFragment();
+            row.append(Object.assign(doc.createElement('span'), { textContent: value.count + ' × ' }),
+                Object.assign(doc.createElement('span'), { textContent: description(value) }));
+            return row;
+        }));
+        list.classList.add('mw-catalog-quantities');
+        return [title, list];
+    }
+    const compare = item.view === 'compare' && response;
+    const table = doc.createElement('table');
+    if (compare) table.className = 'mw-compare';
+    const columns = ['needed', ...(response ? ['chance'] : []), ...(compare ? ['scene', 'driving', 'pending'] : [])];
+    const header = table.createTHead().insertRow();
+    for (const name of [heading, ...columns.map(col => t('option.' + col))]) {
+        header.append(Object.assign(doc.createElement('th'), { scope: 'col', textContent: name }));
+    }
+    const rows = table.createTBody();
+    for (const { name, count, chance, coverage } of values) {
+        const cells = [name, count];
+        if (response) cells.push(chance ? chance + ' %' : '–');
+        if (compare) cells.push(...(coverage ?? ['?', '?', '?']));
+        const row = rows.insertRow();
+        for (const value of cells) row.insertCell().textContent = value;
+    }
+    return [table];
+}
 
 // One explicit request per document, shared with the existing skin disclosure.
 export function mountCatalog(doc: Document, entries: { body: HTMLElement; item: Item }[], t: Text) {
@@ -44,13 +145,14 @@ export function mountCatalog(doc: Document, entries: { body: HTMLElement; item: 
         for (const element of elements.splice(0)) element.remove();
         for (const { body } of entries) {
             const empty = body.querySelector<HTMLElement>('.mw-empty');
-            if (empty) empty.hidden = !!body.querySelector('[data-field]:not(.mw-suppressed)');
+            if (empty) empty.hidden = !!body.querySelector('[data-field]:not(.mw-suppressed)')
+                || body.matches(catalogPanel) && !!body.querySelector('.mw-catalog-load:not([hidden])');
         }
     }
     async function draw() {
         const requested = key();
-        reset();
         for (const button of buttons) button.hidden = !requested || opened.has(doc);
+        reset();
         if (!requested || !opened.has(doc)) return;
         const types = await loadMissionTypes({ hostname });
         if (!active || requested !== key()) return;
@@ -63,11 +165,11 @@ export function mountCatalog(doc: Document, entries: { body: HTMLElement; item: 
             const order = ordered(item);
             const compact = item.view !== 'table' && item.view !== 'compare';
             const compare = item.panel === 'help' && item.view === 'compare';
+            const grouped = item.panel !== 'info' && body.matches(catalogPanel);
             function add(field: string, ...content: (Node | string)[]) {
                 if (!content.length || item.hidden?.includes(field)) return;
                 const current = body.querySelector<HTMLElement>('[data-field="' + field + '"]');
-                const node = Object.assign(doc.createElement('div'), { className: 'mw-catalog' });
-                node.append(...content);
+                const node = catalogGroup(doc, content, grouped);
                 if (current) {
                     if (item.panel === 'requirements') return;
                     current.append(node);
@@ -89,48 +191,34 @@ export function mountCatalog(doc: Document, entries: { body: HTMLElement; item: 
                 const empty = body.querySelector<HTMLElement>('.mw-empty');
                 if (empty) empty.hidden = true;
             }
-            function quantities(field: string, values: [string, number][]) {
-                if (!values.length) return;
-                const response = item.panel === 'help' && field !== 'supplies';
-                const table = doc.createElement('table');
-                const columns = [heading(field)];
-                for (const col of ['needed', ...(response ? ['chance'] : []), ...(compare && response ? ['scene', 'driving', 'pending'] : [])]) {
-                    columns.push(t('option.' + col));
-                }
-                const header = table.createTHead().insertRow();
-                for (const name of columns) header.append(Object.assign(doc.createElement('th'), { scope: 'col', textContent: name }));
-                const rows = table.createTBody();
-                const text: string[] = [];
-                for (const [id, count] of values) {
+            const quantities = (field: string, values: [string, number][]) => {
+                if (!values.length || item.hidden?.includes(field)) return;
+                const rows = values.map(([id, count]): Quantity => {
                     const name = label(id);
-                    const chance = response ? type?.chances?.[id] : undefined;
-                    text.push(count + ' × ' + name + (chance ? ' (' + chance + ' %)' : ''));
-                    if (compact) continue;
-                    const cells = [name, String(count)];
-                    if (response) cells.push(chance ? chance + ' %' : '–');
-                    if (compare && response) {
-                        table.className = 'mw-compare';
-                        const alias = Object.hasOwn(aliases, id) ? aliases[id] : name;
-                        const ids = field === 'vehicles' ? typesByLabel.get(normalize(alias)) ?? typesByLabel.get(normalize(name)) : undefined;
-                        const coverage = (driving: boolean) => {
-                            const units = model.assigned.filter(unit => unit.driving === driving);
-                            const source = doc.getElementById(driving ? 'mission_vehicle_driving' : 'mission_vehicle_at_mission');
-                            if (!ids || !source || units.some(unit => !/^\d+$/u.test(unit.typeId))
-                                || source.querySelectorAll('tbody tr').length !== units.length) return null;
-                            return units.filter(unit => ids.includes(Number(unit.typeId))).length;
-                        };
-                        const scene = coverage(false);
-                        const driving = coverage(true);
-                        const confirmed = field === 'vehicles' && !doc.querySelector('#missing_text:is([hidden],.hidden)')
-                            ? model.needs.find(need => need.kind === 'vehicles'
-                                && [normalize(name), normalize(alias)].includes(normalize(need.label))) : undefined;
-                        const pending = confirmed?.amount ?? (chance || scene === null || driving === null ? '?' : Math.max(0, count - scene - driving));
-                        cells.push(String(scene ?? '?'), String(driving ?? '?'), String(pending));
-                    }
-                    const row = rows.insertRow();
-                    for (const value of cells) row.insertCell().textContent = value;
-                }
-                add(field, compact ? heading(field) + ' · ' + text.join(' · ') : table);
+                    const chance = item.panel === 'help' && field !== 'supplies' ? type.chances?.[id] : undefined;
+                    const row = { name, count: String(count), chance };
+                    if (!compare || field !== 'vehicles') return row;
+                    const alias = Object.hasOwn(aliases, id) ? aliases[id] : name;
+                    const ids = typesByLabel.get(normalize(alias)) ?? typesByLabel.get(normalize(name));
+                    const coverage = (driving: boolean) => {
+                        const units = model.assigned.filter(unit => unit.driving === driving);
+                        const source = doc.getElementById(driving ? 'mission_vehicle_driving' : 'mission_vehicle_at_mission');
+                        if (!ids || !source || units.some(unit => !/^\d+$/u.test(unit.typeId))
+                            || source.querySelectorAll('tbody tr').length !== units.length) return null;
+                        return units.filter(unit => ids.includes(Number(unit.typeId))).length;
+                    };
+                    const scene = coverage(false);
+                    const driving = coverage(true);
+                    const confirmed = !doc.querySelector('#missing_text:is([hidden],.hidden)')
+                        ? model.needs.find(need => need.kind === 'vehicles'
+                            && [normalize(name), normalize(alias)].includes(normalize(need.label))) : undefined;
+                    const pending = confirmed?.amount ?? (chance || scene === null || driving === null ? '?' : Math.max(0, count - scene - driving));
+                    return { ...row, coverage: [String(scene ?? '?'), String(driving ?? '?'), String(pending)] };
+                });
+                add(field, ...catalogQuantities(doc, item, field, t, rows, grouped));
+            };
+            function summary(field: string, value: string) {
+                add(field, grouped ? catalogSummary(doc, heading(field), value) : heading(field) + ' · ' + value);
             }
             if (item.panel === 'info') {
                 if (typeof type.credits === 'number') add('credits', heading('credits') + ' · ' + type.credits.toLocaleString(doc.documentElement.lang || 'en') + ' ' + creditFactor(doc));
@@ -151,17 +239,19 @@ export function mountCatalog(doc: Document, entries: { body: HTMLElement; item: 
                 quantities('vehicles', needs.filter(([id]) => !supplies.has(id)));
                 quantities('personnel', Object.entries(type.personnel ?? {}));
                 quantities('supplies', needs.filter(([id]) => supplies.has(id)));
-                if (type.patients) add('patients', heading('patients') + ' · ' + type.patientsMin + '–' + type.patients);
-                if (type.prisoners) add('prisoners', heading('prisoners') + ' · ' + type.prisoners.join('–'));
+                if (type.patients) summary('patients', type.patientsMin + '–' + type.patients);
+                if (type.prisoners) summary('prisoners', type.prisoners.join('–'));
                 for (const field of ['expansions', 'followups'] as const) {
                     const links: Node[] = [];
                     for (const id of type[field] ?? []) {
                         const name = types?.[id]?.name;
                         if (!name || !Number.isSafeInteger(id)) continue;
                         const link = Object.assign(doc.createElement('a'), { href: '/einsaetze/' + id, textContent: name });
-                        links.push(compact ? doc.createTextNode(' · ') : doc.createElement('br'), link);
+                        links.push(link);
                     }
-                    if (links.length) add(field, heading(field), ...links);
+                    if (!links.length) continue;
+                    if (grouped) add(field, ...catalogList(doc, heading(field), links));
+                    else add(field, heading(field), ...links.flatMap(link => [compact ? ' · ' : doc.createElement('br'), link]));
                 }
             }
         }
@@ -172,7 +262,7 @@ export function mountCatalog(doc: Document, entries: { body: HTMLElement; item: 
     disclosure?.addEventListener('toggle', toggle);
     for (const { body, item } of entries) {
         if (item.panel === 'info' || (item.panel === 'help' && disclosure && body.contains(disclosure) && !item.hidden?.includes('vehicles'))) continue;
-        const button = Object.assign(doc.createElement('button'), { type: 'button', className: 'btn btn-default btn-xs', textContent: t('option.catalog') });
+        const button = Object.assign(doc.createElement('button'), { type: 'button', className: 'btn btn-default btn-xs mw-catalog-load', textContent: t('option.catalog') });
         button.addEventListener('click', load);
         body.append(button);
         buttons.push(button);

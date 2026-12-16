@@ -187,6 +187,9 @@ export function nativePanels(doc: Document, t: Text) {
             if (!part) {
                 part = div();
                 part.dataset.field = key;
+                if (item.panel === 'info' && ['address', 'creator', 'created'].includes(key)) {
+                    part.dataset.mwLabel = t('editor.label' + titleCase(key));
+                }
                 parts.set(key, part);
             }
             return part;

@@ -1,3 +1,4 @@
+import { missingRow } from './missing-row.ts';
 // The native checkboxes are the single source of truth. No action in this file submits a form.
 import { featureOn } from '../../core/modules.ts';
 import { storeFor } from '../../core/storage.ts';
@@ -86,20 +87,7 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
             for (const { target, compact } of comparisons) {
                 target.replaceChildren();
                 if (compact) {
-                    for (const row of rows) {
-                        const line = doc.createElement('div');
-                        const count = Object.assign(doc.createElement('strong'), { textContent: row.countText });
-                        count.dataset.label = t('people.missing');
-                        line.append(row.label + ' ', count);
-                        // Matching vehicles already on their way, as in v1; they come on top of what the game lists.
-                        if (row.pending) {
-                            line.dataset.pending = row.pending >= row.amount ? 'all' : 'some';
-                            line.append(Object.assign(doc.createElement('small'), {
-                                className: 'mw-pending', textContent: t('people.pending', { n: row.pending }),
-                            }));
-                        }
-                        target.append(line);
-                    }
+                    for (const row of rows) target.append(missingRow(doc, t, row));
                 } else if (rows.length) {
                     const table = doc.createElement('table');
                     const head = table.createTHead().insertRow();

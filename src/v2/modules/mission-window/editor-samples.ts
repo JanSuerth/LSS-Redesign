@@ -1,3 +1,7 @@
+import { catalogGroup } from './catalog.ts';
+import { sampleCatalog } from './editor-catalog.ts';
+import { missingRow } from './missing-row.ts';
+import { sampleCare } from './editor-care.ts';
 import { assignedGrid } from './assigned-grid.ts';
 import { samplePeople } from './editor-people.ts';
 import { sampleActions, sampleLog } from './editor-activity.ts';
@@ -35,7 +39,6 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text, sim
     const more = doc.createElement('details');
     more.append(Object.assign(doc.createElement('summary'), { textContent: t('editor.details') }));
     const text = (field: string, n: number) => {
-        if (panel === 'help' && (field === 'patients' || field === 'prisoners')) return t('editor.sampleHelp' + titleCase(field));
         if (field === 'distance') return '1.2 km';
         if (field === 'created') return '13:54';
         if (field === 'creator' && scenario === 'alliance') return t('editor.alliance');
@@ -60,6 +63,7 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text, sim
     }
 
     function field(key: string): HTMLElement[] {
+        if (panel === 'help' || panel === 'requirements') return sampleCatalog(doc, item, key, t);
         if (panel === 'aao') return [sampleRules(doc, key, item, t)];
         if (panel === 'vehicles' && key !== 'distance') return [sampleVehicles(doc, key, item, count, t)];
         if (panel === 'assigned') return sampleAssigned(doc, key, item, t);
@@ -68,13 +72,17 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text, sim
             const comparison = element('div', 'mw-comparison');
             for (const need of text(key, 1).split(' · ')) {
                 const [amount, name] = need.split(' × ');
-                const row = element('div', '', name ?? need);
-                const missing = element('strong', '', amount);
-                missing.dataset.label = t('people.missing');
-                row.append(missing);
-                comparison.append(row);
+                comparison.append(missingRow(doc, t, {
+                    label: name ?? need, countText: amount, amount: Number(amount), pending: sim && Number(amount) > 1 ? 1 : 0,
+                }));
             }
-            return [comparison];
+            if (!sim || item.view !== 'compact') return [comparison];
+            const details = button(t('people.details'), 'mw-original-notice');
+            details.setAttribute('aria-expanded', 'false');
+            return [comparison, details];
+        }
+        if (sim && panel === 'info' && ['credits', 'category', 'source'].includes(key)) {
+            return [catalogGroup(doc, [t('editor.label' + titleCase(key)) + ' · ' + text(key, 1)], false)];
         }
         if (panel === 'info' && key === 'personnel') {
             const crew = previewNode(element('div'), 'amount_of_people');
@@ -85,17 +93,7 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text, sim
             }
             return [crew];
         }
-        if (panel === 'care' && key === 'list') {
-            const table = element('table', 'mwp-care');
-            const body = table.createTBody();
-            for (let i = 1; i <= count; i++) {
-                const row = body.insertRow();
-                const [text, need] = t('editor.sampleCare', { n: i }).split(' · ');
-                row.insertCell().textContent = text;
-                row.insertCell().textContent = '– / ' + need;
-            }
-            return [table];
-        }
+        if (panel === 'care') return sampleCare(doc, item, key, t, count);
         const people = samplePeople(doc, panel, key, item, t, count);
         if (people) return people;
         if (panel === 'actions') return [sampleActions(doc, item, t, scenario)];
@@ -105,17 +103,19 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text, sim
             const line = element('div', 'mwe-sample-line');
             if (item.view === 'table' || item.view === 'compare') line.append(element('b', '', t('editor.label' + titleCase(key))));
             line.append(text(key, i + 1));
-            if (item.view === 'compare' && panel === 'help' && ['vehicles', 'personnel', 'supplies'].includes(key)) {
-                line.append(element('span', 'mwe-compare', '2 / 3'));
-            }
             return line;
         });
     }
 
     for (const key of keys) {
         if (item.hidden?.includes(key)) continue;
-        const catalog = sim && panel === 'info' && ['credits', 'category', 'source'].includes(key);
-        const parent = catalog || item.collapsed?.includes(key) ? more : node;
+        const folded = item.collapsed?.includes(key);
+        const individual = folded && ['info', 'missing', 'help', 'requirements', 'care'].includes(panel);
+        const parent = individual ? doc.createElement('details') : folded ? more : node;
+        if (individual) {
+            parent.append(element('summary', '', t('editor.label' + titleCase(key))));
+            node.append(parent);
+        }
         const content = field(key);
         if (panel === 'assigned') {
             parent.append(...content);
@@ -124,6 +124,9 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text, sim
         const direct = (panel === 'aao' || panel === 'vehicles') && key === 'filters' || panel === 'selection';
         const part = direct ? content[0] : element('div');
         part.dataset.field = key;
+        if (panel === 'info' && ['address', 'creator', 'created'].includes(key)) {
+            part.dataset.mwLabel = t('editor.label' + titleCase(key));
+        }
         if (!direct) part.append(...content);
         parent.append(part);
     }

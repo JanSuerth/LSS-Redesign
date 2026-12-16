@@ -60,16 +60,21 @@ ${a} .mw-sim-left .mw-tabbar { padding:0; gap:0; }
 ${a} .mw-sim-left .mw-tabbar > button { flex:0 0 auto; min-height:35px; padding:0 10px; border-bottom:2px solid transparent;
     color:var(--lssr-muted); font:600 13px var(--lssr-font); background:transparent; }
 ${a} .mw-sim-left .mw-tabbar > button[aria-selected=true] { color:var(--lssr-text); border-color:var(--lssr-primary); background:transparent; }
+${a} .mw-sim-left .mw-tabbar:not(:has(> button:nth-child(3))) [data-mode=responsive] > .mw-icon + .mw-tab-label { display:inline; }
 ${a} .mw-sim-left .mw-tabs > .mw-panel > .mw-panel-title { display:none; }
 ${a} .mw-sim-left .mw-tabs > [data-mw-path] { flex:none; }
 ${a} .mw-sim-left .mw-live > .mw-empty { color:var(--lssr-muted); font-size:12.5px; }
 ${a} .mw-sim-left .mw-live:has(> .mw-empty:not([hidden])) { padding:8px 10px; }
-/* An empty left panel shrinks to its muted title with a dash and moves below the panels that have content. */
-${a} .mw-sim-left > .mw-panel:has(> .mw-live > .mw-empty:not([hidden])) { order:1; }
-${a} .mw-sim-left > .mw-panel:has(> .mw-live > .mw-empty:not([hidden])) > .mw-panel-body { display:none; }
+/* The localized empty line already includes the panel title. Keep its slot in the saved order. */
 ${a} .mw-sim-left > .mw-panel:has(> .mw-live > .mw-empty:not([hidden])) > .mw-panel-title {
-    display:flex; justify-content:space-between; color:var(--lssr-muted); font-weight:500; }
-${a} .mw-sim-left > .mw-panel:has(> .mw-live > .mw-empty:not([hidden])) > .mw-panel-title::after { content:"–"; }
+    position:absolute; width:1px; height:1px; min-height:0; overflow:hidden; clip-path:inset(50%); }
+${a} .mw-sim-left .mw-live[data-panel=info] [data-mw-label]:not(:empty) {
+    display:grid; grid-template-columns:32% minmax(0,1fr); align-items:baseline; gap:6px; min-height:28px;
+    padding:5px 7px; margin-block:3px; background:var(--lssr-surface); font:600 13px/1.35 var(--lssr-font); overflow-wrap:anywhere; }
+${a} .mw-sim-left .mw-live[data-panel=info] [data-mw-label]::before {
+    content:attr(data-mw-label); color:var(--lssr-muted); font:500 12px/1.35 var(--lssr-font); }
+${a} .mw-sim-left .mw-live[data-panel=info] [data-mw-label] .mwe-sample-line { padding:0; border:0; font:inherit; }
+${a} .mw-sim-left .mw-live[data-panel=info] [data-mw-label] .mwe-sample-line b { display:none; }
 
 /* Mission title and the personnel on scene as small monospace chips. */
 ${a} .mw-sim-left .mw-panel[data-panel=info] .mw-panel-body { padding-top:0; }
@@ -78,7 +83,7 @@ ${a} .mw-sim-left .mw-panel[data-panel=info] .mw-panel-body { padding-top:0; }
 ${a} .mw-sim-left #mission_general_info:has(> #missionH1.lssr-bar-source) > small {
     color:var(--lssr-text); font:600 14px/1.3 var(--lssr-font); }
 ${a} .mw-sim-left .mw-panel[data-panel=info]:has(#mission_general_info > #missionH1.lssr-bar-source + small:not(:empty)) .mw-live > [data-field=address] { display:none; }
-${a} .mw-sim-left #amount_of_people { display:flex; flex-wrap:wrap; gap:4px; float:none; line-height:1.4; }
+${a} .mw-sim-left #amount_of_people { margin-top:6px; display:flex; flex-wrap:wrap; gap:4px; float:none; line-height:1.4; }
 ${a} .mw-sim-left #amount_of_people .amount_of_people_label {
     display:inline-flex; gap:5px; padding:1px 6px; border:1px solid var(--lssr-line); background:var(--lssr-surface);
     font:600 11px var(--mw-mono); }
@@ -86,26 +91,22 @@ ${a} .mw-sim-left #amount_of_people .label { padding:0; background:none; color:i
 ${a} .mw-sim-left #amount_of_people .amount_of_people_label:has(.label-danger) {
     color:var(--lssr-error); border-color:color-mix(in srgb,var(--lssr-error) 50%,transparent); }
 
-/* Missing resources: one row per need with the count in red monospace. */
-${a} .mw-sim-left .mw-comparison > div { padding:5px 0; font-size:13px; }
-${a} .mw-sim-left .mw-comparison > div::before { content:"⊗"; margin-inline-end:6px; color:var(--lssr-error); font-size:13px; }
-${a} .mw-sim-left .mw-comparison > div { justify-content:flex-start; }
-${a} .mw-sim-left .mw-comparison > div > strong { margin-inline-start:auto; padding-inline-start:8px; flex:none; white-space:nowrap; font:600 13px var(--mw-mono); }
+/* Let long names wrap independently of the count. In the narrow column put the ETA below the name. */
+${a} .mw-sim-left .mw-comparison > div {
+    display:grid; grid-template-columns:16px minmax(0,1fr) auto auto; gap:2px 6px; align-items:baseline;
+    padding:5px 0; font-size:13px; overflow-wrap:anywhere; }
+${a} .mw-sim-left .mw-comparison > div::before { content:"⊗"; color:var(--lssr-error); }
+${a} .mw-sim-left .mw-comparison > div > strong { grid-area:1/4; font:600 13px var(--mw-mono); }
 ${a} .mw-sim-left .mw-comparison > div > strong[data-label]::after { content:" " attr(data-label); text-transform:lowercase; }
-/* Matching vehicles en route sit before the count; when they cover it, the row reads as pending, not missing. */
 ${a} .mw-sim-left .mw-comparison > div > .mw-pending {
-    order:1; margin-inline-start:auto; padding-inline-start:8px; color:var(--lssr-warning-text); font:600 12px var(--mw-mono); white-space:nowrap; }
-${a} .mw-sim-left .mw-comparison > div:has(> .mw-pending) > strong { order:2; margin-inline-start:0; }
+    grid-area:1/3; color:var(--lssr-warning-text); font:600 12px var(--mw-mono); }
+${a} .mw-sim-left .mw-live[data-panel=missing] { container:requests / inline-size; }
+@container requests (max-width:350px) {
+    ${a} .mw-sim-left .mw-comparison > div > .mw-pending { grid-area:2/2/auto/5; }
+}
 ${a} .mw-sim-left .mw-comparison > div[data-pending=all]::before { content:"◷"; color:var(--lssr-warning-text); }
 ${a} .mw-sim-left .mw-comparison > div[data-pending=all] > strong { color:var(--lssr-warning-text); }
 ${a} .mw-sim-left .mw-original-notice { color:var(--lssr-muted); font-weight:500; }
-
-/* Care: the need as a sentence, the helpers as monospace counts. */
-${a} .mw-sim-left table.mwp-care { width:100%; border-collapse:collapse; font-size:13px; }
-${a} .mw-sim-left table.mwp-care thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-${a} .mw-sim-left table.mwp-care :is(td,th) { padding:5px 0; border:0; border-bottom:1px solid var(--lssr-line); background:transparent; }
-${a} .mw-sim-left table.mwp-care td:last-child { text-align:right; font:600 13px var(--mw-mono); }
-${a} .mw-sim-left .mwp-counts span { font-size:12.5px; color:var(--lssr-muted); }
 
 /* Selection and alarm controls share one 44px strip. */
 ${a} .mw-split:has(> .mw-panel[data-panel=selection]):has(> .mw-panel[data-panel=dispatch]) {

@@ -21,7 +21,47 @@ function fields(doc: Document, item: Item, t: Text, host: HTMLElement, refresh: 
         keys.includes(key) && !item.peopleHidden?.includes(key) && (expanded || !item.peopleCollapsed?.includes(key)));
 }
 
-/** Derive care counts only from the first line. The following lines include staffing requirements. */
+export const careSummaryFields = ['affected', 'responders', 'total'];
+
+export function careListFields(table: boolean) {
+    return table ? ['need', 'required', 'scene', 'driving', 'missing'] : ['need', 'fulfilled'];
+}
+
+export function careCount(doc: Document, label: string, value: number) {
+    const fact = doc.createElement('span');
+    fact.append(label + ' ', Object.assign(doc.createElement('span'), { className: 'mwp-care-value', textContent: String(value) }));
+    return fact;
+}
+
+export function careHeading(table: HTMLTableElement, columns: string[], t: Text) {
+    const header = table.createTHead().insertRow();
+    for (const column of columns) {
+        const cell = table.ownerDocument.createElement('th');
+        cell.scope = 'col';
+        cell.dataset.careField = column;
+        cell.textContent = t('people.' + column);
+        header.append(cell);
+    }
+    return header;
+}
+
+export function careCell(row: HTMLTableRowElement, key: string, value: string | number | undefined, required: number, label: string) {
+    const cell = row.insertCell();
+    cell.dataset.careField = key;
+    cell.textContent = String(value ?? '–');
+    if (key === 'fulfilled') {
+        cell.append(' / ' + required);
+        if (typeof value === 'number') {
+            const bar = row.ownerDocument.createElement('progress');
+            bar.max = required;
+            bar.value = value;
+            bar.setAttribute('aria-label', label);
+            cell.append(bar);
+        }
+    }
+    return cell;
+}
+
 function care(doc: Document, body: HTMLElement, alert: HTMLElement, item: Item, t: Text) {
     const labels = (key: string) => t('people.' + key);
     const counts = doc.createElement('div');
@@ -52,6 +92,7 @@ function care(doc: Document, body: HTMLElement, alert: HTMLElement, item: Item, 
     summary.prepend(counts);
     // Let players inspect the original wording, including any edition-specific information.
     const original = doc.createElement('details');
+    original.className = 'mwp-care-original';
     original.append(Object.assign(doc.createElement('summary'), { textContent: labels('details') }));
     const visible = fields(doc, item, t, controls, refresh);
     const pending: Need[] = [];
@@ -68,42 +109,42 @@ function care(doc: Document, body: HTMLElement, alert: HTMLElement, item: Item, 
         frame = 0;
         listener.disconnect();
         const missing = doc.getElementById('missing_text');
-        for (const source of [alert, missing, doc.getElementById('mission_vehicle_at_mission'), doc.getElementById('mission_vehicle_driving')]) {
+        const sceneTable = doc.getElementById('mission_vehicle_at_mission');
+        const drivingTable = doc.getElementById('mission_vehicle_driving');
+        for (const source of [alert, missing, sceneTable, drivingTable]) {
             if (!source) continue;
             const notice = source === alert || source === missing;
             listener.observe(source, { childList: true, subtree: true, characterData: notice,
                 attributes: true, attributeFilter: notice ? ['hidden', 'style', 'class'] : ['vehicle_type_id'] });
         }
-        const shown = alert.isConnected && !alert.hidden && alert.style.display !== 'none' && !!textOf(alert);
+        const nativeContent = alert.querySelector('button, a, input, select, textarea, progress, .progress, [role=button], [tabindex], summary');
+        const shown = alert.isConnected && !alert.hidden && alert.style.display !== 'none' && !!(textOf(alert) || nativeContent);
         container.hidden = !shown;
         counts.hidden = !shown;
         const empty = body.querySelector<HTMLElement>('.mw-empty');
         if (empty) empty.hidden = shown && !item.hidden?.includes('summary');
         if (!shown) return;
+        // The following lines contain staffing requirements, not people counts.
         const first = textOf(alert.querySelector('.col-md-11 > div') ?? alert).split(/\.(?!\d)|[:：]/u)[0];
         const numbers = [...first.matchAll(/\d+(?:[.,]\d{3})*/gu)].map(match => readCount(match[0]));
         counts.replaceChildren();
-        const fact = (key: string, value: number) => {
-            counts.append(Object.assign(doc.createElement('span'), { textContent: labels(key) + ' ' + value }));
-        };
         if (custom && numbers.length) {
-            for (const key of visible(['affected', 'responders', 'total'])) {
-                if (key === 'affected') fact(key, numbers[0]);
-                else if (numbers.length === 2) fact(key, key === 'total' ? numbers[0] + numbers[1] : numbers[1]);
+            for (const key of visible(careSummaryFields)) {
+                if (key === 'affected') counts.append(careCount(doc, labels(key), numbers[0]));
+                else if (numbers.length === 2) counts.append(careCount(doc, labels(key), key === 'total' ? numbers[0] + numbers[1] : numbers[1]));
             }
         }
         // Only explicit vehicle types or matching captions count, never an unknown type coerced to zero.
         const model = readSimModel(doc);
         rows.replaceChildren();
         pending.length = 0;
-        const columns = visible(table ? ['need', 'required', 'scene', 'driving', 'missing'] : ['need', 'fulfilled']);
-        const header = rows.createTHead().insertRow();
-        for (const column of columns) {
-            const cell = doc.createElement('th');
-            cell.scope = 'col';
-            cell.textContent = labels(column);
-            header.append(cell);
-        }
+        const columns = visible(careListFields(table));
+        const header = careHeading(rows, columns, t);
+        const sim = !!body.closest('.mw-stage[data-sim-mode]');
+        const hasTypeId = (unit: typeof model.assigned[number]) => /^\d+$/u.test(unit.typeId);
+        // A catalog match is only countable when the corresponding native table exposes its vehicle types.
+        const sceneKnown = !!sceneTable && model.assigned.every(unit => unit.driving || hasTypeId(unit));
+        const drivingKnown = !!drivingTable && model.assigned.every(unit => !unit.driving || hasTypeId(unit));
         const list = rows.createTBody();
         let showActions = false;
         for (const { label, amount } of model.care.needs) {
@@ -111,50 +152,43 @@ function care(doc: Document, body: HTMLElement, alert: HTMLElement, item: Item, 
             const key = normalize(label);
             const types = typesByLabel.get(key);
             const matches = model.assigned.filter(unit => types
-                ? /^\d+$/u.test(unit.typeId) && types.includes(Number(unit.typeId))
+                ? hasTypeId(unit) && types.includes(Number(unit.typeId))
                 : !!unit.type && normalize(unit.type) === key);
             const present = matches.filter(unit => !unit.driving).length;
             const driving = matches.length - present;
             const needed = missing && !missing.hidden && model.missingShown
                 ? model.needs.find(need => normalize(need.label) === key)?.amount : undefined;
             const known = types || matches.length > 0;
-            const have = known ? present : needed != null ? Math.max(0, amount - needed) : undefined;
-            const left = needed ?? (known ? Math.max(0, amount - present - driving) : undefined);
+            const scene = (sim ? (types ? sceneKnown : present > 0) : known) ? present : undefined;
+            const enRoute = (sim ? (types ? drivingKnown : driving > 0) : known) ? driving : undefined;
+            const have = scene ?? (!sim && needed != null ? Math.max(0, amount - needed) : undefined);
+            const left = needed ?? (scene != null && enRoute != null ? Math.max(0, amount - scene - enRoute) : undefined);
             const request = left ? { label, amount: left } : null;
             if (request) pending.push(request);
             const action = request && suggest('single', () => [request]);
             if ((!custom && !action) || !columns.length) continue;
             const row = list.insertRow();
             const values: Record<string, string | number | undefined> = {
-                need: label, required: amount, scene: known ? present : undefined, driving: known ? driving : undefined, missing: left,
+                need: label, required: amount, scene, driving: enRoute,
+                missing: left, fulfilled: have,
             };
-            for (const key of columns) {
-                if (key !== 'fulfilled') {
-                    row.insertCell().textContent = String(values[key] ?? '–');
-                    continue;
-                }
-                const fulfilled = row.insertCell();
-                fulfilled.textContent = (have ?? '–') + ' / ' + amount;
-                if (have != null) {
-                    const bar = doc.createElement('progress');
-                    bar.max = amount;
-                    bar.value = have;
-                    bar.setAttribute('aria-label', label);
-                    fulfilled.append(bar);
-                }
-            }
+            for (const key of columns) careCell(row, key, values[key], amount, label);
             const actions = row.insertCell();
+            actions.dataset.careField = 'suggest';
             if (action) {
                 action.setAttribute('aria-label', labels('suggest') + ' · ' + label);
                 actions.append(action);
                 showActions = true;
             }
         }
-        if (showActions) header.append(Object.assign(doc.createElement('th'), { scope: 'col', textContent: labels('suggest') }));
+        if (showActions) {
+            const cell = Object.assign(doc.createElement('th'), { scope: 'col', textContent: labels('suggest') });
+            cell.dataset.careField = 'suggest';
+            header.append(cell);
+        }
         else for (const row of list.rows) row.deleteCell(-1);
         rows.hidden = !list.rows.length;
-        const fold = custom && numbers.length && model.care.needs.length &&
-            !alert.querySelector('button, a, input, select, textarea, progress, .progress, [role=button]');
+        const fold = custom && numbers.length && model.care.needs.length && !nativeContent;
         if (fold && alert.parentElement !== original) {
             alert.before(original);
             original.append(alert);
