@@ -99,3 +99,29 @@ Before a UI release, test the affected view with the real game's current markup 
 Keep this evidence on the relevant GitHub issue or PR. If real-game access is unavailable, say so and provide the relevant fixture/browser results plus an explicit list of unverified scenarios. If a live regression exposes a different DOM shape, reproduce only the necessary anonymized structure in the fixtures and add an assertion before changing the layout.
 
 The development build exercises the layout source directly. To test installer-owned version selection, run the signed-bridge fixtures or install the generated production installer in a test profile. The published package can bundle a newer layout than the signed Pages channel; the View menu reports the active version and source. [Release process](releasing.md)
+
+## Project quality
+
+Run `npm run quality` after the setup above, including `npm run extension:setup`. Repeat after each improvement
+and before handoff. The Project quality workflow runs on Mondays at 04:17 UTC and on demand. Every run repeats
+all checks, including previously perfect suites. On main, the workflow looks for the last scheduled run's
+aggregate snapshot (retained for 30 days). Without that baseline, rows appear as New. Locally, compare `.local/quality/latest.md` with
+the preceding measurement using the Change column. The raw counts and PR measurements stay in
+`.local/quality/history.jsonl`. Keep runs in one checkout sequential.
+
+Each percentage counts passed checks divided by all discovered checks in that row, rounded down.
+A command row measures command completion. Inspect the individual test files for skips and failures.
+A clean axe view counts as one pass. Every dense startup must complete within the PR score limit.
+Timing, blocking and size are observations to compare under similar conditions. Axe findings remain advisory.
+Skipped tests, missing suite reports and incomplete starts fail the assessment. Review removed tests and
+disappeared files in the Change column even when the remaining tests pass.
+A successful command alone cannot certify accessibility, privacy, game compatibility or compliance with
+the [hard rules](RULES.md#hard-rules). There is no combined grade.
+
+1. Investigate hard-rule violations first, then regressions, missing evidence, fewer checks and remaining gaps.
+   Reproduce on a synthetic fixture and check issue ownership before editing.
+2. Add a failing test where possible, make one focused change and run the entire assessment again.
+   Keep the evidence for unaffected areas. Investigate any decline before accepting the change.
+3. When all rows pass, take the rotating exploratory check. If already covered, vary the edition, skin,
+   input method or frame context. Turn a reproducible gap into a regression test and track the fix on GitHub.
+   Record manual evidence separately, including the edition, environment and anything still unverified.

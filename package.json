@@ -12,7 +12,8 @@
     "extension:open": "node scripts/extension-browser.mts",
     "inspect:ui": "esbuild scripts/inspect-ui.mts --target=es2023",
     "mockup:build": "node scripts/build-mockup.mts",
-    "typecheck": "node scripts/typecheck.mts"
+    "typecheck": "node scripts/typecheck.mts",
+    "quality": "node scripts/quality.mts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
