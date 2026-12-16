@@ -1,6 +1,7 @@
 // Adapt the game's existing blocks. Each move leaves an anchor at its original spot so a
 // layout change can return live controls, including forms replaced by the game, in order.
 import { supplySelector, textOf } from '../sim/model.ts';
+import { metMessage, plannedNeeds, plannedTable } from './planned-needs.ts';
 import { ordered, titleCase } from './editor-fields.ts';
 import { assignedPanels } from './native-assigned.ts';
 import { vehicleActions } from './native-vehicles.ts';
@@ -23,7 +24,7 @@ export function nativePanels(doc: Document, t: Text) {
     const people = byId('amount_of_people');
     const help = byId('mission_help') ?? one('a[href^="/einsaetze/"]:not(.visible-xs)');
     const details = one('.lssr-type-details');
-    const scheduled = doc.querySelector('[id^="mission_countdown_start_in"]');
+    const scheduled = doc.querySelector<HTMLElement>('[id^="mission_countdown_start_in"]');
     const lines = [...byId('col_left')?.childNodes ?? []];
     const supplies = many(supplySelector);
     const aao = byId('mission-aao-group');
@@ -87,6 +88,12 @@ export function nativePanels(doc: Document, t: Text) {
     // A mission can gain or lose its first unmet requirement after the layout has
     // mounted. Watch only the known insertion points and the current native notice.
     const notices: { field: HTMLElement; update: (shown: boolean) => void }[] = [];
+    let noticeShown = false;
+    let fallback: HTMLElement | undefined;
+    function setFallback(value?: HTMLElement) {
+        fallback = value;
+        if (!noticeShown) for (const entry of notices) entry.update(false);
+    }
     const observeNotice = new MutationObserver(refreshNotice);
     const observeSlots = new MutationObserver(records => {
         if (records.some(record => [...record.addedNodes, ...record.removedNodes]
@@ -102,11 +109,30 @@ export function nativePanels(doc: Document, t: Text) {
             attributes: true, attributeFilter: ['style', 'hidden', 'class'] });
         const shown = !!(notice && !notice.hidden && notice.style.display !== 'none'
             && !notice.classList.contains('hidden') && textOf(notice));
+        noticeShown = shown;
         for (const entry of notices) entry.update(shown);
         vehicles?.schedule();
     }
     for (const source of [scope, byId('col_left'), byId('col_left')?.parentElement, missing?.parentElement]) {
         if (source) observeSlots.observe(source, { childList: true });
+    }
+    let tracking = false;
+    function trackCoverage() {
+        if (tracking) return;
+        tracking = true;
+        if (scheduled) {
+            cleanup.push(plannedNeeds(doc, scheduled, lines,
+                rows => setFallback(rows.length ? plannedTable(doc, t, rows) : undefined)));
+        } else if (info) {
+            // Absence of a request alone is not evidence that the game considers the mission covered.
+            let green = false;
+            watch(info, () => {
+                const confirmed = /_gruen\./u.test(info.querySelector('img')?.getAttribute('src') ?? '');
+                if (confirmed === green) return;
+                green = confirmed;
+                setFallback(green ? metMessage(doc, t) : undefined);
+            }, ['src']);
+        }
     }
     const noticeFrame = requestAnimationFrame(refreshNotice);
     cleanup.push(() => {
@@ -236,17 +262,24 @@ export function nativePanels(doc: Document, t: Text) {
                     observeSlots.observe(part, { childList: true });
                 }
                 add('supplies', ...supplies);
-                if (item.view === 'table' || item.view === 'compact') vehicles?.compare(part, item.view === 'compact');
+                const enhanced = item.view === 'table' || item.view === 'compact';
+                if (enhanced && !item.hidden?.includes('requirements')) trackCoverage();
+                if (enhanced) vehicles?.compare(part, item.view === 'compact');
+                let supplement: HTMLElement | undefined;
                 notices.push({ field: part, update(shown) {
-                    if (mirror) mirror.textContent = textOf(missing);
+                    if (mirror) mirror.textContent = shown ? textOf(missing) : '';
                     // Only fold a structured, read-only notice. Unmapped content stays in view.
                     const toggle = part.querySelector<HTMLButtonElement>('.mw-original-notice');
-                    if (toggle) toggle.hidden = !!mirror || !missing?.children.length
+                    if (toggle) toggle.hidden = !shown || !!mirror || !missing?.children.length
                         || !!missing.querySelector('a,button,input,select,textarea,[tabindex],[role=button],[onclick]')
                         || [...missing.childNodes].some(node => node instanceof Element
                             ? !node.matches('[data-requirement-type="vehicles"],[data-requirement-type="personnel"]')
                             : !!node.textContent?.trim());
-                    part.hidden = !shown;
+                    supplement?.remove();
+                    supplement = enhanced && !shown ? fallback?.cloneNode(true) as HTMLElement | undefined : undefined;
+                    if (supplement) part.append(supplement);
+                    part.toggleAttribute('data-mw-notice', shown);
+                    part.hidden = !shown && !supplement;
                     empty.hidden = [...parts.values()].some(p => !p.hidden && !item.hidden?.includes(p.dataset.field!));
                 } });
                 break;

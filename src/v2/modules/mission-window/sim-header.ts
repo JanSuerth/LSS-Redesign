@@ -91,7 +91,7 @@ export function simHeader(doc: Document, header: HTMLElement, tree: HTMLElement,
     function update() {
         const image = general?.querySelector('img')?.getAttribute('src') ?? '';
         const tone = progress?.classList.contains('mw-waiting') ? 'b'
-            : units?.querySelector('tr[data-mwa-group]') ? (missing && !missing.hasAttribute('hidden') ? 'y' : 'g')
+            : units?.querySelector('tr[data-mwa-group]') ? (missing?.hasAttribute('data-mw-notice') ? 'y' : 'g')
             : /_gelb\./u.test(image) ? 'y' : /_gruen\./u.test(image) ? 'g' : 'r';
         if (stage.dataset.tone === tone) return;
         stage.dataset.tone = tone;
@@ -100,7 +100,7 @@ export function simHeader(doc: Document, header: HTMLElement, tree: HTMLElement,
     }
     const observer = new MutationObserver(update);
     if (progress) observer.observe(progress, { attributeFilter: ['class'] });
-    if (missing) observer.observe(missing, { attributeFilter: ['hidden'] });
+    if (missing) observer.observe(missing, { attributeFilter: ['data-mw-notice'] });
     if (general) observer.observe(general, { childList: true, subtree: true, attributeFilter: ['src'] });
     if (units) observer.observe(units, { childList: true, subtree: true, attributeFilter: ['data-mwa-group'] });
     update();

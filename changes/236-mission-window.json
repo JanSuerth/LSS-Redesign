@@ -18,6 +18,7 @@
     "SimModus: assigned vehicles use the space freed when the game hides station and player columns in narrow windows (#236).",
     "SimModus: the left panels keep their order when empty. Mission details, requests, help, prerequisites and care use matching rows in the window and editor (#236).",
     "SimModus: credits, help and prerequisites now load with game locales such as de_DE. The care suggestion column keeps its heading on one line (#236).",
-    "SimModus: the movable Situation panel shows personnel, water, foam and pumping capacity. Vehicles en route and selected vehicles have separate markings (#236)."
+    "SimModus: the movable Situation panel shows personnel, water, foam and pumping capacity. Vehicles en route and selected vehicles have separate markings (#236).",
+    "Planned missions compare the required vehicles with those on scene and due by the start. Late arrivals are listed separately. Live requests take priority (#236)."
   ]
 }

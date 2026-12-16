@@ -69,7 +69,7 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
             for (const update of refresh) update(selected);
             if (!estimates.length && !comparisons.length) return;
             const missing = doc.getElementById('missing_text');
-            const preview = missing && !missing.hidden && !missing.classList.contains('hidden') && textOf(missing) ? plan() : null;
+            const preview = missing && !missing.hidden && missing.style.display !== 'none' && !missing.classList.contains('hidden') && textOf(missing) ? plan() : null;
             const enRoute = comparisons.some(entry => entry.compact) ? enRouteCounts(preview) : new Map<string, number>();
             const estimatesByLabel = [...preview?.open ?? []];
             const rows = (preview?.needs ?? []).map(need => {

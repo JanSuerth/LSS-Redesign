@@ -1,3 +1,4 @@
+import { plannedTable } from './planned-needs.ts';
 import { sampleSituation } from './situation.ts';
 import { catalogGroup } from './catalog.ts';
 import { sampleCatalog } from './editor-catalog.ts';
@@ -19,7 +20,7 @@ const incidentCounts: Record<string, Partial<Record<Panel, number>>> = {
     large: { vehicles: 8, patients: 6, prisoners: 2, care: 8 },
     mass: { vehicles: 12, patients: 16, prisoners: 0, care: 12 },
     alliance: { vehicles: 6, patients: 4, prisoners: 4, care: 2 },
-    scheduled: { vehicles: 4, patients: 0, prisoners: 0, care: 0, assigned: 0, missing: 0 },
+    scheduled: { vehicles: 4, patients: 0, prisoners: 0, care: 0, assigned: 2 },
 };
 
 /** A read-only illustration. The sample controls have no native IDs or gameplay handlers. */
@@ -71,6 +72,12 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text, sim
         if (panel === 'assigned') return sampleAssigned(doc, key, item, t);
         if (panel === 'selection') return [sampleSelection(doc, key, item, t)];
         if (panel === 'missing' && key === 'requirements') {
+            if (scenario === 'scheduled' && (item.view === 'compact' || item.view === 'table')) {
+                const names = text(key, 1).split(' · ').map(need => need.split(' × ')[1] ?? need);
+                return [plannedTable(doc, t, names.map((label, index) => index
+                    ? { label, total: 3, scene: 0, timely: 1, late: 1 }
+                    : { label, total: 1, scene: 1, timely: 0 }))];
+            }
             const comparison = element('div', 'mw-comparison');
             for (const need of text(key, 1).split(' · ')) {
                 const [amount, name] = need.split(' × ');
