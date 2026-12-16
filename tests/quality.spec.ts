@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { JSONReportSuite } from '@playwright/test/reporter';
-import { count, incomplete, parseBaseline, summary } from '../scripts/quality.mts';
+import { checkInventory, count, incomplete, parseBaseline, summary } from '../scripts/quality.mts';
 
 const baseline = { time: '2026-01-01T00:00:00Z', revision: 'abc', results: {
     controls: { passed: 1000, total: 1000 }, installer: { passed: 1, total: 1 },
@@ -49,6 +49,16 @@ test('incomplete evidence fails the run while axe stays advisory', () => {
 test('a shrinking suite can also regress', () => {
     const report = summary({ ...baseline, results: { controls: { passed: 5, total: 9 } } }, baseline);
     expect(report).toContain('Regression, Fewer checks');
+});
+
+test('undiscovered spec files fail even without a previous assessment', () => {
+    const results = { 'Chromium / nested/panel.spec.ts': { passed: 2, total: 2 } };
+    checkInventory(results, ['nested/panel.spec.ts', 'release.spec.ts', 'extension/release.spec.ts']);
+    expect(incomplete(results)).toBe(true);
+    const report = summary({ ...baseline, results });
+    expect(report).toContain('Chromium / nested/panel.spec.ts | 2/2 | 100%');
+    expect(report).toContain('Chromium / release.spec.ts | 0/0 | — | Missing evidence');
+    expect(report).toContain('Tampermonkey / release.spec.ts | 0/0 | — | Missing evidence');
 });
 
 test('invalid saved measurements cannot be compared as valid baselines', () => {

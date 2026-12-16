@@ -113,7 +113,8 @@ Each percentage counts passed checks divided by all discovered checks in that ro
 A command row measures command completion. Inspect the individual test files for skips and failures.
 A clean axe view counts as one pass. Every dense startup must complete within the PR score limit.
 Timing, blocking and size are observations to compare under similar conditions. Axe findings remain advisory.
-Skipped tests, missing suite reports and incomplete starts fail the assessment. Review removed tests and
+Skipped tests, missing suite reports and incomplete starts fail the assessment. Every run also checks the
+reports against all `tests/**/*.spec.ts` files, including the separate extension suite. Review removed tests and
 disappeared files in the Change column even when the remaining tests pass.
 A successful command alone cannot certify accessibility, privacy, game compatibility or compliance with
 the [hard rules](RULES.md#hard-rules). There is no combined grade.

@@ -1,5 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { JSONReport, JSONReportSuite } from '@playwright/test/reporter';
 import { parseScore, runs, views, type Score } from './pr-score-report.mts';
@@ -64,6 +65,17 @@ export function incomplete(results: Results) {
         !name.startsWith('axe / ') && (!row.total || row.passed !== row.total));
 }
 
+// A filtered or accidentally ignored file never enters Playwright's JSON report.
+export function checkInventory(results: Results, paths: string[]) {
+    for (const path of paths) {
+        const file = path.split(sep).join('/');
+        const name = file.startsWith('extension/')
+            ? 'Tampermonkey / ' + file.slice('extension/'.length)
+            : 'Chromium / ' + file;
+        results[name] ??= { passed: 0, total: 0 };
+    }
+}
+
 function readEvidence<T>(file: string, parse: (text: string) => T): T | undefined {
     try {
         return parse(readFileSync(file, 'utf8'));
@@ -116,6 +128,7 @@ function assess() {
             if (!suites.length) results[name] = { passed: 0, total: 0 };
             for (const suite of suites) results[`${name} / ${suite.file}`] = count(suite);
         }
+        checkInventory(results, globSync('**/*.spec.ts', { cwd: 'tests' }));
         const file = temp + '/score.json';
         if (run('PR measurement', ['scripts/pr-score.mts', 'measure', '--out', file])) {
             snapshot.score = readEvidence(file, text => parseScore(text));
