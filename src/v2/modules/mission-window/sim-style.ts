@@ -45,8 +45,12 @@ ${a} .mw-sim-frame .mw-tabbar > button[aria-selected=true] .mw-counter:not([data
 ${a} .mw-sim-frame .mw-counter[data-counter=requests] { background:var(--lssr-error); color:var(--lssr-on-error); font-size:12px; }
 
 /* Left column: sections stack at their own height and the column scrolls, as in v1. */
-${a} .mw-sim-left { grid-template-rows:none !important; grid-auto-rows:auto; align-content:start; overflow:auto; scrollbar-width:thin; }
-${a} .mw-sim-left > * { overflow:visible; min-height:0; }
+/* A flex column, so each section keeps its full content height and long lists push the next section down. */
+${a} .mw-sim-left { flex-direction:column; overflow:auto; scrollbar-width:thin; }
+@container (min-width:1000px) { ${a} .mw-sim-left { display:flex; } }
+${a} .mw-sim-left[data-open] { display:flex; }
+${a} .mw-sim-left > * { flex:none; overflow:visible; min-height:0; }
+${a} .mw-sim-left > * > .mw-live { flex:none; }
 ${a} .mw-sim-left .mw-panel { border-bottom:1px solid var(--lssr-line); }
 ${a} .mw-sim-left .mw-panel > .mw-panel-title, ${a} .mw-sim-left .mw-tabbar {
     position:static; min-height:36px; display:flex; align-items:center; padding:6px 10px;

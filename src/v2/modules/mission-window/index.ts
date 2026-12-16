@@ -89,6 +89,17 @@ function start(doc: Document) {
         if (node instanceof HTMLButtonElement && node.form?.id) node.setAttribute('form', node.form.id);
         navigation.append(node);
     }
+    // The game may swap its navigation links for fresh ones; mark every native link for the short label.
+    const markNavigation = () => {
+        for (const link of navigation.querySelectorAll<HTMLElement>('#mission_previous_mission_btn, #mission_next_mission_btn')) {
+            const direction = link.id.includes('previous') ? 'previous' : 'next';
+            if (link.dataset.mwLabel) continue;
+            link.dataset.mwNav = direction;
+            link.dataset.mwLabel = t(direction + 'Short');
+        }
+    };
+    markNavigation();
+    new MutationObserver(markNavigation).observe(navigation, { childList: true });
     missionClock(doc, t);
     const area = Object.assign(doc.createElement('div'), { id: 'mw-area' });
     // Reserve the first viewport for the mission. Unmapped game/extension blocks

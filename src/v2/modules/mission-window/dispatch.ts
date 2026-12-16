@@ -7,12 +7,19 @@ const icons: Record<string, ControlIcon> = { suggest: 'magic-wand', clear: 'eras
 const iconRules = Object.entries(icons).map(([key, name]) => `#mw-area [data-mw-icon=${key}] { --mw-icon:${maskIcon(name)}; }`).join('\n');
 // Mission navigation, as in v1's header: caret, label and the game's own count.
 const navigationStyle = `
-.mw-navigation [data-mw-nav] { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
-.mw-navigation [data-mw-nav] .glyphicon { display:none; }
-.mw-navigation [data-mw-nav=previous]::before, .mw-navigation [data-mw-nav=next]::after {
+/* The game may swap its navigation links for fresh ones, so the native ids count as well as our marker. */
+.mw-navigation :is([data-mw-nav],#mission_previous_mission_btn,#mission_next_mission_btn) {
+    display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+.mw-navigation :is([data-mw-nav],#mission_previous_mission_btn,#mission_next_mission_btn) .glyphicon { display:none; }
+.mw-navigation :is([data-mw-nav=previous],#mission_previous_mission_btn)::before,
+.mw-navigation :is([data-mw-nav=next],#mission_next_mission_btn)::after {
     content:""; flex:none; width:14px; height:14px; background:currentColor; mask:var(--mw-nav-icon) center / contain no-repeat; }
-.mw-navigation [data-mw-nav=previous] { --mw-nav-icon:${maskIcon('caret-left')}; }
-.mw-navigation [data-mw-nav=next] { --mw-nav-icon:${maskIcon('caret-right')}; }
+.mw-navigation :is([data-mw-nav=previous],#mission_previous_mission_btn) { --mw-nav-icon:${maskIcon('caret-left')}; }
+.mw-navigation :is([data-mw-nav=next],#mission_next_mission_btn) { --mw-nav-icon:${maskIcon('caret-right')}; }
+/* Native links carry only an arrow and their count; the short label joins them as in v1. */
+.mw-navigation #mission_previous_mission_btn[data-mw-label]::before { order:-2; }
+.mw-navigation #mission_previous_mission_btn[data-mw-label]::after { content:attr(data-mw-label); order:-1; }
+.mw-navigation #mission_next_mission_btn[data-mw-label]::before { content:attr(data-mw-label); }
 .mw-navigation .mw-nav-count { padding:0 5px; background:var(--lssr-surface-3); color:var(--lssr-text); font:700 11px/16px var(--lssr-font);
     font-variant-numeric:tabular-nums; }
 .mw-navigation .mw-nav-count:empty { display:none; }

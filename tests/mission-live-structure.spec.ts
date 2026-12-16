@@ -135,3 +135,33 @@ test('SimModus keeps a station note on the station line', async ({ page }) => {
     await expect(cell).toHaveCSS('white-space', 'nowrap');
     expect(await cell.evaluate(node => node.getBoundingClientRect().height)).toBe(plain);
 });
+
+test('SimModus left sections never overlap when a long requirement list grows', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await openSim(page, 'dark', 'vehicleNeeds&vehicleTable');
+    const left = page.locator('.mw-sim-left');
+    await expect(left).toBeVisible();
+    // Stand in for a large mission: twenty more rows inside the missing panel.
+    await page.locator('.mw-sim-left .mw-panel[data-panel=missing] > .mw-live').evaluate(body => {
+        for (let index = 0; index < 20; index++) body.append(Object.assign(document.createElement('div'), { textContent: `Row ${index}` }));
+    });
+    await expect.poll(() => left.evaluate(column => {
+        const boxes = [...column.children].map(child => child.getBoundingClientRect());
+        return boxes.every((box, index) => index === 0 || box.top >= boxes[index - 1]!.bottom - 1)
+            && [...column.children].every(child => child.scrollHeight <= child.getBoundingClientRect().height + 1);
+    })).toBe(true);
+    expect(await left.evaluate(column => column.scrollHeight > column.clientHeight)).toBe(true);
+});
+
+test('SimModus header navigation keeps its carets when the game swaps in fresh links', async ({ page }) => {
+    await openSim(page, 'light', liveBar);
+    const navigation = page.locator('.mission_header_info .mw-navigation');
+    await expect(navigation.locator('[data-mw-nav=next]')).toBeVisible();
+    // The game replaces its navigation links with new ones that carry only their ids.
+    await navigation.evaluate(host => host.insertAdjacentHTML('beforeend',
+        '<a id="mission_next_mission_btn" class="btn btn-sm btn-success" href="/missions/2"><span class="glyphicon glyphicon-arrow-right"></span> 4</a>'));
+    const fresh = navigation.locator('a#mission_next_mission_btn');
+    expect(await fresh.evaluate(node => getComputedStyle(node, '::after').maskImage)).toContain('data:image/svg');
+    await expect(fresh.locator('.glyphicon')).toBeHidden();
+    await expect.poll(() => fresh.evaluate(node => getComputedStyle(node, '::before').content)).toBe('"Nächster"');
+});
