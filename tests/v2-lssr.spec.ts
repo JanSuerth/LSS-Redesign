@@ -274,6 +274,9 @@ test('a backup holds layout, own layouts and window places, and restores them wi
     };
     await refuse(JSON.stringify({ ...file, edition: 'www.missionchief.com' }), 'This backup belongs to www.missionchief.com, not to this game edition.');
     await refuse(JSON.stringify({ format: 'lss-redesign-settings', schema: 3 }), 'Files from version 1 cannot be imported.');
+    await refuse(JSON.stringify({ ...file, presets: undefined }), 'This file is not an LSS-Redesign v2 backup.');
+    await refuse(JSON.stringify({ ...file, layout: { version: 1, tree: {} } }), 'This file is not an LSS-Redesign v2 backup.');
+    await refuse(JSON.stringify({ ...file, settings: { ...file.settings, missionLayouts: {} } }), 'This file is not an LSS-Redesign v2 backup.');
     await refuse('not json', 'This file is not an LSS-Redesign v2 backup.');
 });
 
@@ -350,4 +353,36 @@ test('a backup holds the language and each feature with its own settings, and re
         expect((await stored())['feature.firstResponder']).toBe(true);
     }
     expect((await stored())['firstResponder.mode']).toBe('alarmNext');
+});
+
+test('an empty desktop cannot erase an existing layout or claim to save a new one', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en');
+    const window = await open(page);
+    const save = window.getByRole('button', { name: '+ Save current layout' });
+    await save.click();
+    await window.getByRole('textbox', { name: 'Name' }).fill('Evening');
+    await page.keyboard.press('Enter');
+    for (const box of await window.getByRole('group', { name: 'Panels' }).getByRole('checkbox').all()) await box.uncheck();
+    await window.getByRole('button', { name: 'More actions for “Evening”' }).click();
+    await window.getByRole('button', { name: 'Overwrite with current' }).click();
+    await expect(window.locator('[data-preset]')).toHaveCount(1);
+    await save.click();
+    await expect(window.getByRole('status')).toHaveText('Show at least one panel before saving a layout.');
+    await page.reload();
+    await open(page);
+    await window.getByRole('button', { name: 'Apply: Evening' }).click();
+    await expect(page.locator('#lssr-tile-map > #map_outer')).toBeVisible();
+});
+
+test('a full preset list rejects the next save before it can be lost on reload', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en');
+    await page.evaluate(() => {
+        const tree = { type: 'stack', panels: ['map'], active: 0 };
+        const presets = Array.from({ length: 30 }, (_, i) => ({ id: 'own-' + i, name: 'Layout ' + i, tree }));
+        localStorage.setItem('lssr2:game.test:desktop.presets', JSON.stringify({ version: 1, presets }));
+    });
+    const window = await open(page);
+    await window.getByRole('button', { name: '+ Save current layout' }).click();
+    await expect(window.getByRole('status')).toHaveText('You have 30 layouts. Delete one before saving another.');
+    await expect(window.getByRole('textbox', { name: 'Name' })).toHaveCount(0);
 });

@@ -1,6 +1,7 @@
 // The layout list in the LSSR window's Layout tab (#172): the built-in presets, and the player's own layouts with a
 // name, each to apply, overwrite, rename or delete.
 
+import { presetLimit } from '../desktop/presets.ts';
 import type { DesktopService } from '../desktop/index.ts';
 import type { wordsFor } from '../../core/words.ts';
 
@@ -86,7 +87,7 @@ export function fillLayouts(doc: Document, container: HTMLElement, t: Text, desk
             });
             const overwrite = button(doc, t('overwrite'));
             overwrite.addEventListener('click', () => {
-                desktop.overwrite(id);
+                if (!desktop.overwrite(id)) return say(t('emptyLayout'));
                 renderOwn(id);
                 say(t('overwritten', { name }));
             });
@@ -129,10 +130,14 @@ export function fillLayouts(doc: Document, container: HTMLElement, t: Text, desk
         if (JSON.stringify(desktop.presets().own) !== shown && !ownList.querySelector('form')) renderOwn();
     });
 
+    const saveWarning = () => desktop.presets().own.length >= presetLimit
+        ? t('layoutLimit', { count: presetLimit }) : t('emptyLayout');
     saveButton.addEventListener('click', () => {
         const count = desktop.presets().own.length;
+        if (count >= presetLimit || !desktop.panels().some(panel => panel.shown)) return say(saveWarning());
         const { form, input } = nameForm(`${t('defaultName')} ${count + 1}`, name => {
             const id = desktop.saveCurrent(name);
+            if (!id) return say(saveWarning());
             form.replaceWith(saveButton);
             renderOwn(id);
             say(t('saved', { name: name.trim() }));

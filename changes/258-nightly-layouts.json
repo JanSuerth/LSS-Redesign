@@ -1,0 +1,9 @@
+{
+  "component": "layout",
+  "changelog": [
+    "Desktop: protect saved layouts when all panels are hidden, explain the 30-layout limit and keep preset names and mission counters readable in narrow panels (#258).",
+    "Mission window: follow replacement navigation links and remove the misleading S shortcut from the siren toggle (#258).",
+    "First Responder: use the visible dispatch button in SimModus and reserve A, D, X, S, E, W and N for the game. Choose another shortcut if you used one of these keys (#258).",
+    "Backup: reject incomplete layout backups and ignore stale file selections before restoring settings (#258)."
+  ]
+}

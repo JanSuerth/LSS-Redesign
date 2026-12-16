@@ -245,7 +245,6 @@ export function sampleSelection(doc: Document, key: string, item: Item, t: Text)
         const response = element('span', 'mw-response');
         const toggle = button(t('response.toggle'), '');
         toggle.setAttribute('aria-pressed', 'true');
-        toggle.prepend(element('span', 'mw-response-key', 'S'));
         response.append(toggle);
         return response;
     }

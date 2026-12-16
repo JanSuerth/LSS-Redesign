@@ -23,7 +23,7 @@ const css = `
  */
 export function mountFirstResponder(doc: Document) {
     const bar = doc.getElementById('container_navbar_alarm');
-    if (!bar || !doc.querySelector('#alert_btn, .alert_next, .alert_next_alliance, #mission_next_mission_btn')) return;
+    if (!bar || !doc.querySelector('#alert_btn, #mission_alarm_btn, .alert_next, .alert_next_alliance, #mission_next_mission_btn')) return;
     const store = storeFor(doc.location?.hostname ?? location.hostname);
     const t = wordsFor(doc, 'firstResponder');
     const style = Object.assign(doc.createElement('style'), { id: 'lssr-first-responder-style', textContent: css });
@@ -86,7 +86,12 @@ export function mountFirstResponder(doc: Document) {
         const selector = wantsShare && now === 'available' ? '.alert_next_alliance'
             : modeOf(store.get(modeKey)) === 'alarm' ? '#alert_btn' : '.alert_next';
         // Without a visible control to dispatch with, nothing is selected and the press is not used up.
-        const controls = () => [...doc.querySelectorAll(selector)].filter(node => visible(node));
+        const controls = () => {
+            const matches = [...doc.querySelectorAll(selector)].filter(visible);
+            // SimModus hides the duplicate form submit when the game's own alarm bar is present.
+            if (selector !== '#alert_btn' || matches.length) return matches;
+            return [...bar!.querySelectorAll('#mission_alarm_btn')].filter(visible);
+        };
         if (!controls().length) return;
         acted = true;
         vehicle.click();
@@ -111,6 +116,9 @@ export function mountFirstResponder(doc: Document) {
         const hotkey = hotkeyOf(store.get(hotkeyKey));
         if (!hotkey || event.key.toLowerCase() !== hotkey || doc.querySelector('dialog:modal')
             || (!visible(alarm) && !visible(share))) return;
+        // A game edition or another module may advertise a custom binding on this page.
+        if ([...doc.querySelectorAll('[aria-keyshortcuts]')].some(node => node !== alarm
+            && node.getAttribute('aria-keyshortcuts')?.toLowerCase().split(/\s+/u).includes(hotkey))) return;
         event.preventDefault();
         dispatch(false);
     });

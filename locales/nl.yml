@@ -75,6 +75,8 @@ lssr:
   overwrite: Overschrijven met huidige
   rename: Hernoemen
   remove: Verwijderen
+  emptyLayout: Toon minstens één paneel om een layout op te slaan.
+  layoutLimit: Je hebt {count} layouts. Verwijder er een om een nieuwe op te slaan.
   saveCurrent: + Huidige layout opslaan
   name: Naam
   save: Opslaan

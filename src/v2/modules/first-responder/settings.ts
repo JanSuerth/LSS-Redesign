@@ -10,7 +10,9 @@ export const hotkeyKey = 'firstResponder.hotkey';
 export const typesKey = 'firstResponder.types';
 
 export const modeOf = (value: unknown) => (value === 'alarm' ? 'alarm' : 'alarmNext');
-export const hotkeyOf = (value: unknown) => (typeof value === 'string' && /^[a-z0-9]$/u.test(value) ? value : '');
+// Keep the game's navigation, dispatch, share and load keys free, including in older backups.
+const shortcuts = [...'abcdefghijklmnopqrstuvwxyz0123456789'].filter(key => !'adxsewn'.includes(key));
+export const hotkeyOf = (value: unknown) => (typeof value === 'string' && shortcuts.includes(value) ? value : '');
 export const typesOf = (value: unknown) => new Set(Array.isArray(value) ? value.filter(
     (id: unknown): id is number => typeof id === 'number' && Number.isSafeInteger(id) && id >= 0) : []);
 
@@ -62,7 +64,7 @@ export function createSettings({ document: doc, store }: FeatureContext): HTMLEl
         box.append(row);
     };
     select(modeKey, t('mode'), ['alarm', 'alarmNext'], modeOf(store.get(modeKey)), value => t(value));
-    select(hotkeyKey, t('hotkey'), ['', ...'abcdefghijklmnopqrstuvwxyz0123456789'], hotkeyOf(store.get(hotkeyKey)),
+    select(hotkeyKey, t('hotkey'), ['', ...shortcuts], hotkeyOf(store.get(hotkeyKey)),
         value => (value ? value.toUpperCase() : t('hotkeyOff')));
 
     const types = make('details', { className: 'lssr-first-responder-types' });

@@ -206,6 +206,9 @@ test('the hotkey ignores inputs, modifiers, prevented, repeated and synthetic ev
     await page.evaluate(() => { document.body.dataset.preventKey = '1'; });
     await page.keyboard.press('j');
     await page.evaluate(() => { delete document.body.dataset.preventKey; });
+    await page.locator('#alert_btn').evaluate(node => node.setAttribute('aria-keyshortcuts', 'J'));
+    await page.keyboard.press('j');
+    await page.locator('#alert_btn').evaluate(node => node.removeAttribute('aria-keyshortcuts'));
     // A key held down in a field repeats outside it: the repeats are not a new press.
     await page.locator('textarea').focus();
     await page.keyboard.down('j');
@@ -338,4 +341,25 @@ test('the vehicle types take their names from the LSS-Manager catalog of the edi
     await features.getByRole('searchbox', { name: 'Filter vehicle types' }).fill('amb');
     await expect(boxes.filter({ visible: true })).toHaveCount(1);
     expect(catalogRequests).toEqual([['https://api.lss-manager.de/nl_NL/vehicles', null]]);
+});
+
+test('plain dispatch uses the visible German alarm bar once when SimModus hides the form button', async ({ page }) => {
+    await setValues(page, on({ 'firstResponder.types': [0], 'firstResponder.mode': 'alarm' }));
+    await page.goto(origin + mission('own', '&liveBar&lang=de'));
+    await page.selectOption('#mw-layout', 'sim');
+    await expect(page.locator('#alert_btn')).toBeHidden();
+    await expect(page.locator('#mission_alarm_btn')).toBeVisible();
+    await page.locator('#mission_alarm_btn').evaluate(node => node.setAttribute('data-fr-action', 'alarm'));
+    await page.locator(fr + ' button').first().click();
+    expect(await trace(page)).toEqual(['select:3', 'alarm']);
+});
+
+test('a saved native dispatch shortcut cannot also trigger First Responder', async ({ page }) => {
+    await setValues(page, on({ 'firstResponder.types': [0], 'firstResponder.hotkey': 's' }));
+    await page.goto(origin + mission());
+    await page.evaluate(() => document.addEventListener('keydown', event => {
+        if (event.key === 's') document.querySelector<HTMLElement>('[data-fr-action="alarmNext"]')!.click();
+    }));
+    await page.keyboard.press('s');
+    expect(await trace(page)).toEqual(['alarmNext']);
 });

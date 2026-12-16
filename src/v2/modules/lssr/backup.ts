@@ -8,6 +8,8 @@ import { editionOf, type Store } from '../../core/storage.ts';
 import { languageKey, languages, type wordsFor } from '../../core/words.ts';
 import { readPlaces } from '../windows/geometry.ts';
 import { applyCompact, applyMissionStatus, compactKey, missionStatusKey, missionStatusOf } from '../sim/list.ts';
+import { panelIds, sanitize } from '../desktop/layout.ts';
+import { readPresets } from '../desktop/presets.ts';
 import { chatHintKey, chatHintOf } from '../desktop/hints.ts';
 import { skinKey } from '../skins/index.ts';
 import { skinOf } from '../skins/tokens.ts';
@@ -82,8 +84,23 @@ export function readBackup(text: string, edition: string): BackupResult {
     const file = parsed as Record<string, unknown>;
     if (file.format === 'lss-redesign-settings') return { error: 'v1' };
     if (file.format !== backupFormat || file.version !== backupVersion) return { error: 'broken' };
-    if (file.edition !== edition) return { error: 'edition', edition: String(file.edition ?? '?').slice(0, 64) };
-    return { data: { layout: file.layout, presets: file.presets, windows: file.windows, settings: file.settings } };
+    if (typeof file.edition !== 'string') return { error: 'broken' };
+    if (file.edition !== edition) return { error: 'edition', edition: file.edition.slice(0, 64) };
+    // Restoring replaces these collections. Missing sections must never act like an intentional reset.
+    const record = (value: unknown): value is Record<string, unknown> =>
+        !!value && typeof value === 'object' && !Array.isArray(value);
+    const { layout, presets, windows, settings } = file;
+    const known = new Set(panelIds);
+    if (!record(layout) || layout.version !== 1 || (layout.tree !== null && !sanitize(layout.tree, known))
+        || !record(presets) || presets.version !== 1 || !Array.isArray(presets.presets)
+        || readPresets(presets, known).length !== presets.presets.length
+        || !record(windows) || windows.version !== 1 || !record(windows.places)
+        || !record(settings)) return { error: 'broken' };
+    // Older backups predate mission layouts and leave the current ones alone.
+    const mission = settings.missionLayouts;
+    if (mission !== undefined && (!record(mission) || mission.version !== 1 || !Array.isArray(mission.personal)
+        || normalizePresets(mission).personal.length !== mission.personal.length)) return { error: 'broken' };
+    return { data: { layout, presets, windows, settings } };
 }
 
 /** Calls restored so the window's other tabs can show restored values. */
@@ -146,7 +163,9 @@ export function fillBackup(doc: Document, container: HTMLElement, t: Text, store
         status.textContent = '';
         const file = input.files?.[0];
         if (!file) return;
-        const result = readBackup(await file.text(), edition);
+        const text = await file.text().catch(() => '');
+        if (input.files?.[0] !== file) return;
+        const result = readBackup(text, edition);
         if ('error' in result) {
             status.textContent = result.error === 'v1' ? t('importV1')
                 : result.error === 'edition' ? t('importEdition', { edition: result.edition }) : t('importBroken');

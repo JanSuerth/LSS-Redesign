@@ -595,3 +595,30 @@ test('Escape leaves the editor after a menu closes and cancel survives the histo
     await pencil.click();
     await expect(splitter).toHaveAttribute('aria-valuenow', '67');
 });
+
+test('the narrow editor fits built-in layout names and keeps Save at the right edge', async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 700 });
+    await page.goto('https://game.test/?lang=de&theme=dark');
+    await page.locator('#lssr-desktop .lssr-edit').click();
+    const bar = page.locator('#lssr-desktop-editor');
+    const select = bar.locator('select');
+    const natural = await select.evaluate(element => {
+        const clone = element.cloneNode(true) as HTMLSelectElement;
+        clone.style.cssText = 'position: absolute; max-width: none';
+        element.after(clone);
+        const width = clone.getBoundingClientRect().width;
+        clone.remove();
+        return width;
+    });
+    expect(await select.evaluate(element => element.getBoundingClientRect().width)).toBeGreaterThanOrEqual(natural);
+    expect(await bar.locator('button').last().evaluate(element => element.getBoundingClientRect().right)).toBeCloseTo(630, 0);
+});
+
+test('mission type counters stay readable in a narrow stack', async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 800 });
+    await page.goto('https://game.test/?lang=nl&theme=light');
+    const tabs = page.locator('#missions-panel-main > .mission_selection');
+    await expect(tabs).toHaveCount(5);
+    expect(await tabs.evaluateAll(nodes => nodes.filter(tab => tab.scrollWidth > tab.clientWidth + 1).length)).toBe(0);
+    for (const tab of await tabs.all()) await expect(tab).toBeInViewport({ ratio: 0.99 });
+});

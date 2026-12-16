@@ -171,9 +171,9 @@ body[data-lssr-skin] #building_list .building_list_caption > .flex-row { flex: 1
 const typeRow = 'body[data-lssr-skin] #missions_outer #missions-panel-head > #missions-panel-main';
 const typeTab = `${typeRow} > .mission_selection`;
 export const missionTabsCss = `
-${typeRow} { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 0; box-sizing: border-box; height: var(--lssr-size-head);
+${typeRow} { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; box-sizing: border-box; min-height: var(--lssr-size-head);
     margin: 0; padding: 4px 6px 0; border-bottom: 1px solid var(--lssr-line); background: var(--lssr-surface-2); line-height: 1.2; }
-${typeTab} { display: inline-flex; flex: 0 1 auto; align-items: center; gap: 5px; min-width: 24px; margin: 0 0 -1px; padding: 0 12px;
+${typeTab} { display: inline-flex; flex: none; min-height: 28px; align-items: center; gap: 5px; min-width: 24px; margin: 0 0 -1px; padding: 0 12px;
     overflow: hidden; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent;
     background-image: none; box-shadow: none; color: var(--lssr-list-mut, var(--lssr-muted)); font: 400 13px/18px var(--lssr-font);
     text-decoration: none; text-shadow: none; white-space: nowrap; }
