@@ -1,3 +1,4 @@
+import { actionRow, category, icons } from './action-row.ts';
 import { lineIcon } from './icons.ts';
 import { storeFor } from '../../core/storage.ts';
 import { enabled, sources, targets, type Target } from './actions-native.ts';
@@ -5,13 +6,6 @@ import { actionStyle } from './actions-style.ts';
 import { actionKeys, orderedKeys } from './options.ts';
 import type { Item, Text } from './types.ts';
 
-const icons: Record<string, string> = {
-    reload: '↻', help: '?', share: '↗', recall: '↶', groupRecall: '⇤', finish: '⚑', requests: '☎', unitRecall: '↩', distance: '↔', load: '+',
-};
-const category: Record<string, string> = {
-    reload: 'mission', help: 'mission', finish: 'mission', share: 'alliance', recall: 'units', groupRecall: 'units', unitRecall: 'units',
-    requests: 'radio', distance: 'vehicles', load: 'vehicles',
-};
 const multiple = new Set(['requests', 'unitRecall', 'groupRecall', 'distance']);
 
 export function mountActions(doc: Document, body: HTMLElement, item: Item, t: Text, header: HTMLElement, footer: HTMLElement) {
@@ -132,10 +126,7 @@ export function mountActions(doc: Document, body: HTMLElement, item: Item, t: Te
     }
 
     for (const id of orderedKeys(actionKeys, item.columns)) {
-        const name = t('option.' + id);
-        const description = word(id + 'Hint');
-        const label = id === 'finish' ? name + ' · ' + word('paid') : name;
-        const trigger = button(icons[id] + ' ' + label);
+        const { row, trigger, star, state, name, label } = actionRow(doc, item, id, t);
         const shortcut = button(item.buttonStyle === 'text' || item.buttonStyle === 'labels' ? label
             : item.buttonStyle === 'both' ? trigger.textContent! : icons[id]);
         if (shortcut.textContent === icons[id]) lineIcon(shortcut);
@@ -145,18 +136,7 @@ export function mountActions(doc: Document, body: HTMLElement, item: Item, t: Te
             control.setAttribute('aria-label', label);
             control.onclick = event => activate(event, id, name);
         }
-        const star = button('☆');
-        star.title = t('option.favorites') + ' · ' + name;
-        star.setAttribute('aria-label', star.title);
         star.onclick = () => update(id, !preferences.has(id));
-        const meta = div('mw-action-meta');
-        const state = doc.createElement('small');
-        meta.append(Object.assign(doc.createElement('strong'), { textContent: icons[id] + ' ' + name }),
-            Object.assign(doc.createElement('small'), { textContent: description }), state);
-        const row = div('mw-action-row');
-        row.dataset.entry = id;
-        if (option('favorites')) row.append(star);
-        row.append(meta, trigger);
         const group = groupFor(category[id]);
         group.append(row);
         entries.set(id, { row, star, trigger, shortcut, state, group, done: false, available: false });

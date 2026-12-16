@@ -260,6 +260,10 @@ export function patients(doc: Document, body: HTMLElement, list: HTMLElement, it
         const visible = order.filter(key => (expanded || !item.peopleCollapsed?.includes(key)) &&
             (key !== 'details' && key !== 'transport' || optional.has(key)));
         heading.hidden = item.view !== 'table' || useGroups;
+        if (item.view === 'compact' && heading.dataset.fields !== visible.join()) {
+            heading.dataset.fields = visible.join();
+            body.style.setProperty('--mwp-count', String(Math.max(1, visible.length)));
+        }
         if (item.view === 'table' && heading.dataset.fields !== visible.join()) {
             heading.dataset.fields = visible.join();
             body.style.setProperty('--mwp-tracks', 'repeat(' + visible.length + ', minmax(84px, 1fr))');

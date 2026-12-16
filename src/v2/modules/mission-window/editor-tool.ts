@@ -5,12 +5,15 @@ import { fit, resizeBox, type Box } from '../windows/geometry.ts';
 const positionKey = 'mission.editorPosition';
 const minimum = { width: 276, height: 224 };
 
-export function floatTool(dialog: HTMLDialogElement, tool: HTMLElement, handle: HTMLElement, corner: HTMLElement) {
+export function floatTool(dialog: HTMLDialogElement, tool: HTMLElement, handle: HTMLElement, corner: HTMLElement, sim: boolean) {
     const doc = dialog.ownerDocument;
     const store = storeFor(doc.location.hostname);
     const saved = store.get(positionKey) as Partial<Box> | null;
     const area = () => ({ x: 0, y: 0, width: dialog.clientWidth, height: dialog.clientHeight });
-    let box = { width: 322, height: Math.min(524, dialog.clientHeight - 24), x: dialog.clientWidth - 338, y: 24 };
+    // Clear the SimModus tab strip and reply field until the player chooses a position.
+    const top = sim ? 96 : 24;
+    const height = Math.min(sim ? 400 : 524, dialog.clientHeight - top - (sim ? 108 : 0));
+    let box = { width: 322, height, x: dialog.clientWidth - 338, y: top };
     if (saved && [saved.width, saved.height, saved.x, saved.y].every(n => Number.isFinite(n))) {
         box = { x: saved.x!, y: saved.y!, width: saved.width!, height: saved.height! };
     }

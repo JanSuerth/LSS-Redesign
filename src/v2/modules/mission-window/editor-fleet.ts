@@ -143,7 +143,7 @@ export function sampleVehicles(doc: Document, key: string, item: Item, count: nu
 }
 
 export function sampleAssigned(doc: Document, key: string, item: Item, t: Text) {
-    const { element, search } = previewElements(doc);
+    const { element } = previewElements(doc);
     const heading = element('div', 'mw-unit-heading', t('editor.label' + titleCase(key)) + ' · 1');
     heading.dataset.field = key;
     heading.toggleAttribute('data-active', key === 'requests');
@@ -160,6 +160,7 @@ export function sampleAssigned(doc: Document, key: string, item: Item, t: Text) 
     const widths: Record<string, string> = { status: '42px', vehicle: '2fr', station: '1.4fr', eta: '66px', crew: '32px', owner: '1fr', actions: 'auto' };
     const columns = [...new Set([...(item.assignedColumns ?? []), ...Object.keys(values)])]
         .filter(col => col in values && !item.assignedHidden?.includes(col));
+    if (!columns.length) columns.push('vehicle');
     row.style.setProperty('--mwa-track', columns.map(col => widths[col]).join(' '));
     if (key !== 'requests') {
         const headers = row.cloneNode() as HTMLTableRowElement;
@@ -183,7 +184,7 @@ export function sampleAssigned(doc: Document, key: string, item: Item, t: Text) 
         if (col === 'eta' && values.eta) cell.dataset.mwTime = values.eta;
     }
     source.append(table);
-    return key === 'requests' ? [search(t('native.unitSearch'), 'mw-unit-filter'), heading, source] : [heading, source];
+    return [heading, source];
 }
 
 export function sampleSelection(doc: Document, key: string, item: Item, t: Text) {

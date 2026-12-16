@@ -17,6 +17,15 @@ dialog.lssr-mw-editor {
 .lssr-mw-editor .mwe-canvas { position:relative; }
 .lssr-mw-editor .mwe-empty { margin:auto; padding:18px; border:1px dashed var(--lssr-link); }
 .lssr-mw-editor .mwe-notice:empty { display:none; }
+.lssr-mw-editor [data-mwe-node=new_mission_reply] {
+    display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; padding:6px 8px 8px; font:13px/1.45 var(--lssr-font); }
+.lssr-mw-editor [data-mwe-node=new_mission_reply] h4 { flex:auto; margin:0; }
+.lssr-mw-editor .mission_reply_alliance_chat { display:flex; align-items:center; gap:6px; min-height:24px; }
+.lssr-mw-editor .mission_reply_content { display:flex; flex:1 0 100%; min-width:0; }
+.lssr-mw-editor .mission_reply_content input {
+    flex:1; min-width:0; background:var(--lssr-surface); color:var(--lssr-text); padding:4px 8px; border:1px solid var(--lssr-field); }
+.lssr-mw-editor .mission_reply_content .input-group-addon { display:flex; flex:none; width:auto; }
+.lssr-mw-editor .mission_reply_content .btn { background:var(--lssr-primary); color:var(--lssr-on-primary); }
 .lssr-mw-editor .progress-bar { display:block; height:100%; background:var(--lssr-success); }
 .lssr-mw-editor .mwe-mission-icon {
     display:grid; place-items:center; width:40px; height:40px; flex:none;

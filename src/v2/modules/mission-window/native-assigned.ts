@@ -1,3 +1,4 @@
+import { assignedGrid } from './assigned-grid.ts';
 import { textOf } from '../sim/model.ts';
 import { titleCase } from './editor-fields.ts';
 import { forecast } from './native-view.ts';
@@ -252,6 +253,8 @@ export function assignedPanels(doc: Document, t: Text, move: Move) {
             if (left) replacements.observe(left, { childList: true });
         }
         root.classList.add('mw-units');
+        assignedGrid(root, shared);
+        cleanups.push(() => root.style.removeProperty('--mwa-sim-track'));
         const filter = Object.assign(doc.createElement('input'), { type: 'search', className: 'mw-unit-filter', placeholder: t('native.unitSearch') });
         filter.setAttribute('aria-label', filter.placeholder);
         filter.addEventListener('input', schedule);

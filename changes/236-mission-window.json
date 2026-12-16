@@ -13,6 +13,7 @@
     "Mission window: the log shows a quiet line until the first reply arrives (#236).",
     "SimModus: dispatch buttons use v1's icons and glowing aura again, and the header shows previous and next mission with their counts (#236).",
     "The mission layout editor shows each preset with the same header, tabs, panels and dispatch colours as in the game (#236).",
-    "SimModus: long requirement lists no longer cover the sections below them; the left column scrolls instead (#236)."
+    "SimModus: long requirement lists no longer cover the sections below them; the left column scrolls instead (#236).",
+    "SimModus: the editor shows the assigned units, people, actions and log panels with their in-game controls and columns. Patient rows wrap in narrow windows and the editor initially leaves the tabs clear (#236)."
   ]
 }

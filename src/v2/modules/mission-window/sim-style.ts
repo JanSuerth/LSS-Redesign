@@ -264,18 +264,18 @@ ${units} .mw-unit-heading { min-height:30px; padding:4px 10px; border-bottom:1px
     background:var(--lssr-surface-2); color:var(--lssr-muted); font:600 11.5px var(--lssr-font); letter-spacing:.05em; text-transform:uppercase; }
 ${units} .mw-unit-heading[data-field=requests][data-active] { color:var(--lssr-error); border-inline-start-width:3px; }
 ${units} .mw-unit-source tr[data-mwa-group] {
-    grid-template-columns:42px minmax(0,2fr) minmax(0,1.4fr) 92px 44px minmax(0,1fr) minmax(44px,auto);
+    grid-template-columns:var(--mwa-sim-track);
     min-height:42px; border-bottom:1px solid var(--lssr-line); background:var(--lssr-surface) !important; }
 ${units} .mw-unit-source tr.tablesorter-headerRow { min-height:30px; }
 ${units} .mw-unit-source tr[data-mwa-group] > * { padding:4px 8px; font-size:14px; border:0; background:transparent !important; }
-${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=status] { grid-column:1; align-self:stretch; padding:0 !important; width:auto !important; min-width:0 !important; }
-${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=vehicle] { grid-column:2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=status] { grid-column:status; align-self:stretch; padding:0 !important; width:auto !important; min-width:0 !important; }
+${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=vehicle] { grid-column:vehicle; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 ${units} .mw-unit-source tr[data-mwa-group] > :is([data-mwa-column=vehicle],[data-mwa-column=station],[data-mwa-column=owner]) * { white-space:nowrap; display:inline; }
-${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=station] { grid-column:3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=eta] { grid-column:4; text-align:start; }
-${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=crew] { grid-column:5; text-align:center; font:600 13px var(--mw-mono); }
-${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=owner] { grid-column:6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=actions] { grid-column:7; justify-self:end; }
+${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=station] { grid-column:station; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=eta] { grid-column:eta; text-align:start; }
+${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=crew] { grid-column:crew; text-align:center; font:600 13px var(--mw-mono); }
+${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=owner] { grid-column:owner; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=actions] { grid-column:actions; justify-self:end; }
 ${units} .mw-unit-source tr.tablesorter-headerRow > * { font:500 12.5px var(--lssr-font); color:var(--lssr-text); }
 ${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=status] .building_list_fms {
     display:grid !important; place-items:center; width:100% !important; height:100% !important; margin:0; border-radius:0; font:700 20px/1 var(--lssr-font); }
@@ -293,29 +293,52 @@ ${units} td[data-mwa-column=owner] a:not(.btn) { color:var(--lssr-muted); font-w
 ${units} td a:not(.btn):hover { text-decoration:underline; }
 `;
 
-const people = `${a} .mw-sim-frame .mw-live[data-panel=patients]`;
+const people = `${a} .mw-sim-frame .mw-live:is([data-panel=patients],[data-panel=prisoners])`;
 export const simPeopleStyle = `
-/* Patients: fixed columns, so status, progress and needs line up row by row. */
-${a} .mw-sim-frame .mw-panel:has(> .mw-live[data-panel=patients]) > .mw-panel-title { display:none; }
 ${people} { padding:0; }
-${people} > [data-field=summary] { padding:6px 10px 0; }
-${people} #patient_button_form { display:flex; align-items:center; gap:8px; font-size:13px; }
-${people} #toggle_button { height:28px; padding:0 12px; border:0; border-radius:0; background:var(--mw-tint); color:var(--lssr-text); font:600 12px var(--lssr-font); }
-${people} .mwp-controls { padding:6px 10px; border-bottom:1px solid var(--lssr-line); }
+${people} [data-field=summary] { padding:0; }
+${people} :is(#patient_button_form,#prisoner_button_form):not([hidden]),
+${people}[data-panel=prisoners] [data-field=list] > .mwp-line:not([hidden]) {
+    display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; padding:4px 10px; margin:0;
+    background:var(--lssr-surface-2); border-bottom:1px solid var(--lssr-line); font-size:13px; }
+${people} #patient_missing_requirements { margin:0; padding:6px 10px; border-radius:0; overflow-wrap:anywhere; }
+${people} .mwp-controls { padding:4px 10px 6px; border-bottom:1px solid var(--lssr-line); }
 ${people} .mwp-line { gap:6px; }
-${people} .mwp-line :is(input,.btn) { height:28px; min-height:28px; border-radius:0; font-size:12px; }
-${people} .mwp-line .btn { border:0; background:var(--mw-tint); color:var(--lssr-text); font-weight:600; padding:0 10px; }
-${people} #patient_full_view > .mission_patient[data-mwp-row] {
-    display:grid !important; grid-template-columns:minmax(110px,1.1fr) 130px 110px minmax(0,1.6fr) 110px auto;
-    align-items:center; column-gap:10px; width:auto; float:none; min-height:42px; margin:0; padding:4px 10px 4px 13px;
-    border-bottom:1px solid var(--lssr-line); font-size:13px; }
-${people} .mission_patient > [data-mwp-field=name] { grid-column:1; font-weight:600; font-size:14px; }
-${people} .mission_patient > [data-mwp-field=status] { grid-column:2; justify-self:start; border-radius:0; }
-${people} .mission_patient > [data-mwp-field=progress] { grid-column:3; font:600 12px var(--mw-mono); }
-${people} .mission_patient > [data-mwp-field=needs] { grid-column:4; justify-self:start; margin:0; padding:2px 8px; border:0; border-radius:0;
-    background:color-mix(in srgb,var(--lssr-error) 16%,transparent); color:var(--lssr-text); font-size:12.5px; }
-${people} .mission_patient > [data-mwp-field=transport] { grid-column:5; color:var(--lssr-muted); }
-${people} .mission_patient > .mwp-commands { grid-column:6; justify-self:end; }
+${people} .mwp-line input { flex-basis:160px; }
+${people} :is(.mwp-line input,.mwp-line button,.mwp-commands button,.mission_prisoner .btn-default,#toggle_button,#prisoner_button_form .btn-default) {
+    min-height:28px; height:auto; border-radius:0; font-size:12px; }
+${people} :is(.mwp-line button,.mwp-commands button,.mission_prisoner .btn-default:not([style*="color"]),#toggle_button,#prisoner_button_form .btn-default) {
+    border:0; background:var(--mw-tint); color:var(--lssr-text); font-weight:600; padding:3px 8px; }
+${people} :is(.mwp-line button,.mwp-commands button,.mission_prisoner .btn-default:not([style*="color"]),#toggle_button,#prisoner_button_form .btn-default):hover { background:var(--mw-tint-2); }
+${people} .mwp-group { background:var(--lssr-surface-2); border-bottom:1px solid var(--lssr-line); }
+${people} .mwp-group > button:first-child { background:transparent; }
+${people} .mwp-group > button:first-child:hover { background:var(--mw-tint); }
+${people} :is(.mission_patient[data-mwp-row],.mission_prisoner) {
+    min-height:42px; margin:0; padding:4px 10px; border-bottom:1px solid var(--lssr-line); font-size:13px; }
+${people}[data-view=compact] .mission_patient[data-mwp-row] { gap:4px 10px; align-items:center; }
+${people}[data-view=compact] .mission_patient > [data-mwp-field] { flex:0 1 max(95px,calc((100% - 40px) * .18)); }
+${people}[data-view=compact] .mission_patient > [data-mwp-field=needs] { flex-basis:max(130px,calc((100% - 40px) * .28)); }
+${people} :is([data-mwp-field=name],.prisoner_name) { font-weight:600; font-size:14px; }
+${people} :is([data-mwp-field=status],[data-mwp-field=transport],.prisoner_detail) { color:var(--lssr-muted); }
+${people} .mwp-percent { font:600 12px var(--mw-mono); }
+${people} [data-mwp-field=needs]:not([hidden]) {
+    justify-self:start; margin:0; padding:2px 6px; border:0; border-radius:0;
+    background:color-mix(in srgb,var(--mwp-color) 16%,var(--lssr-surface)); color:var(--lssr-text); font-size:12px; }
+${people} .mwp-commands { margin-inline-start:auto; }
+${people}[data-view=compact] #patient_full_view { container-type:inline-size; }
+@container (min-width:720px) {
+    ${people}[data-view=compact] .mission_patient[data-mwp-row] {
+        display:grid; grid-template-columns:repeat(var(--mwp-count),minmax(0,1fr)) 108px; }
+    ${people}[data-view=compact] .mission_patient > [data-mwp-field] { grid-column:var(--mwp-index); }
+    ${people}[data-view=compact] .mission_patient > .mwp-commands { grid-column:-2; max-width:100%; padding:0; }
+    ${people} .mwp-commands button { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+}
+${people}[data-view=compact] .mission_prisoner > * + * { margin-inline-start:6px; }
+${people} :is(.mission_prisoner,#mission_prisoners) { overflow-wrap:anywhere; }
+${people} :is(.mission_prisoner,#mission_prisoners,#prisoner_button_form) :is(.btn,button,select,input) {
+    max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+${people}[data-view=compact] :is(#mission_prisoners,#prisoner_full_view) .mission_prisoner { padding:5px 10px; }
+${people} > .mw-empty { padding-inline:10px; }
 `;
 
 const pane = `${a} .mw-sim-frame > .mw-tabs`;
@@ -351,30 +374,47 @@ ${pane} .mw-action-list summary { min-height:30px; display:flex; align-items:cen
 ${pane} .mw-action-list summary::-webkit-details-marker { display:none; }
 ${pane} .mw-action-list summary::before { content:"▾"; font-size:10px; }
 ${pane} .mw-action-list details:not([open]) > summary::before { content:"▸"; }
-${pane} .mw-action-list[data-style=compact] .mw-action-row { gap:10px; padding:6px 10px; min-height:48px; flex-wrap:nowrap; }
+${pane} .mw-action-list[data-style=compact] { container-type:inline-size; }
+${pane} .mw-action-list[data-style=compact] .mw-action-row {
+    display:grid; grid-template-columns:var(--mw-star,0px) minmax(0,1fr) 110px minmax(190px,26%); gap:0 10px;
+    box-sizing:border-box; padding:5px 10px; min-height:46px; }
+${pane} .mw-action-row:has(> button:first-child) { --mw-star:28px; }
+${pane} .mw-action-list[data-style=compact] .mw-action-meta { display:contents; }
+${pane} .mw-action-list[data-style=compact] .mw-action-meta > :is(strong,small) { grid-column:2; overflow-wrap:anywhere; }
+${pane} .mw-action-list[data-style=compact] .mw-action-meta > small:last-child { grid-column:3; grid-row:1 / 3; }
+${pane} .mw-action-list[data-style=compact] .mw-action-row > button { grid-row:1 / 3; }
+${pane} .mw-action-list[data-style=compact] .mw-action-row > [data-mw-action] { grid-column:4; }
+@container (max-width:620px) {
+    ${pane} .mw-action-list[data-style=compact] .mw-action-row { grid-template-columns:var(--mw-star,0px) minmax(0,1fr) minmax(0,36%); gap:2px 6px; }
+    ${pane} .mw-action-list[data-style=compact] .mw-action-meta > small:last-child { grid-column:2; grid-row:3; }
+    ${pane} .mw-action-list[data-style=compact] .mw-action-row > [data-mw-action] { grid-column:3; min-width:0; grid-row:1 / 4; }
+}
 ${pane} .mw-action-row > button:first-child { width:28px; min-width:28px; padding:0; background:transparent; color:var(--lssr-muted); font-size:15px; }
 ${pane} .mw-action-row > button:first-child[aria-pressed=true] { color:var(--lssr-warning-text); box-shadow:none; }
 ${pane} .mw-action-meta { min-width:0; }
 ${pane} .mw-action-meta strong { font-size:13.5px; font-weight:600; }
 ${pane} .mw-action-meta small { font-size:12px; line-height:1.35; }
 ${pane} .mw-action-meta small + small { font-size:11px; }
-${pane} .mw-action-row > [data-mw-action] { flex:0 0 auto; min-width:190px; justify-content:center; }
+${pane} .mw-action-row > [data-mw-action] { min-width:0; justify-content:center; }
 ${pane} .mw-action-row > [data-mw-action]:disabled { background:transparent; box-shadow:inset 0 0 0 1px var(--lssr-line); }
 ${pane} .mw-action-list button[data-mw-action=finish] { border:0; box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lssr-warning) 60%,transparent); }
 ${pane} .mw-action-list button[data-mw-action=share]:enabled { background:var(--mw-share); color:var(--mw-share-text); }
 
-/* Log: one line per reply, time in monospace, the reply box at the foot. */
+/* Keep native replies in source order. The author and time stay with each message. */
 ${pane} .mw-live[data-panel=log] { padding:0; display:flex; flex-direction:column; min-height:100%; }
 ${pane} .mw-live[data-panel=log] > [data-field=messages] { flex:1 1 auto; }
-${pane} .mw-live[data-panel=log] #mission_replies { gap:0; margin:0; }
+${pane} .mw-live[data-panel=log] #mission_replies { display:grid; gap:8px; padding:12px clamp(10px,3%,40px); margin:0; list-style:none; }
 ${pane} .mw-live[data-panel=log] #mission_replies > li {
-    max-width:none; align-self:stretch; padding:8px 10px; border:0; border-bottom:1px solid var(--lssr-line); border-radius:0;
-    background:transparent; font-size:13px; }
+    max-width:none; align-self:stretch; padding:9px 12px; border:0; border-inline-start:3px solid var(--lssr-info);
+    border-radius:0; background:var(--lssr-surface-2); font:13px/1.5 var(--lssr-font); overflow-wrap:anywhere; }
+${pane} .mw-live[data-panel=log] #mission_replies > li:is(.own,.own_message,[data-own=true]) {
+    border-inline-start-color:var(--lssr-warning); }
 ${pane} .mw-live[data-panel=log] #mission_replies > li > :first-child { font:600 12px var(--mw-mono); color:var(--lssr-muted); margin-inline-end:6px; }
 ${pane} .mw-live[data-panel=log] #mission_replies a { color:var(--lssr-text); font-weight:600; text-decoration:none; }
 ${pane} .mw-live[data-panel=log] #mission_replies a:hover { text-decoration:underline; }
 ${pane} .mw-live[data-panel=log] > [data-field=reply] { position:sticky; bottom:0; padding:8px 10px; border-top:4px solid var(--lssr-surface-3);
     background:var(--lssr-surface-2); }
+${pane} .mw-live[data-panel=log] > [data-field=reply]:first-child { top:0; bottom:auto; border-top:0; border-bottom:4px solid var(--lssr-surface-3); }
 ${pane} .mw-live[data-panel=log] #new_mission_reply h4 { margin:0 0 6px; font:700 13px var(--lssr-font); }
 ${pane} .mw-live[data-panel=log] #new_mission_reply :is(input.form-control,.btn,.input-group-addon) {
     height:32px; border-radius:0; box-shadow:none; }

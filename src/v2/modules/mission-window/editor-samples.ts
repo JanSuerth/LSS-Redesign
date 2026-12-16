@@ -1,3 +1,6 @@
+import { assignedGrid } from './assigned-grid.ts';
+import { samplePeople } from './editor-people.ts';
+import { sampleActions, sampleLog } from './editor-activity.ts';
 import { previewElements, previewNode } from './editor-dom.ts';
 import { ordered, titleCase } from './editor-fields.ts';
 import { sampleAssigned, sampleDispatch, sampleRules, sampleSelection, sampleVehicles } from './editor-fleet.ts';
@@ -14,7 +17,7 @@ const incidentCounts: Record<string, Partial<Record<Panel, number>>> = {
     scheduled: { vehicles: 4, patients: 0, prisoners: 0, care: 0, assigned: 0, missing: 0 },
 };
 
-/** A read-only illustration. In particular there are no native IDs, inputs or dispatch handlers here. */
+/** A read-only illustration. The sample controls have no native IDs or gameplay handlers. */
 export function sample(doc: Document, item: Item, scenario: string, t: Text, sim = false): HTMLElement {
     const { panel } = item;
     const count = incidentCounts[scenario][panel] ?? 1;
@@ -50,7 +53,11 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text, sim
     }
     const keys = ordered(item);
     if (panel === 'log' && item.replyAbove) keys.reverse();
-    if (panel === 'assigned') node.classList.add('mw-units');
+    if (panel === 'assigned') {
+        node.classList.add('mw-units');
+        assignedGrid(node, item);
+        node.append(search(t('native.unitSearch'), 'mw-unit-filter'));
+    }
 
     function field(key: string): HTMLElement[] {
         if (panel === 'aao') return [sampleRules(doc, key, item, t)];
@@ -89,66 +96,10 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text, sim
             }
             return [table];
         }
-        if (panel === 'patients' && key === 'list') {
-            const list = previewNode(element('div'), 'patient_full_view');
-            for (let i = 1; i <= count; i++) {
-                const row = element('div', 'mission_patient');
-                row.dataset.mwpRow = '';
-                const [name, status] = text(key, i).split(' · ');
-                const fields = [...new Set([...(item.peopleColumns ?? []), 'name', 'status', 'progress'])]
-                    .filter(field => !item.peopleHidden?.includes(field));
-                for (const field of fields) {
-                    const value = element('span');
-                    value.dataset.mwpField = field;
-                    if (field === 'name') value.textContent = name;
-                    else if (field === 'status') value.textContent = status ?? '';
-                    else if (field === 'progress') {
-                        const progress = 20 + i * 7 % 80;
-                        if (item.patientProgress !== 'percent') {
-                            const bar = element('span', 'patient_progress progress');
-                            const fill = element('span', 'progress-bar');
-                            fill.style.width = progress + '%';
-                            bar.append(fill);
-                            value.append(bar);
-                        }
-                        if (item.patientProgress !== 'bar') value.append(progress + '%');
-                    } else continue;
-                    row.append(value);
-                }
-                list.append(row);
-            }
-            return [list];
-        }
-        if (panel === 'actions') {
-            const list = element('div', 'mw-action-list');
-            list.dataset.style = item.view ?? 'native';
-            const tools = element('div', 'mw-action-filters');
-            tools.append(search(t('option.search')));
-            const group = Object.assign(element('details'), { open: true });
-            group.append(element('summary', '', t('panel.actions')));
-            for (const action of text(key, 1).split(' · ')) {
-                const row = element('div', 'mw-action-row');
-                const meta = element('div', 'mw-action-meta');
-                meta.append(element('strong', '', action));
-                row.append(button('☆', ''), meta, button(action, ''));
-                group.append(row);
-            }
-            list.append(tools, group);
-            return [list];
-        }
-        if (panel === 'log' && key === 'messages') {
-            const list = previewNode(element('ul'), 'mission_replies');
-            const [time, message] = text(key, 1).split(' · ');
-            const entry = element('li');
-            entry.append(element('time', '', time), message ?? '');
-            list.append(entry);
-            return [list];
-        }
-        if (panel === 'log' && key === 'reply') {
-            const reply = previewNode(element('div'), 'new_mission_reply');
-            reply.append(search(text(key, 1)), button(t('save')));
-            return [reply];
-        }
+        const people = samplePeople(doc, panel, key, item, t, count);
+        if (people) return people;
+        if (panel === 'actions') return [sampleActions(doc, item, t, scenario)];
+        if (panel === 'log') return [sampleLog(doc, key, t)];
         const rows = key === 'list' ? count : 1;
         return Array.from({ length: rows }, (_, i) => {
             const line = element('div', 'mwe-sample-line');
