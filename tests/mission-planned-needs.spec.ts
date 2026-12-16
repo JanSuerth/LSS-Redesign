@@ -135,11 +135,15 @@ test('arrivals change the estimate and only vehicles on scene fulfil a planned r
     await expect(elw).toHaveText(['ELW 1', '4', '1', '3', '0']);
     const line = page.locator(tableSelector + ' tr').filter({ hasText: 'ELW 1' });
     await expect(line).toHaveAttribute('data-coverage', 'pending');
+    const count = page.locator('.mw-sim-rail [data-rail=missing] b');
+    const openCount = await page.locator(tableSelector + ' [data-coverage]:not([data-coverage=met])').count();
+    await expect(count).toHaveText(String(openCount));
     await page.locator('#mission_vehicle_driving .building_list_fms').evaluateAll(nodes => {
         for (const node of nodes) node.classList.replace('building_list_fms_3', 'building_list_fms_4');
     });
     await expect(elw).toHaveText(['ELW 1', '4', '4', '0', '0']);
     await expect(line).toHaveAttribute('data-coverage', 'met');
+    await expect(count).toHaveText(String(openCount - 1));
     await expect(page.locator(panelSelector + ' .mw-needs-met')).toHaveCount(0);
 });
 

@@ -113,7 +113,17 @@ export function loadMissionTypes(options: LoadOptions): Promise<MissionTypes | n
 
 const loads = new Map<string, Promise<MissionTypes | null>>();
 
-async function fetchMissionTypes({ hostname, fetch: fetcher = globalThis.fetch, storage, now = Date.now }: LoadOptions): Promise<MissionTypes | null> {
+/** A remembered disclosure may reuse this page's load or a fresh cache, never start a request. */
+export function reuseMissionTypes(hostname: string) {
+    const edition = editionOf(hostname);
+    if (loads.has(edition)) return true;
+    const { types } = readCache({ hostname });
+    if (!types) return false;
+    loads.set(edition, Promise.resolve(types));
+    return true;
+}
+
+function readCache({ hostname, storage, now = Date.now }: LoadOptions) {
     const key = `lssr2:${editionOf(hostname)}:missionTypes`;
     let store: Storage | null = null;
     try {
@@ -126,11 +136,18 @@ async function fetchMissionTypes({ hostname, fetch: fetcher = globalThis.fetch, 
         if (saved?.version === version && Number(saved.time) > now() - day
             && saved.types && typeof saved.types === 'object') {
             // This cache version stores the output of reduce().
-            return saved.types as MissionTypes;
+            return { key, store, types: saved.types as MissionTypes };
         }
     } catch {
         // An unreadable entry counts as no entry.
     }
+    return { key, store, types: null };
+}
+
+async function fetchMissionTypes(options: LoadOptions): Promise<MissionTypes | null> {
+    const { fetch: fetcher = globalThis.fetch, now = Date.now } = options;
+    const { key, store, types: cached } = readCache(options);
+    if (cached) return cached;
     try {
         const response = await fetcher('/einsaetze.json', { mode: 'same-origin', redirect: 'error' });
         const types = response.ok ? reduce(await response.json()) : null;

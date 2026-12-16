@@ -172,16 +172,24 @@ export function mountActions(doc: Document, body: HTMLElement, item: Item, t: Te
         // Read availability before changing any button. Visibility checks require computed styles.
         const mapped = new Set<HTMLElement>();
         const labels = new Map<string, string>();
+        let open = 0;
         for (const [id, entry] of entries) {
             const choices = targets(doc, id);
             for (const choice of choices) mapped.add(choice.node);
             entry.done = completed(id);
-            entry.available = !entry.done && choices.some(choice => enabled(choice.node));
+            const countRequests = layout === 'sim' && id === 'requests';
+            const available = countRequests ? choices.filter(choice => enabled(choice.node)).length
+                : Number(!entry.done && choices.some(choice => enabled(choice.node)));
+            entry.available = available > 0;
+            if (layout === 'sim' && !list.hidden && !item.hiddenColumns?.includes(id) && (countRequests || id === 'reload')) {
+                open += available;
+            }
             const status = word(entry.done ? 'done' : !entry.available ? 'unavailable' : id === 'finish' ? 'paid' : 'available');
             const detail = id === 'distance' ? choices.find(c => c.node.matches('.btn-success,.active'))?.label
                 : id === 'finish' ? choices[0]?.label : multiple.has(id) ? choices.length : '';
             labels.set(id, detail ? status + ' · ' + detail : status);
         }
+        if (layout === 'sim' && list.dataset.mwOpen !== String(open)) list.dataset.mwOpen = String(open);
         // A game update may introduce an action shape we do not recognise. Keep the
         // original field accessible rather than hiding a control with no equivalent.
         if (native) {

@@ -1,3 +1,5 @@
+import { logMentions } from './log-mentions.ts';
+import { keyHints } from './key-hints.ts';
 import { mountSituation } from './situation.ts';
 import { missionWindowCss } from './styles.ts';
 import { dockPicked } from './sim-fleet.ts';
@@ -144,7 +146,10 @@ function start(doc: Document) {
                 if (item.panel === 'patients' || item.panel === 'care' || item.panel === 'prisoners') {
                     cleanup.push(mountPeople(doc, body, item, t));
                 }
-                if (item.panel === 'log') cleanup.push(mountReplies(doc, store, body, item, t));
+                if (item.panel === 'log') {
+                    cleanup.push(mountReplies(doc, store, body, item, t));
+                    if (current.id === 'sim') cleanup.push(logMentions(body, t));
+                }
                 return body;
             }, false, current.id);
             cleanup.push(() => tree.dispose());
@@ -156,7 +161,10 @@ function start(doc: Document) {
             cleanup.push(mountCatalog(doc, catalog, t));
             if (current.id === 'sim') dockPicked(tree);
             for (const mount of afterMount) mount();
-            if (current.id === 'sim') cleanup.push(simHeader(doc, header, tree, t));
+            if (current.id === 'sim') {
+                cleanup.push(simHeader(doc, header, tree, t));
+                cleanup.push(keyHints(doc, tree));
+            }
             cleanup.push(indicators(doc, tree, t));
             mounted = signature;
         } catch (error) {

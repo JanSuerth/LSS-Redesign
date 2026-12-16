@@ -1,6 +1,8 @@
 {
   "component": "layout",
   "changelog": [
+    "SimModus shows open needs in the sidebar, pending actions on the tab, shortcut hints and a loading state for dispatch rules. Filters, grouping and help sections remember session choices per layout (#225, #226, #227, #230, #233, #236, #244).",
+    "SimModus mission log highlights identifiable own replies and lets you add an @mention to a draft without sending it (#232).",
     "Mission layouts stay usable when a mission opens directly in a browser tab and the game resets its height (#236).",
     "SimModus: expand long AAO lists, spot matching vehicles and station distances, check crew numbers and jump from mission details to patients with outstanding needs (#226, #227, #228, #230).",
     "Mission window: switch between four layouts, arrange panels and tabs in a separate editor with seven synthetic scenarios, and share personal layouts as files or codes (#236, #237, #242).",

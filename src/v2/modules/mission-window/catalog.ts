@@ -2,8 +2,9 @@ import { editionOf } from '../../core/storage.ts';
 import { languageOf } from '../../core/words.ts';
 import { readSimModel } from '../sim/model.ts';
 import { simVehicleTypes } from '../sim/needs.ts';
-import { chanceNames, creditFactor, loadMissionTypes, missionTypeKey } from '../sim/types.ts';
+import { chanceNames, creditFactor, loadMissionTypes, missionTypeKey, reuseMissionTypes } from '../sim/types.ts';
 import { ordered, titleCase } from './editor-fields.ts';
+import { sessionChoice } from './session-choice.ts';
 import type { Item, Text } from './types.ts';
 
 const opened = new WeakSet<Document>();
@@ -182,6 +183,7 @@ export function mountCatalog(doc: Document, entries: { body: HTMLElement; item: 
                 if (item.collapsed?.includes(field)) {
                     wrapper = doc.createElement('details');
                     wrapper.append(Object.assign(doc.createElement('summary'), { textContent: heading(field) }), node);
+                    if (body === help && wrapper instanceof HTMLDetailsElement) rememberField(wrapper, field);
                 }
                 const next = [...body.children].find(el => {
                     const id = el.matches('[data-field]') ? el : el.querySelector('[data-field]');
@@ -258,8 +260,29 @@ export function mountCatalog(doc: Document, entries: { body: HTMLElement; item: 
         }
     }
     const load = () => { opened.add(doc); void draw(); };
+    const help = entries.find(({ item, body }) => item.panel === 'help' && body.matches(catalogPanel))?.body;
+    function rememberField(section: HTMLDetailsElement, field: string) {
+        const choice = sessionChoice(doc, 'help-' + field);
+        section.open = choice.get() === 'open';
+        section.ontoggle = () => choice.set(section.open ? 'open' : 'closed');
+    }
+    for (const section of help?.querySelectorAll<HTMLDetailsElement>(':scope > details') ?? []) {
+        const field = section.querySelector<HTMLElement>(':scope > [data-field]')?.dataset.field;
+        if (field) rememberField(section, field);
+    }
     const disclosure = doc.querySelector<HTMLDetailsElement>('.lssr-type-details');
-    const toggle = () => { if (disclosure?.open) load(); };
+    const preference = disclosure && help?.contains(disclosure) && !disclosure.closest('.mw-suppressed')
+        ? sessionChoice(doc, 'type-details') : null;
+    const before = disclosure?.open;
+    if (disclosure && preference) {
+        const saved = preference.get();
+        if (saved === 'open' && reuseMissionTypes(hostname)) disclosure.open = true;
+        if (saved === 'closed') disclosure.open = false;
+    }
+    const toggle = () => {
+        if (disclosure?.isConnected) preference?.set(disclosure.open ? 'open' : 'closed');
+        if (disclosure?.open) load();
+    };
     disclosure?.addEventListener('toggle', toggle);
     for (const { body, item } of entries) {
         if (item.panel === 'info' || (item.panel === 'help' && disclosure && body.contains(disclosure) && !item.hidden?.includes('vehicles'))) continue;
@@ -282,6 +305,7 @@ export function mountCatalog(doc: Document, entries: { body: HTMLElement; item: 
     return () => {
         active = false;
         disclosure?.removeEventListener('toggle', toggle);
+        if (disclosure && preference && before !== undefined) disclosure.open = before;
         observer.disconnect();
     };
 }

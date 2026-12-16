@@ -96,6 +96,7 @@ export function previewSimLayout(tree: HTMLElement, general: HTMLElement, t: Tex
         if (!target) continue;
         const control = Object.assign(element('button', '', icon), { type: 'button', title: t('panel.' + panel) });
         lineIcon(control);
+        control.dataset.rail = panel;
         control.setAttribute('aria-label', control.title);
         control.setAttribute('aria-expanded', 'false');
         control.onclick = () => {

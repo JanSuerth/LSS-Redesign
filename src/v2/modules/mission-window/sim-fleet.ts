@@ -1,6 +1,7 @@
 import { languageOf } from '../../core/words.ts';
 import { enabled } from './actions-native.ts';
 import { textOf } from '../sim/model.ts';
+import { sessionChoice } from './session-choice.ts';
 import type { Text } from './types.ts';
 
 // In the shipped layout the summary belongs next to the alarm controls, while
@@ -53,9 +54,17 @@ export function simFleet(body: HTMLElement, tools: HTMLElement, search: HTMLInpu
     expanded(false);
     more.onclick = () => expanded(!!tools.hidden);
     const changed = () => tools.dispatchEvent(new Event('input'));
+    const filter = sessionChoice(doc, 'vehicle-filter');
+    let preference = filter.get();
+    const remember = () => {
+        preference = matching.checked ? 'fits' : 'all';
+        filter.set(preference);
+    };
+    matching.addEventListener('change', remember);
     const choose = (fit: boolean) => {
         matching.checked = fit;
         selected.checked = false;
+        remember();
         changed();
     };
     all.onclick = () => choose(false);
@@ -67,13 +76,16 @@ export function simFleet(body: HTMLElement, tools: HTMLElement, search: HTMLInpu
     let group: Element | null;
     let count = 0;
     let loaded = 0;
-    let initial = true;
+    let previousMatch: boolean | undefined;
     function begin(canMatch: boolean) {
         fits.hidden = !canMatch;
         const label = matching.parentElement;
         if (label) label.hidden = !canMatch;
-        if (initial || !canMatch) matching.checked = canMatch && tools.contains(matching);
-        initial = false;
+        // A mission with no known requirements falls back to All without changing the saved filter.
+        if (previousMatch !== canMatch) {
+            matching.checked = canMatch && tools.contains(matching) && preference !== 'all';
+            previousMatch = canMatch;
+        }
         previous = undefined;
         group = null;
         count = loaded = 0;
@@ -120,6 +132,7 @@ export function simFleet(body: HTMLElement, tools: HTMLElement, search: HTMLInpu
         },
         dispose() {
             loadState.disconnect();
+            matching.removeEventListener('change', remember);
             search.removeEventListener('input', changed);
             for (const row of body.querySelectorAll('[data-mw-fit]')) row.removeAttribute('data-mw-fit');
             for (const row of body.querySelectorAll('[data-mw-station]')) row.removeAttribute('data-mw-station');

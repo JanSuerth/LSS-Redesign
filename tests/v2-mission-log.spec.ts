@@ -83,3 +83,36 @@ test('SimModus shows a quiet empty log line until the first native reply', async
     await log.evaluate(list => list.append(Object.assign(document.createElement('li'), { textContent: 'Test' })));
     await expect(none).toBeHidden();
 });
+
+test('SimModus marks own replies and inserts a mention without losing a draft or sending', async ({ page }) => {
+    await page.goto(origin + '/missions/1?kind=alliance&lang=de&shared&vehicleTable');
+    await page.evaluate(() => {
+        document.body.append(Object.assign(document.createElement('a'), { id: 'navbar_profile_link', href: '/profile/2' }));
+    });
+    const field = page.locator('#mission_reply_content');
+    const original = await field.elementHandle();
+    await page.selectOption('#mw-layout', 'sim');
+    await page.locator('.mw-sim-frame > .mw-tabs > .mw-tabbar button').nth(4).click();
+    const log = page.locator('#mission_replies');
+    await field.fill('Test 123');
+    const reply = log.getByRole('button', { name: 'Coordinator antworten' });
+    await reply.click();
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('@Coordinator Test 123');
+    await reply.press('Enter');
+    await expect(field).toHaveValue('@Coordinator Test 123');
+    await log.evaluate(list => {
+        const row = document.createElement('li');
+        row.innerHTML = '<a href="/profile/2">Team:</a> Message';
+        list.append(row);
+    });
+    await expect(log.locator('[data-mw-own]')).toHaveCount(1);
+    await expect(log.getByRole('button', { name: 'Team antworten' })).toBeVisible();
+    await log.locator('a').last().evaluate(el => el.setAttribute('href', '/profile/3'));
+    await expect(log.locator('[data-mw-own]')).toHaveCount(0);
+    await page.selectOption('#mw-layout', 'native');
+    await expect(log.locator('.mw-mention')).toHaveCount(0);
+    await expect(field).toHaveValue('@Coordinator Test 123');
+    expect(await field.evaluate((el, node) => el === node, original)).toBe(true);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});

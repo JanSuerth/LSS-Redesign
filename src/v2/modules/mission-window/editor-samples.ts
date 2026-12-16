@@ -111,7 +111,7 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text, sim
         const people = samplePeople(doc, panel, key, item, t, count);
         if (people) return people;
         if (panel === 'actions') return [sampleActions(doc, item, t, scenario)];
-        if (panel === 'log') return [sampleLog(doc, key, t)];
+        if (panel === 'log') return [sampleLog(doc, key, t, sim && !item.hidden?.includes('reply'))];
         const rows = key === 'list' ? count : 1;
         return Array.from({ length: rows }, (_, i) => {
             const line = element('div', 'mwe-sample-line');

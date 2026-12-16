@@ -47,6 +47,7 @@ export function sampleCare(doc: Document, item: Item, key: string, t: Text, coun
     const columns = visible(listFields);
     if (!columns.length || (!custom && !suggestions('single'))) return [controls];
     const rows = element('table', 'mwp-care');
+    rows.dataset.mwOpen = String(needs.filter(need => need.missing).length);
     rows.setAttribute('aria-label', t('panel.care'));
     careHeading(rows, suggestions('single') ? [...columns, 'suggest'] : columns, t);
     const body = rows.createTBody();

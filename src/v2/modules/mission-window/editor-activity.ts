@@ -1,3 +1,4 @@
+import { mentionButton } from './log-mentions.ts';
 import { actionRow, category } from './action-row.ts';
 import { previewElements, previewNode } from './editor-dom.ts';
 import { actionKeys, orderedKeys } from './options.ts';
@@ -13,6 +14,7 @@ export function sampleActions(doc: Document, item: Item, t: Text, scenario: stri
     if (enabled('favorites')) filters.append(button('★ ' + t('option.favorites'), ''));
     if (filters.childElementCount) list.append(filters);
 
+    let open = 0;
     const groups = new Map<string, HTMLElement>();
     for (const id of orderedKeys(actionKeys, item.columns)) {
         if (item.hiddenColumns?.includes(id)) continue;
@@ -33,19 +35,26 @@ export function sampleActions(doc: Document, item: Item, t: Text, scenario: stri
         state.textContent = t('actions.' + (done ? 'done' : unavailable ? 'unavailable' : id === 'finish' ? 'paid' : 'available'));
         row.inert = true;
         trigger.disabled = done || unavailable;
+        if (!trigger.disabled && (id === 'requests' || id === 'reload')) open++;
         group.append(row);
     }
+    list.dataset.mwOpen = String(open);
     if (!groups.size) list.append(element('div', 'mw-empty', t('actions.none')));
     return list;
 }
 
-export function sampleLog(doc: Document, key: string, t: Text) {
+export function sampleLog(doc: Document, key: string, t: Text, mentions: boolean) {
     const { element, button } = previewElements(doc);
     if (key === 'messages') {
         const list = previewNode(element('ul'), 'mission_replies');
         const [time, message] = t('editor.sampleMessages').split(' · ');
         const entry = element('li');
         entry.append(element('time', '', time), element('a', '', t('editor.sampleCreator')), ': ', message ?? '');
+        if (mentions) {
+            const mention = mentionButton(doc, t, t('editor.sampleCreator'));
+            mention.inert = true;
+            entry.prepend(mention);
+        }
         list.append(entry);
         return list;
     }

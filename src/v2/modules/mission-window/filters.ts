@@ -117,18 +117,21 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text) {
         frame = 0;
         const phrase = search.value.trim().toLocaleLowerCase();
         if (rules) {
-            let matching = 0, total = 0, shown = 0;
+            let matching = 0, total = 0, shown = 0, pending = false;
             for (const button of target!.querySelectorAll<HTMLElement>('.aao_btn, a.aao')) {
                 const id = button.getAttribute('aao_id') || button.id.replace(/^aao_/u, '');
-                const badge = (id && doc.getElementById('available_aao_' + id)) || button.querySelector('.label-success');
-                const match = badge?.classList.contains('label-success') && !button.classList.contains('aao_btn-disabled');
+                const badge = (id && doc.getElementById('available_aao_' + id))
+                    || button.querySelector('.label-success, .label-warning, .label-danger') || button.querySelector('.label-default');
+                const disabled = button.classList.contains('aao_btn-disabled');
+                const match = badge?.classList.contains('label-success') && !disabled;
+                if (disabled || badge?.classList.contains('label-default')) pending = true;
                 button.toggleAttribute('data-mw-filtered', (available.checked && !match)
                     || (!!phrase && !(button.title + ' ' + textOf(button)).toLocaleLowerCase().includes(phrase)));
                 total++;
                 if (match) matching++;
                 if (!button.hasAttribute('data-mw-filtered')) shown++;
             }
-            if (item.simMode) body.dispatchEvent(new CustomEvent('mw-rule-counts', { detail: { matching, total, shown } }));
+            if (item.simMode) body.dispatchEvent(new CustomEvent('mw-rule-counts', { detail: { matching, total, shown, pending } }));
             return;
         }
         const types = new Set<number>();

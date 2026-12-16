@@ -123,7 +123,10 @@ function care(doc: Document, body: HTMLElement, alert: HTMLElement, item: Item, 
         counts.hidden = !shown;
         const empty = body.querySelector<HTMLElement>('.mw-empty');
         if (empty) empty.hidden = shown && !item.hidden?.includes('summary');
-        if (!shown) return;
+        if (!shown) {
+            delete rows.dataset.mwOpen;
+            return;
+        }
         // The following lines contain staffing requirements, not people counts.
         const first = textOf(alert.querySelector('.col-md-11 > div') ?? alert).split(/\.(?!\d)|[:：]/u)[0];
         const numbers = [...first.matchAll(/\d+(?:[.,]\d{3})*/gu)].map(match => readCount(match[0]));
@@ -181,6 +184,8 @@ function care(doc: Document, body: HTMLElement, alert: HTMLElement, item: Item, 
                 showActions = true;
             }
         }
+        const open = String(pending.length);
+        if (rows.dataset.mwOpen !== open) rows.dataset.mwOpen = open;
         if (showActions) {
             const cell = Object.assign(doc.createElement('th'), { scope: 'col', textContent: labels('suggest') });
             cell.dataset.careField = 'suggest';

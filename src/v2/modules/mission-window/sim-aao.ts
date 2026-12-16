@@ -1,3 +1,4 @@
+import { sessionChoice } from './session-choice.ts';
 import type { Text } from './types.ts';
 
 // Keep native shortcuts and the tab order intact. Count clipped rules rather than
@@ -57,6 +58,52 @@ function fitRules(body: HTMLElement, group: HTMLElement, more: HTMLButtonElement
     };
 }
 
+// Bootstrap normally activates a category on click. Restore only its presentation,
+// without clicking a game control or retaining a player's category names or IDs.
+function rememberCategory(body: HTMLElement, group: HTMLElement) {
+    const links = body.querySelectorAll<HTMLAnchorElement>(':is(#aao-tabs, #mission-aao-group .nav-tabs) li > a[href^="#"]');
+    if (!links.length || body.dataset.groups === 'true') return () => {};
+    const doc = body.ownerDocument;
+    const choice = sessionChoice(doc, 'aao-category');
+    const entries = [...links].map(link => {
+        const pane = doc.getElementById(link.hash.slice(1));
+        return pane?.matches('.tab-pane') && group.contains(pane) ? { link, tab: link.parentElement!, pane } : null;
+    });
+    const active = () => entries.findIndex(entry => entry?.tab.classList.contains('active'));
+    const current = entries[active()];
+    const saved = entries[Number(choice.get() ?? -1)];
+    const restore: (() => void)[] = [];
+    if (current && saved && current !== saved && current.pane.parentElement === saved.pane.parentElement
+        && current.pane.classList.contains('active')) {
+        for (const entry of [current, saved]) {
+            const on = entry === saved;
+            for (const node of [entry.tab, entry.pane]) {
+                node.classList.toggle('active', on);
+                restore.push(() => node.classList.toggle('active', !on));
+            }
+            const wasIn = entry.pane.classList.contains('in');
+            entry.pane.classList.toggle('in', on);
+            restore.push(() => entry.pane.classList.toggle('in', wasIn));
+            for (const attr of ['aria-expanded', 'aria-selected']) {
+                const before = entry.link.getAttribute(attr);
+                if (before === null) continue;
+                entry.link.setAttribute(attr, String(on));
+                restore.push(() => entry.link.setAttribute(attr, before));
+            }
+        }
+    }
+    const observer = new MutationObserver(() => {
+        const index = active();
+        if (index >= 0) choice.set(String(index));
+        if (entries[index] !== saved) restore.length = 0;
+    });
+    for (const entry of entries) if (entry) observer.observe(entry.tab, { attributeFilter: ['class'] });
+    return () => {
+        observer.disconnect();
+        for (const reset of restore) reset();
+    };
+}
+
 // The tabs switch the existing availability filter. Never proxy a game shortcut
 // or clone its button: the game owns both availability and click handling.
 export function simAao(body: HTMLElement, t: Text) {
@@ -67,6 +114,7 @@ export function simAao(body: HTMLElement, t: Text) {
     const search = tools.querySelector<HTMLInputElement>('[data-filter=search]');
     if (search) search.placeholder = t('option.filterRules');
     const match = tools.querySelector<HTMLInputElement>('[data-filter=match]');
+    const categoryCleanup = rememberCategory(body, group);
     const matched = doc.createElement('small');
     const total = doc.createElement('small');
     if (match && match.parentElement) {
@@ -75,11 +123,15 @@ export function simAao(body: HTMLElement, t: Text) {
         match.name = 'mw-aao-filter';
         // Let the wrapping label announce both the name and its live count.
         match.removeAttribute('aria-label');
-        match.checked = true;
+        const choice = sessionChoice(doc, 'aao-filter');
+        match.checked = choice.get() !== 'all';
+        match.onchange = () => choice.set('match');
         label.append(' ', matched);
         const all = doc.createElement('input');
         all.type = 'radio';
         all.name = match.name;
+        all.checked = !match.checked;
+        all.onchange = () => choice.set('all');
         all.dataset.filter = 'all';
         const other = doc.createElement('label');
         other.append(all, t('option.all'), ' ', total);
@@ -88,17 +140,41 @@ export function simAao(body: HTMLElement, t: Text) {
     const empty = Object.assign(doc.createElement('span'), { className: 'mw-aao-empty', hidden: true, textContent: t('option.noRules') });
     empty.setAttribute('role', 'status');
     group.before(empty);
+    // Only the game's first availability pass blocks the strip. Some editions
+    // leave individual rules grey indefinitely, so keep the v1 five-second limit.
+    let ready = false;
+    let timer: number | undefined;
     const counts = (event: Event) => {
-        const detail = (event as CustomEvent<{ matching: number; total: number; shown: number }>).detail;
+        const detail = (event as CustomEvent<{ matching: number; total: number; shown: number; pending: boolean }>).detail;
+        if (detail.total && !detail.pending) ready = true;
+        const loading = !ready && detail.pending;
+        if (loading && timer === undefined) {
+            timer = window.setTimeout(() => {
+                ready = true;
+                tools.dispatchEvent(new Event('input'));
+            }, 5000);
+        } else if (!loading) {
+            window.clearTimeout(timer);
+            timer = undefined;
+        }
+        if (loading !== tools.hasAttribute('aria-busy')) {
+            if (loading) tools.setAttribute('aria-busy', 'true');
+            else tools.removeAttribute('aria-busy');
+            if (search) search.disabled = loading;
+            matched.hidden = total.hidden = loading;
+            empty.textContent = t(loading ? 'native.rulesLoading' : 'option.noRules');
+        }
         if (matched.textContent !== String(detail.matching)) matched.textContent = String(detail.matching);
         if (total.textContent !== String(detail.total)) total.textContent = String(detail.total);
-        empty.hidden = detail.shown > 0 || !detail.total;
+        empty.hidden = !loading && (detail.shown > 0 || !detail.total);
     };
     body.addEventListener('mw-rule-counts', counts);
     const more = tools.querySelector<HTMLButtonElement>('button[aria-expanded]:not([aria-label])');
     const stop = more && fitRules(body, group, more, search, t);
     tools.dispatchEvent(new Event('input'));
     return () => {
+        window.clearTimeout(timer);
+        categoryCleanup();
         stop?.();
         body.removeEventListener('mw-rule-counts', counts);
         empty.remove();
@@ -158,5 +234,15 @@ export const simAaoStyle = `
     display:inline-block; border-radius:50%; vertical-align:1px; min-width:0; width:7px; height:7px;
     padding:0; font-size:0; overflow:hidden; }
 #mw-area .mw-live[data-sim-mode] #mission-aao-group .aao_btn > .label .glyphicon { font-size:0; }
+#mw-area .mw-live[data-sim-mode]:has(> .mw-filters[aria-busy=true]) #mission-aao-group,
+#mw-area .mw-live[data-sim-mode]:has(> .mw-filters[aria-busy=true]) button[aria-controls="mission-aao-group"] { display:none; }
+#mw-area .mw-live[data-sim-mode]:has(> .mw-filters[aria-busy=true]) .mw-aao-empty { padding-block:5px; }
+#mw-area .mw-live[data-sim-mode]:has(> .mw-filters[aria-busy=true]) .mw-aao-empty::before {
+    content:''; display:inline-block; width:10px; height:10px; margin-inline-end:7px;
+    border-radius:50%; border:2px solid var(--lssr-field); border-top-color:var(--lssr-primary); }
+@media (prefers-reduced-motion:no-preference) {
+    #mw-area .mw-live[data-sim-mode]:has(> .mw-filters[aria-busy=true]) .mw-aao-empty::before { animation:mw-aao-spin 1s linear infinite; }
+}
+@keyframes mw-aao-spin { to { transform:rotate(1turn); } }
 #mw-area .mw-live[data-sim-mode] .mw-aao-empty { display:block; font-size:12px; color:var(--lssr-muted); }
 `;

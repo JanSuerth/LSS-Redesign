@@ -424,6 +424,9 @@ ${pane} .mw-action-meta { min-width:0; }
 ${pane} .mw-action-meta strong { font-size:13.5px; font-weight:600; }
 ${pane} .mw-action-meta small { font-size:12px; line-height:1.35; }
 ${pane} .mw-action-meta small + small { font-size:11px; }
+${pane} .mw-action-row:is([data-entry=requests],[data-entry=reload]):has(> [data-mw-action]:enabled) {
+    box-shadow:inset 3px 0 var(--lssr-error);
+    background:color-mix(in srgb,var(--lssr-error) 7%,var(--lssr-surface)); }
 ${pane} .mw-action-row > [data-mw-action] { min-width:0; justify-content:center; }
 ${pane} .mw-action-row > [data-mw-action]:disabled { background:transparent; box-shadow:inset 0 0 0 1px var(--lssr-line); }
 ${pane} .mw-action-list button[data-mw-action=finish] { border:0; box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lssr-warning) 60%,transparent); }
@@ -436,9 +439,15 @@ ${pane} .mw-live[data-panel=log] #mission_replies { display:grid; gap:8px; paddi
 ${pane} .mw-live[data-panel=log] #mission_replies > li {
     max-width:none; align-self:stretch; padding:9px 12px; border:0; border-inline-start:3px solid var(--lssr-info);
     border-radius:0; background:var(--lssr-surface-2); font:13px/1.5 var(--lssr-font); overflow-wrap:anywhere; }
-${pane} .mw-live[data-panel=log] #mission_replies > li:is(.own,.own_message,[data-own=true]) {
+${pane} .mw-live[data-panel=log] #mission_replies > li:is(.own,.own_message,[data-own=true],[data-mw-own]) {
     border-inline-start-color:var(--lssr-warning); }
-${pane} .mw-live[data-panel=log] #mission_replies > li > :first-child { font:600 12px var(--mw-mono); color:var(--lssr-muted); margin-inline-end:6px; }
+${pane} .mw-live[data-panel=log] #mission_replies > li > :is(:first-child:not(button), .mw-mention + :is(time,span,small)) { font:600 12px var(--mw-mono); color:var(--lssr-muted); margin-inline-end:6px; }
+${pane} #mission_replies .mw-mention {
+    float:right; margin-inline-start:8px; min-width:28px; min-height:26px; padding:1px 5px;
+    background:var(--lssr-surface); border:1px solid var(--lssr-line); color:var(--lssr-text);
+    cursor:pointer; font:600 14px/1.3 var(--lssr-font); }
+${pane} #mission_replies .mw-mention::before { content:'@'; }
+${pane} #mission_replies .mw-mention:is(:hover,:focus-visible) { border-color:var(--lssr-primary); }
 ${pane} .mw-live[data-panel=log] #mission_replies a { color:var(--lssr-text); font-weight:600; text-decoration:none; }
 ${pane} .mw-live[data-panel=log] #mission_replies a:hover { text-decoration:underline; }
 ${pane} .mw-live[data-panel=log] > [data-field=reply] { position:sticky; bottom:0; padding:8px 10px; border-top:4px solid var(--lssr-surface-3);

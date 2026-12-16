@@ -1,4 +1,5 @@
 import { progressDone, textOf } from '../sim/model.ts';
+import { sessionChoice } from './session-choice.ts';
 import { suggestions, type Need } from './people-suggestions.ts';
 import type { Item, Text } from './types.ts';
 
@@ -62,7 +63,9 @@ export function patients(doc: Document, body: HTMLElement, list: HTMLElement, it
     const suggest = suggestions(doc, item, t, result);
     const ui = el('mwp-controls');
     list.before(ui);
-    let grouping: boolean | undefined;
+    const preference = doc.querySelector('.mw-stage[data-sim-mode]') ? sessionChoice(doc, 'patients-grouping') : null;
+    const saved = preference?.get();
+    let grouping = saved === 'group' ? true : saved === 'single' ? false : undefined;
     let filter: State | undefined;
     let expanded = false;
     const groups = new Map<string, { row: HTMLElement; toggle: HTMLButtonElement; cards: HTMLElement[] }>();
@@ -85,8 +88,13 @@ export function patients(doc: Document, body: HTMLElement, list: HTMLElement, it
         toolbar.append(show);
     }
     if (item.patientSearch !== 'hidden') toolbar.append(search);
-    const individual = button(label('single'), () => { grouping = false; update(); });
-    const combined = button(label('group'), () => { grouping = true; update(); });
+    const choose = (group: boolean) => {
+        grouping = group;
+        preference?.set(group ? 'group' : 'single');
+        update();
+    };
+    const individual = button(label('single'), () => choose(false));
+    const combined = button(label('group'), () => choose(true));
     toolbar.append(individual, combined);
     const cards = () => [...list.querySelectorAll<HTMLElement>('.mission_patient')];
     const all = suggest('all', () => cards().flatMap(requirements));

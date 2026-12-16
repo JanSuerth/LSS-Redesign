@@ -144,3 +144,82 @@ test('expanding compact AAO preserves a manually sized row', async ({ page }) =>
     await expect(panel.locator('[accesskey=k]')).toBeFocused();
     await expect(panel.locator('[accesskey=k]')).toBeInViewport({ ratio: 1 });
 });
+
+test('SimModus waits only for the first AAO availability pass and keeps the vehicle list in place', async ({ page }) => {
+    await page.setViewportSize({ width: 828, height: 720 });
+    await page.goto('https://game.test/missions/1?kind=own&lang=de&aaoGrid&aaoPending&vehicleTable&theme=dark');
+    const original = await page.locator('.aao_btn[accesskey=k]').elementHandle();
+    await page.selectOption('#mw-layout', 'sim');
+    const rules = page.locator('.mw-live[data-panel=aao]');
+    const filters = rules.locator('.mw-filters');
+    const status = rules.getByRole('status');
+    await expect(filters).toHaveAttribute('aria-busy', 'true');
+    await expect(status).toHaveText('Verfügbarkeit der AAO wird geprüft …');
+    await expect(status).toBeInViewport();
+    await expect(filters.locator('input[type=search]')).toBeDisabled();
+    await expect(filters.locator('small:visible')).toHaveCount(0);
+    const fleet = page.locator('.mw-panel[data-panel=vehicles]');
+    const before = await fleet.boundingBox();
+    await rules.locator('.aao_btn').evaluateAll(nodes => {
+        for (const node of nodes) {
+            const ready = node.getAttribute('data-fixture-available') === 'true';
+            node.querySelector('.label')!.className = 'label ' + (ready ? 'label-success' : 'label-danger');
+        }
+    });
+    await expect(filters).not.toHaveAttribute('aria-busy', { timeout: 2000 });
+    await expect(filters.locator('input[type=search]')).toBeEnabled();
+    await expect(filters.locator('small:visible')).toHaveText(['11', '18']);
+    expect(await fleet.boundingBox()).toEqual(before);
+    await rules.locator('.aao_btn').first().evaluate(node => node.classList.add('aao_btn-disabled'));
+    await expect(filters.locator('small:visible')).toHaveText(['10', '18']);
+    await expect(filters).not.toHaveAttribute('aria-busy');
+    await page.selectOption('#mw-layout', 'native');
+    expect(await original!.evaluate(node => node.isConnected && !node.hasAttribute('data-mw-filtered'))).toBe(true);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});
+
+test('a permanently grey label releases AAO search after five seconds', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('https://game.test/missions/1?kind=own&lang=en&aaoGrid&aaoPending&vehicleTable');
+    await page.selectOption('#mw-layout', 'sim');
+    const filters = page.locator('.mw-live[data-panel=aao] .mw-filters');
+    await expect(filters).toHaveAttribute('aria-busy', 'true');
+    await page.clock.fastForward(5100);
+    await expect(filters).not.toHaveAttribute('aria-busy');
+    await expect(filters.locator('input[type=search]')).toBeEnabled();
+    await filters.locator('[data-filter=all]').check();
+    await expect(page.locator('.aao_btn:visible')).toHaveCount(18);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});
+
+test('SimModus restores the filter and native category across missions without clicking a game control', async ({ page }) => {
+    const url = 'https://game.test/missions/1?kind=own&lang=de&aaoCategories&vehicleTable';
+    await page.goto(url);
+    await page.selectOption('#mw-layout', 'sim');
+    const rules = page.locator('.mw-live[data-panel=aao]');
+    const all = rules.locator('[data-filter=all]');
+    const tabs = rules.locator('.nav-tabs li');
+    const panes = rules.locator('.tab-pane');
+    await all.check();
+    await rules.locator('input[type=search]').fill('No matches');
+    // Simulate the game's Bootstrap tab activation without dispatching a synthetic click.
+    await tabs.evaluateAll(items => items.forEach((item, index) => item.classList.toggle('active', index === 1)));
+    await panes.evaluateAll(items => items.forEach((item, index) => {
+        item.classList.toggle('active', index === 1);
+        item.classList.toggle('in', index === 1);
+    }));
+    await page.goto(url + '&theme=dark');
+    await expect(all).toBeChecked();
+    await expect(rules.locator('input[type=search]')).toHaveValue('');
+    await expect(tabs.nth(1)).toHaveClass(/active/);
+    await expect(panes.nth(1)).toHaveClass(/active/);
+    await expect(panes.first()).not.toHaveClass(/active/);
+    await page.selectOption('#mw-layout', 'native');
+    await expect(tabs.first()).toHaveClass(/active/);
+    await expect(panes.first()).toHaveClass(/active/);
+    await expect(panes.nth(1)).not.toHaveClass(/active/);
+    await page.selectOption('#mw-layout', 'sim');
+    await expect(all).toBeChecked();
+    await expect(panes.nth(1)).toHaveClass(/active/);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});

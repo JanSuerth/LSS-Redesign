@@ -39,8 +39,12 @@ ${scope} .mw-sim-rail { display:none; }
     ${scope} .mw-sim-frame { grid-template-columns:48px minmax(0,1fr) !important; }
     ${scope} .mw-sim-rail { display:flex; flex-direction:column; align-items:center; gap:4px;
         padding:8px 0; background:var(--lssr-surface-2); overflow:auto; }
-    ${scope} .mw-sim-rail button { display:grid; place-items:center; height:36px; width:36px; flex:none;
+    ${scope} .mw-sim-rail button { display:grid; place-items:center; height:36px; width:36px; flex:none; position:relative;
         border:0; background:transparent; color:var(--lssr-text); font-size:18px; cursor:pointer; }
+    ${scope} .mw-sim-rail button[hidden] { display:none; }
+    ${scope} .mw-sim-rail button b { position:absolute; top:-2px; right:-3px; padding:0 4px; min-width:16px;
+        text-align:center; font:700 11px/16px var(--lssr-font); font-variant-numeric:tabular-nums;
+        color:var(--lssr-on-error); background:var(--lssr-error); border-radius:var(--lssr-radius); }
     ${scope} .mw-sim-rail button:is(:hover,[aria-expanded=true]) { background:var(--lssr-surface-3); }
     ${scope} .mw-sim-rail button:focus-visible { outline:2px solid var(--lssr-primary); }
     ${scope} .mw-sim-left { display:none; }
@@ -122,6 +126,7 @@ export function simHeader(doc: Document, header: HTMLElement, tree: HTMLElement,
         if (!section) continue;
         const button = Object.assign(doc.createElement('button'), { type: 'button', textContent: icon, title: t('panel.' + panel) });
         lineIcon(button);
+        button.dataset.rail = panel;
         button.setAttribute('aria-label', button.title);
         button.setAttribute('aria-controls', left.id);
         button.setAttribute('aria-expanded', 'false');
