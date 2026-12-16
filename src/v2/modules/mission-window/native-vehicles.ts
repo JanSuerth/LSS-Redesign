@@ -1,3 +1,5 @@
+import { enabled, targets } from './actions-native.ts';
+import { markSuggestion, suggestionGap } from './suggestion-view.ts';
 import { missingRow } from './missing-row.ts';
 // The native checkboxes are the single source of truth. No action in this file submits a form.
 import { featureOn } from '../../core/modules.ts';
@@ -19,14 +21,15 @@ function nameOf(box: HTMLInputElement) {
 export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: HTMLElement | null) {
     const store = storeFor(doc.location.hostname);
     const buttons: HTMLElement[] = [];
-    const suggested = new Set<HTMLInputElement>();
+    const suggested = new Map<HTMLInputElement, string>();
+    let showGaps = false;
     const estimates: HTMLElement[] = [];
     const comparisons: { target: HTMLElement; compact: boolean }[] = [];
     const signal = new AbortController();
     const boxes = () => [...form.querySelectorAll<HTMLInputElement>(selector)];
     const checked = () => boxes().filter(box => box.checked);
     const available = (box: HTMLInputElement) => box.isConnected && form.contains(box) && box.matches(selector + ':enabled');
-    const refresh: ((list: HTMLInputElement[]) => void)[] = [];
+    const refresh: ((list: HTMLInputElement[], preview: ReturnType<typeof plan> | null) => void)[] = [];
     const observer = new MutationObserver(schedule);
     let frame = 0;
     let undoTimer = 0;
@@ -56,7 +59,7 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
         // Missing type attributes are unknown, not vehicle type 0.
         model.vehicles = model.vehicles.filter(({ box }) => /^\d+$/u.test(box.getAttribute('vehicle_type_id') ?? ''));
         const notice = doc.getElementById('missing_text');
-        if (notice?.hidden || notice?.classList.contains('hidden')) model.needs = [];
+        if (notice?.hidden || notice?.style.display === 'none' || notice?.classList.contains('hidden')) model.needs = [];
         return { ...planSimVehicles(model, doc.location.hostname), needs: model.needs, assigned: model.assigned };
     }
 
@@ -66,10 +69,13 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
             frame = 0;
             const selected = checked();
             bar?.toggleAttribute('data-mw-ready', selected.some(available));
-            for (const update of refresh) update(selected);
-            if (!estimates.length && !comparisons.length) return;
+            for (const box of suggested.keys()) if (!box.checked || !form.contains(box)) suggested.delete(box);
             const missing = doc.getElementById('missing_text');
-            const preview = missing && !missing.hidden && missing.style.display !== 'none' && !missing.classList.contains('hidden') && textOf(missing) ? plan() : null;
+            const visible = missing && !missing.hidden && missing.style.display !== 'none'
+                && !missing.classList.contains('hidden') && textOf(missing);
+            const preview = visible && (estimates.length || comparisons.length || showGaps) ? plan() : null;
+            for (const update of refresh) update(selected, preview);
+            if (!estimates.length && !comparisons.length) return;
             const enRoute = comparisons.some(entry => entry.compact) ? enRouteCounts(preview) : new Map<string, number>();
             const estimatesByLabel = [...preview?.open ?? []];
             const rows = (preview?.needs ?? []).map(need => {
@@ -162,9 +168,11 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
             state.setAttribute('role', 'status');
             button('suggest', () => {
                 const { picks, open } = plan();
-                if (item.simMode && !picks.length && suggested.size) {
-                    for (const box of suggested) change(box, false);
+                // A partial reload may still leave no suitable vehicles. Keep earlier picks in that case.
+                if (item.simMode && !picks.length && suggested.size && !open.some(need => !need.unknown && need.afterSelection > 0)) {
+                    for (const box of suggested.keys()) change(box, false);
                     suggested.clear();
+                    showGaps = false;
                     state.textContent = '';
                     return;
                 }
@@ -172,13 +180,14 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
                     const names = picks.map(({ vehicle }) => nameOf(vehicle.box)).join('\n');
                     if (!window.confirm(t('native.preview') + '\n' + names)) return;
                 }
+                showGaps = !!item.simMode;
                 let count = 0;
-                for (const { vehicle: { box } } of picks) {
+                for (const { vehicle: { box }, label } of picks) {
                     if (box.checked) continue;
                     change(box, true);
                     if (box.checked) {
                         count++;
-                        if (item.simMode) suggested.add(box);
+                        if (item.simMode) suggested.set(box, label);
                     }
                 }
                 const unresolved = open.some(entry => entry.unknown || entry.afterPicks > 0) || count < picks.length;
@@ -188,7 +197,8 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
             bar.append(state);
         }
         if (featureOn(store, 'clearSelection')) {
-            let removed: HTMLInputElement[] = [];
+            let removed: { box: HTMLInputElement; reason?: string }[] = [];
+            let restoreGaps = false;
             const forget = () => {
                 clearTimeout(undoTimer);
                 removed = [];
@@ -198,14 +208,25 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
                 const list = checked().filter(available);
                 if (!list.length || (item.clearMode === 'confirm' && !window.confirm(t('native.confirm')))) return;
                 forget();
-                for (const box of list) change(box, false);
-                if ((item.clearMode ?? 'undo') !== 'undo') return;
-                removed = list.filter(box => !box.checked);
-                undo.hidden = !removed.length;
+                restoreGaps = showGaps;
+                showGaps = false;
+                for (const box of list) {
+                    const reason = suggested.get(box);
+                    change(box, false);
+                    if (!box.checked && (item.clearMode ?? 'undo') === 'undo') removed.push({ box, reason });
+                }
+                if (!removed.length) return;
+                undo.hidden = false;
                 undoTimer = window.setTimeout(forget, 5000);
             });
             const undo = button('undo', () => {
-                for (const box of removed) change(box, true);
+                for (const { box, reason } of removed) {
+                    if (box.checked || !available(box)) continue;
+                    change(box, true);
+                    if (!box.checked) continue;
+                    if (reason) suggested.set(box, reason);
+                    if (restoreGaps) showGaps = true;
+                }
                 forget();
             });
             undo.hidden = true;
@@ -219,7 +240,7 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
         list.className = 'mw-selection';
         const empty = t('empty', { name: t('panel.selection') });
         const folded = new Set<string>();
-        const draw = (selected: HTMLInputElement[]) => {
+        const draw = (selected: HTMLInputElement[], preview: ReturnType<typeof plan> | null) => {
             if (item.simMode) {
                 const count = Object.assign(doc.createElement('b'), { textContent: String(selected.length) });
                 summary.replaceChildren(t('option.reserved') + ' ', count);
@@ -251,10 +272,8 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
                     const station = textOf(box.closest('tr')?.querySelector('.mission_building_label'));
                     if (station) row.append(' · ', station);
                 }
-                if (suggested.has(box)) {
-                    row.dataset.suggested = '';
-                    row.title = t('native.suggest');
-                }
+                const reason = suggested.get(box);
+                if (reason) markSuggestion(row, reason, t);
                 row.append(remove);
                 if (!item.groupByType) rows.append(row);
                 else {
@@ -277,11 +296,37 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
                     group.firstElementChild!.textContent = type + ' (' + (group.childElementCount - 1) + ')';
                 }
             }
+            if (showGaps && preview && item.simMode) {
+                const gaps = preview.open.filter(entry => !entry.unknown && entry.afterSelection > 0);
+                const load = gaps.some(gap => gap.afterPicks > 0) && targets(doc, 'load').find(choice => enabled(choice.node));
+                const group = doc.createElement('div');
+                group.className = 'mw-gaps';
+                for (const gap of gaps) {
+                    const ready = gap.afterSelection - gap.afterPicks;
+                    const row = suggestionGap(doc, t, gap.label, gap.afterSelection, ready, !!load && !group.querySelector('button'));
+                    const button = row.querySelector('button');
+                    if (button && load) button.onclick = event => {
+                        if (!event.isTrusted || event.defaultPrevented || !enabled(load.node)) return;
+                        const current = targets(doc, 'load')[0];
+                        if (current?.node === load.node && current.href === load.href && current.label === load.label) load.node.click();
+                    };
+                    group.append(row);
+                }
+                if (gaps.length) rows.append(group);
+            }
             const estimate = estimates.find(node => node.parentElement === list);
-            const focus = [...list.querySelectorAll('button')].indexOf(doc.activeElement as HTMLButtonElement);
+            const loading = list.querySelector('.mw-gap button:focus');
+            const focus = [...list.querySelectorAll('span > button')].indexOf(doc.activeElement as HTMLButtonElement);
+            const gapScroll = list.querySelector('.mw-gaps')?.scrollTop;
             list.replaceChildren(rows);
-            if (focus >= 0) {
-                const buttons = list.querySelectorAll('button');
+            const gaps = list.querySelector('.mw-gaps');
+            if (gaps && gapScroll) gaps.scrollTop = gapScroll;
+            if (loading) {
+                const next = [...list.querySelectorAll<HTMLButtonElement>('.mw-gap button')]
+                    .find(node => node.getAttribute('aria-label') === loading.getAttribute('aria-label'));
+                (next ?? bar?.querySelector<HTMLButtonElement>('[data-mw-action=suggest]'))?.focus({ preventScroll: true });
+            } else if (focus >= 0) {
+                const buttons = list.querySelectorAll<HTMLButtonElement>('span > button');
                 const search = list.parentElement?.querySelector<HTMLInputElement>('.mw-free input');
                 const fallback = search ?? [...boxes()].find(box => !box.disabled && box.getClientRects().length);
                 (buttons[Math.min(focus, buttons.length - 1)] ?? fallback)?.focus({ preventScroll: true });

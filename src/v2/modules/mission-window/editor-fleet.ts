@@ -1,3 +1,6 @@
+import { featureOn } from '../../core/modules.ts';
+import { storeFor } from '../../core/storage.ts';
+import { markSuggestion, suggestionGap } from './suggestion-view.ts';
 import { previewElements, previewNode } from './editor-dom.ts';
 import { ordered, titleCase } from './editor-fields.ts';
 import type { Item, Text } from './types.ts';
@@ -203,14 +206,22 @@ export function sampleSelection(doc: Document, key: string, item: Item, t: Text)
         return response;
     }
     const list = element('div', 'mw-selection');
+    const suggest = item.simMode && featureOn(storeFor(doc.location.hostname), 'vehicleSuggestion');
+    const [ladder, engine] = t('editor.sampleRequirements').split(' · ').map(need => need.split(' × ')[1] ?? need);
     if (item.estimate !== false) list.append(element('small', '',
         t('native.after', { needs: t('editor.sampleRequirements') })));
     for (let i = 1; i <= 2; i++) {
         const row = element('span');
         row.append(element('b', '', t('editor.sampleVehicle', { n: i })));
         if (item.simMode) row.append(element('span', '', t('editor.sampleSource')), element('small', '', i + ':20'));
+        if (suggest && i === 2) markSuggestion(row, engine, t);
         row.append(button('⊖'));
         list.append(row);
+    }
+    if (suggest) {
+        const gap = suggestionGap(doc, t, ladder, 1, 0, true);
+        gap.inert = true;
+        list.append(gap);
     }
     return list;
 }

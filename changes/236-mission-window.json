@@ -19,6 +19,7 @@
     "SimModus: the left panels keep their order when empty. Mission details, requests, help, prerequisites and care use matching rows in the window and editor (#236).",
     "SimModus: credits, help and prerequisites now load with game locales such as de_DE. The care suggestion column keeps its heading on one line (#236).",
     "SimModus: the movable Situation panel shows personnel, water, foam and pumping capacity. Vehicles en route and selected vehicles have separate markings (#236).",
+    "SimModus now shows which requirement each suggested vehicle covers and lists unmet vehicle needs below the selection. Load more vehicles there and press Suggest again to add them (#240).",
     "Planned missions compare the required vehicles with those on scene and due by the start. The count ignores extra links in alliance tables and shows zero arrivals if the game omits the en-route list. Late arrivals are listed separately. Live requests take priority (#236)."
   ]
 }

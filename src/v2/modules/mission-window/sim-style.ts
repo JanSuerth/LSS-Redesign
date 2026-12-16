@@ -218,12 +218,27 @@ ${fleet} #mission-form input.vehicle_checkbox:enabled:hover { border-radius:0; b
 ${fleet} #mission-form input.vehicle_checkbox:checked { color:var(--lssr-warning-text); }
 
 /* Picked vehicles sit above the list in the same grid, marked by a blue edge. */
-${a} .mw-live[data-sim-mode] .mw-picked { max-height:170px; overflow:auto; border-bottom:4px solid var(--lssr-surface-3); }
+${a} .mw-live[data-sim-mode] .mw-picked { flex-wrap:nowrap; max-height:180px; overflow:auto; border-bottom:4px solid var(--lssr-surface-3); }
 ${a} .mw-live[data-sim-mode] .mw-picked > span {
     grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 18% 44px; align-items:center; min-height:42px; gap:0;
     padding:0 0 0 50px; border:0; border-bottom:1px solid var(--lssr-line); box-shadow:inset 3px 0 var(--lssr-primary);
     font-size:14px; }
 ${a} .mw-live[data-sim-mode] .mw-picked > span[data-suggested] { box-shadow:inset 3px 0 var(--lssr-warning); }
+${a} .mw-selection .mw-pick-reason {
+    display:block; font:500 11px/1.35 var(--lssr-font); color:var(--lssr-warning-text);
+    white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+${a} .mw-picked:has(.mw-gaps) { scroll-padding-bottom:90px; }
+${a} .mw-picked .mw-gaps {
+    position:sticky; bottom:0; flex:none; max-height:90px; overflow:auto; background:var(--lssr-surface); }
+${a} .mw-selection .mw-gap {
+    display:flex; flex:none; align-items:center; justify-content:space-between; flex-wrap:wrap;
+    gap:4px 10px; padding:5px 10px; box-shadow:inset 3px 0 var(--lssr-warning);
+    background:color-mix(in srgb,var(--lssr-warning) 7%,var(--lssr-surface));
+    border-bottom:1px solid var(--lssr-line); font-size:13px; overflow-wrap:anywhere; }
+${a} .mw-selection .mw-gap small { display:block; color:var(--mw-muted); font:12px/1.35 var(--lssr-font); }
+${a} .mw-selection .mw-gap button { min-height:28px; padding:3px 9px; white-space:normal;
+    font:600 12px var(--lssr-font); color:var(--lssr-text); background:var(--lssr-surface-3); }
+${a} .mw-selection .mw-gap button:hover { background:var(--mw-tint-hover); }
 ${a} .mw-live[data-sim-mode] .mw-picked > span > b { font-weight:600; padding-inline-end:10px; }
 ${a} .mw-live[data-sim-mode] .mw-picked > span > span { padding-inline:8px; }
 ${a} .mw-live[data-sim-mode] .mw-picked > span > small { padding-inline:8px; font:600 13px var(--mw-mono); }
