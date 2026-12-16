@@ -8,6 +8,8 @@ import { labelOf, panelOf, panels } from './panels.ts';
 import { footerCss, moveFooterLinks } from './footer.ts';
 import { watchHints } from './hints.ts';
 import { builtInPresets, cleanName, newId, readPresets, type OwnPreset } from './presets.ts';
+import { startEditor } from './editor.ts';
+import { wordsFor } from '../../core/words.ts';
 import { renderDesktop } from './render.ts';
 
 /** Storage key of the layout. The value is `{ version: 1, tree }`; a `null` tree means every panel was removed. */
@@ -66,13 +68,33 @@ export const desktop: Module = {
             current = tree;
             for (const listener of listeners) listener();
         };
+        let editor: ReturnType<typeof startEditor> | undefined;
+        let externalChange = false;
+        const publish = (tree: Node | null) => {
+            store.set(layoutKey, { version: 1, tree });
+            changed(tree);
+        };
         const view = renderDesktop(document, {
             available,
             header: document.querySelector('.navbar-fixed-top') ?? document.getElementById('col_navbar_holder'),
             redrawMap: () => page.map?.invalidateSize?.({ debounceMoveend: true }),
-            onChange: tree => {
-                store.set(layoutKey, { version: 1, tree });
-                changed(tree);
+            onEdit() {
+                if (editor) return;
+                externalChange = false;
+                const t = wordsFor(document, 'lssr');
+                const choices = [
+                    ...builtInPresets.map(({ id, tree }) => ({ name: t(`preset.${id}`), tree: sanitize(tree(), availableSet) })),
+                    ...ownPresets().map(({ name, tree }) => ({ name, tree: sanitize(tree, availableSet) })),
+                ].filter(choice => choice.tree);
+                editor = startEditor(document, view, choices, (save, tree) => {
+                    editor = undefined;
+                    if (save) publish(tree);
+                    view.show(save || !externalChange ? tree : current);
+                });
+            },
+            onChange(tree) {
+                if (editor) editor.record(tree);
+                else publish(tree);
             },
         });
         view.show(current);
@@ -82,16 +104,24 @@ export const desktop: Module = {
             const style = Object.assign(document.createElement('style'), { id: 'lssr-footer-style', textContent: footerCss });
             document.head.append(style);
         }
+        // A preset, backup or another tab can change the saved desktop while this tab has a draft.
+        // Browsing tabs also updates the stored active index. It does not conflict with a draft.
+        const arrangement = (tree: Node | null) => JSON.stringify(tree, (key, value) => key === 'active' ? undefined : value);
+        const displaySaved = (tree: Node | null) => {
+            if (editor) {
+                if (arrangement(current) === arrangement(tree)) return;
+                externalChange = true;
+                editor.warn();
+            } else view.show(tree, { keepActive: true });
+        };
         store.watch(layoutKey, value => {
             const tree = read(value);
-            view.show(tree, { keepActive: true });
+            displaySaved(tree);
             changed(tree);
         });
-        /** Applies a layout from outside the desktop, as a player's own change. */
         const apply = (tree: Node | null) => {
-            view.show(tree, { keepActive: true });
-            store.set(layoutKey, { version: 1, tree });
-            changed(tree);
+            displaySaved(tree);
+            publish(tree);
         };
         const ownPresets = () => readPresets(store.get(presetsKey), allPanels);
         const saveOwn = (list: readonly StoredPreset[]) => {

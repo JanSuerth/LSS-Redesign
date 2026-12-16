@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["Desktop: use the pencil to try layouts, move and resize panels, undo or redo changes, then save across game tabs or cancel (#256)."]
+}

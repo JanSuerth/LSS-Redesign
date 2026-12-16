@@ -57,8 +57,10 @@ test('the desktop layout is stored in Tampermonkey and applies live in every ope
     await page.goto('https://game.test/?lang=en&loader=extension');
     await other.goto('https://game.test/?lang=en&loader=extension');
     await expect(other.locator('html')).toHaveAttribute('data-lssr-desktop', 'tiled');
+    await page.locator('#lssr-desktop .lssr-edit').click();
     await page.getByRole('button', { name: 'Move Map or open its menu' }).click();
     await page.getByRole('menuitem', { name: 'Remove Map' }).click();
+    await page.locator('#lssr-desktop-editor button').last().click();
     await expect(other.locator('#lssr-parked #map_outer')).toBeAttached();
     // Tampermonkey's storage, not the page's: the layout survives a reload without local storage.
     expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('lssr2:')))).toEqual([]);

@@ -105,6 +105,16 @@ lssr:
     missions-wide: Large mission list
 
 desktop:
+  move: "Move {panel}…"
+  center: "As a tab with {panel}"
+  left: "Left of {panel}"
+  right: "Right of {panel}"
+  top: "Above {panel}"
+  bottom: "Below {panel}"
+  edit: "Edit layout"
+  undo: "Undo"
+  redo: "Redo"
+  changed: "The saved layout changed. Cancel to load it or save to replace it."
   panel:
     map: Map
     missions: Missions

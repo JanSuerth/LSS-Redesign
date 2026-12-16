@@ -3,7 +3,7 @@
 
 import { wordsFor } from '../../core/words.ts';
 
-import type { PanelId } from './layout.ts';
+import type { PanelId, Zone } from './layout.ts';
 
 interface Panel {
     id: PanelId;
@@ -45,6 +45,6 @@ export function labelOf(panel: Panel, doc: Document) {
 /**
  * A control text in the game's language, English otherwise (locales/*.yml, `desktop`).
  */
-export function textOf(doc: Document, key: 'remove' | 'add' | 'addNamed' | 'handle' | 'resize' | 'empty', values: Record<string, string> = {}) {
+export function textOf(doc: Document, key: Zone | 'move' | 'edit' | 'remove' | 'add' | 'addNamed' | 'handle' | 'resize' | 'empty', values: Record<string, string> = {}) {
     return wordsFor(doc, 'desktop')(key, values);
 }

@@ -64,11 +64,13 @@ export function watchHints(doc: Document, store: Store) {
 
     // Chat: new rows are counted while the chat is behind another tab; showing it reads them.
     const chatBody = doc.getElementById('chat_panel_body');
+    // A preview can temporarily expose the chat, but its inert contents have not been read.
+    const chatHidden = () => hiddenTile('chat') || doc.getElementById('lssr-tile-chat')?.inert;
     let unread = 0;
     const syncChat = () => {
         const parts = marker('chat', 'chat');
         if (!parts) return;
-        if (!hiddenTile('chat')) unread = 0;
+        if (!chatHidden()) unread = 0;
         showHint(parts.hint, unread > 0);
         const text = unread === 0 ? '' : unread > 99 ? '99+' : String(unread);
         if (parts.hint.textContent !== text) parts.hint.textContent = text;
@@ -76,7 +78,7 @@ export function watchHints(doc: Document, store: Store) {
     };
     if (chatBody) {
         new MutationObserver(records => {
-            if (hiddenTile('chat')) {
+            if (chatHidden()) {
                 // Read per batch: the choice can change in this tab's LSSR window or in another tab.
                 const mode = chatHintOf(store.get(chatHintKey));
                 for (const record of records) {
@@ -99,7 +101,7 @@ export function watchHints(doc: Document, store: Store) {
     if (desktop) {
         new MutationObserver(records => {
             if (records.some(record => (record.target as Element).classList.contains('lssr-tile'))) sync();
-        }).observe(desktop, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+        }).observe(desktop, { subtree: true, attributes: true, attributeFilter: ['hidden', 'inert'] });
     }
     sync();
 }

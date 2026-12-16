@@ -42,6 +42,7 @@ test('the default preset is the game\'s own arrangement below the header', async
     page.on('pageerror', error => errors.push(error.message));
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('https://game.test/?lang=de&theme=dark');
+    await page.locator('#lssr-desktop .lssr-edit').click();
     await expect(page.locator('html')).toHaveAttribute('data-lssr-desktop', 'tiled');
 
     // The game's own nodes sit in their tiles, each alone with only its grip: no tab bars.
@@ -64,6 +65,7 @@ test('the default preset is the game\'s own arrangement below the header', async
     }));
     for (const offset of offsets) expect(offset).toBeLessThan(2);
 
+    await page.getByRole('button', { name: 'Abbrechen' }).click();
     // No gaps: the desktop fills the window below the header. As in the game: map two thirds beside the mission
     // list on top, buildings, chat and radio in three equal columns below.
     const header = (await page.locator('#col_navbar_holder').boundingBox())!;
@@ -139,6 +141,7 @@ test('a missing panel gives its space to the others', async ({ page }) => {
 test('a single panel has no tab bar, only its grip beside the game\'s own heading', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('https://game.test/?lang=en');
+    await page.locator('#lssr-desktop .lssr-edit').click();
     await panelMenu(page, 'Map', 'Remove Map');
     await panelMenu(page, 'Missions', 'Remove Missions');
     // Buildings now stacked with chat and radio; chat moved alone beside it shows no bar.
@@ -168,8 +171,11 @@ test('every grip has the same dots, on the map and beside a panel whose heading 
         type: 'split', direction: 'row', shares: [1, 1], children: [{ type: 'stack', panels: ['buildings'], active: 0 },
             { type: 'stack', panels: ['map'], active: 0 }] } })));
     await page.reload();
+    await page.locator('#lssr-desktop .lssr-edit').click();
     const map = page.getByRole('button', { name: 'Move Map or open its menu' });
     const buildings = page.getByRole('button', { name: 'Move Buildings or open its menu' });
+    // The edit pencil was under the pointer. Check resting grips away from hover.
+    await page.mouse.move(400, 400);
     for (const grip of [map, buildings]) await expect(grip).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     expect((await map.boundingBox())!.width).toBe((await buildings.boundingBox())!.width);
     // While the game has not shown the buildings heading yet, the panel's content moves aside instead.
@@ -211,6 +217,7 @@ const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getIt
 test('a splitter resizes the tiles within their minimum sizes and the layout survives a reload', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('https://game.test/?lang=en');
+    await page.locator('#lssr-desktop .lssr-edit').click();
     const splitter = page.getByRole('separator', { name: 'Resize' });
     await expect(splitter).toHaveAttribute('aria-orientation', 'vertical');
     await expect(splitter).toHaveAttribute('aria-valuenow', '67');
@@ -245,6 +252,7 @@ test('a splitter resizes the tiles within their minimum sizes and the layout sur
     await drag(page, centre((await splitter.boundingBox())!), { x: line.x - 24, y: line.y });
     await expect(splitter).not.toHaveAttribute('data-active', '');
 
+    await page.locator('#lssr-desktop-editor button').last().click();
     const saved = await stored(page);
     expect(saved.version).toBe(1);
     const width = (await page.locator('#lssr-tile-map').boundingBox())!.width;
@@ -256,6 +264,7 @@ test('a splitter resizes the tiles within their minimum sizes and the layout sur
 test('dragging a tab stacks it onto a panel or docks it at an edge', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('https://game.test/?lang=en');
+    await page.locator('#lssr-desktop .lssr-edit').click();
     const map = page.locator('#lssr-tile-map');
 
     // The game's map stops pointer events from bubbling, as Leaflet does; a release over it still drops.
@@ -301,6 +310,7 @@ test('dragging a tab stacks it onto a panel or docks it at an edge', async ({ pa
     await expect(page.getByRole('tab', { name: 'Buildings' })).toHaveAttribute('aria-selected', 'false');
     await expect(page.locator('.lssr-stack').nth(1).getByRole('tab')).toHaveText(['Missions', 'Buildings']);
 
+    await page.locator('#lssr-desktop-editor button').last().click();
     const saved = await stored(page);
     expect(saved.tree.children[0].panels).toEqual(['map', 'chat']);
 });
@@ -308,6 +318,7 @@ test('dragging a tab stacks it onto a panel or docks it at an edge', async ({ pa
 test('a gap of the final size opens where a dragged panel would dock', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('https://game.test/?lang=en');
+    await page.locator('#lssr-desktop .lssr-edit').click();
     const map = (await page.locator('#lssr-tile-map').boundingBox())!;
     const tab = await tabCentre(page, 'Radio');
     await page.mouse.move(tab.x, tab.y);
@@ -350,6 +361,7 @@ test('a gap of the final size opens where a dragged panel would dock', async ({ 
 test('grips show near a splitter and on the tabs of a tab bar', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('https://game.test/?lang=en');
+    await page.locator('#lssr-desktop .lssr-edit').click();
     const splitter = page.locator('.lssr-splitter');
     const line = (await splitter.boundingBox())!;
     await page.mouse.move(line.x - 40, 400);
@@ -375,6 +387,7 @@ test('every panel can be removed, including the map, and comes back through add 
     page.on('pageerror', error => errors.push(error.message));
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('https://game.test/?lang=de');
+    await page.locator('#lssr-desktop .lssr-edit').click();
 
     const de = (name: string) => ({ handle: `${name} verschieben oder Menü öffnen` });
     await panelMenu(page, 'Karte', 'Karte entfernen', de('Karte'));
@@ -390,7 +403,9 @@ test('every panel can be removed, including the map, and comes back through add 
     // Remove the rest one by one: the focus stays on the grip, then the empty desktop offers to add panels.
     for (const name of ['Einsätze', 'Gebäude', 'Chat', 'Funk']) await panelMenu(page, name, `${name} entfernen`, de(name));
     await expect(page.getByText('Alle Panels sind entfernt.')).toBeVisible();
+    await page.getByRole('button', { name: 'Speichern', exact: true }).click();
     expect((await stored(page)).tree).toBeNull();
+    await page.locator('#lssr-desktop .lssr-edit').click();
 
     await page.getByRole('button', { name: '+ Panel hinzufügen' }).click();
     await expect(page.getByRole('button', { name: '+ Panel hinzufügen' })).toHaveAttribute('aria-expanded', 'true');
@@ -422,6 +437,7 @@ test('every panel can be removed, including the map, and comes back through add 
 
 test('a layout change applies live in every open game tab', async ({ page, context }) => {
     await page.goto('https://game.test/?lang=en');
+    await page.locator('#lssr-desktop .lssr-edit').click();
     const other = await context.newPage();
     await other.goto('https://game.test/?lang=en');
     await expect(other.locator('html')).toHaveAttribute('data-lssr-desktop', 'tiled');
@@ -429,6 +445,9 @@ test('a layout change applies live in every open game tab', async ({ page, conte
     await other.getByRole('tab', { name: 'Radio' }).click();
 
     await panelMenu(page, 'Map', 'Remove Map');
+    await expect(other.locator('#lssr-tile-map')).toBeVisible();
+    await expect(page.locator('#lssr-desktop-editor [role=status]')).toBeEmpty();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(other.locator('#lssr-parked #map_outer')).toBeAttached();
     await expect(other.locator('.lssr-stack')).toHaveCount(1);
     await expect(other.locator('#lssr-tile-radio')).toBeVisible();
@@ -450,10 +469,11 @@ for (const theme of ['light', 'dark']) {
     test(`the desktop controls pass axe in the ${theme} theme`, async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 800 });
         await page.goto(`https://game.test/?lang=en&theme=${theme}`);
+        await page.locator('#lssr-desktop .lssr-edit').click();
         await panelMenu(page, 'Map', 'Remove Map');
         await page.getByRole('button', { name: 'Move Missions or open its menu' }).click();
         const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-            .include('.lssr-bar').include('.lssr-handle').include('#lssr-add-menu').analyze();
+            .include('#lssr-desktop-editor').include('.lssr-bar').include('.lssr-handle').include('#lssr-add-menu').analyze();
         expect(results.violations.map(violation => `${violation.id}: ${violation.nodes.length}`)).toEqual([]);
     });
 }
@@ -468,4 +488,110 @@ test('a stack\'s tab bar keeps its own look after the LSSR window was opened', a
     await page.getByRole('button', { name: 'LSSR' }).click();
     await expect(page.getByRole('dialog', { name: 'LSS-Redesign' })).toBeVisible();
     expect(await look()).toEqual(before);
+});
+
+test('play mode protects the layout and the editor keeps native controls and drafts intact', async ({ page }) => {
+    await page.setViewportSize({ width: 960, height: 860 });
+    await page.goto('https://game.test/?lang=en&theme=dark');
+    await expect(page.getByRole('separator', { name: 'Resize' })).toHaveCount(0);
+    const pencil = page.getByRole('button', { name: 'Edit layout', exact: true });
+    await expect(pencil).toHaveCount(1);
+    await drag(page, await tabCentre(page, 'Chat'), { x: 100, y: 300 });
+    await expect(page.locator('.lssr-stack').last().getByRole('tab')).toHaveCount(4);
+    await page.getByRole('tab', { name: 'Chat' }).click();
+    const input = page.locator('#chat_outer input').first();
+    await input.fill('Draft');
+    const original = await input.elementHandle();
+    const before = await stored(page);
+    await pencil.press('Enter');
+    await expect(page.locator('#lssr-tile-chat')).toHaveAttribute('inert', '');
+    const layouts = page.getByRole('combobox', { name: 'Layouts' });
+    await expect(layouts).toBeFocused();
+    await layouts.selectOption({ label: 'Game default' });
+    await expect(page.locator('.lssr-stack')).toHaveCount(2);
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await expect(page.locator('.lssr-stack')).toHaveCount(5);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.locator('.lssr-stack')).toHaveCount(2);
+    await page.getByRole('button', { name: 'Redo' }).click();
+    await expect(page.locator('.lssr-stack')).toHaveCount(5);
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(pencil).toBeFocused();
+    expect(await stored(page)).toEqual(before);
+    await expect(input).toHaveValue('Draft');
+    expect(await original!.evaluate(node => node.isConnected)).toBe(true);
+    await expect(input).toBeEditable();
+});
+
+test('keyboard placement can split a stack, undo, branch and save', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en');
+    await page.locator('.lssr-edit').click();
+    await page.getByRole('button', { name: 'Move Missions or open its menu' }).press('Enter');
+    for (const name of ['Move Missions…', 'Chat', 'Below Chat']) {
+        await page.getByRole('menuitem', { name, exact: true }).press('Enter');
+    }
+    await expect(page.locator('.lssr-stack')).toHaveCount(3);
+    await page.getByRole('button', { name: 'Undo' }).press('Enter');
+    await expect(page.getByRole('button', { name: 'Redo' })).toBeFocused();
+    await expect(page.locator('.lssr-stack')).toHaveCount(2);
+    await panelMenu(page, 'Map', 'Remove Map');
+    await expect(page.getByRole('button', { name: 'Redo' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Save', exact: true }).press('Enter');
+    await page.reload();
+    await expect(page.locator('#lssr-parked #map_outer')).toBeAttached();
+});
+
+test('cancel restores the latest saved desktop when another tab saved during editing', async ({ page, context }) => {
+    await page.goto('https://game.test/?lang=en');
+    const other = await context.newPage();
+    await other.goto('https://game.test/?lang=en');
+    await page.locator('.lssr-edit').click();
+    await panelMenu(page, 'Map', 'Remove Map');
+    await other.locator('.lssr-edit').click();
+    await other.getByRole('combobox', { name: 'Layouts' }).selectOption({ label: 'Game default' });
+    await other.getByRole('button', { name: 'Apply', exact: true }).click();
+    await other.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.locator('#lssr-desktop-editor [role=status]')).toContainText('saved layout changed');
+    await expect(page.locator('.lssr-stack')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.locator('.lssr-stack')).toHaveCount(5);
+    await other.close();
+});
+
+test('previewing a preset neither reads chat nor activates native actions', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en&chatMessages');
+    const hint = page.locator('#lssr-tab-chat .lssr-tab-hint');
+    await page.evaluate(() => window.addChat('chatToSelf'));
+    await expect(hint).toHaveText('1');
+    await page.locator('.lssr-edit').click();
+    await page.getByRole('combobox', { name: 'Layouts' }).selectOption({ label: 'Game default' });
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await page.evaluate(() => window.addChat('chatWhisper'));
+    const control = page.getByText('Native mission control', { exact: true });
+    const point = centre((await control.boundingBox())!);
+    await page.mouse.click(point.x, point.y);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(hint).toHaveText('2');
+    await control.click();
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
+});
+
+test('Escape leaves the editor after a menu closes and cancel survives the history limit', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en');
+    const pencil = page.locator('.lssr-edit');
+    const original = await stored(page);
+    await pencil.press('Enter');
+    await page.getByRole('button', { name: 'Move Map or open its menu' }).press('Enter');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    const splitter = page.getByRole('separator', { name: 'Resize' });
+    await splitter.focus();
+    for (let i = 0; i < 53; i++) await page.keyboard.press(i % 2 ? 'ArrowRight' : 'ArrowLeft');
+    await page.keyboard.press('Escape');
+    await expect(pencil).toBeFocused();
+    expect(await stored(page)).toEqual(original);
+    await expect(page.locator('#lssr-tile-map')).toHaveCSS('display', 'flex');
+    await pencil.click();
+    await expect(splitter).toHaveAttribute('aria-valuenow', '67');
 });
