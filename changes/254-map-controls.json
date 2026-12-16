@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["v2 desktop: the location search sits beside the map grip. Leaflet map filters open beneath it, with zoom and the separate map window control on the right (#254)."]
+}

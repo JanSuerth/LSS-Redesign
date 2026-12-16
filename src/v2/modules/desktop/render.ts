@@ -2,6 +2,7 @@
 // Splitters resize tiles, tabs can be dragged to stack or dock a panel, and panels can be removed and added again
 // (#169). Every change goes through `onChange`, which stores it. While a tab is dragged to a panel's edge, a gap of
 // the panel's final size opens there; a grip shows near a splitter and on the tabs, so both read as movable.
+import { mapCss, placeMapSearch } from './map.ts';
 import { hintsCss } from './hints.ts';
 import { addPanel, findStack, gapPreview, insertShare, minimumOf, movePanel, panelsIn, removePanel,
     type Node, type PanelId, type Split, type Stack, type Zone } from './layout.ts';
@@ -50,14 +51,9 @@ html[data-lssr-desktop="tiled"] { overflow: hidden; }
 #lssr-desktop .lssr-handle:hover, #lssr-desktop .lssr-handle[aria-expanded="true"] { background: rgba(127, 127, 127, .18); }
 #lssr-desktop .lssr-handle:hover::before, #lssr-desktop .lssr-handle[aria-expanded="true"]::before { opacity: 1; color: var(--lssr-primary, #428bca); }
 #lssr-desktop .lssr-stack[data-stacked] > .lssr-handle { top: -1px; }
-/* On the map the same dots, level with the zoom buttons; a light edge keeps them visible on any map tile. */
-#lssr-desktop .lssr-stack[data-active="map"]:not([data-stacked]) > .lssr-handle { top: 10px; color: #333; }
-#lssr-desktop .lssr-stack[data-active="map"]:not([data-stacked]) > .lssr-handle::before { opacity: .8;
-    filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
-/* Room for the grip in the game's own heading, beside the map's controls, and beside a panel whose heading is not
+/* Room for the grip in the game's own heading, and beside a panel whose heading is not
    shown, for example while the game still loads the buildings. */
 #lssr-desktop .lssr-stack:not([data-stacked]) .lssr-headed { padding-left: 34px !important; }
-#lssr-desktop .lssr-stack:not([data-stacked]) #lssr-tile-map .leaflet-top.leaflet-left { left: 30px; }
 #lssr-desktop .lssr-stack[data-loose]:not([data-stacked]) > .lssr-tile { padding-left: 34px; }
 #lssr-desktop .lssr-action, #lssr-add-menu [role="menuitem"] { min-width: 24px; min-height: 24px; padding: 0 6px; border: 0;
     border-radius: var(--lssr-radius, 4px); background: none; color: inherit; font: inherit; line-height: 24px; cursor: pointer; }
@@ -152,7 +148,7 @@ interface MenuEntry {
 export function renderDesktop(doc: Document, { available, header, redrawMap, onChange }: DesktopOptions): Desktop {
     const style = doc.createElement('style');
     style.id = 'lssr-desktop-style';
-    style.textContent = css + hintsCss;
+    style.textContent = css + hintsCss + mapCss;
     doc.head.append(style);
 
     // The desktop goes into the panels' common parent, as the panels sat there before: the game's delegated handlers
@@ -174,6 +170,7 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onC
 
     // Looked up before the panels move into tiles that are not in the document yet.
     const map = doc.getElementById('map');
+    if (available.includes('map')) placeMapSearch(doc);
     /** The tile and tab of each panel. They are created once and only move, like the native nodes in them. */
     const entries = new Map(available.map(id => [id, createEntry(doc, id)]));
     const minimum = (id: PanelId) => {
