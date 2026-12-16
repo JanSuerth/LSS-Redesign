@@ -67,3 +67,37 @@ for (const [lang, width, theme, send] of [
         expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
     });
 }
+
+test('SimModus reclaims hidden station and owner tracks without moving native controls on resize', async ({ page }) => {
+    await page.route('**/*', route => fulfillFixture(route, new URL(route.request().url()).pathname, { '/missions/1': 'mission.html' }));
+    await page.addInitScript(script => { window.unsafeWindow = window; new Function(script)(); }, source);
+    await page.goto('https://game.test/missions/1?kind=own&lang=de&unitTables');
+    await page.addStyleTag({ content: '@media (max-width:767px) { .hidden-xs {display:none!important} }' });
+    await page.selectOption('#mw-layout', 'sim');
+    await page.locator('.mw-sim-frame > .mw-tabs > .mw-tabbar > button').first().click();
+    const units = page.locator('.mw-host .mw-units');
+    const station = units.locator('td[data-mwa-column=station]').first();
+    const owner = units.locator('td[data-mwa-column=owner] a').first();
+    const original = await owner.elementHandle();
+    for (const width of [768, 767, 754, 768]) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect(station).toBeVisible({ visible: width >= 768 });
+        await expect(owner).toBeVisible({ visible: width >= 768 });
+        const rows = units.locator('tbody tr[data-mwa-group=driving]');
+        const gaps = await rows.evaluateAll(items => items.map(row => {
+            const rect = (key: string) => row.querySelector('[data-mwa-column=' + key + ']')!.getBoundingClientRect();
+            return [rect('eta').left - rect('vehicle').right, row.getBoundingClientRect().right - rect('crew').right];
+        }));
+        expect(gaps.length).toBeGreaterThan(0);
+        for (const [stationGap, ownerAndActions] of gaps) {
+            if (width < 768) {
+                expect(stationGap).toBeLessThan(1);
+                expect(ownerAndActions).toBeLessThanOrEqual(45);
+            } else {
+                expect(stationGap).toBeGreaterThan(50);
+                expect(ownerAndActions).toBeGreaterThan(90);
+            }
+        }
+    }
+    expect(await owner.evaluate((node, before) => node === before, original)).toBe(true);
+});

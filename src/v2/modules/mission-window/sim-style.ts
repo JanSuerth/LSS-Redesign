@@ -263,6 +263,15 @@ ${units} .mw-unit-filter { margin:6px 10px; width:auto; min-height:28px; border-
 ${units} .mw-unit-heading { min-height:30px; padding:4px 10px; border-bottom:1px solid var(--lssr-line);
     background:var(--lssr-surface-2); color:var(--lssr-muted); font:600 11.5px var(--lssr-font); letter-spacing:.05em; text-transform:uppercase; }
 ${units} .mw-unit-heading[data-field=requests][data-active] { color:var(--lssr-error); border-inline-start-width:3px; }
+/* Bootstrap moves station and owner into detail rows at this viewport width.
+   Keep the shared action track for groups with controls and leave other editions intact. */
+@media (max-width:767px) {
+    ${units}:has(td.hidden-xs[data-mwa-column=station]):not(:has(td[data-mwa-column=station]:not(.hidden-xs))),
+    ${units}.mwe-data { --mwa-station:0px; }
+    ${units}:has(td.hidden-xs[data-mwa-column=owner]):not(:has(td[data-mwa-column=owner]:not(.hidden-xs))),
+    ${units}.mwe-data { --mwa-owner:0px; }
+    ${units}.mwe-data :is([data-mwa-column=station],[data-mwa-column=owner]) { display:none; }
+}
 ${units} .mw-unit-source tr[data-mwa-group] {
     grid-template-columns:var(--mwa-sim-track);
     min-height:42px; border-bottom:1px solid var(--lssr-line); background:var(--lssr-surface) !important; }
