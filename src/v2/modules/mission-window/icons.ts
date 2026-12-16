@@ -10,6 +10,7 @@ const paths: Record<string, string> = {
     '♟': 'M15 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M3 20v-1a8 6 0 0 1 16 0v1M18 5a4 4 0 0 1 0 7m2 3q2 1 2 5',
     '⚙': 'M3 6h6m4 0h8M3 12h12m4 0h2M3 18h3m4 0h11M9 4v4h4V4zM15 10v4h4v-4zM6 16v4h4v-4z',
     '✉': 'M3 5h18v14H3zM3 6l9 7 9-7',
+    '▥': 'M3 4v16h18M8 16v-5m5 5V5m5 11V8',
     '✓': 'M4 12l5 5L20 6',
 };
 

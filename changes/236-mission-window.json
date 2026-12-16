@@ -17,6 +17,7 @@
     "SimModus: the editor shows the assigned units, people, actions and log panels with their in-game controls and columns. Patient rows wrap in narrow windows and the editor initially leaves the tabs clear (#236).",
     "SimModus: assigned vehicles use the space freed when the game hides station and player columns in narrow windows (#236).",
     "SimModus: the left panels keep their order when empty. Mission details, requests, help, prerequisites and care use matching rows in the window and editor (#236).",
-    "SimModus: credits, help and prerequisites now load with game locales such as de_DE. The care suggestion column keeps its heading on one line (#236)."
+    "SimModus: credits, help and prerequisites now load with game locales such as de_DE. The care suggestion column keeps its heading on one line (#236).",
+    "SimModus: the movable Situation panel shows personnel, water, foam and pumping capacity. Vehicles en route and selected vehicles have separate markings (#236)."
   ]
 }

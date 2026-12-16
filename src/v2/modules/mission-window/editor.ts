@@ -12,7 +12,7 @@ import { renderTree, sizeTracks, trackLimit, trackMinimum } from './tree.ts';
 import type { Group, Item, Layout, Panel, TabMode, Text, Tree } from './types.ts';
 
 const categories: Record<string, Panel[]> = {
-    mission: ['info', 'help', 'requirements', 'missing'],
+    mission: ['info', 'help', 'requirements', 'missing', 'situation'],
     responders: ['aao', 'vehicles', 'selection', 'dispatch'],
     units: ['assigned'],
     people: ['patients', 'care', 'prisoners'],
@@ -583,7 +583,7 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
         };
         const views = item.panel === 'help' ? ['compact', 'table', 'compare']
             : item.panel === 'requirements' ? ['compact', 'table'] : ['native', 'compact', 'table'];
-        setting('view', views, views.includes(item.view ?? '') ? item.view! : views[0], v => { item.view = v; });
+        if (item.panel !== 'situation') setting('view', views, views.includes(item.view ?? '') ? item.view! : views[0], v => { item.view = v; });
         if (item.panel === 'dispatch') {
             setting('clearMode', ['now', 'confirm', 'undo'], item.clearMode ?? 'undo',
                 v => { item.clearMode = v as Item['clearMode']; });

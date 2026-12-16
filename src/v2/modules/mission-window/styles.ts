@@ -1,3 +1,4 @@
+import { situationStyle } from './situation.ts';
 import { simFleetStyle } from './sim-fleet.ts';
 import { simAaoStyle } from './sim-aao.ts';
 import { simHeaderStyle } from './sim-header.ts';
@@ -9,5 +10,5 @@ import { catalogStyle } from './catalog.ts';
 import { filterCss } from './filters.ts';
 import { missionStyle } from './style.ts';
 
-export const missionWindowCss = missionStyle + filterCss + catalogStyle + dispatchStyle + vehicleStyle + aaoStyle
+export const missionWindowCss = missionStyle + situationStyle + filterCss + catalogStyle + dispatchStyle + vehicleStyle + aaoStyle
     + simHeaderStyle + simAaoStyle + simFleetStyle + simStyle + simUnitsStyle + simPeopleStyle + simPaneStyle;

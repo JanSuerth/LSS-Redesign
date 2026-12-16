@@ -28,7 +28,7 @@ test('SimModus keeps empty requests and care in place in the small preview', asy
         const panels = el.querySelectorAll(':scope > .mw-panel, :scope > .mw-tabs');
         return Array.from(panels).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
             .map(panel => panel.getAttribute('data-panel') ?? 'tabs');
-    })).toEqual(['info', 'missing', 'tabs', 'care']);
+    })).toEqual(['info', 'missing', 'tabs', 'care', 'situation']);
 });
 
 test('the narrow SimModus drawer wraps long live metadata and preserves the original notice', async ({ page }) => {

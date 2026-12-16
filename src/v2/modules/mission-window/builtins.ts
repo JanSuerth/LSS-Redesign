@@ -32,7 +32,8 @@ export function builtins(t: Text): Layout[] {
         column(['auto', '1fr', '1fr'], panel('selection'), panel('vehicles'),
             column(['1fr', '1fr'], panel('log'), tabs(['people', 'actions'], [], people('native'), panel('actions'))))),
     panel('dispatch'));
-    const sim = row(['3fr', '7fr'], column(['auto', 'auto', '1fr', '1fr'], panel('info'), compact('missing'), help(), compact('care')),
+    const sim = row(['3fr', '7fr'], column(['auto', 'auto', '1fr', '1fr', 'auto'],
+        panel('info'), compact('missing'), help(), compact('care'), panel('situation')),
         { ...tabs(['assigned', 'vehicles', 'people', 'actions', 'log'], ['⚑', '▤', '♟', '⚙', '✉'],
             assigned(), simFleet(), column(['3fr', '1fr'],
                 { ...compact('patients'), peopleCollapsed: ['details'] }, compact('prisoners')),

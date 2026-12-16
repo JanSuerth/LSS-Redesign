@@ -1,6 +1,6 @@
 // Adapt the game's existing blocks. Each move leaves an anchor at its original spot so a
 // layout change can return live controls, including forms replaced by the game, in order.
-import { textOf } from '../sim/model.ts';
+import { supplySelector, textOf } from '../sim/model.ts';
 import { ordered, titleCase } from './editor-fields.ts';
 import { assignedPanels } from './native-assigned.ts';
 import { vehicleActions } from './native-vehicles.ts';
@@ -25,7 +25,7 @@ export function nativePanels(doc: Document, t: Text) {
     const details = one('.lssr-type-details');
     const scheduled = doc.querySelector('[id^="mission_countdown_start_in"]');
     const lines = [...byId('col_left')?.childNodes ?? []];
-    const supplies = many('[id^="mission_water_holder_"], [id^="mission_foam_holder_"], [id^="mission_pump_holder_"]');
+    const supplies = many(supplySelector);
     const aao = byId('mission-aao-group');
     const distance = many('[id="group_max_distance"], [id="group_aircraft_max_distance"]');
     const assigned = assignedPanels(doc, t, move);
@@ -204,6 +204,9 @@ export function nativePanels(doc: Document, t: Text) {
         }
 
         switch (item.panel) {
+            case 'situation':
+                for (const key of ordered(item)) field(key);
+                break;
             case 'info':
                 metadata('address', info, () => info?.dataset.address ?? '', ['data-address']);
                 if (profile && !heading?.contains(profile)) add('creator', profile);

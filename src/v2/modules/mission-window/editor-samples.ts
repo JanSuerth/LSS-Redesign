@@ -1,3 +1,4 @@
+import { sampleSituation } from './situation.ts';
 import { catalogGroup } from './catalog.ts';
 import { sampleCatalog } from './editor-catalog.ts';
 import { missingRow } from './missing-row.ts';
@@ -63,6 +64,7 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text, sim
     }
 
     function field(key: string): HTMLElement[] {
+        if (panel === 'situation') return sampleSituation(doc, key, t);
         if (panel === 'help' || panel === 'requirements') return sampleCatalog(doc, item, key, t);
         if (panel === 'aao') return [sampleRules(doc, key, item, t)];
         if (panel === 'vehicles' && key !== 'distance') return [sampleVehicles(doc, key, item, count, t)];
@@ -110,7 +112,7 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text, sim
     for (const key of keys) {
         if (item.hidden?.includes(key)) continue;
         const folded = item.collapsed?.includes(key);
-        const individual = folded && ['info', 'missing', 'help', 'requirements', 'care'].includes(panel);
+        const individual = folded && ['info', 'situation', 'missing', 'help', 'requirements', 'care'].includes(panel);
         const parent = individual ? doc.createElement('details') : folded ? more : node;
         if (individual) {
             parent.append(element('summary', '', t('editor.label' + titleCase(key))));

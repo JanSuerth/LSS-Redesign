@@ -91,7 +91,7 @@ export function previewSimLayout(tree: HTMLElement, general: HTMLElement, t: Tex
         active = undefined;
         left!.removeAttribute('data-open');
     }
-    for (const [panel, icon] of [['info', 'ⓘ'], ['missing', '✓'], ['help', '?'], ['care', '♟']]) {
+    for (const [panel, icon] of [['info', 'ⓘ'], ['missing', '✓'], ['help', '?'], ['care', '♟'], ['situation', '▥']]) {
         const target = left.querySelector<HTMLElement>('.mw-panel[data-panel=' + panel + ']');
         if (!target) continue;
         const control = Object.assign(element('button', '', icon), { type: 'button', title: t('panel.' + panel) });

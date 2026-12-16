@@ -113,7 +113,7 @@ export function simHeader(doc: Document, header: HTMLElement, tree: HTMLElement,
         active = undefined;
         left.removeAttribute('data-open');
     };
-    for (const [panel, icon] of [['info', 'ⓘ'], ['missing', '✓'], ['help', '?'], ['care', '♟']]) {
+    for (const [panel, icon] of [['info', 'ⓘ'], ['missing', '✓'], ['help', '?'], ['care', '♟'], ['situation', '▥']]) {
         const section = left.querySelector<HTMLElement>('.mw-panel[data-panel=' + panel + ']');
         if (!section) continue;
         const button = Object.assign(doc.createElement('button'), { type: 'button', textContent: icon, title: t('panel.' + panel) });

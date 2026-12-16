@@ -1,3 +1,4 @@
+import { mountSituation } from './situation.ts';
 import { missionWindowCss } from './styles.ts';
 import { dockPicked } from './sim-fleet.ts';
 import { simAao } from './sim-aao.ts';
@@ -137,6 +138,7 @@ function start(doc: Document) {
                 if (['info', 'help', 'requirements'].includes(item.panel)) catalog.push({ item, body });
                 if (item.panel === 'dispatch') cleanup.push(styleDispatch(doc, body, item, t));
                 if (item.panel === 'vehicles') afterMount.push(() => cleanup.push(revealVehicles(body)));
+                if (item.panel === 'situation') afterMount.push(() => cleanup.push(mountSituation(body, t)));
                 if (item.panel === 'actions') afterMount.push(() => cleanup.push(mountActions(doc, body, item, t, header, footer)));
                 if (item.panel === 'aao' || item.panel === 'vehicles') cleanup.push(filters(doc, body, item, t));
                 if (item.panel === 'patients' || item.panel === 'care' || item.panel === 'prisoners') {
