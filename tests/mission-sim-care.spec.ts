@@ -15,6 +15,7 @@ test.beforeEach(async ({ context }) => {
 for (const [theme, width] of [['light', 1280], ['dark', 760]] as const) {
     test(`SimModus care compares observed and required values in ${theme} at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
+        await page.addInitScript(() => localStorage.setItem('lssr2:www.leitstellenspiel.de:feature.vehicleSuggestion', 'true'));
         await page.goto(`${fixture}?kind=own&lang=de&theme=${theme}&patients&unitTables&vehicleNeeds`);
         const notice = page.locator('.alert:has(#tooltip-affected_people)');
         const native = await notice.elementHandle();
@@ -36,8 +37,21 @@ for (const [theme, width] of [['light', 1280], ['dark', 760]] as const) {
         const panel = page.locator('.mw-live[data-panel=care]');
         await expect(panel.locator('.mwp-care-value')).toHaveText(['12', '4', '16']);
         await expect(panel.getByRole('columnheader', { name: 'Erfüllt / Soll' })).toBeVisible();
+        await expect(panel.getByRole('columnheader', { name: 'Vorschlag', exact: true })).toBeVisible();
+        await expect(panel.locator('td[data-care-field=suggest]').getByRole('button', { name: 'Vorschlag · Betreuungshelfer', exact: true })).toBeVisible();
         await expect(panel.locator('th[data-care-field=fulfilled]')).toHaveCSS('white-space', 'nowrap');
         await expect(panel.locator('thead')).toHaveCSS('position', 'static');
+        const header = panel.locator('.mwp-care thead tr');
+        const { height, lines } = await header.evaluate(row => ({
+            height: row.getBoundingClientRect().height,
+            lines: [...row.querySelectorAll('th')].map(cell => {
+                const text = document.createRange();
+                text.selectNodeContents(cell);
+                return text.getClientRects().length;
+            }),
+        }));
+        expect(height).toBeLessThan(35);
+        expect(lines).toEqual([1, 1, 1]);
         await expect(panel.locator('td[data-care-field=fulfilled]')).toHaveText(['– / 3', '– / 1', '1 / 2', '– / 7']);
         await expect(panel.locator('progress')).toHaveJSProperty('value', 1);
         for (const selector of ['.mw-sim-left', '.mw-live[data-panel=care]', '.mwp-care']) {

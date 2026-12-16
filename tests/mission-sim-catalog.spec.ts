@@ -108,3 +108,17 @@ test('the SimModus editor previews compact, table and compare catalog views', as
     await expect(requirements.locator('[data-field=stations] th')).toHaveText(['Stations', 'Required']);
     await fitsSidebar(sidebar);
 });
+
+test('German game locale with an underscore keeps credits, help and prerequisites available', async ({ page }) => {
+    await page.route('**/einsaetze.json', route => route.fulfill({ json: [{ ...types[0], average_credits: 1250 }] }));
+    await page.goto(origin + '/missions/1?kind=own&lang=de&missionType=1');
+    await page.evaluate(() => { document.documentElement.lang = 'de_DE'; });
+    await page.selectOption('#mw-layout', 'sim');
+    const left = page.locator('.mw-host .mw-sim-left');
+    await left.getByRole('tab').nth(1).click();
+    await left.locator('[data-panel=requirements] .mw-catalog-load').click();
+    await expect(left.locator('[data-field=credits]')).toContainText('1.250');
+    await expect(left.locator('[data-panel=requirements] .mw-catalog-list > li')).toHaveCount(3);
+    await left.getByRole('tab').first().click();
+    await expect(left.locator('[data-panel=help] [data-field=supplies] li')).toHaveCount(2);
+});

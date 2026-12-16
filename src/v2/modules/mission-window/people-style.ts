@@ -99,7 +99,8 @@ ${simCare} .mwp-care :is(td,th) {
 ${simCare} .mwp-care [data-care-field=need] { width:100%; text-align:start; }
 ${simCare} .mwp-care :is(td,th):first-child { padding-inline-start:0; }
 ${simCare} .mwp-care :is(td,th):last-child { padding-inline-end:0; }
-${simCare} .mwp-care [data-care-field=fulfilled] { white-space:nowrap; }
+${simCare} .mwp-care :is([data-care-field=fulfilled],th[data-care-field=suggest]) { white-space:nowrap; }
 ${simCare} .mwp-care progress { max-width:9ch; margin-inline-start:auto; }
 ${simCare} .mwp-suggest { white-space:normal; }
+${simCare} .mwp-care .mwp-suggest { white-space:nowrap; }
 `;

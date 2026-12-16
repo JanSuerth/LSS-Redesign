@@ -1,4 +1,5 @@
 import { editionOf } from '../../core/storage.ts';
+import { languageOf } from '../../core/words.ts';
 import { readSimModel } from '../sim/model.ts';
 import { simVehicleTypes } from '../sim/needs.ts';
 import { chanceNames, creditFactor, loadMissionTypes, missionTypeKey } from '../sim/types.ts';
@@ -221,7 +222,7 @@ export function mountCatalog(doc: Document, entries: { body: HTMLElement; item: 
                 add(field, grouped ? catalogSummary(doc, heading(field), value) : heading(field) + ' · ' + value);
             }
             if (item.panel === 'info') {
-                if (typeof type.credits === 'number') add('credits', heading('credits') + ' · ' + type.credits.toLocaleString(doc.documentElement.lang || 'en') + ' ' + creditFactor(doc));
+                if (typeof type.credits === 'number') add('credits', heading('credits') + ' · ' + type.credits.toLocaleString(languageOf(doc) || 'en') + ' ' + creditFactor(doc));
                 if (type.categories?.length) add('category', heading('category') + ' · ' + type.categories.map(label).join(', '));
                 if (type.source) add('source', heading('source') + ' · ' + type.source);
             } else if (item.panel === 'requirements') {
