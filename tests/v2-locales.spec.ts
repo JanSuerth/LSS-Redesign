@@ -40,6 +40,7 @@ for (const [language, words] of Object.entries(expected)) {
         const errors: string[] = [];
         page.on('pageerror', error => errors.push(error.message));
         await page.goto(`https://game.test/?lang=${language}`);
+        await page.locator('#lssr-desktop .lssr-edit').click();
         await expect(page.getByRole('button', { name: words.grip })).toBeVisible();
         await page.getByRole('button', { name: 'LSSR' }).click();
         const window = page.getByRole('dialog', { name: 'LSS-Redesign' });
@@ -60,11 +61,13 @@ test('the player picks the language for this edition; Automatic follows the game
     await expect(window.getByRole('status').filter({ hasText: 'Deutsch' })).toHaveText('Language "Deutsch" chosen. Reload the game page to apply it.');
     // Until then, texts drawn later stay in the page's language too: no page in two languages.
     await window.getByRole('button', { name: 'Close' }).click();
+    await page.locator('#lssr-desktop .lssr-edit').click();
     await page.getByRole('button', { name: 'Move Map or open its menu' }).click();
     await expect(page.getByRole('menuitem', { name: 'Remove Map' })).toBeVisible();
     await page.keyboard.press('Escape');
     // From the next load on, the texts are German although the game is English.
     await page.reload();
+    await page.locator('#lssr-desktop .lssr-edit').click();
     await expect(page.getByRole('button', { name: 'Karte verschieben oder Menü öffnen' })).toBeVisible();
     await page.getByRole('button', { name: 'LSSR' }).click();
     window = page.getByRole('dialog', { name: 'LSS-Redesign' });
@@ -73,6 +76,7 @@ test('the player picks the language for this edition; Automatic follows the game
     await expect(sprache.getByRole('radio', { name: 'Deutsch' })).toBeChecked();
     await sprache.getByRole('radio', { name: 'Automatisch (Sprache des Spiels)' }).check();
     await page.reload();
+    await page.locator('#lssr-desktop .lssr-edit').click();
     await expect(page.getByRole('button', { name: 'Move Map or open its menu' })).toBeVisible();
 });
 

@@ -105,6 +105,16 @@ lssr:
     missions-wide: Einsatzliste groß
 
 desktop:
+  move: "{panel} verschieben…"
+  center: "Als Tab bei {panel}"
+  left: "Links von {panel}"
+  right: "Rechts von {panel}"
+  top: "Über {panel}"
+  bottom: "Unter {panel}"
+  edit: "Layout bearbeiten"
+  undo: "Rückgängig"
+  redo: "Wiederholen"
+  changed: "Das gespeicherte Layout hat sich geändert. Abbrechen lädt es, Speichern ersetzt es."
   panel:
     map: Karte
     missions: Einsätze

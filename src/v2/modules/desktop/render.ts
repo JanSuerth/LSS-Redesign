@@ -1,6 +1,6 @@
 // Renders the layout tree below the game's header. The native panels move into the tiles; nothing is copied.
 // Splitters resize tiles, tabs can be dragged to stack or dock a panel, and panels can be removed and added again
-// (#169). Every change goes through `onChange`, which stores it. While a tab is dragged to a panel's edge, a gap of
+// (#169). Every change goes through `onChange`, which updates the draft. While a tab is dragged to a panel's edge, a gap of
 // the panel's final size opens there; a grip shows near a splitter and on the tabs, so both read as movable.
 import { mapCss, placeMapSearch } from './map.ts';
 import { hintsCss } from './hints.ts';
@@ -94,6 +94,14 @@ html[data-lssr-desktop="tiled"] { overflow: hidden; }
     #lssr-desktop .lssr-bar:hover .lssr-grip { display: inline-block; }
     #lssr-desktop .lssr-tab { cursor: grab; }
 }
+#lssr-desktop:not([data-editing]) .lssr-splitter { pointer-events: none; }
+#lssr-desktop:not([data-editing]) .lssr-tab { cursor: pointer; touch-action: auto; }
+#lssr-desktop:not([data-editing]) .lssr-grip,
+#lssr-desktop:not([data-editing]) .lssr-handle:not(.lssr-edit) { display: none; }
+#lssr-desktop[data-editing] .lssr-splitter:not(:hover, :focus-visible, [data-near], [data-active]) {
+    background: color-mix(in srgb, var(--lssr-primary) 60%, var(--lssr-line)); }
+#lssr-desktop .lssr-handle.lssr-edit { cursor: pointer; touch-action: manipulation; }
+#lssr-desktop .lssr-handle.lssr-edit::before { content: "✎"; background: none; font: bold 20px/24px system-ui; opacity: 1; }
 /* The place a dragged panel would take, at its final size. */
 #lssr-desktop .lssr-gap { display: flex; align-items: center; justify-content: center; margin: 4px; box-sizing: border-box;
     border: 2px dashed var(--lssr-primary, #428bca); border-radius: 6px; background: color-mix(in oklab, var(--lssr-primary, #428bca) 12%, transparent); color: var(--lssr-primary, #428bca); font-weight: bold; overflow: hidden; }
@@ -122,7 +130,10 @@ interface DropTarget {
     box: Record<string, string> | null;
 }
 
-interface Desktop {
+export interface Desktop {
+    snapshot(): Node | null;
+    busy(): boolean;
+    edit(enabled: boolean): void;
     root: HTMLElement;
     /** With keepActive, another game tab's layout does not switch the visible panel in this tab. */
     show(tree: Node | null, options?: { keepActive?: boolean }): void;
@@ -135,6 +146,7 @@ interface DesktopOptions {
     header: Element | null;
     redrawMap(): void;
     /** Called with every layout the player makes. */
+    onEdit(): void;
     onChange(tree: Node | null): void;
 }
 
@@ -145,7 +157,7 @@ interface MenuEntry {
 }
 
 /** Builds the desktop and places the native panels in it. */
-export function renderDesktop(doc: Document, { available, header, redrawMap, onChange }: DesktopOptions): Desktop {
+export function renderDesktop(doc: Document, { available, header, redrawMap, onEdit, onChange }: DesktopOptions): Desktop {
     const style = doc.createElement('style');
     style.id = 'lssr-desktop-style';
     style.textContent = css + hintsCss + mapCss;
@@ -177,25 +189,18 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onC
         const { width, height } = panelOf(id).minimum;
         return { width, height: height + barHeight };
     };
+    let editing = false;
     let tree: Node | null = null;
     /** The layout node of each split element, for the drop preview. */
     const splitNodes = new WeakMap<HTMLElement, Split>();
     let suppressClick = false;
-    /** While a splitter or tab is dragged, a layout from another game tab waits until the drag ends. */
+    // The editor owns the draft until save or cancel. Do not replace it during a pointer gesture.
     let busy = false;
-    let pending: { tree: Node | null } | null = null;
-    const settle = () => {
-        busy = false;
-        if (!pending) return;
-        const next = pending.tree;
-        pending = null;
-        show(next, { keepActive: true });
-    };
 
     const visibleIds = () => [...entries].filter(([, entry]) => entry.tile.isConnected && !entry.tile.hidden && root.contains(entry.tile))
         .map(([id]) => id);
 
-    /** Shows and stores a layout, then focuses the supplied panel's tab. */
+    /** Shows a draft change, then focuses the supplied panel’s grip. */
     const commit = (next: Node | null, focus?: PanelId) => {
         show(next);
         onChange(tree);
@@ -204,10 +209,6 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onC
     };
 
     const show: Desktop['show'] = (next, { keepActive = false } = {}) => {
-        if (busy && keepActive) {
-            pending = { tree: next };
-            return;
-        }
         closeMenu();
         if (keepActive && next) {
             next = structuredClone(next);
@@ -231,6 +232,11 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onC
         const shown = new Set(panelsIn(layout));
         for (const [id, entry] of entries) if (!shown.has(id)) parked.append(entry.tile);
         root.replaceChildren(layout ? renderNode(layout) : renderEmpty());
+        if (!editing) {
+            const pencil = root.querySelector<HTMLElement>('.lssr-stack[data-active="map"] > .lssr-handle')
+                ?? root.querySelector<HTMLElement>('.lssr-handle');
+            pencil?.classList.add('lssr-edit');
+        }
         placeHandles();
         for (const { element, top, left } of scrolled) {
             element.scrollTop = top;
@@ -300,6 +306,7 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onC
     const splitter = (node: Split, index: number, children: HTMLElement[]) => {
         const element = doc.createElement('div');
         element.className = 'lssr-splitter';
+        if (!editing) return element;
         element.tabIndex = 0;
         element.setAttribute('role', 'separator');
         element.setAttribute('aria-orientation', node.direction === 'row' ? 'vertical' : 'horizontal');
@@ -380,7 +387,7 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onC
                 view.removeEventListener('blur', end);
                 delete element.dataset.active;
                 onChange(tree);
-                settle();
+                busy = false;
             };
             doc.addEventListener('pointermove', onMove, true);
             doc.addEventListener('pointerup', onEnd, true);
@@ -407,8 +414,10 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onC
         const handle = doc.createElement('button');
         handle.type = 'button';
         handle.className = 'lssr-handle';
-        handle.setAttribute('aria-haspopup', 'menu');
-        handle.setAttribute('aria-expanded', 'false');
+        if (editing) {
+            handle.setAttribute('aria-haspopup', 'menu');
+            handle.setAttribute('aria-expanded', 'false');
+        }
         element.append(handle);
         const tabs = doc.createElement('div');
         tabs.className = 'lssr-tabs';
@@ -431,7 +440,7 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onC
             });
             element.dataset.active = stack.panels[index];
             if (element.isConnected) placeHandles();
-            const label = textOf(doc, 'handle', { panel: labelOf(panelOf(stack.panels[index]), doc) });
+            const label = editing ? textOf(doc, 'handle', { panel: labelOf(panelOf(stack.panels[index]), doc) }) : textOf(doc, 'edit');
             handle.setAttribute('aria-label', label);
             handle.title = label;
             // The game loads some lists on scroll, which a hidden panel never gets.
@@ -440,14 +449,27 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onC
         };
 
         // A press on the grip opens the panel's menu; dragging it moves the visible panel like its tab.
-        handle.addEventListener('pointerdown', event => dragTab(event, stack.panels[stack.active], handle));
+        if (editing) handle.addEventListener('pointerdown', event => dragTab(event, stack.panels[stack.active], handle));
         handle.addEventListener('click', () => {
+            if (!editing) return onEdit();
             if (suppressClick) {
                 suppressClick = false;
                 return;
             }
             const id = stack.panels[stack.active];
             const name = labelOf(panelOf(id), doc);
+            // Offer the same destinations without requiring a drag (keyboard and touch).
+            const targets = panelsIn(tree).filter(target => target !== id);
+            const move = textOf(doc, 'move', { panel: name });
+            const chooseTarget = () => openMenu(handle, move, targets.map(target => {
+                const panel = labelOf(panelOf(target), doc);
+                const zones: Zone[] = ['left', 'right', 'top', 'bottom'];
+                if (!stack.panels.includes(target)) zones.unshift('center');
+                return { label: panel, run: () => openMenu(handle, move, zones.map(zone => ({
+                    label: textOf(doc, zone, { panel }),
+                    run: () => { if (tree) commit(movePanel(tree, id, target, zone), id); },
+                }))) };
+            }));
             openMenu(handle, textOf(doc, 'handle', { panel: name }), [
                 { label: textOf(doc, 'remove', { panel: name }), run: () => {
                     const next = removePanel(tree, id);
@@ -455,6 +477,7 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onC
                     const neighbour = stack.panels[stack.active + 1] ?? stack.panels[stack.active - 1] ?? panelsIn(next)[0];
                     commit(next, neighbour);
                 } },
+                ...(targets.length ? [{ label: move, run: chooseTarget }] : []),
                 ...hiddenPanels().map(hidden => ({ label: textOf(doc, 'addNamed', { panel: labelOf(panelOf(hidden), doc) }), separated: true,
                     run: () => commit(addPanel(tree, hidden, id), hidden) })),
             ]);
@@ -470,7 +493,7 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onC
                 select(index);
                 onChange(tree);
             };
-            tab.onpointerdown = event => dragTab(event, id, tab);
+            tab.onpointerdown = editing ? event => dragTab(event, id, tab) : null;
             if (stacked) tabs.append(tab);
             element.append(tile);
         });
@@ -495,6 +518,13 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onC
         const add = doc.createElement('button');
         add.type = 'button';
         add.className = 'lssr-action';
+        if (!editing) {
+            add.textContent = textOf(doc, 'edit');
+            add.classList.add('lssr-edit');
+            add.onclick = onEdit;
+            element.append(text, add);
+            return element;
+        }
         add.textContent = `+ ${textOf(doc, 'add')}`;
         add.setAttribute('aria-haspopup', 'menu');
         add.setAttribute('aria-expanded', 'false');
@@ -559,7 +589,7 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onC
         const place = button.getBoundingClientRect();
         const width = menu.offsetWidth;
         menu.style.left = `${Math.max(4, Math.min(place.left, doc.documentElement.clientWidth - width - 4))}px`;
-        menu.style.top = `${place.bottom + 2}px`;
+        menu.style.top = `${Math.max(4, Math.min(place.bottom + 2, doc.documentElement.clientHeight - menu.offsetHeight - 4))}px`;
         button.setAttribute('aria-expanded', 'true');
         items[0]?.focus();
     }
@@ -748,13 +778,11 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onC
             const next = dragging && commitDrop && drop && tree ? movePanel(tree, id, drop.target, drop.zone) : tree;
             clearGap();
             if (next !== tree) {
-                pending = null;
                 commit(next, id);
                 thaw();
                 return;
             }
             thaw();
-            settle();
         };
         const up = (upEvent: PointerEvent) => {
             if (upEvent.pointerId === pointer) finish(true);
@@ -818,7 +846,7 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onC
     const placeGrip = () => {
         gripFrame = 0;
         hideGrips();
-        if (!gripPoint || busy) return;
+        if (!editing || !gripPoint || busy) return;
         const { x, y } = gripPoint;
         let best = null;
         for (const element of root.querySelectorAll('.lssr-splitter')) {
@@ -836,7 +864,7 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onC
         else pill.style.left = `${Math.min(Math.max(x - box.left - 22, 0), box.width - 44)}px`;
     };
     root.addEventListener('pointermove', event => {
-        if (event.pointerType !== 'mouse') return;
+        if (!editing || event.pointerType !== 'mouse') return;
         gripPoint = { x: event.clientX, y: event.clientY };
         gripFrame ||= requestAnimationFrame(placeGrip);
     });
@@ -882,6 +910,14 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onC
 
     return {
         root,
+        snapshot: () => structuredClone(tree),
+        busy: () => busy,
+        edit(enabled) {
+            editing = enabled;
+            suppressClick = false;
+            root.toggleAttribute('data-editing', enabled);
+            for (const { tile } of entries.values()) tile.inert = enabled;
+        },
         show,
         stop() {
             closeMenu();

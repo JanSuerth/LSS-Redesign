@@ -125,8 +125,10 @@ test('the Layout tab shows and hides panels, and the game default brings them al
     await expect(page.locator('#lssr-desktop #lssr-tile-map')).toHaveCount(0);
 
     // Removing a panel by its grip updates the tab too.
+    await page.locator('#lssr-desktop .lssr-edit').click();
     await page.getByRole('button', { name: 'Move Missions or open its menu' }).click();
     await page.getByRole('menuitem', { name: 'Remove Missions' }).click();
+    await page.locator('#lssr-desktop-editor button').last().click();
     await expect(window.getByRole('checkbox', { name: 'Missions' })).not.toBeChecked();
 
     await window.getByRole('checkbox', { name: 'Chat' }).check();

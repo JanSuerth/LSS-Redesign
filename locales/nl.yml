@@ -105,6 +105,16 @@ lssr:
     missions-wide: Grote meldingenlijst
 
 desktop:
+  move: "{panel} verplaatsen…"
+  center: "Als tabblad bij {panel}"
+  left: "Links van {panel}"
+  right: "Rechts van {panel}"
+  top: "Boven {panel}"
+  bottom: "Onder {panel}"
+  edit: "Indeling bewerken"
+  undo: "Ongedaan maken"
+  redo: "Opnieuw"
+  changed: "De opgeslagen indeling is gewijzigd. Annuleer om die te laden of sla op om die te vervangen."
   panel:
     map: Kaart
     missions: Meldingen

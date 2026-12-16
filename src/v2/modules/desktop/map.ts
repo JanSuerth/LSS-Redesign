@@ -18,9 +18,11 @@ export const mapCss = `
 /* Without the search form keep the shared, transparent grip with a light edge for contrast. */
 ${grip} > .lssr-handle { top: 10px; color: #333; }
 ${grip} > .lssr-handle::before { opacity: .8; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
+${grip} > .lssr-handle.lssr-edit,
 ${grip}:has(#map_adress_search_form) > .lssr-handle {
     top: 10px; left: 8px; width: 30px; height: 38px; color: var(--lssr-text, CanvasText); background: var(--lssr-surface, Canvas);
     box-shadow: 0 1px 4px #0004; }
+${grip} > .lssr-handle.lssr-edit::before,
 ${grip}:has(#map_adress_search_form) > .lssr-handle::before { top: 7px; left: 7px; opacity: .85; filter: none; }
 ${map} { --map-left: 44px; --map-width: min(350px, 100cqw - var(--map-left) - 62px); --filter-width: 116px; }
 [data-stacked] ${map} { --map-left: 10px; }
