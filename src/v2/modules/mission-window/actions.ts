@@ -1,5 +1,4 @@
-import { actionRow, category, icons } from './action-row.ts';
-import { lineIcon } from './icons.ts';
+import { actionGroup, actionRow, actionShortcut, category, simActionFilters } from './action-row.ts';
 import { storeFor } from '../../core/storage.ts';
 import { enabled, sources, targets, type Target } from './actions-native.ts';
 import { actionStyle } from './actions-style.ts';
@@ -14,7 +13,7 @@ export function mountActions(doc: Document, body: HTMLElement, item: Item, t: Te
     const key = 'mission.actions.' + layout;
     const saved = store.get(key);
     const preferences = new Set(Array.isArray(saved) ? saved.filter(s => typeof s === 'string'
-        && (actionKeys.includes(s) || Object.values(category).some(id => s === 'closed-' + id) || s === 'onlyFavorites')) : []);
+        && (actionKeys.includes(s) || Object.values(category).some(id => s === 'closed-' + id) || s === 'closed-open' || s === 'onlyFavorites')) : []);
     const option = (id: string) => !item.disabledOptions?.includes(id);
     const word = (id: string) => t('actions.' + id);
     const div = (className: string) => Object.assign(doc.createElement('div'), { className });
@@ -62,7 +61,7 @@ export function mountActions(doc: Document, body: HTMLElement, item: Item, t: Te
     const groups = new Map<string, HTMLElement>();
     const entries = new Map<string, {
         row: HTMLElement; star: HTMLButtonElement; trigger: HTMLButtonElement; shortcut: HTMLButtonElement;
-        state: HTMLElement; group: HTMLElement; available: boolean; done: boolean;
+        state: HTMLElement; group: HTMLElement; available: number; done: boolean;
     }>();
 
     function update(id: string, value: boolean) {
@@ -97,6 +96,9 @@ export function mountActions(doc: Document, body: HTMLElement, item: Item, t: Te
     function press(event: MouseEvent, id: string, choice: Target) {
         if (!event.isTrusted || event.defaultPrevented || completed(id)) return;
         if (!targets(doc, id).some(entry => entry.node === choice.node && entry.label === choice.label && entry.href === choice.href) || !enabled(choice.node)) return;
+        // Respect the game's own confirmation. Some editions omit it on the paid link.
+        if (id === 'finish' && !choice.node.dataset.confirm?.trim()
+            && !doc.defaultView?.confirm(word('confirmFinish'))) return;
         if (dialog.open) dialog.close();
         choice.node.click();
     }
@@ -127,19 +129,14 @@ export function mountActions(doc: Document, body: HTMLElement, item: Item, t: Te
 
     for (const id of orderedKeys(actionKeys, item.columns)) {
         const { row, trigger, star, state, name, label } = actionRow(doc, item, id, t);
-        const shortcut = button(item.buttonStyle === 'text' || item.buttonStyle === 'labels' ? label
-            : item.buttonStyle === 'both' ? trigger.textContent! : icons[id]);
-        if (shortcut.textContent === icons[id]) lineIcon(shortcut);
-        for (const control of [trigger, shortcut]) {
-            control.title = label;
-            control.dataset.mwAction = id;
-            control.setAttribute('aria-label', label);
-            control.onclick = event => activate(event, id, name);
-        }
+        const shortcut = actionShortcut(doc, item, id, t);
+        trigger.title = label;
+        trigger.setAttribute('aria-label', label);
+        trigger.onclick = shortcut.onclick = event => activate(event, id, name);
         star.onclick = () => update(id, !preferences.has(id));
-        const group = groupFor(category[id]);
+        const group = groupFor(actionGroup(id, layout === 'sim'));
         group.append(row);
-        entries.set(id, { row, star, trigger, shortcut, state, group, done: false, available: false });
+        entries.set(id, { row, star, trigger, shortcut, state, group, done: false, available: 0 });
     }
     for (const id of new Set(item.quick)) {
         const entry = entries.get(id);
@@ -147,19 +144,27 @@ export function mountActions(doc: Document, body: HTMLElement, item: Item, t: Te
     }
     quick.hidden = !quick.childElementCount;
     list.append(none);
+    const sim = layout === 'sim' ? simActionFilters(list, filters, item, t, filter) : null;
 
     function filter() {
         const onlyStars = option('favorites') && preferences.has('onlyFavorites');
         favorites.setAttribute('aria-pressed', String(onlyStars));
         const query = search.value.toLocaleLowerCase().trim();
-        const active = new Set<HTMLElement>();
+        const candidates = new Map<string, number>();
         for (const [id, entry] of entries) {
             const favorite = preferences.has(id);
             const glyph = favorite ? '★' : '☆';
             if (entry.star.textContent !== glyph) entry.star.textContent = glyph;
             entry.star.setAttribute('aria-pressed', String(favorite));
-            entry.row.hidden = !!item.hiddenColumns?.includes(id) || (onlyStars && !favorite)
-                || (entry.done ? !option('completed') : (!entry.available && !option('unavailable')))
+            if (item.hiddenColumns?.includes(id) || (onlyStars && !favorite)) continue;
+            const allowed = sim ? sim.allows(entry.done, !!entry.available)
+                : entry.done ? option('completed') : entry.available || option('unavailable');
+            if (allowed) candidates.set(id, entry.available);
+        }
+        const selected = sim?.select(candidates);
+        const active = new Set<HTMLElement>();
+        for (const [id, entry] of entries) {
+            entry.row.hidden = !candidates.has(id) || (selected && !selected(id))
                 || !!query && !entry.row.textContent?.toLocaleLowerCase().includes(query);
             if (!entry.row.hidden) active.add(entry.group);
         }
@@ -180,7 +185,7 @@ export function mountActions(doc: Document, body: HTMLElement, item: Item, t: Te
             const countRequests = layout === 'sim' && id === 'requests';
             const available = countRequests ? choices.filter(choice => enabled(choice.node)).length
                 : Number(!entry.done && choices.some(choice => enabled(choice.node)));
-            entry.available = available > 0;
+            entry.available = available;
             if (layout === 'sim' && !list.hidden && !item.hiddenColumns?.includes(id) && (countRequests || id === 'reload')) {
                 open += available;
             }
@@ -199,7 +204,7 @@ export function mountActions(doc: Document, body: HTMLElement, item: Item, t: Te
         for (const [id, entry] of entries) {
             const status = labels.get(id)!;
             if (entry.state.textContent !== status) entry.state.textContent = status;
-            if (entry.trigger.disabled === entry.available) entry.trigger.disabled = entry.shortcut.disabled = !entry.available;
+            if (entry.trigger.disabled === !!entry.available) entry.trigger.disabled = entry.shortcut.disabled = !entry.available;
         }
         filter();
     }

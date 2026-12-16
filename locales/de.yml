@@ -170,6 +170,7 @@ firstResponder:
   typeNumber: "Fahrzeugtyp {id}"
   namesMissing: Die Namen der Fahrzeugtypen sind gerade nicht verfügbar.
 feedback:
+  close: "Meldung schließen"
   show: Bestätigung anzeigen
 
 names:
@@ -251,6 +252,9 @@ missionWindow:
     missing: "Nachforderung"
     missingText: "Bei {mission} fehlt noch: {missing}."
   simState:
+    number: "Einsatznummer"
+    shared: "Freigegeben"
+    private: "Nicht freigegeben"
     r: "Unbearbeitet"
     y: "In Bearbeitung"
     g: "Bedarf erfüllt"
@@ -433,6 +437,10 @@ missionWindow:
     details: "Details"
     groups: "Gruppen"
     clear: "Löschen"
+    labelSharing: "Verband"
+    labelOrigin: "Ausgangswache"
+    labelOverlay: "Ausbreitung"
+    overlayActive: "Aktiv"
     labelAddress: "Adresse"
     labelCreator: "Ersteller"
     labelCreated: "Erstellt um"
@@ -683,6 +691,10 @@ missionWindow:
     pending: "+{n} anfahrend"
     fulfilled: Erfüllt / Soll
   actions:
+    onlyAvailable: "Nur verfügbare"
+    showDone: "Erledigte anzeigen"
+    open: "Offen"
+    confirmFinish: "Coins ausgeben und den Einsatz sofort beenden?"
     mission: "Einsatz"
     alliance: "Verband"
     units: "Rückalarmierung"

@@ -170,6 +170,7 @@ firstResponder:
   typeNumber: "Voertuigtype {id}"
   namesMissing: De namen van de voertuigtypen zijn nu niet beschikbaar.
 feedback:
+  close: "Melding sluiten"
   show: Bevestiging tonen
 
 names:
@@ -251,6 +252,9 @@ missionWindow:
     missing: "Extra eenheden"
     missingText: "Nog nodig bij {mission}: {missing}."
   simState:
+    number: "Meldingsnummer"
+    shared: "Gedeeld"
+    private: "Niet gedeeld"
     r: "Onbehandeld"
     y: "In behandeling"
     g: "Vereisten vervuld"
@@ -433,6 +437,10 @@ missionWindow:
     details: "Details"
     groups: "Groepen"
     clear: "Wissen"
+    labelSharing: "Team"
+    labelOrigin: "Genererende post"
+    labelOverlay: "Uitbreiding"
+    overlayActive: "Actief"
     labelAddress: "Adres"
     labelCreator: "Aangemaakt door"
     labelCreated: "Aangemaakt om"
@@ -683,6 +691,10 @@ missionWindow:
     pending: "+{n} onderweg"
     fulfilled: Aanwezig / vereist
   actions:
+    onlyAvailable: "Alleen beschikbaar"
+    showDone: "Afgeronde tonen"
+    open: "Open"
+    confirmFinish: "Coins uitgeven en deze melding direct afronden?"
     mission: "Inzet"
     alliance: "Team"
     units: "Terugalarmeren"

@@ -1,5 +1,6 @@
 // Fixed line icons share the current skin colour. User-defined tab symbols stay literal.
 const paths: Record<string, string> = {
+    '⚐': 'M5 21V4m0 1q4-3 8-1t7 0v10q-3 2-7 0t-8 1',
     '✚': 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
     '✎': 'M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4',
     '↻': 'M20 5v6h-6M20 11a8 8 0 1 0-2 7',

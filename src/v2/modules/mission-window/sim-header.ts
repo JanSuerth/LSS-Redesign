@@ -1,6 +1,48 @@
 import { lineIcon } from './icons.ts';
 import type { Text } from './types.ts';
 
+// Reuse the visible information fields so collapsed or hidden details stay private.
+export function headerFacts(header: HTMLElement, left: Element, id: string, t: Text) {
+    const doc = header.ownerDocument;
+    const info = left.querySelector('.mw-live[data-panel=info]');
+    const general = left.querySelector('#mission_general_info');
+    const fact = (key: string, fallback: string) => {
+        const node = info?.querySelector('[data-field=' + key + ']');
+        if (!node) return info ? fallback : '';
+        return node.parentElement === info && !node.classList.contains('mw-suppressed') ? node.textContent?.trim() : '';
+    };
+    const meta = doc.createElement('span');
+    meta.className = 'mw-sim-meta';
+    function update() {
+        const title = general?.querySelector<HTMLElement>('#missionH1');
+        const value = fact('created', title?.dataset.originalTitle || title?.title || '') ?? '';
+        const clock = value.match(/\b\d{1,2}:\d{2}\b/u)?.[0];
+        const author = fact('creator', general?.querySelector('a[href^="/profile/"]')?.textContent?.trim() ?? '');
+        const label = [clock, author].filter(Boolean).join(' · ');
+        const tooltip = [value, author].filter(Boolean).join(' · ');
+        if (meta.textContent !== label) meta.textContent = label;
+        if (meta.title !== tooltip) meta.title = tooltip;
+    }
+    const observer = new MutationObserver(update);
+    if (!header.closest('dialog')) {
+        if (info) observer.observe(info, { childList: true, subtree: true, characterData: true });
+        if (general) observer.observe(general, { childList: true, subtree: true, characterData: true,
+            attributeFilter: ['title', 'data-original-title'] });
+    }
+    update();
+    const number = doc.createElement('span');
+    number.className = 'mw-sim-number';
+    number.title = t('simState.number');
+    if (id) number.textContent = '#' + id;
+    header.querySelector('.mw-sim-state')?.before(meta);
+    header.append(number);
+    return () => {
+        observer.disconnect();
+        meta.remove();
+        number.remove();
+    };
+}
+
 const scope = '.mw-stage[data-sim-mode]';
 export const simHeaderStyle = `
 #iframe-inside-container.mw-host ${scope} > .mission_header_info {
@@ -9,6 +51,20 @@ ${scope} .mission_header_info > .mw-quick { order:-1; border:0; margin:0; paddin
 ${scope} .mission_header_info > .mw-tools { order:1; padding:3px 5px; }
 ${scope} #mission_progress_info { padding:0 20px; gap:10px; font-size:13px; font-weight:600; }
 ${scope} #mission_progress_info .progress-bar { background-color:var(--mw-tone); }
+${scope} .mw-sim-number:not(:empty) {
+    display:flex; align-items:center; padding:0 10px; font-size:12px; font-weight:600; white-space:nowrap; }
+${scope} .mw-sim-number { font-family:var(--mw-mono); border-inline-end:1px solid var(--lssr-line); }
+${scope} .mw-sim-meta { display:block; align-self:center; max-width:19ch; padding:0 8px; font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--lssr-muted); }
+@media (max-width:999px) {
+    ${scope} > .mission_header_info .mw-navigation .mw-nav-label { display:none; }
+    ${scope} .mw-sim-meta { max-width:9ch; }
+    ${scope} .mw-sim-number:not(:empty) { padding-inline:6px; }
+    ${scope} .mission_header_info #mission_progress_info { flex-basis:100px; padding-inline:8px; }
+}
+@media (max-width:860px) {
+    ${scope} .mw-sim-meta { display:none; }
+}
+${scope} :is(.mw-sim-number,.mw-sim-meta):empty { display:none; }
 ${scope} .mw-sim-state {
     display:flex; align-items:center; justify-content:center; gap:6px; padding:0 16px;
     background:var(--mw-tone); color:var(--mw-tone-text); font-size:14px; font-weight:600; }
@@ -91,6 +147,7 @@ export function simHeader(doc: Document, header: HTMLElement, tree: HTMLElement,
     const symbols = { r: circle + 'M12 6v7m0 4v.1', y: circle + 'M12 6v6l4 2',
         g: circle + 'M7 12l3 3 7-7', b: 'M3 5h18v16H3zM3 9h18M7 3v4m10-4v4M9 15l2 2 4-4' };
     header.append(state);
+    const clearFacts = headerFacts(header, left, /^\/missions\/(\d+)(?:\/|$)/u.exec(doc.location.pathname)?.[1] ?? '', t);
     const progress = header.querySelector('#mission_progress_info');
     const missing = left.querySelector('.mw-panel[data-panel=missing] [data-field=requirements]');
     const units = tree.querySelector('.mw-live[data-panel=assigned]');
@@ -163,6 +220,7 @@ export function simHeader(doc: Document, header: HTMLElement, tree: HTMLElement,
         doc.removeEventListener('focusin', outside);
         frame.removeEventListener('keydown', escape);
         if (general) anchor.replaceWith(general);
+        clearFacts();
         state.remove();
         delete stage.dataset.tone;
     };

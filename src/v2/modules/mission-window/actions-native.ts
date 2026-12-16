@@ -6,6 +6,8 @@ export function enabled(node: HTMLElement) {
     for (let el: HTMLElement | null = node; el && !el.matches('.mw-live, .mw-action-sources'); el = el.parentElement) {
         if (el.hidden || el.matches('.hidden, .hide, [aria-hidden=true]')) return false;
         if (el.hasAttribute('data-mwa-hidden') || el.matches('.mw-suppressed')) continue;
+        // Folding our vehicle filters hides this wrapper, not the native distance choices inside it.
+        if (el.matches('.mw-live[data-panel=vehicles][data-sim-mode]:not([data-extra-filters]) > details:has(> [data-field=distance])')) continue;
         const css = getComputedStyle(el);
         if (css.display === 'none' || css.visibility === 'hidden' || css.pointerEvents === 'none') return false;
     }

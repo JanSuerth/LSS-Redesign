@@ -1,7 +1,7 @@
 import type { Item, Panel } from './types.ts';
 
 export const fields: Record<Panel, string[]> = {
-    info: ['address', 'creator', 'created', 'personnel', 'credits', 'category', 'source', 'patients'],
+    info: ['overlay', 'address', 'sharing', 'origin', 'creator', 'created', 'personnel', 'credits', 'category', 'source', 'patients'],
     situation: ['personnel', 'water', 'foam', 'pump'],
     help: ['vehicles', 'personnel', 'supplies', 'patients', 'prisoners', 'expansions', 'followups'],
     requirements: ['stations', 'expansions', 'vehicles', 'conditions'],

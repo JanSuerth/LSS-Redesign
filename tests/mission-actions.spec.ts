@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { buildV2 } from '../scripts/build-v2.mts';
 import type { Item } from '../src/v2/modules/mission-window/types.ts';
 import { fulfillFixture, readFixture } from './read-fixture.ts';
@@ -93,8 +94,8 @@ test('filter preferences persist per layout and remain separate from shortcuts',
     await list.locator('details[data-category=mission] summary').click();
     await expect(list.locator('[data-entry=finish]')).toBeHidden();
     await page.locator('#mw-layout').selectOption('sim');
-    await expect(page.locator('.mission_header_info .mw-quick button')).toHaveCount(4);
-    await expect(page.locator('.mw-action-filters button')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('.mission_header_info .mw-quick button')).toHaveCount(5);
+    await expect(page.locator('.mw-action-filters button').first()).toHaveAttribute('aria-pressed', 'false');
     await page.locator('#mw-layout').selectOption('own-actions');
     await expect(list.locator('[data-entry=finish]')).toBeHidden();
     await expect(page.locator('.mw-action-options')).toHaveCount(1);
@@ -202,4 +203,118 @@ test('the First Responder shortcut is inert while a native action is being chose
     await page.keyboard.press('Escape');
     await page.keyboard.press('f');
     expect(await page.evaluate(() => window.__firstResponderActions)).toEqual(['select:1', 'alarmNext']);
+});
+
+test('SimModus filters actions per session and counts live requests without dispatching', async ({ page }) => {
+    await open(page, {}, 'kind=alliance&theme=light');
+    await page.selectOption('#mw-layout', 'sim');
+    await page.locator('.mw-sim-frame > .mw-tabs > .mw-tabbar button').nth(3).click();
+    const list = page.locator('.mw-action-list');
+    const rail = list.locator('.mw-action-rail');
+    const only = list.getByRole('button', { name: 'Available only' });
+    const done = list.getByRole('button', { name: 'Show done' });
+    await expect(only).toHaveAttribute('aria-pressed', 'true');
+    await expect(done).toHaveAttribute('aria-pressed', 'true');
+    await expect(list.locator('[data-entry=load]')).toBeHidden();
+    await expect(list.locator('[data-entry=share]')).toBeVisible();
+    await done.click();
+    await expect(list.locator('[data-entry=share]')).toBeHidden();
+    await only.press('Enter');
+    await expect(list.locator('[data-entry=load]')).toBeVisible();
+    const urgent = rail.locator('[data-group=open]');
+    await expect(urgent.locator('b')).toHaveText('2');
+    await urgent.click();
+    await expect(list.locator('.mw-action-row:visible')).toHaveCount(2);
+    await page.locator('#vehicle_row_11 .building_list_fms').evaluate(el =>
+        el.classList.replace('building_list_fms_4', 'building_list_fms_5'));
+    await expect(urgent.locator('b')).toHaveText('3');
+    await expect(rail.locator('[data-group=radio] b')).toHaveText('2');
+    await list.locator('input').fill('Missing action');
+    await expect(list.locator('.mw-empty')).toBeVisible();
+    await page.reload();
+    await expect(only).toHaveAttribute('aria-pressed', 'false');
+    await expect(done).toHaveAttribute('aria-pressed', 'false');
+    await expect(urgent).toHaveAttribute('aria-pressed', 'true');
+    await expect(list.locator('input')).toHaveValue('');
+    await urgent.focus();
+    await page.locator('#mission_reload_request_1').evaluate(node => node.setAttribute('hidden', ''));
+    await page.locator('.building_list_fms_5').evaluateAll(nodes => {
+        for (const node of nodes) node.classList.replace('building_list_fms_5', 'building_list_fms_4');
+    });
+    await expect(urgent).toBeHidden();
+    await expect(rail.locator('[data-group=all]')).toBeFocused();
+    await expect(rail.locator('[data-group=all]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('body')).not.toHaveAttribute('data-presses');
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});
+
+for (const [width, theme] of [[1280, 'light'], [640, 'dark']] as const) {
+    test('SimModus keeps paid confirmation and accessible action filters at ' + width, async ({ page }) => {
+        await page.setViewportSize({ width, height: 760 });
+        await open(page, {}, 'kind=own&theme=' + theme);
+        await page.selectOption('#mw-layout', 'sim');
+        const finish = page.locator('.mw-quick [data-mw-action=finish]');
+        await expect(finish).toBeVisible();
+        await expect(finish).toContainText('Costs coins');
+        await expect(finish).toHaveAccessibleName(/Costs coins/);
+        await finish.evaluate(button => (button as HTMLElement).click());
+        await expect(page.locator('body')).not.toHaveAttribute('data-presses');
+        page.once('dialog', dialog => dialog.dismiss());
+        await finish.click();
+        await expect(page.locator('body')).not.toHaveAttribute('data-presses');
+        page.once('dialog', dialog => dialog.accept());
+        await finish.press('Enter');
+        await expect(page.locator('body')).toHaveAttribute('data-presses', 'finish,');
+        await page.locator('#mission_finish_now_btn').evaluate(el => el.setAttribute('aria-disabled', 'true'));
+        await expect(finish).toBeDisabled();
+        await page.locator('.mw-sim-frame > .mw-tabs > .mw-tabbar button').nth(3).click();
+        const list = page.locator('.mw-action-list');
+        await list.getByRole('button', { name: 'Available only' }).click();
+        expect(await list.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+        const audit = await new AxeBuilder({ page }).include('.mw-action-list').include('.mw-quick')
+            .withRules(['color-contrast', 'button-name', 'label-content-name-mismatch']).analyze();
+        expect(audit.violations.map(rule => [rule.id, rule.nodes[0].target])).toEqual([]);
+        await page.locator('#mw-edit').click();
+        const editor = page.locator('.lssr-mw-editor');
+        await expect(editor.locator('.mw-quick [data-mw-action=finish]')).toHaveJSProperty('inert', true);
+        await expect(editor.locator('.mw-action-rail')).toHaveJSProperty('inert', true);
+        await expect(page.locator('body')).toHaveAttribute('data-presses', 'finish,');
+    });
+}
+
+test('SimModus exposes distance choices while its own vehicle filters are folded and respects native disabling', async ({ page }) => {
+    await open(page);
+    await page.selectOption('#mw-layout', 'sim');
+    await page.locator('.mw-sim-frame > .mw-tabs > .mw-tabbar button').nth(3).click();
+    const distance = page.locator('.mw-action-list [data-mw-action=distance]');
+    const group = page.locator('#group_max_distance:not(.visible-xs)');
+    await expect(group).toBeHidden();
+    await expect(distance).toBeVisible({ timeout: 1500 });
+    await group.locator('a').first().evaluate(node => node.setAttribute('aria-disabled', 'true'));
+    await distance.click();
+    const picker = page.locator('.mw-action-options');
+    await expect(picker.getByRole('button', { name: '1 km', exact: true })).toBeDisabled();
+    await group.locator('a').nth(1).evaluate(node => node.setAttribute('hidden', ''));
+    await picker.getByRole('button', { name: '5 km', exact: true }).click();
+    await expect(page.locator('body')).not.toHaveAttribute('data-presses');
+    await picker.getByRole('button', { name: '10 km', exact: true }).click();
+    await expect(page.locator('body')).toHaveAttribute('data-presses', '10 km,');
+});
+
+test('SimModus asks before spending coins when there is no native confirmation', async ({ page }) => {
+    await open(page, {}, 'kind=own');
+    await page.selectOption('#mw-layout', 'sim');
+    await page.locator('#mission_finish_now_btn').evaluate(el => el.removeAttribute('data-confirm'));
+    const finish = page.locator('.mw-quick [data-mw-action=finish]');
+    const messages: string[] = [];
+    page.on('dialog', async dialog => {
+        messages.push(dialog.message());
+        if (messages.length === 1) await dialog.dismiss();
+        else await dialog.accept();
+    });
+    await finish.click();
+    await expect(page.locator('body')).not.toHaveAttribute('data-presses');
+    await finish.press('Enter');
+    expect(messages).toEqual(Array(2).fill('Spend coins to finish this mission immediately?'));
+    await expect(page.locator('body')).toHaveAttribute('data-presses', 'finish,');
 });

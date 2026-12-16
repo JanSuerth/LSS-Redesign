@@ -214,7 +214,7 @@ export function nativePanels(doc: Document, t: Text) {
             if (!part) {
                 part = div();
                 part.dataset.field = key;
-                if (item.panel === 'info' && ['address', 'creator', 'created'].includes(key)) {
+                if (item.panel === 'info' && ['address', 'creator', 'created', 'sharing', 'origin', 'overlay'].includes(key)) {
                     part.dataset.mwLabel = t('editor.label' + titleCase(key));
                 }
                 parts.set(key, part);
@@ -234,14 +234,45 @@ export function nativePanels(doc: Document, t: Text) {
             case 'situation':
                 for (const key of ordered(item)) field(key);
                 break;
-            case 'info':
+            case 'info': {
+                const building = info?.dataset.generatingBuildingId;
+                if (building && /^[1-9]\d*$/u.test(building)) {
+                    const path = '/buildings/' + building;
+                    const station = form?.querySelector('a[href="' + path + '"]');
+                    const row = form?.querySelector('[building_id="' + building + '"], [building_id^="' + building + '_"]')?.closest('tr');
+                    const link = doc.createElement('a');
+                    link.href = path;
+                    link.className = 'lightbox-open';
+                    link.textContent = row?.getAttribute('building') || textOf(station) || '#' + building;
+                    field('origin').append(link);
+                }
+                const shared = !!byId('new_mission_reply');
+                if (shared || byId('mission_alliance_share_btn')) {
+                    const status = field('sharing');
+                    status.textContent = t(shared ? 'simState.shared' : 'simState.private');
+                    status.toggleAttribute('data-shared', shared);
+                }
+                if (info?.dataset.additiveOverlays?.trim()) {
+                    const overlay = field('overlay');
+                    watch(info, () => {
+                        const code = info.dataset.additiveOverlays?.trim() ?? '';
+                        overlay.title = code.toUpperCase();
+                        overlay.textContent = code ? t('editor.overlayActive') : '';
+                        overlay.hidden = !code;
+                    }, ['data-additive-overlays']);
+                }
                 metadata('address', info, () => info?.dataset.address ?? '', ['data-address']);
                 if (profile && !heading?.contains(profile)) add('creator', profile);
                 else metadata('creator', profile ?? null, () => textOf(profile), []);
-                metadata('created', heading, () => heading?.getAttribute('data-original-title') || heading?.title || '', ['data-original-title', 'title']);
+                metadata('created', heading, () => {
+                    const value = heading?.getAttribute('data-original-title') || heading?.title || '';
+                    // Keep the date and time together without repeating the game's label.
+                    return value.replace(/^[^\d:：]+[:：]\s*/u, '');
+                }, ['data-original-title', 'title']);
                 add('personnel', people);
                 if (byId('patient_full_view') && !item.hidden?.includes('patients')) field('patients');
                 break;
+            }
             case 'help':
                 add('vehicles', help, details);
                 if (scheduled) {

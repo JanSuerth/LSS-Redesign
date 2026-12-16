@@ -41,6 +41,9 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text, sim
     const more = doc.createElement('details');
     more.append(Object.assign(doc.createElement('summary'), { textContent: t('editor.details') }));
     const text = (field: string, n: number) => {
+        if (field === 'overlay') return t('editor.overlayActive');
+        if (field === 'sharing') return t(scenario === 'alliance' ? 'simState.shared' : 'simState.private');
+        if (field === 'origin') return t('editor.sampleSource');
         if (field === 'distance') return '1.2 km';
         if (field === 'created') return '13:54';
         if (field === 'creator' && scenario === 'alliance') return t('editor.alliance');
@@ -110,7 +113,7 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text, sim
         if (panel === 'care') return sampleCare(doc, item, key, t, count);
         const people = samplePeople(doc, panel, key, item, t, count);
         if (people) return people;
-        if (panel === 'actions') return [sampleActions(doc, item, t, scenario)];
+        if (panel === 'actions') return [sampleActions(doc, item, t, scenario, sim)];
         if (panel === 'log') return [sampleLog(doc, key, t, sim && !item.hidden?.includes('reply'))];
         const rows = key === 'list' ? count : 1;
         return Array.from({ length: rows }, (_, i) => {
@@ -123,6 +126,7 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text, sim
 
     for (const key of keys) {
         if (item.hidden?.includes(key)) continue;
+        if (panel === 'info' && key === 'overlay' && scenario !== 'alliance') continue;
         if (panel === 'info' && key === 'patients' && !incidentCounts[scenario].patients) continue;
         const folded = item.collapsed?.includes(key);
         const individual = folded && ['info', 'situation', 'missing', 'help', 'requirements', 'care'].includes(panel);
@@ -139,9 +143,10 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text, sim
         const direct = (panel === 'aao' || panel === 'vehicles') && key === 'filters' || panel === 'selection';
         const part = direct ? content[0] : element('div');
         part.dataset.field = key;
-        if (panel === 'info' && ['address', 'creator', 'created'].includes(key)) {
+        if (panel === 'info' && ['address', 'creator', 'created', 'origin', 'sharing', 'overlay'].includes(key)) {
             part.dataset.mwLabel = t('editor.label' + titleCase(key));
         }
+        if (key === 'sharing' && scenario === 'alliance') part.setAttribute('data-shared', '');
         if (!direct) part.append(...content);
         parent.append(part);
     }

@@ -170,6 +170,7 @@ firstResponder:
   typeNumber: "Vehicle type {id}"
   namesMissing: Vehicle type names are not available right now.
 feedback:
+  close: "Close message"
   show: Show confirmation
 
 names:
@@ -251,6 +252,9 @@ missionWindow:
     missing: "Additional units"
     missingText: "Still needed at {mission}: {missing}."
   simState:
+    number: "Mission number"
+    shared: "Shared"
+    private: "Not shared"
     r: "Unattended"
     y: "In progress"
     g: "Requirements met"
@@ -433,6 +437,10 @@ missionWindow:
     details: "Details"
     groups: "Groups"
     clear: "Clear"
+    labelSharing: "Alliance"
+    labelOrigin: "Originating station"
+    labelOverlay: "Expansion"
+    overlayActive: "Active"
     labelAddress: "Address"
     labelCreator: "Created by"
     labelCreated: "Created at"
@@ -683,6 +691,10 @@ missionWindow:
     pending: "+{n} en route"
     fulfilled: Met / required
   actions:
+    onlyAvailable: "Available only"
+    showDone: "Show done"
+    open: "Open"
+    confirmFinish: "Spend coins to finish this mission immediately?"
     mission: "Mission"
     alliance: "Alliance"
     units: "Recall"

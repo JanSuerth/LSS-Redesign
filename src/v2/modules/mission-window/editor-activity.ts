@@ -1,10 +1,10 @@
 import { mentionButton } from './log-mentions.ts';
-import { actionRow, category } from './action-row.ts';
+import { actionGroup, actionRow, simActionFilters } from './action-row.ts';
 import { previewElements, previewNode } from './editor-dom.ts';
 import { actionKeys, orderedKeys } from './options.ts';
 import type { Item, Text } from './types.ts';
 
-export function sampleActions(doc: Document, item: Item, t: Text, scenario: string) {
+export function sampleActions(doc: Document, item: Item, t: Text, scenario: string, sim = false) {
     const { element, button, search } = previewElements(doc);
     const list = element('div', 'mw-action-list');
     list.dataset.style = item.view ?? 'native';
@@ -14,14 +14,16 @@ export function sampleActions(doc: Document, item: Item, t: Text, scenario: stri
     if (enabled('favorites')) filters.append(button('★ ' + t('option.favorites'), ''));
     if (filters.childElementCount) list.append(filters);
 
+    const candidates = new Map<string, number>();
     let open = 0;
     const groups = new Map<string, HTMLElement>();
     for (const id of orderedKeys(actionKeys, item.columns)) {
         if (item.hiddenColumns?.includes(id)) continue;
         const done = id === 'share' && scenario === 'alliance';
-        const unavailable = ['small', 'scheduled'].includes(scenario) && ['recall', 'requests', 'unitRecall', 'groupRecall'].includes(id);
-        if ((done && !enabled('completed')) || (unavailable && !enabled('unavailable'))) continue;
-        const key = category[id];
+        const unavailable = (['small', 'scheduled'].includes(scenario) && ['recall', 'requests', 'unitRecall', 'groupRecall'].includes(id))
+            || (scenario === 'alliance' && id === 'finish');
+        if ((done && !enabled('completed')) || (unavailable && (sim || !enabled('unavailable')))) continue;
+        const key = actionGroup(id, sim);
         let group = groups.get(key);
         if (!group) {
             group = element('div', 'mw-action-group');
@@ -36,10 +38,12 @@ export function sampleActions(doc: Document, item: Item, t: Text, scenario: stri
         row.inert = true;
         trigger.disabled = done || unavailable;
         if (!trigger.disabled && (id === 'requests' || id === 'reload')) open++;
+        candidates.set(id, Number(!trigger.disabled));
         group.append(row);
     }
     list.dataset.mwOpen = String(open);
     if (!groups.size) list.append(element('div', 'mw-empty', t('actions.none')));
+    if (sim) simActionFilters(list, filters, item, t).select(candidates);
     return list;
 }
 
@@ -49,7 +53,7 @@ export function sampleLog(doc: Document, key: string, t: Text, mentions: boolean
         const list = previewNode(element('ul'), 'mission_replies');
         const [time, message] = t('editor.sampleMessages').split(' · ');
         const entry = element('li');
-        entry.append(element('time', '', time), element('a', '', t('editor.sampleCreator')), ': ', message ?? '');
+        entry.append(element('time', '', time), element('a', 'mw-log-author', t('editor.sampleCreator')), ': ', element('br'), message ?? '');
         if (mentions) {
             const mention = mentionButton(doc, t, t('editor.sampleCreator'));
             mention.inert = true;

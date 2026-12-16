@@ -31,6 +31,10 @@ ${s} > .mission_header_info > .mw-navigation :is(.btn,button,a) {
 ${s} > .mission_header_info > .mw-navigation :is(.btn,button,a):hover { background:var(--mw-tint); }
 ${s} > .mission_header_info > .mw-quick { border-inline-end:1px solid var(--lssr-line); }
 
+@media (prefers-reduced-motion:no-preference) {
+    ${s} > .mission_header_info :is(button,a), ${a} .mw-sim-frame .mw-tabbar button,
+    ${fleet} .mw-free button, ${bar} .btn { transition:background-color .12s,color .12s,filter .12s; }
+}
 /* Main tabs: a darker strip, left aligned, the open tab joins its pane. */
 ${a} .mw-sim-frame > .mw-tabs > .mw-tabbar { gap:0; background:var(--lssr-surface-3); border:0; }
 ${a} .mw-sim-frame > .mw-tabs > .mw-tabbar > button {
@@ -68,11 +72,25 @@ ${a} .mw-sim-left .mw-live:has(> .mw-empty:not([hidden])) { padding:8px 10px; }
 /* The localized empty line already includes the panel title. Keep its slot in the saved order. */
 ${a} .mw-sim-left > .mw-panel:has(> .mw-live > .mw-empty:not([hidden])) > .mw-panel-title {
     position:absolute; width:1px; height:1px; min-height:0; overflow:hidden; clip-path:inset(50%); }
+/* Keep the player's field order. Only short facts share a line. */
+${a} .mw-sim-left .mw-live[data-panel=info] {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; padding:7px 10px 10px; }
+${a} .mw-sim-left .mw-live[data-panel=info] > * { grid-column:1/-1; min-width:0; margin:0; }
+${a} .mw-sim-left .mw-live[data-panel=info] > :is([data-field=creator],[data-field=created],[data-field=category],
+    [data-field=credits],[data-field=sharing],[data-field=source],[data-field=origin]) { grid-column:auto; }
 ${a} .mw-sim-left .mw-live[data-panel=info] [data-mw-label]:not(:empty) {
-    display:grid; grid-template-columns:32% minmax(0,1fr); align-items:baseline; gap:6px; min-height:28px;
-    padding:5px 7px; margin-block:3px; background:var(--lssr-surface); font:600 13px/1.35 var(--lssr-font); overflow-wrap:anywhere; }
+    display:flex; flex-wrap:wrap; align-items:baseline; gap:1px 6px; min-height:27px;
+    padding:4px 7px; background:var(--lssr-surface); border:1px solid var(--lssr-line);
+    font:600 13px/1.35 var(--lssr-font); overflow-wrap:anywhere; }
 ${a} .mw-sim-left .mw-live[data-panel=info] [data-mw-label]::before {
     content:attr(data-mw-label); color:var(--lssr-muted); font:500 12px/1.35 var(--lssr-font); }
+${a} .mw-sim-left .mw-live[data-panel=info] [data-shared]::after {
+    content:"✓" / ""; margin-inline-start:auto; color:var(--lssr-text); }
+${a} .mw-sim-left .mw-live[data-panel=info] [data-field=overlay]:not(:empty) {
+    border-inline-start:3px solid var(--lssr-warning); }
+${a} .mw-sim-left .mw-live[data-panel=info] [data-mw-label] a {
+    min-width:0; color:var(--lssr-text); text-decoration:underline; text-underline-offset:2px; }
+${a} .mw-sim-left .mw-live[data-panel=info] [data-mw-label] a:hover { color:var(--lssr-primary); }
 ${a} .mw-sim-left .mw-live[data-panel=info] [data-mw-label] .mwe-sample-line { padding:0; border:0; font:inherit; }
 ${a} .mw-sim-left .mw-live[data-panel=info] [data-mw-label] .mwe-sample-line b { display:none; }
 
@@ -181,8 +199,23 @@ ${bar} [data-mw-short]::after { font:700 12px/1 var(--lssr-font); }
 ${bar} [data-mw-short] .badge { font-size:11px; }
 ${bar} .btn:is(:disabled,.disabled) { opacity:1; filter:saturate(.3); color:color-mix(in srgb,currentColor 55%,transparent); }
 
+/* When Bootstrap switches to the form's own alarm controls, give the group
+   its own line so the category tabs never run underneath it. */
+@media (max-width:767px) {
+    ${fleet} #mission-form > .pull-right:has(> #dispatch_buttons) { float:none !important; display:flex; justify-content:flex-end; padding:3px 8px; }
+    ${fleet} #dispatch_buttons { display:inline-flex; gap:1px; }
+    ${fleet} #dispatch_buttons > :is(#alert_btn,#alert_next_btn) {
+        display:inline-flex; align-items:center; justify-content:center; padding:0 10px; min-height:28px; margin:0;
+        border:0; border-radius:0; background:var(--mw-alarm); color:var(--mw-alarm-text); font:600 12px var(--lssr-font); }
+    ${fleet} #alert_next_btn .glyphicon-arrow-right::before { content:'→' / ''; }
+}
+${a} .mw-split:has(> .mw-panel[data-panel=aao] > .mw-live[data-sim-mode]:not([data-mw-expanded])) { --mw-aao-height:74px; }
+@container (max-width:1199px) {
+    ${bar} { gap:4px; padding:4px 6px; }
+    ${bar} .btn:not([data-mw-short]) { padding-inline:8px; }
+}
 /* Free vehicles: v1's filter strip, chips and the list grid. */
-${fleet} .mw-free { min-height:44px; padding:6px 10px; gap:6px; border-top:4px solid var(--lssr-surface-3);
+${fleet} .mw-free { min-height:38px; padding:4px 10px; gap:6px; border-top:4px solid var(--lssr-surface-3);
     border-bottom:1px solid var(--lssr-line); background:var(--lssr-surface-2); font-size:12px; }
 ${fleet} .mw-free :is(button,input) { min-height:28px; border-radius:0; font-size:12px; }
 ${fleet} .mw-free button { border:0; background:transparent; color:var(--lssr-muted); }
@@ -200,9 +233,9 @@ ${fleet} #mission-form .missing_vehicles_load {
     box-shadow:inset 3px 0 var(--lssr-info); text-shadow:none; }
 ${fleet} #mission-form .missing_vehicles_load:hover { background:color-mix(in srgb,var(--lssr-info) 20%,var(--lssr-surface)); }
 ${fleet} #mission-form #tabs { background:var(--lssr-surface-2); border-bottom:1px solid var(--lssr-line); padding:0 6px; }
-${fleet} #mission-form #tabs > li > a { padding:5px 9px; font-size:12px; color:var(--lssr-muted); background:transparent; border-bottom-width:2px; }
+${fleet} #mission-form #tabs > li > a { padding:4px 9px; font-size:12px; color:var(--lssr-muted); background:transparent; border-bottom-width:2px; }
 ${fleet} #mission-form #tabs > li.active > a { color:var(--lssr-text); background:transparent; font-weight:600; }
-${fleet} #mission-form thead tr.mw-columns > th { min-height:34px; background:var(--lssr-surface); font:500 12.5px var(--lssr-font); }
+${fleet} #mission-form thead tr.mw-columns > th { min-height:30px; background:var(--lssr-surface); font:500 12.5px var(--lssr-font); }
 ${fleet} #mission-form tbody tr.mw-columns { min-height:42px; box-shadow:inset 0 -1px var(--lssr-line); }
 ${fleet} #mission-form tr.mw-columns > td { min-height:0; border:0; background:transparent; }
 ${fleet} #mission-form tr.mw-columns > [data-mw-column=status] { flex-basis:var(--mw-fms,42px); align-self:stretch; }
@@ -275,7 +308,9 @@ export const simUnitsStyle = `
 ${a} .mw-sim-frame .mw-panel:has(> .mw-units) > .mw-panel-title { display:none; }
 ${units} { gap:0; padding:0; font-size:14px; flex-flow:row wrap; align-content:flex-start; }
 ${units} > :not(a), ${units} .mw-unit-source tr[data-mwa-group] { flex:1 0 100%; }
-${units} > .mw-unit-filter { flex:1 1 calc(100% - 20px); box-sizing:border-box; }
+${units} > .mw-unit-summary { flex:1 1 auto; align-content:center; min-height:38px; }
+${units} > .mw-unit-filter { flex:1 1 190px; max-width:calc(100% - 20px); box-sizing:border-box; }
+${units} > .mw-unit-warning { order:-1; }
 ${units} > a[href*=backalarm] { flex:none; display:inline-flex; align-items:center; min-height:28px; width:auto; margin:6px 0 6px 10px;
     padding:0 12px; border:0; border-radius:0; background:var(--mw-tint); color:var(--lssr-text); font:600 12px var(--lssr-font); text-decoration:none; }
 ${units} > a[href*=backalarm]:hover { background:var(--mw-tint-2); }
@@ -432,30 +467,4 @@ ${pane} .mw-action-row > [data-mw-action]:disabled { background:transparent; box
 ${pane} .mw-action-list button[data-mw-action=finish] { border:0; box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lssr-warning) 60%,transparent); }
 ${pane} .mw-action-list button[data-mw-action=share]:enabled { background:var(--mw-share); color:var(--mw-share-text); }
 
-/* Keep native replies in source order. The author and time stay with each message. */
-${pane} .mw-live[data-panel=log] { padding:0; display:flex; flex-direction:column; min-height:100%; }
-${pane} .mw-live[data-panel=log] > [data-field=messages] { flex:1 1 auto; }
-${pane} .mw-live[data-panel=log] #mission_replies { display:grid; gap:8px; padding:12px clamp(10px,3%,40px); margin:0; list-style:none; }
-${pane} .mw-live[data-panel=log] #mission_replies > li {
-    max-width:none; align-self:stretch; padding:9px 12px; border:0; border-inline-start:3px solid var(--lssr-info);
-    border-radius:0; background:var(--lssr-surface-2); font:13px/1.5 var(--lssr-font); overflow-wrap:anywhere; }
-${pane} .mw-live[data-panel=log] #mission_replies > li:is(.own,.own_message,[data-own=true],[data-mw-own]) {
-    border-inline-start-color:var(--lssr-warning); }
-${pane} .mw-live[data-panel=log] #mission_replies > li > :is(:first-child:not(button), .mw-mention + :is(time,span,small)) { font:600 12px var(--mw-mono); color:var(--lssr-muted); margin-inline-end:6px; }
-${pane} #mission_replies .mw-mention {
-    float:right; margin-inline-start:8px; min-width:28px; min-height:26px; padding:1px 5px;
-    background:var(--lssr-surface); border:1px solid var(--lssr-line); color:var(--lssr-text);
-    cursor:pointer; font:600 14px/1.3 var(--lssr-font); }
-${pane} #mission_replies .mw-mention::before { content:'@'; }
-${pane} #mission_replies .mw-mention:is(:hover,:focus-visible) { border-color:var(--lssr-primary); }
-${pane} .mw-live[data-panel=log] #mission_replies a { color:var(--lssr-text); font-weight:600; text-decoration:none; }
-${pane} .mw-live[data-panel=log] #mission_replies a:hover { text-decoration:underline; }
-${pane} .mw-live[data-panel=log] > [data-field=reply] { position:sticky; bottom:0; padding:8px 10px; border-top:4px solid var(--lssr-surface-3);
-    background:var(--lssr-surface-2); }
-${pane} .mw-live[data-panel=log] > [data-field=reply]:first-child { top:0; bottom:auto; border-top:0; border-bottom:4px solid var(--lssr-surface-3); }
-${pane} .mw-live[data-panel=log] #new_mission_reply h4 { margin:0 0 6px; font:700 13px var(--lssr-font); }
-${pane} .mw-live[data-panel=log] #new_mission_reply :is(input.form-control,.btn,.input-group-addon) {
-    height:32px; border-radius:0; box-shadow:none; }
-${pane} .mw-live[data-panel=log] #new_mission_reply .input-group-addon { padding:0; border:0; background:transparent; }
-${pane} .mw-live[data-panel=log] #new_mission_reply .btn { border:0; padding:0 16px; font:600 12px var(--lssr-font); }
 `;

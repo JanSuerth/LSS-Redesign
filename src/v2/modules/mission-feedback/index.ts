@@ -1,3 +1,4 @@
+import { decorate, dockFeedback, stripStyle } from './strip.ts';
 import { restyledBody } from '../skins/tokens.ts';
 import type { Module } from '../../core/modules.ts';
 import { wordsFor } from '../../core/words.ts';
@@ -8,14 +9,20 @@ const notice = '.alert';
 const success = '.alert.alert-success:not(.alert-warning, .alert-danger, .alert-info)';
 const interactive = 'a, button, input, select, textarea, [tabindex], [contenteditable], [role="button"]';
 const dismissed = 'data-lssr-success-expired';
-const duration = 3000;
 
-function watchSlot(slot: HTMLElement, doc: Document) {
-    const timers = new Map<Element, number>();
+function watchSlot(slot: HTMLElement, doc: Document, sim: boolean) {
+    const notes = sim ? decorate(slot, interactive) : null;
+    const remaining = new WeakMap<Element, number>();
+    const timers = new Map<Element, { id: number; end: number }>();
     const clear = (node: Element) => {
-        if (!timers.has(node)) return;
-        clearTimeout(timers.get(node));
+        const timer = timers.get(node);
+        if (!timer) return;
+        clearTimeout(timer.id);
         timers.delete(node);
+        if (sim) {
+            remaining.set(node, Math.max(0, timer.end - performance.now()));
+            node.setAttribute('data-mw-running', 'paused');
+        }
     };
     const tracked = new Set<Element>();
     const visible = new Set<Element>();
@@ -30,12 +37,16 @@ function watchSlot(slot: HTMLElement, doc: Document) {
         collapsed.delete(node);
         reopened.delete(node);
         node.removeAttribute(dismissed);
+        remaining.delete(node);
+        node.removeAttribute('data-mw-running');
     };
     const reading = (node: Element) => !doc.hidden && visible.has(node) && !node.matches(':hover, :focus-within');
     const schedule = (node: Element) => {
         clear(node);
         if (!reading(node)) return;
-        timers.set(node, setTimeout(() => {
+        const duration = sim ? remaining.get(node) ?? 5000 : 3000;
+        if (sim) node.setAttribute('data-mw-running', 'active');
+        const id = setTimeout(() => {
             if (!slot.contains(node) || !reading(node)) return;
             forget(node);
             const button = doc.createElement('button');
@@ -46,12 +57,13 @@ function watchSlot(slot: HTMLElement, doc: Document) {
                 forget(node);
                 reopened.add(node);
                 // Keep the reopened message available until the game changes it.
-                node.querySelector<HTMLElement>('.close[data-dismiss="alert"]')?.focus();
+                node.querySelector<HTMLElement>('.close[data-dismiss="alert"], .mw-note-close')?.focus();
             });
             collapsed.set(node, button);
             node.setAttribute(dismissed, '');
             node.before(button);
-        }, duration));
+        }, duration);
+        timers.set(node, { id, end: performance.now() + duration });
     };
     const viewport = new IntersectionObserver(entries => {
         for (const entry of entries) {
@@ -66,9 +78,10 @@ function watchSlot(slot: HTMLElement, doc: Document) {
         if (!slot.contains(node) || !node.matches(success) || !node.textContent?.trim()) return false;
         // A message that asks the player to act must remain available.
         return !node.matches(interactive) && [...node.querySelectorAll(interactive)]
-            .every(control => control.matches('.close[data-dismiss="alert"]'));
+            .every(control => control.matches('.close[data-dismiss="alert"], .mw-note-close'));
     };
     const update = (node: Element, newContent = false) => {
+        notes?.update(node, newContent);
         if (!eligible(node)) {
             forget(node);
             return;
@@ -91,13 +104,14 @@ function watchSlot(slot: HTMLElement, doc: Document) {
                 if (record.type === 'characterData' || [...record.addedNodes, ...record.removedNodes]
                     .some(node => node.textContent?.trim())) contentChanged.add(alert);
             }
-            if (target && (target.hasAttribute(dismissed) || tracked.has(target))) changed.add(target);
+            if (target && (target.hasAttribute(dismissed) || tracked.has(target) || notes?.has(target))) changed.add(target);
             for (const node of record.addedNodes) {
                 if (!(node instanceof Element)) continue;
                 if (node.matches(notice)) changed.add(node);
                 for (const child of node.querySelectorAll(notice)) changed.add(child);
             }
         }
+        notes?.prune();
         for (const node of tracked) if (!slot.contains(node)) forget(node);
         for (const node of collapsed.keys()) if (!slot.contains(node)) forget(node);
         for (const node of changed) update(node, contentChanged.has(node));
@@ -120,10 +134,11 @@ function watchSlot(slot: HTMLElement, doc: Document) {
     slot.addEventListener('focusin', pause);
     slot.addEventListener('focusout', resume);
     doc.addEventListener('visibilitychange', visibility);
-    for (const node of slot.querySelectorAll(success)) update(node);
+    for (const node of slot.querySelectorAll(sim ? notice : success)) update(node);
     return () => {
         observer.disconnect();
         viewport.disconnect();
+        notes?.stop();
         for (const node of tracked) forget(node);
         for (const node of collapsed.keys()) forget(node);
         slot.removeEventListener('pointerover', pause);
@@ -145,23 +160,46 @@ export const missionFeedback: Module = {
         style.textContent = `
 ${scope}, ${scope} .alert { position: static !important; }
 ${scope} .alert { white-space: normal; overflow-wrap: anywhere; }
-${scope} .alert-success[${dismissed}] { display: none !important; }`;
+${scope} .alert-success[${dismissed}] { display: none !important; }
+${stripStyle}`;
         doc.head.append(style);
         const active = new Map<HTMLElement, () => void>();
+        let dock: ReturnType<typeof dockFeedback> | undefined;
+        let stage: HTMLElement | null = null;
         const sync = () => {
-            const current = doc.body.matches(restyledBody)
+            const next = root.querySelector<HTMLElement>(':scope > .mw-stage');
+            const enabled = doc.body.matches(restyledBody);
+            const sim = enabled && !!next?.hasAttribute('data-sim-mode');
+            if (stage !== next || sim !== !!dock) {
+                for (const stop of active.values()) stop();
+                active.clear();
+                observer.disconnect();
+                dock?.restore();
+                stage = next;
+                dock = sim && stage ? dockFeedback(stage, slotIds) : undefined;
+                observe();
+            }
+            const current = enabled
                 ? slotIds.map(id => doc.getElementById(id)).filter((slot): slot is HTMLElement => slot !== null && root.contains(slot)) : [];
             for (const [slot, stop] of active) {
                 if (current.includes(slot)) continue;
                 stop();
                 active.delete(slot);
             }
-            for (const slot of current) if (!active.has(slot)) active.set(slot, watchSlot(slot, doc));
+            for (const slot of current) {
+                dock?.dock(slot);
+                if (!active.has(slot)) active.set(slot, watchSlot(slot, doc, !!dock?.strip.contains(slot)));
+            }
         };
         const observer = new MutationObserver(sync);
-        observer.observe(doc.body, { attributes: true, attributeFilter: ['data-lssr-skin'], childList: root === doc.body });
-        // The game can insert or replace a message slot directly in the mission container after load.
-        if (root !== doc.body) observer.observe(root, { childList: true });
+        function observe() {
+            observer.observe(doc.body, { attributeFilter: ['data-lssr-skin'], childList: root === doc.body });
+            // The game can insert or replace a message slot directly in the mission container after load.
+            if (root !== doc.body) observer.observe(root, { childList: true });
+            if (stage) observer.observe(stage, { attributeFilter: ['data-sim-mode'] });
+            if (dock) observer.observe(dock.strip, { childList: true });
+        }
+        observe();
         sync();
     },
 };

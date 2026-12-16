@@ -1,3 +1,5 @@
+import { headerFacts } from './sim-header.ts';
+import { actionShortcut } from './action-row.ts';
 import { previewElements, previewNode } from './editor-dom.ts';
 import { lineIcon } from './icons.ts';
 import { dockPicked } from './sim-fleet.ts';
@@ -48,12 +50,10 @@ export function sampleHeader(header: HTMLElement, footer: HTMLElement, layout: L
         const actions = layout.root.kind === 'row' ? layout.root.children[1] : undefined;
         const item = actions?.kind === 'tabs' ? actions.children.find(child => child.kind === 'panel' && child.panel === 'actions') : undefined;
         if (item?.kind === 'panel') {
-            for (const [action, glyph] of [['reload', '↻'], ['help', '?'], ['share', '↗'], ['recall', '↶']]) {
-                if (item.quickPosition !== 'header' || !item.quick?.includes(action)) continue;
-                const icon = button(glyph, '');
-                icon.dataset.mwAction = action;
-                icon.title = t('option.' + action);
-                lineIcon(icon);
+            for (const action of new Set(item.quickPosition === 'header' ? item.quick : [])) {
+                const icon = actionShortcut(header.ownerDocument, item, action, t);
+                icon.inert = true;
+                icon.disabled = action === 'finish' && scenario === 'alliance';
                 quick.append(icon);
             }
         }
@@ -82,6 +82,8 @@ export function previewSimLayout(tree: HTMLElement, general: HTMLElement, t: Tex
     frame.classList.add('mw-sim-frame');
     left.classList.add('mw-sim-left');
     left.querySelector('.mw-panel[data-panel=info]')?.prepend(general);
+    const header = tree.closest('.mw-stage')?.querySelector<HTMLElement>('.mission_header_info');
+    if (header) headerFacts(header, left, '1', t);
     dockPicked(tree);
 
     const rail = element('div', 'mw-sim-rail');

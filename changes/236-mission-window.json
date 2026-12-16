@@ -1,6 +1,7 @@
 {
   "component": "layout",
   "changelog": [
+    "SimModus now shows the mission number, creation details, origin station, sharing status and expansions. Filter actions directly, review game feedback below the header and distinguish authors in the log (#223, #232, #233, #236).",
     "SimModus shows open needs in the sidebar, pending actions on the tab, shortcut hints and a loading state for dispatch rules. Filters, grouping and help sections remember session choices per layout (#225, #226, #227, #230, #233, #236, #244).",
     "SimModus mission log highlights identifiable own replies and lets you add an @mention to a draft without sending it (#232).",
     "Mission layouts stay usable when a mission opens directly in a browser tab and the game resets its height (#236).",

@@ -98,6 +98,8 @@ body:not(:has(> .lssr-frame-bar)) #iframe-inside-container.mw-host {
 #mw-area .mw-units tbody td a:not(.btn):is(:hover,:focus-visible) { text-decoration:underline; }
 #mw-area .mw-units tbody [data-mwa-column=vehicle] a { font-weight:600; }
 #mw-area .mw-live[data-panel=info] > [data-field] { margin-block-end:5px; }
+${area} .mw-live[data-panel=info] > :is([data-field=origin],[data-field=overlay],[data-field=sharing])::before {
+    content:attr(data-mw-label) ' · '; color:var(--lssr-muted); }
 #mw-area .mw-live[data-panel=info] #amount_of_people { line-height:1.7; }
 #mw-area .mw-live[data-panel=info] .amount_of_people_label { display:inline-flex; gap:6px; align-items:center; }
 #mw-area .mw-original-notice {

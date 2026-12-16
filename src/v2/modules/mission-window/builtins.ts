@@ -39,7 +39,8 @@ export function builtins(t: Text): Layout[] {
             assigned(), simFleet(), column(['3fr', '1fr'],
                 { ...compact('patients'), peopleCollapsed: ['details'] }, compact('prisoners')),
             { ...compact('actions'), quickPosition: 'header',
-                quick: ['reload', 'help', 'share', 'recall'] }, { ...compact('log'), templateMode: 'menu' }),
+                columns: ['requests', 'recall', 'unitRecall', 'groupRecall', 'distance', 'load', 'share', 'reload', 'help', 'finish'],
+                quick: ['reload', 'help', 'share', 'recall', 'finish'] }, { ...compact('log'), templateMode: 'menu' }),
             initial: 1, tabMode: 'individual', modes: Array(5).fill('responsive') });
     const small = row(['1fr', '3fr'], column(['auto', 'auto', '1fr'], { ...info(), view: 'compact' }, compact('missing'), help()),
         tabs(['vehicles', 'assigned', 'people', 'actions', 'log'], ['▤', '⚑', '♟', '⚙', '✉'],
