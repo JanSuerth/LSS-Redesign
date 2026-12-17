@@ -358,6 +358,22 @@ test('a gap of the final size opens where a dragged panel would dock', async ({ 
     await expect(page.locator('#lssr-tile-missions')).not.toHaveAttribute('style', /grid/u);
 });
 
+test('hovering over tabs in play mode never reveals grips or shifts the tabs', async ({ page }) => {
+    await page.goto('https://game.test/?lang=de');
+    const tabs = page.locator('#lssr-desktop .lssr-tab');
+    const bounds = () => tabs.evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()));
+    for (const width of [1280, 640]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.mouse.move(10, 400);
+        const before = await bounds();
+        await tabs.first().hover();
+        await expect(page.locator('#lssr-desktop .lssr-grip:visible')).toHaveCount(0, { timeout: 1000 });
+        expect(await bounds()).toEqual(before);
+        await tabs.last().click();
+        await expect(tabs.last()).toHaveAttribute('aria-selected', 'true');
+    }
+});
+
 test('grips show near a splitter and on the tabs of a tab bar', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('https://game.test/?lang=en');

@@ -1,6 +1,7 @@
 {
   "component": "layout",
   "changelog": [
+    "Desktop: keep tabs in place when hovering outside the layout editor (#258).",
     "Desktop: protect saved layouts when all panels are hidden, explain the 30-layout limit and keep preset names and mission counters readable in narrow panels (#258).",
     "Desktop: scroll to panels in oversized layouts, move dividers from their visible position and dock panels when the finished layout fits (#258).",
     "Windows: keep settings above game windows and restore window sizes after interrupted moves, frame changes and resizing (#258).",

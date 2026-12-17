@@ -91,12 +91,11 @@ html[data-lssr-desktop="tiled"] { overflow: hidden; }
 #lssr-desktop .lssr-grip { display: none; width: 8px; height: 14px; margin-right: 4px; vertical-align: -2px; opacity: .55;
     background: radial-gradient(circle, currentColor 1.2px, transparent 1.6px) 0 0 / 4px 4px; }
 @media (hover: hover) {
-    #lssr-desktop .lssr-bar:hover .lssr-grip { display: inline-block; }
+    #lssr-desktop[data-editing] .lssr-bar:hover .lssr-grip { display: inline-block; }
     #lssr-desktop .lssr-tab { cursor: grab; }
 }
 #lssr-desktop:not([data-editing]) .lssr-splitter { pointer-events: none; }
 #lssr-desktop:not([data-editing]) .lssr-tab { cursor: pointer; touch-action: auto; }
-#lssr-desktop:not([data-editing]) .lssr-grip,
 #lssr-desktop:not([data-editing]) .lssr-handle:not(.lssr-edit) { display: none; }
 #lssr-desktop[data-editing] .lssr-splitter:not(:hover, :focus-visible, [data-near], [data-active]) {
     background: color-mix(in srgb, var(--lssr-primary) 60%, var(--lssr-line)); }
