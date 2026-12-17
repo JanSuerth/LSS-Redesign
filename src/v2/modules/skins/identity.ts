@@ -134,7 +134,7 @@ ${branded} #missions_outer #missions-panel-head.lssr-headed {
 /* Only Bootstrap panel bodies have the gutters that the lists extend into. */
 ${branded} #chat_panel_body:not(.panel-body) #mission_chat_messages,
 ${branded} #radio_panel_body:not(.panel-body) :is(#radio_messages, #radio_messages_important),
-${branded} #building_panel_body:not(.panel-body) :is(#building_list, #btn-group-building-select) { margin-inline: 0; }
+${branded} #building_panel_body:not(.panel-body) #building_list { margin-inline: 0; }
 
 ${branded} #lssr-desktop ${panels} {
     margin: 0; font: 700 var(--lssr-title-size)/1.2 var(--lssr-font); min-height: var(--lssr-size-head);
@@ -146,7 +146,6 @@ ${branded} #building_panel_heading:not(.big_map_window_head) {
     display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 6px; box-sizing: border-box;
 }
 ${branded} #building_panel_heading > h2 { margin: 0; flex: 1; font: inherit; color: inherit; }
-${branded} #building_panel_body > * + #btn-group-building-select { margin-top: 0; }
 ${branded} #lssr-desktop ${panels} .btn-default:not([style*="background"]) {
     background: var(--lssr-surface); color: var(--lssr-text); border-color: var(--lssr-line);
 }

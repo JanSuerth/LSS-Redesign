@@ -73,6 +73,30 @@ test.describe('mission editor', () => {
         await page.locator('#mw-edit').click();
     });
 
+    test('a divider at its limit does not fill the undo history or discard redo', async ({ page }) => {
+        const dialog = page.locator('.lssr-mw-editor');
+        const divider = dialog.locator('[data-kind=row] > .mwe-divider').first();
+        const undo = dialog.locator('.mwe-controls button').first();
+        const start = (await divider.boundingBox())!;
+        await divider.dblclick();
+        await expect(undo).toBeDisabled({ timeout: 1000 });
+        await page.mouse.move(start.x + 2, start.y + 100);
+        await page.mouse.down();
+        await page.mouse.move(2, start.y + 100, { steps: 4 });
+        await page.mouse.up();
+        const edge = (await divider.boundingBox())!.x;
+        expect(edge).toBeLessThan(start.x);
+        await divider.press('ArrowLeft');
+        await divider.press('ArrowRight');
+        expect((await divider.boundingBox())!.x).toBeGreaterThan(edge);
+        await undo.click();
+        await divider.press('ArrowLeft');
+        await expect(dialog.locator('.mwe-controls button').nth(1)).toBeEnabled();
+        await undo.click();
+        expect((await divider.boundingBox())!.x).toBeCloseTo(start.x, 0);
+        await expect(undo).toBeDisabled();
+    });
+
     test('scenario changes preserve the draft and active section, and reopening resets the sample', async ({ page }) => {
         const dialog = page.locator('dialog.lssr-mw-editor');
         const info = dialog.locator('.mwe-card[data-panel=info]');

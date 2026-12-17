@@ -340,3 +340,56 @@ for (const [path, heading, title] of [['/daily_bonuses', 'h2', 'Daily login'], [
         }
     });
 }
+
+test('settings remain clickable above a game window', async ({ page }) => {
+    await openWindow(page, '/missions/1');
+    await page.getByRole('button', { name: 'LSSR' }).click();
+    const backup = page.getByRole('dialog', { name: 'LSS-Redesign' }).getByRole('tab', { name: 'Backup' });
+    await backup.click({ timeout: 3000 });
+    await expect(backup).toHaveAttribute('aria-selected', 'true');
+});
+
+test('closing a frame mid-move cannot strand the next window at the native placeholder size', async ({ page }) => {
+    await openWindow(page, '/missions/1');
+    const box = page.locator('#lightbox_box');
+    const title = (await page.frameLocator('#lightbox_box iframe').locator('.lssr-bar-title').boundingBox())!;
+    await page.mouse.move(title.x + 30, title.y + title.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(title.x + 60, title.y + 24, { steps: 4 });
+    await expect(box.locator('iframe')).toHaveAttribute('data-lssr-move', /^(start|move) /u);
+    await box.evaluate(node => { (node as HTMLElement).style.display = 'none'; });
+    await page.mouse.up();
+    await openWindow(page, '/vehicles/1');
+    await expect.poll(async () => (await boxOf(page)).width).toBe(1210);
+});
+
+test('a recreated game window gets one set of resize edges and a fitted frame', async ({ page }) => {
+    await openWindow(page, '/missions/1');
+    await page.locator('#lightbox_box').evaluate(node => node.remove());
+    await openWindow(page, '/vehicles/1');
+    await expect(page.locator('#lightbox_box > .lssr-window-edge')).toHaveCount(8);
+    await expect.poll(async () => (await boxOf(page)).frameWidth).toBe(1208);
+});
+
+test('a window smaller than its preferred minimum stays inside the visible area when resized', async ({ page }) => {
+    await page.setViewportSize({ width: 620, height: 420 });
+    await openWindow(page, '/missions/1');
+    const edge = (await page.locator('#lightbox_box > [data-edge="s"]').boundingBox())!;
+    const from = { x: edge.x + edge.width / 2, y: edge.y + edge.height / 2 };
+    await drag(page, from, { x: from.x, y: from.y - 40 });
+    const box = await boxOf(page);
+    expect(box.y + box.height).toBeLessThanOrEqual(420);
+});
+
+test('a detached game window is tracked again when the same element returns', async ({ page }) => {
+    await openWindow(page, '/missions/1');
+    await page.locator('#lightbox_box').evaluate(async node => {
+        node.remove();
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        document.body.append(node);
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        (node as HTMLElement).style.width = '100px';
+    });
+    await expect.poll(async () => (await boxOf(page)).width, { timeout: 2000 }).toBe(1210);
+    await expect(page.locator('#lightbox_box > .lssr-window-edge')).toHaveCount(8);
+});

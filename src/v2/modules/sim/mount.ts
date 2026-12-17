@@ -60,11 +60,22 @@ export function mountList(doc: Document, missionsOuter: Element): () => void {
         const total = holder.querySelector('[id^="mission_patient_summary_"]')?.textContent?.match(/\d+/u)?.[0];
         return total ? Number(total) : holder.querySelectorAll(':scope > [id^="patient_"]').length;
     };
+    let pending = false;
     const sync = () => {
         frame = 0;
+        // A hidden stack has no offset parents. Count once it is shown, not as an empty list.
+        pending = listBody.getClientRects().length === 0;
+        if (pending) {
+            // Entries received in the background are no longer new when the tab opens.
+            for (const entry of listBody.querySelectorAll('.missionSideBarEntry')) known.add(entry);
+            return;
+        }
         let shown = 0;
         let shownPatients = 0;
-        for (const entry of listBody.querySelectorAll<HTMLElement>('.missionSideBarEntry')) {
+        // Read visibility for the whole batch before changing any row's style.
+        const entries = [...listBody.querySelectorAll<HTMLElement>('.missionSideBarEntry')];
+        const visible = entries.map(entry => !entry.classList.contains('hidden') && entry.offsetParent !== null);
+        for (const [index, entry] of entries.entries()) {
             const panel = entry.querySelector(':scope > .panel');
             if (!known.has(entry)) {
                 known.add(entry);
@@ -78,10 +89,9 @@ export function mountList(doc: Document, missionsOuter: Element): () => void {
                     timers.add(timer);
                 }
             }
-            const visible = !entry.classList.contains('hidden') && entry.offsetParent !== null;
             if (panel) {
                 const patients = patientsOf(panel);
-                if (visible) {
+                if (visible[index]) {
                     shown += 1;
                     shownPatients += patients;
                 }
@@ -102,10 +112,13 @@ export function mountList(doc: Document, missionsOuter: Element): () => void {
         if (!foot.isConnected) listBody.after(foot);
     };
     const schedule = () => { frame ||= requestAnimationFrame(sync); };
+    const resize = new ResizeObserver(() => { if (pending) schedule(); });
+    resize.observe(listBody);
     const observer = new MutationObserver(schedule);
     observer.observe(listBody, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
     sync();
     return () => {
+        resize.disconnect();
         observer.disconnect();
         cancelAnimationFrame(frame);
         for (const timer of timers) clearTimeout(timer);

@@ -6,7 +6,7 @@ export type Want = (node: Element, attribute: string, value: string) => void;
 type Observe = (node: Element | null | undefined, deep?: boolean) => void;
 
 const attributeFilter = ['class', 'style', 'src', 'href', 'role', 'alt', 'title', 'aria-label', 'aria-labelledby',
-    'aria-valuemin', 'aria-valuemax', 'aria-valuenow'];
+    'aria-pressed', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow'];
 
 /**
  * Collects wanted names and refreshes the watched nodes after every pass. A watch can include a

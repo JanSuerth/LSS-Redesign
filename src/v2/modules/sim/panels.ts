@@ -39,7 +39,8 @@ ${panels} .dropdown-menu > li > a:is(:hover, :focus) { background: var(--lssr-pr
    toggle (buildings.js) opens the vehicle list below it, where every vehicle has the same width.
    Rows the game hides with an inline style stay hidden. No content-visibility: with thousands of stations it made the
    game's on-scroll vehicle loading spin and froze the page. */
-${on} #buildings_outer #building_list { margin: 0 -15px; padding: 0; list-style: none; }
+${on} #buildings_outer #building_list { margin: 0; padding: 0; list-style: none; }
+${on} #building_panel_body.panel-body #building_list { margin-inline: -15px; }
 ${on} #buildings_outer #building_list > .building_list_li { padding: 6px 12px; border-block-end: 1px solid var(--lssr-line); background: none; }
 ${on} #buildings_outer #building_list > .building_list_li:not([style*="none"]) {
     display: grid; grid-template-columns: 24px minmax(min(6em, 100%), 1fr) minmax(0, auto) auto; grid-template-areas: "toggle name summary details" "list list list list";

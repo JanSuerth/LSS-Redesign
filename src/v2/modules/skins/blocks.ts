@@ -151,6 +151,9 @@ body[data-lssr-skin] #building-list-header-search .search-station-input { float:
 body[data-lssr-skin] #buildings_outer #btn-group-building-select {
     display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; margin: -15px -15px 0; padding: 0 8px;
     border-bottom: 1px solid var(--lssr-line); }
+/* Only Bootstrap bodies have gutters. Keep any native controls above the filters clear. */
+body[data-lssr-skin] #building_panel_body:not(.panel-body) #btn-group-building-select { margin: 0; }
+body[data-lssr-skin] #building_panel_body > * + #btn-group-building-select { margin-top: 0; }
 body[data-lssr-skin] #buildings_outer #btn-group-building-select > .building_selection {
     flex: none; min-height: 30px; margin: 0 0 -1px; padding: 5px 8px 3px; border: 0; border-bottom: 2px solid transparent;
     border-radius: 0; background: transparent; color: var(--lssr-muted); font: 400 12px/20px var(--lssr-font); float: none; }
