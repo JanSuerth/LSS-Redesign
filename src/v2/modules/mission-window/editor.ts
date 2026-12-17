@@ -115,7 +115,6 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
     modal.append(el('style', '', previewCss() + editorCss), canvas, tool);
     doc.body.append(modal);
     modal.showModal();
-    const stopWatching = floatTool(modal, tool, handle, corner, !!draft.simMode);
     modal.addEventListener('keydown', event => {
         if (event.key === 'Escape') {
             event.preventDefault();
@@ -811,4 +810,5 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
     }
 
     refresh();
+    const stopWatching = floatTool(modal, tool, handle, corner, !!draft.simMode);
 }

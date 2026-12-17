@@ -35,17 +35,20 @@ export function startBox(doc: Document, store: Store) {
         return { x: left, y: top, width, height };
     };
 
+    // The game can rewrite or replace a frame without changing its box.
+    const fitFrames = () => {
+        const width = box.clientWidth + 'px';
+        const height = box.clientHeight + 'px';
+        for (const frame of box.querySelectorAll<HTMLIFrameElement>(':scope > iframe')) {
+            if (frame.style.width !== width) frame.style.width = width;
+            if (frame.style.height !== height) frame.style.height = height;
+        }
+        observer?.takeRecords();
+    };
     /** Sets the box and lets the frames follow it; our own changes are not mistaken for the game's. */
     const place = (rect: Box) => {
         Object.assign(box.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.width}px`, height: `${rect.height}px` });
-        const border = box.offsetWidth - box.clientWidth;
-        const borderY = box.offsetHeight - box.clientHeight;
-        for (const frame of box.querySelectorAll<HTMLIFrameElement>(':scope > iframe')) {
-            const width = rect.width - border;
-            const height = rect.height - borderY;
-            Object.assign(frame.style, { width: `${width}px`, height: `${height}px` });
-        }
-        observer?.takeRecords();
+        fitFrames();
     };
     const save = () => {
         savePlace(store, typeNow(), toShares(rectOf(), view()));
@@ -58,6 +61,7 @@ export function startBox(doc: Document, store: Store) {
         const now = rectOf();
         const rect = fit(remembered ? fromShares(remembered, view()) : defaultBox(area()), area(), minimumSizes[type]);
         if ((['x', 'y', 'width', 'height'] as const).some(key => Math.abs(rect[key] - now[key]) >= 1)) place(rect);
+        else fitFrames();
     };
 
     const controls = resizeEdges(doc, { rect: rectOf, place, save }, area, () => minimumSizes[typeNow()]);

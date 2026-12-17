@@ -10,13 +10,19 @@ export function floatTool(dialog: HTMLDialogElement, tool: HTMLElement, handle: 
     const store = storeFor(doc.location.hostname);
     const saved = store.get(positionKey) as Partial<Box> | null;
     const area = () => ({ x: 0, y: 0, width: dialog.clientWidth, height: dialog.clientHeight });
-    // Clear the SimModus tab strip and reply field until the player chooses a position.
-    const top = sim ? 96 : 24;
-    const height = Math.min(sim ? 400 : 524, dialog.clientHeight - top - (sim ? 108 : 0));
-    let box = { width: 322, height, x: dialog.clientWidth - 338, y: top };
-    if (saved && [saved.width, saved.height, saved.x, saved.y].every(n => Number.isFinite(n))) {
-        box = { x: saved.x!, y: saved.y!, width: saved.width!, height: saved.height! };
+    // The preview's dispatch row can wrap, depending on the language and available width.
+    function initial() {
+        const alarm = sim ? dialog.querySelector('[data-mwe-node="alert_btn"]') : null;
+        const top = sim ? Math.max(96, Math.ceil(alarm?.getBoundingClientRect().bottom ?? 0) + 6) : 24;
+        const height = Math.min(sim ? 400 : 524, dialog.clientHeight - top - (sim ? 108 : 0));
+        return { width: 322, height, x: dialog.clientWidth - 338, y: top };
     }
+    // Temporary viewport constraints must not overwrite the player's chosen rectangle.
+    let preferred: Box | undefined;
+    if (saved && [saved.width, saved.height, saved.x, saved.y].every(n => Number.isFinite(n))) {
+        preferred = { x: saved.x!, y: saved.y!, width: saved.width!, height: saved.height! };
+    }
+    let box: Box;
     function place(next: Box) {
         box = fit(next, area(), minimum);
         Object.assign(tool.style, {
@@ -26,6 +32,7 @@ export function floatTool(dialog: HTMLDialogElement, tool: HTMLElement, handle: 
     function adjust(start: Box, dx: number, dy: number, resizing: boolean) {
         place(resizing ? resizeBox(start, 'se', dx, dy, area(), minimum)
             : { ...start, x: start.x + dx, y: start.y + dy });
+        preferred = box;
     }
     for (const control of [handle, corner]) {
         control.onpointerdown = event => {
@@ -39,7 +46,7 @@ export function floatTool(dialog: HTMLDialogElement, tool: HTMLElement, handle: 
             };
             control.onlostpointercapture = () => {
                 control.onpointermove = null;
-                store.set(positionKey, box);
+                if (preferred) store.set(positionKey, preferred);
             };
         };
         control.onkeydown = event => {
@@ -48,11 +55,12 @@ export function floatTool(dialog: HTMLDialogElement, tool: HTMLElement, handle: 
             if (!dx && !dy) return;
             event.preventDefault();
             adjust(box, dx * 12, dy * 12, control === corner);
-            store.set(positionKey, box);
+            if (preferred) store.set(positionKey, preferred);
         };
     }
-    place(box);
-    const observer = new ResizeObserver(() => place(box));
+    const restore = () => place(preferred ?? initial());
+    restore();
+    const observer = new ResizeObserver(restore);
     observer.observe(dialog);
     return () => observer.disconnect();
 }

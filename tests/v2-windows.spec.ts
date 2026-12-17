@@ -393,3 +393,51 @@ test('a detached game window is tracked again when the same element returns', as
     await expect.poll(async () => (await boxOf(page)).width, { timeout: 2000 }).toBe(1210);
     await expect(page.locator('#lightbox_box > .lssr-window-edge')).toHaveCount(8);
 });
+
+test('the game can replace or resize just the frame while the box keeps its place', async ({ page }) => {
+    await openWindow(page, '/missions/1');
+    const before = await boxOf(page);
+    const frame = page.locator('#lightbox_box > iframe');
+    await frame.evaluate(node => { Object.assign(node.style, { width: '98px', height: '68px' }); });
+    await expect.poll(() => boxOf(page), { timeout: 1500 }).toEqual(before);
+    await frame.evaluate(node => {
+        const replacement = node.cloneNode(false) as HTMLIFrameElement;
+        Object.assign(replacement.style, { width: '98px', height: '68px' });
+        node.replaceWith(replacement);
+    });
+    await expect(frame).toHaveAttribute('data-lssr-bar', '');
+    await expect.poll(() => boxOf(page), { timeout: 1500 }).toEqual(before);
+});
+
+test('removing a window during a resize releases pointer input for later frames', async ({ page }) => {
+    await openWindow(page, '/missions/1');
+    const edge = (await page.locator('#lightbox_box > [data-edge="e"]').boundingBox())!;
+    await page.mouse.move(edge.x + edge.width / 2, edge.y + edge.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(edge.x - 50, edge.y + edge.height / 2, { steps: 4 });
+    await page.locator('#lightbox_box').evaluate(node => node.remove());
+    await page.mouse.up();
+    await openWindow(page, '/vehicles/1');
+    await expect(page.locator('#lightbox_box iframe')).toHaveCSS('pointer-events', 'auto', { timeout: 1500 });
+});
+
+test('losing pointer capture while moving a frame releases the title bar', async ({ page }) => {
+    await openWindow(page, '/missions/1');
+    const frame = page.frameLocator('#lightbox_box iframe');
+    const bar = frame.locator('.lssr-frame-bar');
+    const title = (await frame.locator('.lssr-bar-title').boundingBox())!;
+    await bar.evaluate(node => node.addEventListener('gotpointercapture', event => {
+        node.setAttribute('data-test-captured', '');
+        node.releasePointerCapture((event as PointerEvent).pointerId);
+    }, { once: true }));
+    await page.mouse.move(title.x + 30, title.y + title.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(title.x + 60, title.y + 24, { steps: 6 });
+    await expect(bar).toHaveAttribute('data-test-captured', '');
+    await expect(frame.locator('html')).not.toHaveAttribute('data-lssr-moving', '', { timeout: 1000 });
+    await page.mouse.move(1, 1);
+    await page.mouse.up();
+    await expect(frame.locator('html')).not.toHaveAttribute('data-lssr-moving', '', { timeout: 1500 });
+    await page.setViewportSize({ width: 900, height: 600 });
+    await expect.poll(async () => (await boxOf(page)).width).toBeLessThanOrEqual(900);
+});

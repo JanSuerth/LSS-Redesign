@@ -134,6 +134,7 @@ dialog.lssr-mw-editor {
 .lssr-mw-editor .mwe-line span { margin-right:auto; overflow-wrap:anywhere; }
 .lssr-mw-editor .mwe-line :is(input,select) { max-width:50%; min-width:0; }
 .lssr-mw-editor .mwe-line input[type=number] { width:65px; margin-left:auto; }
+.lssr-mw-editor .mwe-line input[type=number][placeholder] { width:116px; flex:none; }
 .lssr-mw-editor .mwe-line input[type=text]:first-child { width:44px; }
 .lssr-mw-editor .mwe-line input[type=text]:nth-child(2) { flex:1; }
 .lssr-mw-editor .mwe-section > details summary { overflow-wrap:anywhere; }

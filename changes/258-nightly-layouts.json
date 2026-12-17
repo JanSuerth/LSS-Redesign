@@ -4,6 +4,8 @@
     "Desktop: protect saved layouts when all panels are hidden, explain the 30-layout limit and keep preset names and mission counters readable in narrow panels (#258).",
     "Desktop: scroll to panels in oversized layouts, move dividers from their visible position and dock panels when the finished layout fits (#258).",
     "Windows: keep settings above game windows and restore window sizes after interrupted moves, frame changes and resizing (#258).",
+    "Windows: keep the contents fitted after a frame replacement and release pointer input when a window disappears during resizing (#258).",
+    "Mission editor: restore the tool position after the browser grows again, keep the dispatch preview and size hints readable and preserve fixed panel sizes when docking (#258).",
     "Overview: keep station filters clear of other controls, announce panel names and filter states, and refresh mission totals efficiently when lists change or return to view (#258).",
     "Mission window: preserve undo and redo when a divider cannot move, follow replacement navigation links and remove the misleading S shortcut from the siren toggle (#258).",
     "First Responder: use the visible dispatch button in SimModus and reserve A, D, X, S, E, W and N for the game. Choose another shortcut if you used one of these keys (#258).",

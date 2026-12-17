@@ -75,7 +75,7 @@ function removeChild(parent: Group, index: number) {
     if (start) parent.initial = Math.max(0, parent.children.indexOf(start));
 }
 
-function insertTab(parent: Group, at: number, item: Item) {
+function insertChild(parent: Group, at: number, item: Item) {
     slots(parent);
     if (parent.initial !== undefined && parent.initial >= at) parent.initial++;
     parent.children.splice(at, 0, item);
@@ -165,7 +165,16 @@ export function dock(layout: Layout, item: Item, target: Tree, zone: Zone) {
             reorder(group, oldIndex, pos.index);
             return;
         }
-        insertTab(group, at, item);
+        insertChild(group, at, item);
+    } else if (pos.parent?.kind === kind && (pos.parent.sizes?.[pos.index]?.endsWith('px')
+        || pos.parent.limits?.[pos.index]?.endsWith('px'))) {
+        // A new split inside a fixed track would squeeze both panels into the old limit.
+        const at = pos.index + (before ? 0 : 1);
+        if (source?.parent === pos.parent) {
+            reorder(pos.parent, oldIndex, at > oldIndex ? at - 1 : at);
+            return;
+        }
+        insertChild(pos.parent, at, item);
     } else {
         const split: Group = { kind, children: before ? [item, target] : [target, item] };
         if (pos.parent) pos.parent.children[pos.index] = split;
