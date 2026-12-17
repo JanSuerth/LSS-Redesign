@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Leitstellenspiel – Kartenlayout
 // @namespace    lss-kartenlayout
-// @version      2.0.6
+// @version      2.0.16
 // @name:ach     LSS-Redesign
 // @name:af      LSS-Redesign
 // @name:am      LSS-Redesign
@@ -162,220 +162,265 @@
 // @grant        unsafeWindow
 // ==/UserScript==
 
-(async function loadRelease({ channel: initial, version, publicKey }) {
-    const automatic = 'lssr2:release:automatic';
+(options => {
+var lssrInstaller = (() => {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+  // <stdin>
+  var stdin_exports = {};
+  __export(stdin_exports, {
+    loadRelease: () => loadRelease
+  });
+
+  // src/v2/release/loader.ts
+  async function loadRelease({ channel: initial, version, publicKey }) {
+    const automatic = "lssr2:release:automatic";
     const autoCheck = () => GM_getValue(automatic) !== false;
-    const setAutoCheck = enabled => GM_setValue(automatic, enabled === true);
-    const preference = 'lssr2:release:channel';
-    const valid = value => value === 'stable' || value === 'nightly';
+    const setAutoCheck = (enabled) => GM_setValue(automatic, enabled === true);
+    const preference = "lssr2:release:channel";
+    const valid = (value) => value === "stable" || value === "nightly";
     function selected() {
-        try {
-            const saved = GM_getValue(preference);
-            if (saved === 'beta') return 'nightly';
-            return valid(saved) ? saved : initial;
-        } catch {
-            return initial;
-        }
+      try {
+        const saved = GM_getValue(preference);
+        if (saved === "beta") return "nightly";
+        return valid(saved) ? saved : initial;
+      } catch {
+        return initial;
+      }
     }
     function watch(listener) {
-        if (typeof GM_addValueChangeListener === 'function') {
-            GM_addValueChangeListener(preference, (_key, _old, _next, remote) => {
-                if (remote) listener();
-            });
-        }
+      if (typeof GM_addValueChangeListener === "function") {
+        GM_addValueChangeListener(preference, (_key, _old, _next, remote) => {
+          if (remote) listener();
+        });
+      }
     }
     const channel = selected();
-    const cacheKey = target => 'lssr2:release:' + target;
+    const cacheKey = (target) => "lssr2:release:" + target;
     const cache = cacheKey(channel);
-    const releases = 'https://github.com/JanSuerth/LSS-Redesign/releases/';
-    const index = 'https://api.github.com/repos/JanSuerth/LSS-Redesign/releases?per_page=30';
-    const checked = cache + ':checked';
-    const retry = cache + ':retry';
+    const releases = "https://github.com/JanSuerth/LSS-Redesign/releases/";
+    const index = "https://api.github.com/repos/JanSuerth/LSS-Redesign/releases?per_page=30";
+    const checked = cache + ":checked";
+    const retry = cache + ":retry";
     const encoder = new TextEncoder();
     const newer = (a, b) => {
-        const left = a.split('.').map(Number);
-        const right = b.split('.').map(Number);
-        return (left[0] - right[0] || left[1] - right[1] || left[2] - right[2]) > 0;
+      const left = a.split(".").map(Number);
+      const right = b.split(".").map(Number);
+      return (left[0] - right[0] || left[1] - right[1] || left[2] - right[2]) > 0;
     };
-
-    /** @returns {Promise<string>} */
     function download(url) {
-        return new Promise((resolve, reject) => {
-            const fail = () => reject(new Error('Release unavailable'));
-            GM_xmlhttpRequest({
-                method: 'GET', url, anonymous: true, timeout: 10000, overrideMimeType: 'text/plain; charset=utf-8',
-                onload: response => response.status === 200 ? resolve(response.responseText) : fail(),
-                onerror: fail, ontimeout: fail, onabort: fail,
-            });
+      return new Promise((resolve, reject) => {
+        const fail = () => reject(new Error("Release unavailable"));
+        GM_xmlhttpRequest({
+          method: "GET",
+          url,
+          anonymous: true,
+          timeout: 1e4,
+          overrideMimeType: "text/plain; charset=utf-8",
+          onload: (response) => response.status === 200 ? resolve(response.responseText) : fail(),
+          onerror: fail,
+          ontimeout: fail,
+          onabort: fail
         });
+      });
     }
-
-    async function authentic(manifest, target) {
-        if (manifest?.schema !== 1 || manifest.channel !== target ||
-            typeof manifest.version !== 'string' || !/^2\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/u.test(manifest.version) ||
-            newer(version, manifest.version) || typeof manifest.sha256 !== 'string' ||
-            !/^[a-f0-9]{64}$/u.test(manifest.sha256) || typeof manifest.signature !== 'string' ||
-            !/^[A-Za-z0-9+/]{86}==$/u.test(manifest.signature)) return false;
-        const key = await crypto.subtle.importKey('jwk', publicKey,
-            { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
-        const signature = Uint8Array.from(atob(manifest.signature), c => c.charCodeAt(0));
-        const message = JSON.stringify(['lssr-v2', 1, target, manifest.version, manifest.sha256]);
-        return crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, signature, encoder.encode(message));
+    async function verifyManifest(value, target) {
+      if (!value || typeof value !== "object") return;
+      const manifest = value;
+      if (manifest?.schema !== 1 || manifest.channel !== target || typeof manifest.version !== "string" || !/^2\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/u.test(manifest.version) || newer(version, manifest.version) || typeof manifest.sha256 !== "string" || !/^[a-f0-9]{64}$/u.test(manifest.sha256) || typeof manifest.signature !== "string" || !/^[A-Za-z0-9+/]{86}==$/u.test(manifest.signature)) return;
+      const key = await crypto.subtle.importKey(
+        "jwk",
+        publicKey,
+        { name: "ECDSA", namedCurve: "P-256" },
+        false,
+        ["verify"]
+      );
+      const signature = Uint8Array.from(atob(manifest.signature), (c) => c.charCodeAt(0));
+      const message = JSON.stringify(["lssr-v2", 1, target, manifest.version, manifest.sha256]);
+      if (await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, signature, encoder.encode(message))) {
+        return manifest;
+      }
     }
-
     async function matches(source, manifest) {
-        if (typeof source !== 'string') return false;
-        const hash = await crypto.subtle.digest('SHA-256', encoder.encode(source));
-        return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('') === manifest.sha256;
+      const hash = await crypto.subtle.digest("SHA-256", encoder.encode(source));
+      return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("") === manifest.sha256;
     }
-
-    // An opt-in to previews still includes Stable. Compare only verified releases.
     let invalidNightly;
     async function readCache(target) {
-        const entry = GM_getValue(cacheKey(target));
-        if (!await authentic(entry?.manifest, target)) return;
-        const source = await matches(entry.source, entry.manifest) ? entry.source : undefined;
-        if (target === 'nightly') invalidNightly = source ? undefined : entry.manifest.version;
-        return { manifest: entry.manifest, source };
+      const entry = GM_getValue(cacheKey(target));
+      const manifest = await verifyManifest(entry?.manifest, target);
+      if (!manifest) return;
+      const bytes = entry?.source;
+      const source = typeof bytes === "string" && await matches(bytes, manifest) ? bytes : void 0;
+      if (target === "nightly") invalidNightly = source ? void 0 : manifest.version;
+      return { manifest, source };
     }
-
+    function runnable(entry) {
+      return Boolean(entry?.source);
+    }
     function latest(stable, nightly) {
-        // Keep signed version floors for repair, but only run bytes that passed the digest check.
-        if (!stable?.source) return nightly?.source ? nightly : undefined;
-        return nightly?.source && newer(nightly.manifest.version, stable.manifest.version) ? nightly : stable;
+      if (!runnable(stable)) return runnable(nightly) ? nightly : void 0;
+      return runnable(nightly) && newer(nightly.manifest.version, stable.manifest.version) ? nightly : stable;
     }
-
     async function newestNightly(manual) {
-        // GitHub's anonymous API quota is shared by browsers on the same network.
-        const key = cacheKey('nightly') + ':index';
-        const saved = GM_getValue(key);
-        const age = Date.now() - saved?.time;
-        const pattern = /^v(2\.(?:0|[1-9]\d{0,7})\.(?:0|[1-9]\d{0,7}))-nightly$/u;
-        if (!manual && saved?.installer === version && age >= 0 && age < 3600000) {
-            if (saved.tag === null) return;
-            const cached = typeof saved.tag === 'string' && pattern.exec(saved.tag)?.[1];
-            if (cached) return cached;
-        }
-        const list = JSON.parse(await download(index));
-        let best;
-        for (const item of list) {
-            if (!item.prerelease || item.draft || typeof item.tag_name !== 'string') continue;
-            const candidate = pattern.exec(item.tag_name)?.[1];
-            if (candidate && (!best || newer(candidate, best))) best = candidate;
-        }
-        GM_setValue(key, { installer: version, time: Date.now(), tag: best ? 'v' + best + '-nightly' : null });
-        return best;
+      const key = cacheKey("nightly") + ":index";
+      const saved = GM_getValue(key);
+      const age = saved?.time === void 0 ? Number.NaN : Date.now() - saved.time;
+      const pattern = /^v(2\.(?:0|[1-9]\d{0,7})\.(?:0|[1-9]\d{0,7}))-nightly$/u;
+      if (!manual && saved?.installer === version && age >= 0 && age < 36e5) {
+        if (saved.tag === null) return;
+        const cached = typeof saved.tag === "string" && pattern.exec(saved.tag)?.[1];
+        if (cached) return cached;
+      }
+      const list = JSON.parse(await download(index));
+      let best;
+      for (const item of list) {
+        if (!item.prerelease || item.draft || typeof item.tag_name !== "string") continue;
+        const candidate = pattern.exec(item.tag_name)?.[1];
+        if (candidate && (!best || newer(candidate, best))) best = candidate;
+      }
+      GM_setValue(key, { installer: version, time: Date.now(), tag: best ? "v" + best + "-nightly" : null });
+      return best;
     }
-
     async function refresh(target, previous, manual) {
-        const key = cacheKey(target);
-        const preview = target === 'nightly' ? await newestNightly(manual) : undefined;
-        if (target === 'nightly' && (!preview || newer(version, preview))) return null;
-        const base = releases + (preview ? 'download/v' + preview + '-nightly/' : 'latest/download/');
-        const manifest = JSON.parse(await download(base + 'manifest.json'));
-        if (preview && manifest.version !== preview) return;
-        if (!await authentic(manifest, target)) return;
-        if (previous && newer(previous.manifest.version, manifest.version)) return;
-        if (previous?.manifest.version === manifest.version) {
-            if (previous.manifest.sha256 !== manifest.sha256) return;
-            if (previous.source) return previous;
-        }
-        const source = await download(base + 'module.js');
-        if (!await matches(source, manifest)) return;
-        const current = GM_getValue(key);
-        if (current?.manifest?.version !== previous?.manifest.version &&
-            await authentic(current?.manifest, target) && newer(current.manifest.version, manifest.version)) return;
-        const entry = { manifest, source };
-        GM_setValue(key, entry);
-        if (target === 'nightly') invalidNightly = undefined;
-        return entry;
+      const key = cacheKey(target);
+      const preview = target === "nightly" ? await newestNightly(manual) : void 0;
+      if (target === "nightly" && (!preview || newer(version, preview))) return null;
+      const base = releases + (preview ? "download/v" + preview + "-nightly/" : "latest/download/");
+      const payload = JSON.parse(await download(base + "manifest.json"));
+      if (preview && payload?.version !== preview) return;
+      const manifest = await verifyManifest(payload, target);
+      if (!manifest) return;
+      if (previous && newer(previous.manifest.version, manifest.version)) return;
+      if (previous?.manifest.version === manifest.version) {
+        if (previous.manifest.sha256 !== manifest.sha256) return;
+        if (previous.source) return previous;
+      }
+      const source = await download(base + "module.js");
+      if (!await matches(source, manifest)) return;
+      const current = GM_getValue(key);
+      if (current?.manifest?.version !== previous?.manifest.version) {
+        const verified = await verifyManifest(current?.manifest, target);
+        if (verified && newer(verified.version, manifest.version)) return;
+      }
+      const entry = { manifest, source };
+      GM_setValue(key, entry);
+      if (target === "nightly") invalidNightly = void 0;
+      return entry;
     }
-
     async function cachedFor(target) {
-        const stable = await readCache('stable');
-        const nightly = target === 'nightly' ? await readCache('nightly') : undefined;
-        return { stable, nightly, best: latest(stable, nightly) };
+      const stable = await readCache("stable");
+      const nightly = target === "nightly" ? await readCache("nightly") : void 0;
+      return { stable, nightly, best: latest(stable, nightly) };
     }
-
     async function update(target, entries, manual = false) {
-        const check = async (name, previous) => {
-            try { return await refresh(name, previous, manual); } catch { return undefined; }
-        };
-        const [stable, nightly] = await Promise.all([
-            check('stable', entries.stable),
-            target === 'nightly' ? check('nightly', entries.nightly) : undefined,
-        ]);
-        if (manual && target === 'nightly' && nightly === undefined) return;
-        const found = latest(stable, nightly);
-        if (!found || (entries.best && newer(entries.best.manifest.version, found.manifest.version))) return;
-        GM_setValue(cacheKey(target) + ':checked', Date.now());
-        return found;
-    }
-
-    async function choose(target) {
-        if (!valid(target)) return false;
-        const entries = await cachedFor(target);
-        if (target !== channel || !entries.best) {
-            const found = await update(target, entries, true);
-            if (!found && !entries[target]?.source) return false;
+      const check2 = async (name, previous) => {
+        try {
+          return await refresh(name, previous, manual);
+        } catch {
+          return void 0;
         }
-        GM_setValue(preference, target);
-        return true;
+      };
+      const [stable, nightly] = await Promise.all([
+        check2("stable", entries.stable),
+        target === "nightly" ? check2("nightly", entries.nightly) : void 0
+      ]);
+      if (manual && target === "nightly" && nightly === void 0) return;
+      const found = latest(stable, nightly);
+      if (!found || entries.best && newer(entries.best.manifest.version, found.manifest.version)) return;
+      GM_setValue(cacheKey(target) + ":checked", Date.now());
+      return found;
     }
-
+    async function choose(target) {
+      if (!valid(target)) return false;
+      const entries = await cachedFor(target);
+      if (target !== channel || !entries.best) {
+        const found = await update(target, entries, true);
+        if (!found && !entries[target]?.source) return false;
+      }
+      GM_setValue(preference, target);
+      return true;
+    }
     function previewReady() {
-        // Only a UI hint. Execution always re-verifies the cache.
-        const nightly = GM_getValue(cacheKey('nightly'))?.manifest?.version;
-        const stable = GM_getValue(cacheKey('stable'))?.manifest?.version ?? version;
-        return typeof nightly === 'string' && nightly !== invalidNightly && newer(nightly, stable);
+      const nightly = GM_getValue(cacheKey("nightly"))?.manifest?.version;
+      const stable = GM_getValue(cacheKey("stable"))?.manifest?.version ?? version;
+      return typeof nightly === "string" && nightly !== invalidNightly && newer(nightly, stable);
     }
-
     async function check() {
-        const target = selected();
-        const release = await update(target, await cachedFor(target), true);
-        return release?.manifest;
+      const target = selected();
+      const release = await update(target, await cachedFor(target), true);
+      return release?.manifest;
     }
-
     function run({ source, manifest }) {
-        // Function has no access to the installer's lexical grants. Pass only the ones the v2 bundle uses.
-        const start = new Function('GM_getValue', 'GM_setValue', 'GM_addValueChangeListener', 'GM_addStyle',
-            'unsafeWindow', 'LSSR_CHANNELS', 'LSSR_ACTIVE_CHANNEL', source);
-        start(GM_getValue, GM_setValue,
-            typeof GM_addValueChangeListener === 'function' ? GM_addValueChangeListener : undefined,
-            typeof GM_addStyle === 'function' ? GM_addStyle : undefined,
-            typeof unsafeWindow === 'undefined' ? window : unsafeWindow, { selected, choose, watch, previewReady, check, autoCheck, setAutoCheck }, manifest.channel);
+      const start = new Function(
+        "GM_getValue",
+        "GM_setValue",
+        "GM_addValueChangeListener",
+        "GM_addStyle",
+        "unsafeWindow",
+        "LSSR_CHANNELS",
+        "LSSR_ACTIVE_CHANNEL",
+        source
+      );
+      start(
+        GM_getValue,
+        GM_setValue,
+        typeof GM_addValueChangeListener === "function" ? GM_addValueChangeListener : void 0,
+        typeof GM_addStyle === "function" ? GM_addStyle : void 0,
+        typeof unsafeWindow === "undefined" ? window : unsafeWindow,
+        { selected, choose, watch, previewReady, check, autoCheck, setAutoCheck },
+        manifest.channel
+      );
     }
-
     let coldPending = false;
     try {
-        const entries = await cachedFor(channel);
-        const cached = entries.best?.source;
-        if (cached) {
-            try {
-                run(entries.best);
-            } catch {
-                // A partially started release must not run twice or prevent a later fix reaching the cache.
-                console.warn('LSS-Redesign v2: cached release failed to start.');
-            }
+      const entries = await cachedFor(channel);
+      const cached = entries.best;
+      if (cached) {
+        try {
+          run(cached);
+        } catch {
+          console.warn("LSS-Redesign v2: cached release failed to start.");
         }
-        if (cached && !autoCheck()) return;
-        // Keep cold-start retries separate so a recent successful check never delays cache repair.
-        const age = Date.now() - GM_getValue(cached ? checked : retry, 0);
-        if (age >= 0 && age < (cached ? 300000 : 30000)) return;
-        if (cached) GM_setValue(checked, Date.now());
-        // A frame opening during the first download still needs its own startup.
-        coldPending = !cached;
-        const release = await update(channel, entries);
-        if (!cached && release) {
-            coldPending = false;
-            run(release);
-        }
+      }
+      if (cached && !autoCheck()) return;
+      const age = Date.now() - GM_getValue(cached ? checked : retry, 0);
+      if (age >= 0 && age < (cached ? 3e5 : 3e4)) return;
+      if (cached) GM_setValue(checked, Date.now());
+      coldPending = !cached;
+      const release = await update(channel, entries);
+      if (!cached && release) {
+        coldPending = false;
+        run(release);
+      }
     } catch {
-        // No network, invalid JSON or unavailable storage: keep the current page and never log response data.
-        console.warn('LSS-Redesign v2: release unavailable.');
+      console.warn("LSS-Redesign v2: release unavailable.");
     } finally {
-        if (coldPending) {
-            try { GM_setValue(retry, Date.now()); } catch { /* Storage is unavailable. */ }
+      if (coldPending) {
+        try {
+          GM_setValue(retry, Date.now());
+        } catch {
         }
+      }
     }
-})({"channel":"stable","version":"2.0.6","publicKey":{"kty":"EC","crv":"P-256","x":"pTcfeP4HhRDqW0vxzfZ9_zpQPD7ooFKlmIGzcQ9lQ7E","y":"9arF5vwOzEj8FaCRz4uIU_sphXgCTbykSZqqOjSH0Sw"}});
+  }
+  return __toCommonJS(stdin_exports);
+})();
+return lssrInstaller.loadRelease(options);
+})({"channel":"stable","version":"2.0.16","publicKey":{"kty":"EC","crv":"P-256","x":"pTcfeP4HhRDqW0vxzfZ9_zpQPD7ooFKlmIGzcQ9lQ7E","y":"9arF5vwOzEj8FaCRz4uIU_sphXgCTbykSZqqOjSH0Sw"}});
