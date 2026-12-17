@@ -1,0 +1,54 @@
+name: Project quality
+
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  assess:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npx playwright install chromium
+      - run: npm run extension:setup
+        env:
+          TAMPERMONKEY_SHA256: b5167937817e636adeba462ed9bf9b32ff01c2888f78a9afc6aa4f8e655fe872
+      - name: Restore the last scheduled measurement on main
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          candidates=$(gh run list --workflow quality.yml --branch main --event schedule --status completed \
+            --limit 5 --json databaseId --jq '.[].databaseId')
+          for previous in $candidates; do
+            dir="$RUNNER_TEMP/quality-$previous"
+            if gh run download "$previous" --name quality-snapshot --dir "$dir" && [[ -s "$dir/latest.json" ]]; then
+              echo "QUALITY_BASELINE=$dir/latest.json" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          done
+          echo "::warning::No previous quality snapshot available"
+      - run: npm run quality
+      - name: Store aggregate counts for the next run
+        if: always() && github.event_name == 'schedule'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: quality-snapshot
+          path: .local/quality/latest.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
