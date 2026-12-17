@@ -412,3 +412,23 @@ test('late native people panels rebind after replacement and survive changing la
     await expect(patients).toHaveCount(1);
     expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
 });
+
+test('forwarded navigation follows the replacement link and stops when the game removes it', async ({ page }) => {
+    await page.goto(origin + '/missions/1?liveBar&lang=de');
+    const next = page.locator('#mission_next_mission_btn');
+    const arrow = page.locator('.mw-navigation [data-mw-nav=next]');
+    await next.evaluate(node => {
+        node.addEventListener('click', event => { event.preventDefault(); document.title = 'stale'; });
+        const fresh = document.createElement('a');
+        fresh.id = node.id;
+        fresh.textContent = 'Weiter (7)';
+        fresh.addEventListener('click', event => { event.preventDefault(); document.title = 'current'; });
+        node.replaceWith(fresh);
+    });
+    await arrow.click();
+    await expect(page).toHaveTitle('current');
+    await expect(next).toBeHidden();
+    await expect(arrow.locator('.mw-nav-count')).toHaveText('7');
+    await next.evaluate(node => node.remove());
+    await expect(arrow).toBeHidden();
+});

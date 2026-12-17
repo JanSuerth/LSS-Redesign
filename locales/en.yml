@@ -75,6 +75,8 @@ lssr:
   overwrite: Overwrite with current
   rename: Rename
   remove: Delete
+  emptyLayout: Show at least one panel before saving a layout.
+  layoutLimit: You have {count} layouts. Delete one before saving another.
   saveCurrent: + Save current layout
   name: Name
   save: Save
@@ -114,7 +116,7 @@ desktop:
   edit: "Edit layout"
   undo: "Undo"
   redo: "Redo"
-  changed: "The saved layout changed. Cancel to load it or save to replace it."
+  changed: "The saved layout changed. Choose Cancel to load it or Save to replace it."
   panel:
     map: Map
     missions: Missions

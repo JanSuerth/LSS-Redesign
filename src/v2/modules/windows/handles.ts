@@ -41,6 +41,7 @@ export function track(doc: Document, control: HTMLElement, cursor: string, place
         if (event.button !== 0 || !event.isPrimary) return;
         event.preventDefault();
         control.setPointerCapture(event.pointerId);
+        const parent = control.parentElement;
         const start = placer.rect();
         const startX = event.clientX;
         const startY = event.clientY;
@@ -49,29 +50,35 @@ export function track(doc: Document, control: HTMLElement, cursor: string, place
         root.setAttribute('data-lssr-window-drag', '');
         let request = 0;
         let latest = event;
-        const apply = () => placer.place(next(start, latest.clientX - startX, latest.clientY - startY));
+        const current = () => control.isConnected && control.parentElement === parent;
+        const apply = () => {
+            if (current()) placer.place(next(start, latest.clientX - startX, latest.clientY - startY));
+        };
         const move = (moveEvent: PointerEvent) => {
+            if (moveEvent.pointerId !== event.pointerId) return;
             latest = moveEvent;
             request ||= requestAnimationFrame(() => {
                 request = 0;
                 apply();
             });
         };
-        const end = () => {
+        // Removing the box retargets lostpointercapture to the document.
+        const end = (up: PointerEvent) => {
+            if (up.pointerId !== event.pointerId) return;
             control.removeEventListener('pointermove', move);
-            control.removeEventListener('pointerup', end);
-            control.removeEventListener('pointercancel', end);
-            control.removeEventListener('lostpointercapture', end);
+            doc.removeEventListener('pointerup', end, true);
+            doc.removeEventListener('pointercancel', end, true);
+            doc.removeEventListener('lostpointercapture', end, true);
             if (request) apply();
             cancelAnimationFrame(request);
             request = 0;
             root.removeAttribute('data-lssr-window-drag');
-            placer.save();
+            if (current()) placer.save();
         };
         control.addEventListener('pointermove', move);
-        control.addEventListener('pointerup', end);
-        control.addEventListener('pointercancel', end);
-        control.addEventListener('lostpointercapture', end);
+        doc.addEventListener('pointerup', end, true);
+        doc.addEventListener('pointercancel', end, true);
+        doc.addEventListener('lostpointercapture', end, true);
     });
 }
 

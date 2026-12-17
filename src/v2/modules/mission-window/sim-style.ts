@@ -145,9 +145,6 @@ ${a} .mw-live[data-sim-mode][data-panel=selection] > [data-field=response] { jus
 .mw-stage .mw-response > button {
     display:inline-flex; align-items:center; gap:5px; height:22px; padding:0 7px; border:1px solid var(--lssr-line); border-radius:0;
     background:var(--lssr-surface); color:var(--lssr-text); font:600 11.5px var(--lssr-font); box-shadow:none; white-space:nowrap; }
-.mw-stage .mw-response .mw-response-key {
-    display:inline-grid; place-items:center; width:14px; height:14px; border:1px solid currentColor;
-    font:700 10px/1 ui-monospace, Menlo, Consolas, monospace; }
 /* On: the error red, darkened so white text keeps 4.5:1 in every skin. */
 .mw-stage .mw-response > button[aria-pressed=true] {
     background:color-mix(in srgb,var(--lssr-error) 78%,#000); border-color:transparent; color:#fff; }

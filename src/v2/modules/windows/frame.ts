@@ -134,18 +134,22 @@ html[data-lssr-moving], html[data-lssr-moving] * { cursor: grabbing !important; 
         };
         const end = (endEvent: PointerEvent) => {
             if (endEvent.pointerId !== id) return;
+            // Touch can transfer capture from the grip to the header during a normal drag.
+            if (endEvent.type === 'lostpointercapture' && endEvent.target !== header) return;
+            header.removeEventListener('lostpointercapture', end);
             doc.removeEventListener('pointermove', move, true);
             doc.removeEventListener('pointerup', end, true);
             doc.removeEventListener('pointercancel', end, true);
             if (!moving) return;
             cancelAnimationFrame(frameRequest);
             doc.documentElement.removeAttribute('data-lssr-moving');
-            report(endEvent.type === 'pointercancel' ? 'cancel' : 'end', last.dx, last.dy);
+            report(endEvent.type === 'pointerup' ? 'end' : 'cancel', last.dx, last.dy);
             // The press that moved the window is not also a click on the header.
             const swallow = (click: MouseEvent) => click.stopPropagation();
             doc.addEventListener('click', swallow, { capture: true, once: true });
             setTimeout(() => doc.removeEventListener('click', swallow, true), 0);
         };
+        header.addEventListener('lostpointercapture', end);
         doc.addEventListener('pointermove', move, true);
         doc.addEventListener('pointerup', end, true);
         doc.addEventListener('pointercancel', end, true);

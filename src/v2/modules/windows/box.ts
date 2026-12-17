@@ -23,8 +23,8 @@ export function startBox(doc: Document, store: Store) {
     const area = () => visibleArea(doc);
 
     let box: HTMLElement;
-    let observer: MutationObserver;
-    let moveStart: Box | null = null;
+    let observer: MutationObserver | undefined;
+    let moveStart: { frame: Element; rect: Box } | null = null;
 
     const frameOf = () => [...box.querySelectorAll<HTMLIFrameElement>(':scope > iframe')]
         .filter(frame => frame.style.display !== 'none').at(-1) ?? null;
@@ -35,17 +35,20 @@ export function startBox(doc: Document, store: Store) {
         return { x: left, y: top, width, height };
     };
 
+    // The game can rewrite or replace a frame without changing its box.
+    const fitFrames = () => {
+        const width = box.clientWidth + 'px';
+        const height = box.clientHeight + 'px';
+        for (const frame of box.querySelectorAll<HTMLIFrameElement>(':scope > iframe')) {
+            if (frame.style.width !== width) frame.style.width = width;
+            if (frame.style.height !== height) frame.style.height = height;
+        }
+        observer?.takeRecords();
+    };
     /** Sets the box and lets the frames follow it; our own changes are not mistaken for the game's. */
     const place = (rect: Box) => {
         Object.assign(box.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.width}px`, height: `${rect.height}px` });
-        const border = box.offsetWidth - box.clientWidth;
-        const borderY = box.offsetHeight - box.clientHeight;
-        for (const frame of box.querySelectorAll<HTMLIFrameElement>(':scope > iframe')) {
-            const width = rect.width - border;
-            const height = rect.height - borderY;
-            Object.assign(frame.style, { width: `${width}px`, height: `${height}px` });
-        }
-        observer.takeRecords();
+        fitFrames();
     };
     const save = () => {
         savePlace(store, typeNow(), toShares(rectOf(), view()));
@@ -58,6 +61,7 @@ export function startBox(doc: Document, store: Store) {
         const now = rectOf();
         const rect = fit(remembered ? fromShares(remembered, view()) : defaultBox(area()), area(), minimumSizes[type]);
         if ((['x', 'y', 'width', 'height'] as const).some(key => Math.abs(rect[key] - now[key]) >= 1)) place(rect);
+        else fitFrames();
     };
 
     const controls = resizeEdges(doc, { rect: rectOf, place, save }, area, () => minimumSizes[typeNow()]);
@@ -66,9 +70,11 @@ export function startBox(doc: Document, store: Store) {
     const moved = (frame: Element) => {
         const [phase, dx, dy] = (frame.getAttribute('data-lssr-move') ?? '').split(' ');
         // A key press is one whole move.
-        if (phase === 'start' || phase === 'step') moveStart = rectOf();
-        if (!moveStart) return;
-        const rect = fit({ ...moveStart, x: moveStart.x + Number(dx), y: moveStart.y + Number(dy) }, area(),
+        if (frame !== frameOf() || !isOpen()) return;
+        if (phase === 'start' || phase === 'step') moveStart = { frame, rect: rectOf() };
+        if (moveStart?.frame !== frame) return;
+        const start = moveStart.rect;
+        const rect = fit({ ...start, x: start.x + Number(dx), y: start.y + Number(dy) }, area(),
             minimumSizes[typeNow()]);
         place(rect);
         if (phase === 'end' || phase === 'cancel' || phase === 'step') {
@@ -80,6 +86,11 @@ export function startBox(doc: Document, store: Store) {
     const adopt = (element: HTMLElement) => {
         box = element;
         observer = new MutationObserver(records => {
+            // Closing, navigating or swapping a frame mid-drag can lose the final pointer report.
+            if (moveStart && (!isOpen() || frameOf() !== moveStart.frame || records.some(record =>
+                record.target === moveStart?.frame && (record.attributeName === 'src' || record.attributeName === 'data-lssr-bar')))) {
+                moveStart = null;
+            }
             let rewritten = false;
             for (const record of records) {
                 if (record.attributeName === 'data-lssr-move') moved(record.target as Element);
@@ -88,24 +99,23 @@ export function startBox(doc: Document, store: Store) {
             if (controls.some(control => control.parentElement !== box)) box.append(...controls);
             if (rewritten && !moveStart) restore();
         });
-        observer.observe(box, { attributes: true, attributeFilter: ['style', 'src', 'data-lssr-move'], subtree: true, childList: true });
+        observer.observe(box, { attributes: true, attributeFilter: ['style', 'src', 'data-lssr-bar', 'data-lssr-move'], subtree: true, childList: true });
         box.append(...controls);
         observer.takeRecords();
         restore();
     };
 
-    const existing = doc.getElementById('lightbox_box');
-    if (existing) adopt(existing);
-    else {
-        // The game creates the box on the first open.
-        const waiting = new MutationObserver(() => {
-            const created = doc.getElementById('lightbox_box');
-            if (!created) return;
-            waiting.disconnect();
-            adopt(created);
-        });
-        waiting.observe(doc.body, { childList: true });
-    }
+    // The usual case is one reused box. Watch only direct body children for a new one.
+    const findBox = () => {
+        if (observer && box.isConnected) return;
+        observer?.disconnect();
+        observer = undefined;
+        moveStart = null;
+        const created = doc.getElementById('lightbox_box');
+        if (created) adopt(created);
+    };
+    findBox();
+    new MutationObserver(findBox).observe(doc.body, { childList: true });
     addEventListener('resize', () => {
         if (box && !moveStart) restore();
     });

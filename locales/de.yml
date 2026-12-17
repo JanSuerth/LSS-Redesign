@@ -75,6 +75,8 @@ lssr:
   overwrite: Mit aktuellem überschreiben
   rename: Umbenennen
   remove: Löschen
+  emptyLayout: Blende mindestens ein Panel ein, um ein Layout zu speichern.
+  layoutLimit: Du hast {count} Layouts. Lösche eines, um ein weiteres zu speichern.
   saveCurrent: + Aktuelles Layout speichern
   name: Name
   save: Speichern

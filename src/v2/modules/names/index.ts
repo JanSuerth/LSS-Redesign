@@ -39,6 +39,11 @@ export function startNames(doc: Document): () => void {
         }
         if (list?.parentElement) listParent = list.parentElement;
         controlNames(doc, t, want);
+        // Only expose an unambiguous native toggle state. A game-provided state wins.
+        for (const filter of doc.querySelectorAll('#missions-panel-head .mission_selection:is(button, [role="button"])')) {
+            const active = filter.classList.contains('btn-success');
+            if (active !== filter.classList.contains('btn-danger')) want(filter, 'aria-pressed', String(active));
+        }
         const bar = doc.getElementById('col_navbar_holder');
         if (bar) barNames(doc, bar, t, want);
     }, observe => {

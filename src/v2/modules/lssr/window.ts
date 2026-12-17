@@ -22,7 +22,7 @@ const tabs = ['layout', 'redesign', 'features', 'backup'] as const;
 type Tab = typeof tabs[number];
 
 const css = `
-#lssr-window { position: fixed; z-index: 10004; display: flex; flex-direction: column; box-sizing: border-box;
+#lssr-window { position: fixed; z-index: 10006; display: flex; flex-direction: column; box-sizing: border-box;
     border: 1px solid var(--lssr-field, rgb(66, 66, 66)); border-radius: var(--lssr-radius, 4px); background: var(--lssr-surface, #fff); color: var(--lssr-text, #333);
     font-family: var(--lssr-font, inherit); font-size: 14px; line-height: 1.43; }
 #lssr-window[hidden] { display: none; }

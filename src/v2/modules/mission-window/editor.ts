@@ -115,7 +115,6 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
     modal.append(el('style', '', previewCss() + editorCss), canvas, tool);
     doc.body.append(modal);
     modal.showModal();
-    const stopWatching = floatTool(modal, tool, handle, corner, !!draft.simMode);
     modal.addEventListener('keydown', event => {
         if (event.key === 'Escape') {
             event.preventDefault();
@@ -411,6 +410,8 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
                 const lower = Math.max(trackMinimum(group, i), total - trackLimit(group, i + 1));
                 const upper = Math.min(trackLimit(group, i), total - trackMinimum(group, i + 1));
                 const first = Math.max(lower, Math.min(upper, tracks[i] + delta));
+                // A clamped move must keep the original units and the redo stack.
+                if (lower > upper || Math.abs(first - tracks[i]) < 1) return null;
                 const values = panes.map((_, n) => group.sizes?.[n] ?? '1fr');
                 const original = values.slice(i, i + 2);
                 const unit = ['fr', '%'].find(suffix => original.every(v => v.endsWith(suffix)));
@@ -423,16 +424,20 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
                 }
                 return values;
             }
+            function commitSize(tracks: number[], delta: number) {
+                const next = sizes(tracks, delta);
+                if (next) mutate(() => { group.sizes = next; });
+            }
             grip.ondblclick = () => {
                 const tracks = measure();
-                mutate(() => { group.sizes = sizes(tracks, (tracks[i + 1] - tracks[i]) / 2); });
+                commitSize(tracks, (tracks[i + 1] - tracks[i]) / 2);
             };
             grip.onkeydown = event => {
                 const delta = Number(event.key === (row ? 'ArrowRight' : 'ArrowDown'))
                     - Number(event.key === (row ? 'ArrowLeft' : 'ArrowUp'));
                 if (!delta) return;
                 event.preventDefault();
-                mutate(() => { group.sizes = sizes(measure(), delta * 10); });
+                commitSize(measure(), delta * 10);
                 data.querySelectorAll<HTMLElement>('[data-mw-path="' + host.dataset.mwPath + '"] > .mwe-divider')[i]?.focus();
             };
             grip.onpointerdown = down => {
@@ -449,13 +454,15 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
                 grip.setPointerCapture(down.pointerId);
                 grip.onpointermove = move => {
                     const delta = move[coord] - down[coord];
+                    const next = sizes(tracks, delta);
+                    if (!next) return restore();
                     host.setAttribute('data-mwe-track-override', '');
-                    sizeTracks(host, { ...group, sizes: sizes(tracks, delta) }, true, row ? host.clientWidth : host.clientHeight);
+                    sizeTracks(host, { ...group, sizes: next }, true, row ? host.clientWidth : host.clientHeight);
                 };
                 grip.onpointerup = up => {
                     const delta = up[coord] - down[coord];
                     restore();
-                    if (Math.abs(delta) >= 2) mutate(() => { group.sizes = sizes(tracks, delta); });
+                    if (Math.abs(delta) >= 2) commitSize(tracks, delta);
                 };
                 grip.onlostpointercapture = () => {
                     restore();
@@ -803,4 +810,5 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
     }
 
     refresh();
+    const stopWatching = floatTool(modal, tool, handle, corner, !!draft.simMode);
 }

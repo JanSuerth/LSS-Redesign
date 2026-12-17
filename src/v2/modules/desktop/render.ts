@@ -22,7 +22,7 @@ const css = `
    header's dropdown menus below the header's own height. */
 html[data-lssr-desktop="tiled"] { overflow: hidden; }
 /* Opaque: the rest of the page (the site footer with its links) stays in the flow behind the desktop. */
-#lssr-desktop { position: fixed; inset: var(--lssr-header, 50px) 0 0 0; z-index: 2; display: flex; overflow: hidden;
+#lssr-desktop { position: fixed; inset: var(--lssr-header, 50px) 0 0 0; z-index: 2; display: flex; overflow: auto;
     background: var(--lssr-page, #fff); }
 #lssr-desktop .lssr-split { display: flex; flex: 1 1 0; min-width: 0; min-height: 0; }
 /* The top tile fills the desktop, also when it is a single stack. */
@@ -91,12 +91,11 @@ html[data-lssr-desktop="tiled"] { overflow: hidden; }
 #lssr-desktop .lssr-grip { display: none; width: 8px; height: 14px; margin-right: 4px; vertical-align: -2px; opacity: .55;
     background: radial-gradient(circle, currentColor 1.2px, transparent 1.6px) 0 0 / 4px 4px; }
 @media (hover: hover) {
-    #lssr-desktop .lssr-bar:hover .lssr-grip { display: inline-block; }
+    #lssr-desktop[data-editing] .lssr-bar:hover .lssr-grip { display: inline-block; }
     #lssr-desktop .lssr-tab { cursor: grab; }
 }
 #lssr-desktop:not([data-editing]) .lssr-splitter { pointer-events: none; }
 #lssr-desktop:not([data-editing]) .lssr-tab { cursor: pointer; touch-action: auto; }
-#lssr-desktop:not([data-editing]) .lssr-grip,
 #lssr-desktop:not([data-editing]) .lssr-handle:not(.lssr-edit) { display: none; }
 #lssr-desktop[data-editing] .lssr-splitter:not(:hover, :focus-visible, [data-near], [data-active]) {
     background: color-mix(in srgb, var(--lssr-primary) 60%, var(--lssr-line)); }
@@ -119,7 +118,7 @@ html[data-lssr-dragging], html[data-lssr-dragging] * { cursor: grabbing !importa
 
 type Point = { x: number; y: number };
 
-/** A dock carries the preview with its gap. A stack drop carries the outline box. */
+/** Show an inline gap where space allows, otherwise outline the drop area. */
 interface DropTarget {
     target: PanelId;
     zone: Zone;
@@ -325,22 +324,30 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onE
 
         /** Measures both tiles and returns a function that sets the first one's size in pixels. */
         const measure = () => {
-            const [before, after] = [children[index], children[index + 1]];
-            const start = before.getBoundingClientRect()[axis];
-            const total = start + after.getBoundingClientRect()[axis];
+            // Flex may have clamped a sibling to its minimum. Base the gesture on the actual
+            // sizes so the first step moves immediately without shifting another divider.
+            const sizes = children.map(child => child.getBoundingClientRect()[axis]);
+            const start = sizes[index];
+            const total = start + sizes[index + 1];
+            const scale = sizes.length / sizes.reduce((sum, size) => sum + size, 0);
             const low = minimumOf(node.children[index], axis, minimum);
             const high = total - minimumOf(node.children[index + 1], axis, minimum);
-            const sum = node.shares[index] + node.shares[index + 1];
+            let last = start;
             return {
                 start,
                 resize(size: number) {
                     if (low > high || total <= 0) return;
                     const clamped = Math.min(Math.max(size, low), high);
-                    node.shares[index] = sum * clamped / total;
-                    node.shares[index + 1] = sum - node.shares[index];
-                    before.style.flexGrow = String(node.shares[index]);
-                    after.style.flexGrow = String(node.shares[index + 1]);
-                    updateValue();
+                    if (clamped === last) return;
+                    last = clamped;
+                    sizes[index] = clamped;
+                    sizes[index + 1] = total - clamped;
+                    children.forEach((child, position) => {
+                        node.shares[position] = sizes[position] * scale;
+                        child.style.flexGrow = String(node.shares[position]);
+                        const divider = child.nextElementSibling;
+                        if (divider) divider.setAttribute('aria-valuenow', String(Math.round(100 * sizes[position] / (sizes[position] + sizes[position + 1]))));
+                    });
                 },
             };
         };
@@ -494,7 +501,15 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onE
                 onChange(tree);
             };
             tab.onpointerdown = editing ? event => dragTab(event, id, tab) : null;
-            if (stacked) tabs.append(tab);
+            tile.setAttribute('role', stacked ? 'tabpanel' : 'region');
+            if (stacked) {
+                tabs.append(tab);
+                tile.removeAttribute('aria-label');
+                tile.setAttribute('aria-labelledby', tab.id);
+            } else {
+                tile.removeAttribute('aria-labelledby');
+                tile.setAttribute('aria-label', labelOf(panelOf(id), doc));
+            }
             element.append(tile);
         });
         tabs.addEventListener('keydown', event => {
@@ -752,7 +767,7 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onE
                 clearGap();
                 if (drop?.preview) openGap(drop, id);
             }
-            // Stacking has no gap: the target stack is outlined instead.
+            // Without a gap, outline the target stack or edge.
             indicator.hidden = !drop || Boolean(drop.preview);
             if (drop && !drop.preview) Object.assign(indicator.style, drop.box);
         };
@@ -828,8 +843,19 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onE
         }
         const preview = gapPreview(tree, id, target, zone);
         if (!preview) return null;
-        const fits = minimumOf(preview, 'width', minimum) <= root.clientWidth && minimumOf(preview, 'height', minimum) <= root.clientHeight;
-        if (!fits) return null;
+        const fits = (layout: Node) => minimumOf(layout, 'width', minimum) <= root.clientWidth
+            && minimumOf(layout, 'height', minimum) <= root.clientHeight;
+        if (!fits(preview)) {
+            // The preview retains the source tile. A move can still fit once that tile leaves.
+            if (!fits(movePanel(tree, id, target, zone))) return null;
+            const width = zone === 'left' || zone === 'right' ? box.width / 2 : box.width;
+            const height = zone === 'top' || zone === 'bottom' ? box.height / 2 : box.height;
+            return { target, zone, stack, place: `edge:${target}:${zone}`, preview: null, box: {
+                left: `${zone === 'right' ? box.right - width : box.left}px`,
+                top: `${zone === 'bottom' ? box.bottom - height : box.top}px`,
+                width: `${width}px`, height: `${height}px`,
+            } };
+        }
         // The right edge of one tile and the left edge of its neighbour are the same place. The open gap stays, so the
         // pointer reaching the neighbour while the tiles move aside does not switch it.
         const place = `gap:${shape(preview)}`;
@@ -966,8 +992,6 @@ function createEntry(doc: Document, id: PanelId) {
     grip.className = 'lssr-grip';
     grip.setAttribute('aria-hidden', 'true');
     tab.append(grip, labelOf(panel, doc));
-    tile.setAttribute('role', 'tabpanel');
-    tile.setAttribute('aria-labelledby', tab.id);
     return { tile, tab };
 }
 

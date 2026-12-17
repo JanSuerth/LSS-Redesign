@@ -13,8 +13,8 @@ const css = `
 #lssr-desktop-editor strong { margin-right: 6px; }
 #lssr-desktop-editor :is(button, select) { min-height: 32px; padding: 3px 10px; border-radius: var(--lssr-radius);
     border: 1px solid var(--lssr-field, GrayText); background: var(--lssr-surface, Canvas); color: inherit; font: inherit; cursor: pointer; }
-#lssr-desktop-editor select { max-width: 21vw; }
-#lssr-desktop-editor select + button { margin-right: auto; }
+#lssr-desktop-editor select { max-width: min(100%, max(21vw, 14em)); }
+#lssr-desktop-editor .lssr-editor-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; }
 #lssr-desktop-editor button:disabled { opacity: .5; cursor: default; }
 #lssr-desktop-editor :is(button:enabled:hover, select:hover) { border-color: var(--lssr-primary, Highlight); }
 #lssr-desktop-editor :focus-visible { outline: 2px solid var(--lssr-primary, Highlight); outline-offset: 1px; }
@@ -90,8 +90,10 @@ export function startEditor(doc: Document, view: Desktop, presets: Preset[], fin
         finish(commit, commit ? view.snapshot() : initial);
         view.root.querySelector<HTMLElement>('.lssr-edit')?.focus();
     };
+    const actions = Object.assign(doc.createElement('div'), { className: 'lssr-editor-actions' });
+    actions.append(undo, redo, cancel, save);
     bar.append(Object.assign(doc.createElement('style'), { textContent: css }), status,
-        Object.assign(doc.createElement('strong'), { textContent: t('edit') }), select, apply, undo, redo, cancel, save);
+        Object.assign(doc.createElement('strong'), { textContent: t('edit') }), select, apply, actions);
     bar.addEventListener('keydown', escape);
     view.root.addEventListener('keydown', escape);
     view.root.after(bar);

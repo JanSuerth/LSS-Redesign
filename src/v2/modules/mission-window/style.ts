@@ -29,7 +29,7 @@ body:not(:has(> .lssr-frame-bar)) #iframe-inside-container.mw-host {
 .mw-host #mission_progress_info .progress { margin:0; background:var(--lssr-surface-3); height:6px; }
 .mw-host #mission_progress_info.mw-waiting > :not(.mw-planned) { display:none; }
 .mw-tools, .mw-navigation { display:flex; align-items:center; gap:4px; flex:none; }
-.mw-original-nav { display:none !important; }
+.mw-navigation > [data-mw-nav][hidden], .mw-original-nav { display:none !important; }
 .mw-reply-templates { display:flex; flex-wrap:wrap; gap:4px; margin-block:4px; }
 .mw-reply-templates button { white-space:normal; text-align:left; }
 #mw-area .mw-live :is(#mission_help,#container_navbar_alarm,#mission-aao-group) .btn-default:not([style*="color"]),

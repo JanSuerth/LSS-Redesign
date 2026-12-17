@@ -67,25 +67,40 @@ function start(doc: Document) {
         if (!node) continue;
         // Some editions delegate navigation to the alarm bar. Leave such controls
         // inside their native parent and forward one deliberate navigation press.
-        if (node.closest('#container_navbar_alarm')) {
+        const bar = node.closest('#container_navbar_alarm');
+        if (bar) {
             const arrow = Object.assign(doc.createElement('button'), { type: 'button', className: 'btn btn-default btn-sm' });
             arrow.dataset.mwNav = direction;
             // v1's header: a caret, a short label for the next mission, and the count the game prints in its own button.
             const short = Object.assign(doc.createElement('span'), { className: 'mw-nav-label', textContent: t(direction + 'Short') });
             const count = Object.assign(doc.createElement('span'), { className: 'mw-nav-count' });
-            const sync = () => { count.textContent = node.textContent?.match(/\d+/u)?.[0] ?? ''; };
-            sync();
-            new MutationObserver(sync).observe(node, { childList: true, characterData: true, subtree: true });
             arrow.append(short, count);
-            const label = node.getAttribute('aria-label') || node.title || node.textContent?.trim() || t(direction);
-            arrow.setAttribute('aria-label', label);
-            arrow.title = label;
+            const target = () => bar.querySelector<HTMLElement>('#' + id);
+            let current: HTMLElement | null = null;
+            const syncCount = () => { count.textContent = current?.textContent?.match(/\d+/u)?.[0] ?? ''; };
+            const counter = new MutationObserver(syncCount);
+            const bind = () => {
+                const link = target();
+                if (link === current) return;
+                counter.disconnect();
+                current = link;
+                arrow.hidden = !link;
+                if (!link) return;
+                link.classList.add('mw-original-nav');
+                link.dataset.mwNav = direction;
+                const label = link.getAttribute('aria-label') || link.title || link.textContent?.trim() || t(direction);
+                arrow.setAttribute('aria-label', label);
+                arrow.title = label;
+                syncCount();
+                counter.observe(link, { childList: true, characterData: true, subtree: true });
+            };
+            bind();
+            new MutationObserver(bind).observe(bar, { childList: true, subtree: true });
             arrow.addEventListener('click', event => {
-                if (event.isTrusted && !event.defaultPrevented && !node.matches(':disabled,.disabled,[aria-disabled=true]')) node.click();
+                const link = target();
+                if (event.isTrusted && !event.defaultPrevented && link && !link.matches(':disabled,.disabled,[aria-disabled=true]')) link.click();
             });
-            node.classList.add('mw-original-nav');
             navigation.append(arrow);
-        node.dataset.mwNav = direction;
             continue;
         }
         if (node instanceof HTMLButtonElement && node.form?.id) node.setAttribute('form', node.form.id);

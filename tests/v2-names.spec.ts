@@ -304,3 +304,24 @@ test('card names follow native titles, list replacements and cards moved out of 
     await icon.evaluate(node => document.body.append(node));
     await expect(icon).not.toHaveAttribute('alt');
 });
+
+test('mission filters announce native state changes and keep states set by the game', async ({ page }) => {
+    await page.goto(origin + '/?lang=nl');
+    const filters = page.locator('#missions-panel-head .mission_selection');
+    await expect(filters).toHaveCount(10);
+    await expect(page.locator('#missions-panel-head .mission_selection[aria-pressed=true]')).toHaveCount(10);
+    const filter = filters.first();
+    await filter.evaluate(node => node.addEventListener('click', () => node.classList.replace('btn-success', 'btn-danger')));
+    await filter.click();
+    await expect(filter).toHaveAttribute('aria-pressed', 'false');
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
+    await filter.evaluate(node => node.classList.add('btn-success'));
+    await expect(filter).not.toHaveAttribute('aria-pressed');
+    await filter.evaluate(node => node.classList.remove('btn-danger'));
+    await expect(filter).toHaveAttribute('aria-pressed', 'true');
+    await filter.evaluate(node => {
+        node.setAttribute('aria-pressed', 'mixed');
+        node.classList.replace('btn-success', 'btn-danger');
+    });
+    await expect(filter).toHaveAttribute('aria-pressed', 'mixed');
+});

@@ -10,9 +10,7 @@ export function responseControl(doc: Document, t: Text, form: HTMLElement) {
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', t('response.label'));
     const toggle = Object.assign(doc.createElement('button'), { type: 'button', className: 'btn btn-default btn-xs' });
-    const key = Object.assign(doc.createElement('span'), { className: 'mw-response-key', textContent: 'S' });
-    key.setAttribute('aria-hidden', 'true');
-    toggle.append(key, Object.assign(doc.createElement('span'), { textContent: t('response.toggle') }));
+    toggle.textContent = t('response.toggle');
     box.append(toggle);
     const signal = new AbortController();
 

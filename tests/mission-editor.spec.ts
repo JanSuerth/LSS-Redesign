@@ -51,6 +51,20 @@ test('tab identity, presentation and track limits follow the slot through reorde
     }
 });
 
+test('docking along a capped row preserves each sibling’s size, limit and ordering', () => {
+    const a: Item = { kind: 'panel', panel: 'info' };
+    const b: Item = { kind: 'panel', panel: 'help' };
+    const c: Item = { kind: 'panel', panel: 'missing' };
+    const row: Group = { kind: 'row', children: [a, b], sizes: ['200px', '2fr'], limits: ['auto', '320px'] };
+    const layout: Layout = { name: 'Test', id: 'test', root: row, navigation: 'header' };
+    dock(layout, c, b, 'left');
+    expect(row).toMatchObject({ children: [a, c, b], sizes: ['200px', '1fr', '2fr'], limits: ['auto', 'auto', '320px'] });
+    dock(layout, a, b, 'right');
+    expect(row).toMatchObject({ children: [c, b, a], sizes: ['1fr', '2fr', '200px'], limits: ['auto', '320px', 'auto'] });
+    dock(layout, a, b, 'left');
+    expect(row).toMatchObject({ children: [c, a, b], sizes: ['1fr', '200px', '2fr'], limits: ['auto', 'auto', '320px'] });
+});
+
 test('flexible tracks respect measured, fixed, minimum and maximum dimensions', () => {
     const children: Item[] = ['info', 'help', 'missing'].map(panel => ({ kind: 'panel', panel: panel as Item['panel'] }));
     const group: Group = { kind: 'row', children, sizes: ['auto', '75%', '1fr'], measured: [246, 0, 0],
@@ -71,6 +85,30 @@ test.describe('mission editor', () => {
         await context.addInitScript(script => { window.unsafeWindow = window; new Function(script)(); }, source);
         await page.goto('https://game.test/missions/1?lang=en&theme=dark');
         await page.locator('#mw-edit').click();
+    });
+
+    test('a divider at its limit does not fill the undo history or discard redo', async ({ page }) => {
+        const dialog = page.locator('.lssr-mw-editor');
+        const divider = dialog.locator('[data-kind=row] > .mwe-divider').first();
+        const undo = dialog.locator('.mwe-controls button').first();
+        const start = (await divider.boundingBox())!;
+        await divider.dblclick();
+        await expect(undo).toBeDisabled({ timeout: 1000 });
+        await page.mouse.move(start.x + 2, start.y + 100);
+        await page.mouse.down();
+        await page.mouse.move(2, start.y + 100, { steps: 4 });
+        await page.mouse.up();
+        const edge = (await divider.boundingBox())!.x;
+        expect(edge).toBeLessThan(start.x);
+        await divider.press('ArrowLeft');
+        await divider.press('ArrowRight');
+        expect((await divider.boundingBox())!.x).toBeGreaterThan(edge);
+        await undo.click();
+        await divider.press('ArrowLeft');
+        await expect(dialog.locator('.mwe-controls button').nth(1)).toBeEnabled();
+        await undo.click();
+        expect((await divider.boundingBox())!.x).toBeCloseTo(start.x, 0);
+        await expect(undo).toBeDisabled();
     });
 
     test('scenario changes preserve the draft and active section, and reopening resets the sample', async ({ page }) => {
@@ -163,6 +201,44 @@ test.describe('mission editor', () => {
             return rect.right <= innerWidth && rect.bottom <= innerHeight;
         })).toBe(true);
         await expect(tool.locator('.mwe-save')).toBeInViewport();
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await expect.poll(() => tool.boundingBox()).toEqual(moved);
+    });
+
+    test('SimModus initially leaves the dispatch buttons visible on short screens', async ({ page }) => {
+        await page.locator('.mwe-cancel').click();
+        await page.setViewportSize({ width: 1024, height: 600 });
+        await page.goto('https://game.test/missions/1?lang=de&theme=light');
+        await page.locator('#mw-layout').selectOption('sim');
+        await page.locator('#mw-edit').click();
+        const alarm = (await page.locator('.mwe-preview [data-mwe-node=alert_btn]').boundingBox())!;
+        expect((await page.locator('.mwe-tool').boundingBox())!.y).toBeGreaterThanOrEqual(alarm.y + alarm.height);
+    });
+
+    test('docking below a fixed panel keeps its chosen height and the limit field fits its hint', async ({ page }) => {
+        const dialog = page.locator('.lssr-mw-editor');
+        const info = dialog.locator('.mwe-card[data-panel=info]');
+        await info.locator('.mwe-bar button').nth(1).evaluate(node => (node as HTMLButtonElement).click());
+        await dialog.locator('select[aria-label=Height]').selectOption('px');
+        const height = dialog.locator('input[aria-label=Height]');
+        await height.fill('120');
+        await height.press('Tab');
+        await expect(info).toHaveCSS('height', '120px');
+        const available = await dialog.locator('input[placeholder="No limit"]').first().evaluate(input => {
+            const style = getComputedStyle(input);
+            const ctx = document.createElement('canvas').getContext('2d')!;
+            ctx.font = style.font;
+            return input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+                - ctx.measureText((input as HTMLInputElement).placeholder).width;
+        });
+        expect.soft(available).toBeGreaterThanOrEqual(16);
+        await dialog.locator('.mwe-pages button').first().click();
+        await dialog.locator('.mwe-library button[data-panel=info]').click();
+        await info.locator('[data-zone=bottom]').evaluate(node => (node as HTMLButtonElement).click());
+        await expect(info).toHaveCount(2);
+        await expect(info.first()).toHaveCSS('height', '120px', { timeout: 1000 });
+        const first = (await info.first().boundingBox())!;
+        expect((await info.last().boundingBox())!.y).toBeGreaterThanOrEqual(first.y + first.height);
     });
 
     test('dragging a panel into a new tab, renaming it and keyboard resizing remain in the draft', async ({ page }) => {

@@ -358,6 +358,22 @@ test('a gap of the final size opens where a dragged panel would dock', async ({ 
     await expect(page.locator('#lssr-tile-missions')).not.toHaveAttribute('style', /grid/u);
 });
 
+test('hovering over tabs in play mode never reveals grips or shifts the tabs', async ({ page }) => {
+    await page.goto('https://game.test/?lang=de');
+    const tabs = page.locator('#lssr-desktop .lssr-tab');
+    const bounds = () => tabs.evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()));
+    for (const width of [1280, 640]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.mouse.move(10, 400);
+        const before = await bounds();
+        await tabs.first().hover();
+        await expect(page.locator('#lssr-desktop .lssr-grip:visible')).toHaveCount(0, { timeout: 1000 });
+        expect(await bounds()).toEqual(before);
+        await tabs.last().click();
+        await expect(tabs.last()).toHaveAttribute('aria-selected', 'true');
+    }
+});
+
 test('grips show near a splitter and on the tabs of a tab bar', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('https://game.test/?lang=en');
@@ -594,4 +610,116 @@ test('Escape leaves the editor after a menu closes and cancel survives the histo
     await expect(page.locator('#lssr-tile-map')).toHaveCSS('display', 'flex');
     await pencil.click();
     await expect(splitter).toHaveAttribute('aria-valuenow', '67');
+});
+
+test('the narrow editor fits built-in layout names and keeps Save at the right edge', async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 700 });
+    await page.goto('https://game.test/?lang=de&theme=dark');
+    await page.locator('#lssr-desktop .lssr-edit').click();
+    const bar = page.locator('#lssr-desktop-editor');
+    const select = bar.locator('select');
+    const natural = await select.evaluate(element => {
+        const clone = element.cloneNode(true) as HTMLSelectElement;
+        clone.style.cssText = 'position: absolute; max-width: none';
+        element.after(clone);
+        const width = clone.getBoundingClientRect().width;
+        clone.remove();
+        return width;
+    });
+    expect(await select.evaluate(element => element.getBoundingClientRect().width)).toBeGreaterThanOrEqual(natural);
+    expect(await bar.locator('button').last().evaluate(element => element.getBoundingClientRect().right)).toBeCloseTo(630, 0);
+});
+
+test('mission type counters stay readable in a narrow stack', async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 800 });
+    await page.goto('https://game.test/?lang=nl&theme=light');
+    const tabs = page.locator('#missions-panel-main > .mission_selection');
+    await expect(tabs).toHaveCount(5);
+    expect(await tabs.evaluateAll(nodes => nodes.filter(tab => tab.scrollWidth > tab.clientWidth + 1).length)).toBe(0);
+    for (const tab of await tabs.all()) await expect(tab).toBeInViewport({ ratio: 0.99 });
+});
+
+test('a narrow desktop accepts an edge drop when the moved panel frees enough space', async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 700 });
+    await page.goto('https://game.test/?lang=en');
+    await page.locator('.lssr-edit').click();
+    const list = (await page.locator('#lssr-tile-missions').boundingBox())!;
+    await drag(page, await handleCentre(page, 'Map'), { x: list.x + list.width - 16, y: list.y + list.height / 2 });
+    await expect(page.locator('.lssr-stack').last()).toHaveAttribute('data-active', 'map');
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.locator('.lssr-stack').first()).toHaveAttribute('data-active', 'map');
+});
+
+test('a saved five-panel row or column stays reachable after shrinking the window', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en');
+    for (const direction of ['row', 'column']) {
+        await page.setViewportSize({ width: 1600, height: 1200 });
+        await page.evaluate(direction => {
+            const children = ['missions', 'buildings', 'chat', 'radio', 'map'].map(id => ({ type: 'stack', panels: [id], active: 0 }));
+            const tree = { type: 'split', direction, children, shares: [1, 1, 1, 1, 1] };
+            localStorage.setItem('lssr2:game.test:desktop.layout', JSON.stringify({ version: 1, tree }));
+        }, direction);
+        await page.reload();
+        const saved = await stored(page);
+        await page.setViewportSize({ width: 800, height: 600 });
+        const desktop = page.locator('#lssr-desktop');
+        const axis = direction === 'row' ? 'overflow-x' : 'overflow-y';
+        await expect(desktop).toHaveCSS(axis, 'auto');
+        // Scroll the desktop itself, outside the game's independently scrolling panel bodies.
+        await desktop.evaluate(root => root.scrollTo(root.scrollWidth, root.scrollHeight));
+        await expect(page.locator('.lssr-edit')).toBeInViewport();
+        await page.locator('.lssr-edit').click();
+        await page.getByRole('button', { name: 'Cancel' }).click();
+        expect(await stored(page)).toEqual(saved);
+    }
+});
+
+test('resizing beside a minimum-width tile moves only the chosen divider by one step', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await page.goto('https://game.test/?lang=en');
+    await page.evaluate(() => {
+        const children = ['missions', 'map', 'buildings'].map(id => ({ type: 'stack', panels: [id], active: 0 }));
+        const tree = { type: 'split', direction: 'row', children, shares: [0.1, 1.4, 1.5] };
+        localStorage.setItem('lssr2:game.test:desktop.layout', JSON.stringify({ version: 1, tree }));
+    });
+    await page.reload();
+    await page.locator('.lssr-edit').click();
+    const bars = page.getByRole('separator', { name: 'Resize' });
+    const positions = () => bars.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().left));
+    const [first, second] = await positions();
+    await bars.first().press('ArrowRight');
+    const [moved, fixed] = await positions();
+    expect(moved).toBeCloseTo(first + 24, 0);
+    expect(fixed).toBeCloseTo(second, 0);
+});
+
+test('mission totals refresh when a hidden mission list becomes visible again', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en');
+    const total = page.locator('.lssr-list-foot b').first();
+    await expect(total).toHaveText('1');
+    await page.getByRole('tab', { name: 'Chat' }).click();
+    await page.locator('#missions-panel-body').evaluate(async body => {
+        const entry = document.createElement('div');
+        entry.className = 'missionSideBarEntry';
+        entry.innerHTML = '<div class="panel">Another mission</div>';
+        body.append(entry);
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    await page.getByRole('tab', { name: 'Missions' }).click();
+    await expect(total).toHaveText('2');
+    await expect(page.locator('#missions-panel-body .lssr-list-new')).toHaveCount(0, { timeout: 500 });
+});
+
+test('single tiles keep a name when their tab is absent and station filters clear native controls', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en');
+    await expect(page.getByRole('tabpanel', { name: 'Missions' })).toBeVisible();
+    await page.getByRole('tab', { name: 'Buildings' }).click();
+    const geometry = await page.locator('#building_panel_body').evaluate(body => {
+        const button = body.querySelector('button')!.getBoundingClientRect();
+        const filters = body.querySelector('#btn-group-building-select')!.getBoundingClientRect();
+        return { overlap: button.bottom - filters.top, clipped: body.getBoundingClientRect().left - filters.left };
+    });
+    expect(geometry.overlap).toBeLessThanOrEqual(0);
+    expect(geometry.clipped).toBeLessThanOrEqual(0);
+    await expect(page.locator('#lssr-tile-map')).toHaveAccessibleName('Map');
 });

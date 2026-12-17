@@ -64,8 +64,8 @@ export function resizeBox(start: Box, edge: Edge, dx: number, dy: number, area: 
     let { x, y, width, height } = start;
     const right = x + width;
     const bottom = y + height;
-    if (edge.includes('e')) width = clamp(width + dx, minimum.width, area.x + area.width - x);
-    if (edge.includes('s')) height = clamp(height + dy, minimum.height, area.y + area.height - y);
+    if (edge.includes('e')) width = clamp(width + dx, Math.min(minimum.width, area.width), area.x + area.width - x);
+    if (edge.includes('s')) height = clamp(height + dy, Math.min(minimum.height, area.height), area.y + area.height - y);
     if (edge.includes('w')) {
         x = clamp(x + dx, area.x, right - minimum.width);
         width = right - x;

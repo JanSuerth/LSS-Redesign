@@ -7,7 +7,7 @@ import { addPanel, defaultPreset, panelIds, panelsIn, prune, removePanel, saniti
 import { labelOf, panelOf, panels } from './panels.ts';
 import { footerCss, moveFooterLinks } from './footer.ts';
 import { watchHints } from './hints.ts';
-import { builtInPresets, cleanName, newId, readPresets, type OwnPreset } from './presets.ts';
+import { builtInPresets, cleanName, newId, presetLimit, readPresets, type OwnPreset } from './presets.ts';
 import { startEditor } from './editor.ts';
 import { wordsFor } from '../../core/words.ts';
 import { renderDesktop } from './render.ts';
@@ -30,17 +30,15 @@ export interface DesktopService {
     presets(): { builtIn: string[]; own: Array<{ id: string; name: string }> };
     applyPreset(id: string): void;
     /** Saves the layout shown now as an own preset and returns its id. */
-    saveCurrent(name: string): string;
+    saveCurrent(name: string): string | undefined;
     /** Replaces an own preset's layout with the one shown now. */
-    overwrite(id: string): void;
+    overwrite(id: string): boolean;
     rename(id: string, name: string): void;
     remove(id: string): void;
     exportData(): DesktopData;
     importData(data: DesktopData): void;
     subscribe(listener: () => void): () => void;
 }
-
-type StoredPreset = Omit<OwnPreset, 'tree'> & { tree: Node | null };
 
 export const desktop: Module = {
     id: 'desktop',
@@ -124,14 +122,14 @@ export const desktop: Module = {
             publish(tree);
         };
         const ownPresets = () => readPresets(store.get(presetsKey), allPanels);
-        const saveOwn = (list: readonly StoredPreset[]) => {
+        const saveOwn = (list: readonly OwnPreset[]) => {
             store.set(presetsKey, { version: 1, presets: list });
             for (const listener of listeners) listener();
         };
         store.watch(presetsKey, () => {
             for (const listener of listeners) listener();
         });
-        const editOwn = (id: string, change: Partial<Pick<StoredPreset, 'name' | 'tree'>>) => saveOwn(ownPresets().map(preset => (preset.id === id ? { ...preset, ...change } : preset)));
+        const editOwn = (id: string, change: Partial<Pick<OwnPreset, 'name' | 'tree'>>) => saveOwn(ownPresets().map(preset => (preset.id === id ? { ...preset, ...change } : preset)));
         provide('desktop', {
             panels: () => {
                 const shown = current ? panelsIn(current) : [];
@@ -151,11 +149,16 @@ export const desktop: Module = {
             },
             saveCurrent(name) {
                 const list = ownPresets();
+                if (!current || list.length >= presetLimit) return undefined;
                 const id = newId(list);
-                saveOwn([...list, { id, name: cleanName(name), tree: current }].filter(preset => preset.tree));
+                saveOwn([...list, { id, name: cleanName(name), tree: current }]);
                 return id;
             },
-            overwrite: id => editOwn(id, { tree: current }),
+            overwrite(id) {
+                if (!current) return false;
+                editOwn(id, { tree: current });
+                return true;
+            },
             rename: (id, name) => editOwn(id, { name: cleanName(name) }),
             remove: id => saveOwn(ownPresets().filter(preset => preset.id !== id)),
             exportData: () => ({ layout: { version: 1, tree: current }, presets: { version: 1, presets: ownPresets() } }),
