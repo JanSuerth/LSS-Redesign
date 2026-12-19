@@ -35,7 +35,7 @@ export function revealVehicles(body: HTMLElement) {
         const bottom = end - panel.getBoundingClientRect().bottom;
         const offset = Math.ceil(panel.scrollTop + bottom + 3);
         // Keep the filters intact if only the bottom edge of an extra row would be clipped.
-        panel.scrollTop = end > first.bottom && offset <= 8 ? 0 : Math.max(0, offset);
+        panel.scrollTop = end > first.bottom && offset <= (body.querySelector('.mw-filters label')?.clientHeight ?? 0) + 4 ? 0 : Math.max(0, offset);
         automatic = panel.scrollTop;
     });
     resize.observe(panel);

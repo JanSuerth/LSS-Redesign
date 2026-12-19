@@ -62,6 +62,7 @@ export const aaoStyle = `
 #mw-area #mission-aao-group .aao_btn.btn-default:not([style*="color"]) {
     border-color:transparent; background:var(--lssr-surface-3); }
 #mw-area #mission-aao-group .aao_btn > .label { font-size:10px; padding:1px 3px; vertical-align:1px; }
+#mw-area #mission-aao-group .aao_btn { scroll-margin:3px; }
 #mw-area #mission-aao-group .btn:hover { outline:1px solid var(--lssr-primary); outline-offset:-1px; }
 #mw-area .mw-live[data-panel=aao] :focus-visible { outline:2px solid var(--lssr-primary); outline-offset:-2px; }
 #mw-area .mw-live[data-view=compact]:not([data-mw-expanded]) #mission-aao-group {
@@ -74,6 +75,10 @@ export const aaoStyle = `
     display:contents; }
 /* Six columns at laptop split-screen widths can split even a vehicle abbreviation. */
 @container (max-width:500px) {
+    /* Keep short vehicle names together even with wider system fonts. */
+    ${rules} #mission_aao_no_category:has(.aao_btn) { gap:2px; }
+    ${rules} #mission_aao_no_category .aao_btn { padding:2px 3px; min-height:24px; line-height:16px; }
+    ${rules} #mission_aao_no_category .aao_btn > .label { padding-inline:2px; }
     #mw-area .mw-live[data-view=native] #mission-aao-group :is(:where(#mission_aao_no_category),.tab-pane > .row) { flex-wrap:wrap; }
     #mw-area .mw-live[data-view=native] #mission-aao-group :is(:where(#mission_aao_no_category),.tab-pane > .row) > div { display:contents; }
     #mw-area .mw-live[data-view=native] #mission-aao-group :is(:where(#mission_aao_no_category),.tab-pane > .row) br { display:none; }

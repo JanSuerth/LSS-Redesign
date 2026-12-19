@@ -74,6 +74,7 @@ ${scope} > .mission_header_info > .mw-navigation :is(.btn,button,a)[data-mw-nav]
     ${scope} .mission_header_info #mission_progress_info { flex-basis:100px; padding-inline:8px; }
 }
 @media (max-width:1300px) {
+    ${scope} .mission_header_info:has(#mission_progress_info.mw-waiting) .mw-tools > button > span { display:none; }
     ${scope} #mission_progress_info.mw-waiting ~ .mw-sim-state { font-size:12px; padding-inline:6px; }
     ${scope} #mission_progress_info.mw-waiting ~ .mw-sim-number:not(:empty) { padding-inline:4px; }
 }
