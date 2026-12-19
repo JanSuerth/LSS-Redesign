@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["Select, move and resize panels directly in the overview and mission preview. Finish a mission edit without naming a copy, or open advanced controls for detailed adjustments (#264).", "The starter overview gives the mission list more room. Native puts dispatch rules first and groups the log, people and actions below the vehicle list. Small windows use compact travel time labels and tighter vehicle filters. Choose Original in the layout menu to return to the game window (#264)."]
+}

@@ -224,3 +224,81 @@ test('SimModus restores the filter and native category across missions without c
     await expect(panes.nth(1)).toHaveClass(/active/);
     expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
 });
+
+for (const layout of ['native', 'compact', 'overview']) {
+    test(layout + ' shows uncategorised single vehicles below the category controls on opening', async ({ page }) => {
+        await page.setViewportSize({ width: 1847, height: 616 });
+        await page.goto('https://game.test/missions/1?kind=own&lang=de&aaoGrid&vehicleTable&patients=16&gameFrame');
+        await page.selectOption('#mw-layout', layout);
+        const grid = page.locator('#mission_aao_no_category');
+        const shortcuts = grid.locator('.aao_btn');
+        await shortcuts.evaluateAll(nodes => {
+            const names = ['LF', 'DLK', 'RW', 'GW-A', 'GW-G', 'ELW 1', 'ELW 2', 'RTW', 'NEF',
+                'KTW', 'MTW', 'TLF', 'GKW', 'WLF', 'KdoW', 'FuStW', 'HLF', 'ELW'];
+            nodes.forEach((node, i) => { node.lastChild!.textContent = ' ' + names[i]; });
+        });
+        await expect(page.locator('#aao-tabs')).toBeInViewport();
+        // Native retains the six column boxes. Compact flows buttons across those boundaries.
+        const columns = grid.locator('.aao-tab');
+        await expect(columns).toHaveCount(6);
+        await expect(columns.first()).toHaveCSS('display', layout === 'native' ? 'block' : 'contents');
+        for (const shortcut of await shortcuts.all()) await expect(shortcut).toBeInViewport({ ratio: 1 });
+        for (const name of ['FuStW', 'HLF', 'ELW']) {
+            const shortcut = grid.getByText(name, { exact: true });
+            await expect(shortcut).toBeInViewport({ ratio: 1 });
+            await shortcut.click();
+        }
+        expect(await page.evaluate(() => window.__nativeActions)).toBe(3);
+        await expect(page.locator('.mw-live[data-panel=aao]')).toHaveAttribute('data-view', layout === 'native' ? 'native' : 'compact');
+        await page.setViewportSize({ width: 828, height: 600 });
+        for (const shortcut of await shortcuts.all()) await expect(shortcut).toBeInViewport({ ratio: 1 });
+        // A visible box can still be covered by the sticky heading or the next panel.
+        expect(await shortcuts.evaluateAll(nodes => nodes.filter(node => {
+            const box = node.getBoundingClientRect();
+            return !node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+        }).map(node => node.textContent))).toEqual([]);
+        await page.locator('#aao-tabs').evaluate(node => node.remove());
+        await expect(shortcuts.last()).toBeInViewport({ ratio: 1 });
+        await expect(page.locator('.mw-panel[data-panel=vehicles]')).toBeInViewport();
+    });
+}
+
+test('AAO expansion survives the next mission independently for Compact and SimModus', async ({ page }) => {
+    await page.setViewportSize({ width: 828, height: 720 });
+    await page.goto('https://game.test/missions/1?kind=own&lang=de&aaoGrid&vehicleTable&theme=dark');
+    const toggle = page.locator('.mw-live[data-panel=aao] button[aria-expanded]:not([aria-label])');
+    await page.selectOption('#mw-layout', 'compact');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await toggle.click();
+    await page.selectOption('#mw-layout', 'sim');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.click();
+    await page.reload();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#mission_aao_no_category .aao_btn:visible').last()).toBeInViewport({ ratio: 1 });
+    await page.selectOption('#mw-layout', 'compact');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('uncategorised shortcuts remain visible beside populated category tabs', async ({ page }) => {
+    await page.setViewportSize({ width: 960, height: 800 });
+    await page.goto('https://game.test/missions/1?kind=own&lang=de&aaoCategories&vehicleTable&theme=dark');
+    const group = page.locator('#mission-aao-group');
+    await group.evaluate(node => {
+        const free = node.querySelector('#aao_without_category')!;
+        for (const [index, rule] of [...node.querySelectorAll('.tab-pane .aao_btn')].slice(-3).entries()) {
+            rule.lastChild!.textContent = ['FuStW', 'HLF', 'ELW'][index];
+            free.append(rule);
+        }
+    });
+    for (const layout of ['native', 'compact', 'sim']) {
+        await page.selectOption('#mw-layout', layout);
+        if (layout === 'sim') await page.locator('button[aria-controls="mission-aao-group"]').click();
+        await expect(group.locator('.nav-tabs')).toBeInViewport();
+        for (const rule of await group.locator('#aao_without_category .aao_btn').all()) {
+            await expect(rule).toBeInViewport({ ratio: 1 });
+        }
+        await group.getByText('FuStW', { exact: true }).click();
+    }
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(3);
+});

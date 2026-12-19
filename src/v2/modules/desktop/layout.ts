@@ -28,17 +28,16 @@ export type Zone = 'center' | 'left' | 'right' | 'top' | 'bottom';
 export const panelIds: readonly PanelId[] = ['map', 'missions', 'buildings', 'chat', 'radio'];
 
 /**
- * The layout a player starts with and returns to from the LSSR window.
+ * The game's arrangement, with extra room for the mission list on first use.
  */
-export function defaultPreset(): Node {
-    // The game's own arrangement without any script: the map (col-sm-8) beside the mission list (col-sm-4), and
-    // below them buildings, chat and radio in three equal columns (col-sm-4 each).
+export function defaultPreset({ starter = false } = {}): Node {
+    // A taller top row leaves room below the filters, and a wider mission tile limits how far they wrap.
     return {
         type: 'split',
         direction: 'column',
-        shares: [1, 1],
+        shares: starter ? [2, 1] : [1, 1],
         children: [
-            { type: 'split', direction: 'row', shares: [2, 1], children: [
+            { type: 'split', direction: 'row', shares: starter ? [3, 2] : [2, 1], children: [
                 { type: 'stack', panels: ['map'], active: 0 },
                 { type: 'stack', panels: ['missions'], active: 0 },
             ] },

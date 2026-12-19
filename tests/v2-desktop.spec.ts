@@ -34,10 +34,13 @@ test.beforeEach(async ({ context }) => {
 /** The map beside the other panels as tabs. */
 const stacked = { type: 'split', direction: 'row', shares: [2, 1], children: [
     { type: 'stack', panels: ['map'], active: 0 }, { type: 'stack', panels: ['missions', 'buildings', 'chat', 'radio'], active: 0 }] };
-const nativeStart = new Set(['the default preset is the game\'s own arrangement below the header',
-    'a damaged stored layout falls back to the default preset']);
+const nativeStart = new Set(['the starter places the native panels below the header',
+    'a damaged stored layout falls back to the starter layout',
+    'first use keeps the native mission control available and Done needs no layout copy',
+    'first use shows a mission below the filters in a short window (light)',
+    'first use shows a mission below the filters in a short window (dark)']);
 
-test('the default preset is the game\'s own arrangement below the header', async ({ page }) => {
+test('the starter places the native panels below the header', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -66,8 +69,7 @@ test('the default preset is the game\'s own arrangement below the header', async
     for (const offset of offsets) expect(offset).toBeLessThan(2);
 
     await page.getByRole('button', { name: 'Abbrechen' }).click();
-    // No gaps: the desktop fills the window below the header. As in the game: map two thirds beside the mission
-    // list on top, buildings, chat and radio in three equal columns below.
+    // The desktop fills the window below the header. The map and wider mission list sit above three equal columns.
     const header = (await page.locator('#col_navbar_holder').boundingBox())!;
     const desktop = (await page.locator('#lssr-desktop').boundingBox())!;
     expect(desktop.y).toBeCloseTo(header.y + header.height, 0);
@@ -75,8 +77,7 @@ test('the default preset is the game\'s own arrangement below the header', async
     expect(desktop.y + desktop.height).toBe(800);
     const box = async (id: string) => page.locator(`#lssr-tile-${id}`).boundingBox();
     const [map, missions, buildings, chat, radio] = await Promise.all(['map', 'missions', 'buildings', 'chat', 'radio'].map(box));
-    expect(map!.width / desktop.width).toBeGreaterThan(0.64);
-    expect(map!.width / desktop.width).toBeLessThan(0.68);
+    expect(map!.width / desktop.width).toBeCloseTo(0.6, 2);
     expect(missions!.x).toBeGreaterThan(map!.x + map!.width - 2);
     for (const below of [buildings, chat, radio]) expect(below!.y).toBeGreaterThan(map!.y + map!.height - 2);
     expect(buildings!.x).toBeLessThan(chat!.x);
@@ -93,6 +94,60 @@ test('the default preset is the game\'s own arrangement below the header', async
     await expect(page.locator('#missions-panel-body')).toHaveCSS('overflow-y', 'auto');
     expect(errors).toEqual([]);
 });
+
+test('first use keeps the native mission control available and Done needs no layout copy', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('https://game.test/?lang=en&theme=light');
+    const pencil = page.getByRole('button', { name: 'Edit layout', exact: true });
+    const control = page.getByText('Native mission control', { exact: true });
+    await control.click();
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
+
+    await pencil.click();
+    await expect(page.getByText(/Click a panel for options/)).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Layouts' })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+    const point = centre((await control.boundingBox())!);
+    await page.mouse.click(point.x, point.y);
+    const menu = page.getByRole('menu', { name: 'Move Missions or open its menu' });
+    await expect(menu.getByRole('menuitem').first()).toHaveText('Move Missions…');
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
+    await page.mouse.click(point.x, point.y);
+    await expect(menu).toBeHidden();
+
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await expect(pencil).toBeFocused();
+    expect(await stored(page)).toBeNull();
+    await control.click();
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(2);
+});
+
+for (const theme of ['light', 'dark']) {
+    test(`first use shows a mission below the filters in a short window (${theme})`, async ({ page }) => {
+        await page.setViewportSize({ width: 828, height: 600 });
+        await page.goto(`https://game.test/?lang=de&theme=${theme}`);
+        const mission = page.getByText('Training exercise', { exact: true });
+        const titleFits = () => mission.evaluate(title => {
+            // The skin lays out the heading's children directly, so the heading has no box of its own.
+            const text = document.createRange();
+            text.selectNodeContents(title);
+            const label = text.getBoundingClientRect();
+            const list = title.closest('#missions-panel-body')!.getBoundingClientRect();
+            return label.height > 0 && label.top >= list.top && label.bottom <= list.bottom;
+        });
+        await expect.poll(titleFits).toBe(true);
+
+        await page.locator('#lssr-desktop .lssr-edit').click();
+        await expect(page.getByRole('button', { name: 'Fertig', exact: true })).toBeVisible();
+        await expect.poll(titleFits).toBe(true);
+        await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+        expect(await stored(page)).toBeNull();
+        const control = page.getByRole('button', { name: 'Native mission control' });
+        await expect(control).toBeInViewport({ ratio: 1 });
+        await control.click();
+        expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
+    });
+}
 
 test('a tab shows its panel and the arrow keys move between tabs', async ({ page }) => {
     const errors: string[] = [];
@@ -419,7 +474,7 @@ test('every panel can be removed, including the map, and comes back through add 
     // Remove the rest one by one: the focus stays on the grip, then the empty desktop offers to add panels.
     for (const name of ['Einsätze', 'Gebäude', 'Chat', 'Funk']) await panelMenu(page, name, `${name} entfernen`, de(name));
     await expect(page.getByText('Alle Panels sind entfernt.')).toBeVisible();
-    await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+    await page.getByRole('button', { name: 'Fertig', exact: true }).click();
     expect((await stored(page)).tree).toBeNull();
     await page.locator('#lssr-desktop .lssr-edit').click();
 
@@ -463,14 +518,14 @@ test('a layout change applies live in every open game tab', async ({ page, conte
     await panelMenu(page, 'Map', 'Remove Map');
     await expect(other.locator('#lssr-tile-map')).toBeVisible();
     await expect(page.locator('#lssr-desktop-editor [role=status]')).toBeEmpty();
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
     await expect(other.locator('#lssr-parked #map_outer')).toBeAttached();
     await expect(other.locator('.lssr-stack')).toHaveCount(1);
     await expect(other.locator('#lssr-tile-radio')).toBeVisible();
     await other.close();
 });
 
-test('a damaged stored layout falls back to the default preset', async ({ page }) => {
+test('a damaged stored layout falls back to the starter layout', async ({ page }) => {
     await page.goto('https://game.test/?lang=en');
     await page.evaluate(() => localStorage.setItem('lssr2:game.test:desktop.layout', '{"version":1,"tree":{"type":"split"}}'));
     await page.reload();
@@ -522,7 +577,9 @@ test('play mode protects the layout and the editor keeps native controls and dra
     await pencil.press('Enter');
     await expect(page.locator('#lssr-tile-chat')).toHaveAttribute('inert', '');
     const layouts = page.getByRole('combobox', { name: 'Layouts' });
-    await expect(layouts).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Move Map or open its menu' })).toBeFocused();
+    await expect(layouts).toBeHidden();
+    await page.getByRole('button', { name: 'More options' }).click();
     await layouts.selectOption({ label: 'Game default' });
     await expect(page.locator('.lssr-stack')).toHaveCount(2);
     await page.getByRole('button', { name: 'Apply', exact: true }).click();
@@ -549,10 +606,14 @@ test('keyboard placement can split a stack, undo, branch and save', async ({ pag
     await expect(page.locator('.lssr-stack')).toHaveCount(3);
     await page.getByRole('button', { name: 'Undo' }).press('Enter');
     await expect(page.getByRole('button', { name: 'Redo' })).toBeFocused();
+    await page.keyboard.press('Control+y');
+    await expect(page.locator('.lssr-stack')).toHaveCount(3);
+    await page.keyboard.press('Control+z');
+    await expect(page.getByRole('button', { name: 'Redo' })).toBeEnabled();
     await expect(page.locator('.lssr-stack')).toHaveCount(2);
     await panelMenu(page, 'Map', 'Remove Map');
     await expect(page.getByRole('button', { name: 'Redo' })).toBeDisabled();
-    await page.getByRole('button', { name: 'Save', exact: true }).press('Enter');
+    await page.getByRole('button', { name: 'Done', exact: true }).press('Enter');
     await page.reload();
     await expect(page.locator('#lssr-parked #map_outer')).toBeAttached();
 });
@@ -564,9 +625,10 @@ test('cancel restores the latest saved desktop when another tab saved during edi
     await page.locator('.lssr-edit').click();
     await panelMenu(page, 'Map', 'Remove Map');
     await other.locator('.lssr-edit').click();
+    await other.getByRole('button', { name: 'More options' }).click();
     await other.getByRole('combobox', { name: 'Layouts' }).selectOption({ label: 'Game default' });
     await other.getByRole('button', { name: 'Apply', exact: true }).click();
-    await other.getByRole('button', { name: 'Save', exact: true }).click();
+    await other.getByRole('button', { name: 'Done', exact: true }).click();
     await expect(page.locator('#lssr-desktop-editor [role=status]')).toContainText('saved layout changed');
     await expect(page.locator('.lssr-stack')).toHaveCount(1);
     await page.getByRole('button', { name: 'Cancel' }).click();
@@ -580,6 +642,7 @@ test('previewing a preset neither reads chat nor activates native actions', asyn
     await page.evaluate(() => window.addChat('chatToSelf'));
     await expect(hint).toHaveText('1');
     await page.locator('.lssr-edit').click();
+    await page.getByRole('button', { name: 'More options' }).click();
     await page.getByRole('combobox', { name: 'Layouts' }).selectOption({ label: 'Game default' });
     await page.getByRole('button', { name: 'Apply', exact: true }).click();
     await page.evaluate(() => window.addChat('chatWhisper'));
@@ -612,12 +675,16 @@ test('Escape leaves the editor after a menu closes and cancel survives the histo
     await expect(splitter).toHaveAttribute('aria-valuenow', '67');
 });
 
-test('the narrow editor fits built-in layout names and keeps Save at the right edge', async ({ page }) => {
+test('the narrow editor fits built-in layout names and keeps Done at the right edge', async ({ page }) => {
     await page.setViewportSize({ width: 640, height: 700 });
     await page.goto('https://game.test/?lang=de&theme=dark');
     await page.locator('#lssr-desktop .lssr-edit').click();
     const bar = page.locator('#lssr-desktop-editor');
     const select = bar.locator('select');
+    await expect(select).toBeHidden();
+    const more = bar.getByRole('button', { name: 'Weitere Optionen' });
+    await more.click();
+    await expect(more).toHaveAttribute('aria-expanded', 'true');
     const natural = await select.evaluate(element => {
         const clone = element.cloneNode(true) as HTMLSelectElement;
         clone.style.cssText = 'position: absolute; max-width: none';
@@ -627,7 +694,12 @@ test('the narrow editor fits built-in layout names and keeps Save at the right e
         return width;
     });
     expect(await select.evaluate(element => element.getBoundingClientRect().width)).toBeGreaterThanOrEqual(natural);
-    expect(await bar.locator('button').last().evaluate(element => element.getBoundingClientRect().right)).toBeCloseTo(630, 0);
+    const done = bar.getByRole('button', { name: 'Fertig', exact: true });
+    expect(await done.evaluate(element => element.getBoundingClientRect().right)).toBeCloseTo(630, 0);
+    await select.press('Escape');
+    await expect(more).toBeFocused();
+    await expect(select).toBeHidden();
+    await expect(done).toBeVisible();
 });
 
 test('mission type counters stay readable in a narrow stack', async ({ page }) => {

@@ -18,20 +18,21 @@ export function builtins(t: Text): Layout[] {
     const help = () => tabs(['help', 'requirements'], ['?', '✓'], panel('help'), panel('requirements'));
     const fleet = (status: Item['status'] = 'square') => column(['auto', 'auto', 'auto', '1fr'],
         { ...panel('dispatch'), buttonStyle: 'mixed', styles: { next: 'icons', alliance: 'icons', clear: 'icons' },
-            order: ['suggest', 'clear', 'dispatch', 'next', 'alliance', 'firstResponder'] }, compact('selection'), compact('aao'),
+            order: ['suggest', 'clear', 'dispatch', 'next', 'alliance', 'firstResponder'] }, compact('selection'), { ...compact('aao'), aaoExpanded: true },
         { ...compact('vehicles'), status, collapsed: ['distance'] });
     const simFleet = () => {
         const [bar, selection, rules, vehicles] = fleet().children as Item[];
         for (const item of [bar, selection, rules, vehicles]) item.simMode = true;
+        rules.aaoExpanded = false;
         vehicles.columns = ['status', 'vehicle', 'station', 'time', 'check'];
         return column(['auto', 'auto', '1fr'], row(['2fr', '3fr'], selection, bar), rules, vehicles);
     };
     const assigned = (status: Item['status'] = 'square'): Item => ({ ...compact('assigned'), status });
     const native = column(['1fr', 'auto'], row(['1fr', '1fr'],
-        column(['auto', 'auto', 'auto', '1fr', '1fr'], info(), panel('missing'),
-            compact('aao'), help(), panel('assigned')),
-        column(['auto', '1fr', '1fr'], panel('selection'), panel('vehicles'),
-            column(['1fr', '1fr'], panel('log'), tabs(['people', 'actions'], [], people('native'), panel('actions'))))),
+        column(['auto', 'auto', 'auto', '1fr'], panel('aao'), panel('missing'), info(),
+            tabs(['assigned', 'help', 'requirements'], [], panel('assigned'), panel('help'), panel('requirements'))),
+        column(['auto', '7fr', '3fr'], panel('selection'), { ...panel('vehicles'), collapsed: ['distance'] },
+            tabs(['log', 'people', 'actions'], [], panel('log'), people('native'), panel('actions')))),
     panel('dispatch'));
     const sim = row(['3fr', '7fr'], column(['auto', 'auto', '1fr', '1fr', 'auto'],
         { ...panel('info'), hidden: ['personnel'] }, compact('missing'), help(), compact('care'), panel('situation')),

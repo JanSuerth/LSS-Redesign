@@ -89,6 +89,7 @@ test('tile editing uses a draft, then saves a named copy that survives a backup 
     await expect(settings.locator('[data-active]')).toHaveAttribute('data-layout', 'native');
 
     await tile.click();
+    await page.locator('.mwe-advanced').click();
     let suggestion = '';
     page.once('dialog', async dialog => {
         suggestion = dialog.defaultValue();

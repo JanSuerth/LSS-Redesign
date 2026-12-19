@@ -137,6 +137,7 @@ test('the full SimModus editor example previews all situation fields', async ({ 
     await page.locator('#mw-layout').selectOption('sim');
     await page.locator('#mw-edit').click();
     const editor = page.locator('.lssr-mw-editor');
+    await editor.locator('.mwe-advanced').click();
     await expect(editor.locator('.mwe-scenario')).toHaveValue('full');
     const preview = editor.locator('.mw-sim-left .mwe-card[data-panel=situation]');
     await expect(preview.getByText('Lage', { exact: true })).toBeVisible();

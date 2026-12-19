@@ -294,6 +294,11 @@ ${a} .mw-live[data-sim-mode][data-panel=aao]:not([data-mw-expanded]) .tab-pane .
 ${a} .mw-live[data-sim-mode][data-panel=aao] #mission-aao-group > br,
 ${a} .mw-live[data-sim-mode][data-panel=aao] #mission_aao_no_category:not(:has(.aao_btn)) { display:none; }
 ${a} .mw-panel[data-panel=aao]:has(> .mw-live[data-sim-mode]) { background:var(--lssr-surface-2); }
+/* Expanded categories get their own line so the tab bar does not consume half the list. */
+${a} .mw-live[data-sim-mode][data-panel=aao][data-mw-expanded][data-mw-many] #mission-aao-group > div:has(> #aao-tabs) {
+    display:block; width:100%; }
+${a} .mw-live[data-sim-mode][data-panel=aao][data-mw-expanded][data-mw-many] #mission-aao-group > div > #aao-tabs {
+    width:100%; }
 /* Folded, the strip is one row that scrolls sideways; a few pixels of padding must not add a vertical scrollbar. */
 ${a} .mw-panel[data-panel=aao]:has(> .mw-live[data-sim-mode]:not([data-mw-expanded])) { overflow-y:hidden; }
 ${a} .mw-live[data-sim-mode][data-panel=aao] #mission-aao-group .btn { border-radius:0; }

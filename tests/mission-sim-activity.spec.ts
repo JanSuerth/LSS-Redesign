@@ -17,6 +17,7 @@ for (const [lang, width, theme, send] of [
         const reply = await page.locator('#mission_reply_content').elementHandle();
         for (const editor of [false, true]) {
             if (editor) await page.locator('#mw-edit').click();
+            if (editor) await page.locator('.lssr-mw-editor .mwe-advanced').click();
             const frame = page.locator((editor ? '.lssr-mw-editor' : '.mw-host') + ' .mw-sim-frame');
             const tabs = frame.locator(':scope > .mw-tabs > .mw-tabbar > button');
             await tabs.nth(0).click();

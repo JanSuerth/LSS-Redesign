@@ -107,6 +107,9 @@ lssr:
     missions-wide: Grote meldingenlijst
 
 desktop:
+  editHelp: "Klik op een paneel voor opties. Sleep de greep om het te verplaatsen of sleep een rand om de grootte aan te passen."
+  more: "Meer opties"
+  done: "Klaar"
   move: "{panel} verplaatsen…"
   center: "Als tabblad bij {panel}"
   left: "Links van {panel}"
@@ -116,7 +119,7 @@ desktop:
   edit: "Indeling bewerken"
   undo: "Ongedaan maken"
   redo: "Opnieuw"
-  changed: "De opgeslagen indeling is gewijzigd. Annuleer om die te laden of sla op om die te vervangen."
+  changed: "De opgeslagen indeling is gewijzigd. Kies Annuleren om die te laden of Klaar om die te vervangen door je concept."
   panel:
     map: Kaart
     missions: Meldingen
@@ -205,6 +208,10 @@ missionWindow:
   cancel: "Annuleren"
   edit: "Indeling bewerken"
   choose: "Inzetindeling wisselen"
+  original: "Origineel"
+  returnToLayout: "Terug naar de LSSR-indeling"
+  confirmOriginal: "Overschakelen naar het originele meldingsvenster? De melding wordt opnieuw geladen en je voertuigselectie kan verloren gaan."
+  confirmRedesigned: "Terug naar de LSSR-indeling? De melding wordt opnieuw geladen en je voertuigselectie kan verloren gaan."
   empty: "{name} N/A"
   previous: "Vorige inzet"
   next: "Volgende inzet"
@@ -388,6 +395,19 @@ missionWindow:
     requirements: "Vereiste"
     estimated: "Resterend (schatting)"
   editor:
+    done: "Klaar"
+    advanced: "Geavanceerd bewerken"
+    direct: "Snel bewerken"
+    safePreview: "Voorbeeld · Alarmeren uit"
+    back: "Terug"
+    guide: "Klik op een paneel om het aan te passen. Sleep de greep om te verplaatsen of de rand om de grootte te wijzigen."
+    gameColumns: "Zoals in het spel"
+    wrapped: "Meerdere rijen"
+    strip: "Eén rij"
+    aboutnative: "Zoals in het spel. Links de inzetregels, rechts de voertuigen."
+    aboutcompact: "Inzetregels en voertuigen bij elkaar voor snel alarmeren op kleine schermen."
+    aboutsim: "Beschikbaarheid, spraakaanvragen en sneltoetsen voor veel meldingen."
+    aboutoverview: "Voertuigen, personeel en patiënten naast elkaar op brede schermen."
     segments: "Segmenten"
     properties: "Eigenschappen"
     layout: "Indeling"
@@ -506,6 +526,8 @@ missionWindow:
     sampleVehicles: "2 × TS · 1 × Ambulance"
     sampleStations: "3 × Brandweerkazerne"
     sampleExpansions: "1 × Ambulance-uitbreiding"
+    saveCopy: "Slaat een kopie op"
+    sampleUnits: "TS · AL · HV · TW · OvD · DA · Noodhulp · ME · Ambu · MMT · RIB · WO"
     sampleAAO: "Brand · Redding · Hulpverlening"
     sampleSend: "Verzenden"
     sampleChat: "Ook in de teamchat plaatsen"
@@ -651,6 +673,8 @@ missionWindow:
     recall: "Voertuigen terugroepen? {name}"
   settings:
     title: Meldingsindelingen
+    original: Het originele meldingsvenster gebruiken
+    originalHint: Geldt zodra je opnieuw een melding opent. Schakel dit uit om je gekozen indeling te gebruiken.
     tiles: Tegels
     list: Lijst
     name: Naam van de meldingsindeling

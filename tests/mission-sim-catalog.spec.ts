@@ -81,6 +81,7 @@ test('the SimModus editor previews compact, table and compare catalog views', as
     await page.selectOption('#mw-layout', 'sim');
     await page.locator('#mw-edit').click();
     const editor = page.locator('.lssr-mw-editor');
+    await editor.locator('.mwe-advanced').click();
     const sidebar = editor.locator('.mw-sim-left');
     const help = sidebar.locator('.mwe-card[data-panel=help]');
     const requirements = sidebar.locator('.mwe-card[data-panel=requirements]');

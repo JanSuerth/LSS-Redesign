@@ -96,7 +96,7 @@ function readTree(root: unknown): Tree | null {
             if (suggestMode === 'add' || suggestMode === 'preview') item.suggestMode = suggestMode;
             if (status === 'native' || status === 'square') item.status = status;
             if (templateMode === 'select' || templateMode === 'menu' || templateMode === 'shortcuts') item.templateMode = templateMode;
-            for (const key of ['groupAAO', 'groupByType', 'scheduledForecast', 'forecast', 'estimate', 'replyAbove', 'templatesBelow', 'hideTemplates'] as const) {
+            for (const key of ['aaoExpanded', 'groupAAO', 'groupByType', 'scheduledForecast', 'forecast', 'estimate', 'replyAbove', 'templatesBelow', 'hideTemplates'] as const) {
                 if (typeof node[key] === 'boolean') item[key] = node[key];
             }
             for (const key of ['hidden', 'collapsed', 'order', 'assignedColumns', 'assignedHidden', 'columns', 'hiddenColumns', 'disabledOptions', 'quick'] as const) {
@@ -226,7 +226,7 @@ export function nameConflict(store: Store, t: Text, name: string, except?: strin
     return layouts(store, t).find(item => item.id !== except && sameName(item.name, name));
 }
 
-export function askName(doc: Document, store: Store, t: Text, suggestion: string, except?: string) {
+function suggestedName(store: Store, t: Text, suggestion: string, except?: string) {
     let proposed = suggestion.slice(0, nameLimit);
     if (!except) {
         const used = layouts(store, t);
@@ -235,6 +235,11 @@ export function askName(doc: Document, store: Store, t: Text, suggestion: string
             proposed = suggestion.slice(0, nameLimit - suffix.length) + suffix;
         }
     }
+    return proposed;
+}
+
+export function askName(doc: Document, store: Store, t: Text, suggestion: string, except?: string) {
+    const proposed = suggestedName(store, t, suggestion, except);
     const answer = doc.defaultView?.prompt(t('settings.name'), proposed);
     if (answer == null) return null;
     const name = cleanName(answer);
@@ -267,11 +272,11 @@ export function putLayout(doc: Document, store: Store, t: Text, layout: Layout, 
     return true;
 }
 
-export function saveDraft(doc: Document, store: Store, t: Text, draft: Layout, duplicate = false): boolean {
+export function saveDraft(doc: Document, store: Store, t: Text, draft: Layout, duplicate = false, quick = false): boolean {
     const original = presets(store).personal.find(layout => layout.id === draft.id);
     if (!duplicate && original) return putLayout(doc, store, t, { ...draft, name: original.name }, true);
     const suggestion = draft.name ? t('settings.copyName', { name: draft.name }) : t('settings.new');
-    const name = askName(doc, store, t, suggestion);
+    const name = quick ? suggestedName(store, t, suggestion) : askName(doc, store, t, suggestion);
     return name !== null && putLayout(doc, store, t, { ...draft, id: '', name }, true);
 }
 

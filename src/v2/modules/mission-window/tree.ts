@@ -140,7 +140,7 @@ export function trackTemplate(node: Group, available?: number): string {
         if (node.kind === 'column' && child.kind === 'panel' && sizes[index] === 'auto'
             && !node.measured?.[index] && max === Infinity) {
             if (child.panel === 'dispatch') return 'minmax(44px,max-content)';
-            if (child.panel === 'aao') return child.simMode ? 'var(--mw-aao-height,80px)' : '94px';
+            if (child.panel === 'aao') return child.simMode ? 'var(--mw-aao-height,80px)' : 'var(--mw-aao-height,94px)';
             if (child.panel === 'selection') return '44px';
             if (child.panel === 'info') return 'clamp(84px,16%,122px)';
             if (child.panel === 'missing') return child.view === 'compact' ? 'clamp(128px,30%,204px)' : '84px';
@@ -190,6 +190,14 @@ export function renderTree(doc: Document, root: Tree, t: Text, content: (item: I
         group.dataset.mwPath = path;
         group.dataset.kind = node.kind;
         const children = node.children.map((child, i) => mount(child, path ? path + '.' + i : String(i)));
+        if (node.kind === 'column') {
+            node.children.forEach((child, i) => {
+                if (child.kind === 'panel' && child.panel === 'aao' && node.sizes?.[i] === 'auto'
+                    && !node.measured?.[i] && trackLimit(node, i) === Infinity) {
+                    children[i].setAttribute('data-mw-auto-aao', '');
+                }
+            });
+        }
         group.append(...children);
         if (node.kind === 'tabs' && children.length) {
             tabs(group, node, children, path);

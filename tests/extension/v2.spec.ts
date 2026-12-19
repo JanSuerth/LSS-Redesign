@@ -84,6 +84,7 @@ test('mission layouts switch in Tampermonkey and the editor never dispatches', a
     await expect(chooser).toHaveValue('native');
     await chooser.selectOption('overview');
     await frame.locator('#mw-edit').click();
+    await frame.locator('.lssr-mw-editor').locator('.mwe-advanced').click();
     await expect(frame.locator('.mwe-scenario')).toHaveValue('full');
     await frame.locator('.mwe-cancel').click();
     await page.reload();

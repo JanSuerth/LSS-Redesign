@@ -107,6 +107,9 @@ lssr:
     missions-wide: Large mission list
 
 desktop:
+  editHelp: "Click a panel for options. Drag its grip to move it or drag an edge to resize."
+  more: "More options"
+  done: "Done"
   move: "Move {panel}…"
   center: "As a tab with {panel}"
   left: "Left of {panel}"
@@ -116,7 +119,7 @@ desktop:
   edit: "Edit layout"
   undo: "Undo"
   redo: "Redo"
-  changed: "The saved layout changed. Choose Cancel to load it or Save to replace it."
+  changed: "The saved layout changed. Choose Cancel to load it or Done to replace it with your draft."
   panel:
     map: Map
     missions: Missions
@@ -205,6 +208,10 @@ missionWindow:
   cancel: "Cancel"
   edit: "Edit layout"
   choose: "Switch mission layout"
+  original: "Original"
+  returnToLayout: "Return to redesigned layout"
+  confirmOriginal: "Switch to the original mission window? The mission will reload and you may lose your vehicle selection."
+  confirmRedesigned: "Return to the redesigned layout? The mission will reload and you may lose your vehicle selection."
   empty: "{name} N/A"
   previous: "Previous mission"
   next: "Next mission"
@@ -388,6 +395,19 @@ missionWindow:
     requirements: "Requirement"
     estimated: "Estimated remaining"
   editor:
+    done: "Done"
+    advanced: "Advanced editing"
+    direct: "Quick edit"
+    safePreview: "Preview · Dispatch disabled"
+    back: "Back"
+    guide: "Select a panel to adjust it. Drag the grip to move it or an edge to resize it."
+    gameColumns: "Game columns"
+    wrapped: "Multiple rows"
+    strip: "One row"
+    aboutnative: "Familiar game layout with AAO on the left and vehicles on the right."
+    aboutcompact: "AAO and vehicles together for fast dispatch on smaller screens."
+    aboutsim: "Availability, requests and shortcuts for frequent dispatch."
+    aboutoverview: "Vehicles, crews and patients side by side on wide screens."
     segments: "Segments"
     properties: "Properties"
     layout: "Layout"
@@ -506,6 +526,8 @@ missionWindow:
     sampleVehicles: "2 × Engine · 1 × Ambulance"
     sampleStations: "3 × Fire station"
     sampleExpansions: "1 × Ambulance extension"
+    saveCopy: "Saves a copy"
+    sampleUnits: "Engine · Truck · Rescue · Chief · Patrol · Medic · Ambulance · Tanker · Hazmat · Boat · Squad · Ladder"
     sampleAAO: "Fire · Rescue · Support"
     sampleSend: "Send"
     sampleChat: "Post in alliance chat"
@@ -651,6 +673,8 @@ missionWindow:
     recall: "Recall vehicles? {name}"
   settings:
     title: Mission layouts
+    original: Use the original mission window
+    originalHint: Takes effect the next time you open a mission. Turn it off to use your selected layout.
     tiles: Tiles
     list: List
     name: Mission layout name

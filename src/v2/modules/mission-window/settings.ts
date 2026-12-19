@@ -5,8 +5,11 @@ import { sample } from './editor-samples.ts';
 import { activate, askName, layouts, maxImportBytes, nameConflict, parseLayout, presets, presetsKey, putLayout, serializeLayout } from './presets.ts';
 import type { Edit, Layout, Text, Tree } from './types.ts';
 
+export const originalKey = 'mission.original';
+
 const css = `
 .mw-settings { margin-top: 16px; }
+.mw-settings .mw-original > label { min-height: 24px; }
 .mw-settings [hidden] { display: none !important; }
 .mw-settings .mw-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .mw-settings .mw-toolbar { justify-content: space-between; margin-bottom: 8px; }
@@ -17,6 +20,7 @@ const css = `
 #lssr-window .mw-card .mw-actions > button { padding-inline: 4px; min-width: 24px; }
 .mw-settings .mw-card .mw-actions { gap: 5px; }
 .mw-settings .mw-card .mw-actions > :first-child { flex: 1 1 auto; }
+.mw-settings .mw-description { font-size:12px; line-height:1.35; min-height:2.7em; margin:4px 0 8px; }
 .mw-settings .mw-card > strong { display: block; overflow-wrap: anywhere; margin-bottom: 4px; }
 .mw-settings .mw-list .mw-card { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .mw-settings .mw-list .mw-card > strong { flex: 1 1 90px; margin-bottom: 0; }
@@ -95,6 +99,18 @@ export function missionSettings(doc: Document, store: Store, t: Text, edit: Edit
     const edition = editionOf(doc.location.hostname);
     const root = make('section', 'mw-settings');
     root.setAttribute('aria-label', label('title'));
+    const originalChoice = make('div', 'lssr-choice mw-original');
+    const originalLabel = make('label');
+    const original = make('input');
+    original.type = 'checkbox';
+    const originalHint = make('p', 'lssr-hint', label('originalHint'));
+    originalHint.id = 'lssr-mw-original-hint';
+    original.setAttribute('aria-describedby', originalHint.id);
+    original.checked = store.get(originalKey) === true;
+    store.watch(originalKey, value => { original.checked = value === true; });
+    original.addEventListener('change', () => store.set(originalKey, original.checked));
+    originalLabel.append(original, doc.createTextNode(label('original')));
+    originalChoice.append(originalLabel, originalHint);
     const toolbar = make('div', 'mw-buttons mw-toolbar');
     const views = make('div', 'mw-buttons');
     const operations = make('div', 'mw-buttons');
@@ -115,7 +131,7 @@ export function missionSettings(doc: Document, store: Store, t: Text, edit: Edit
     message.setAttribute('aria-live', 'polite');
     const sheet = make('div', 'mw-sheet');
     sheet.hidden = true;
-    root.append(make('style', '', css), make('h3', '', label('title')), toolbar, message, sheet, cards);
+    root.append(make('style', '', css), make('h3', '', label('title')), originalChoice, toolbar, message, sheet, cards);
     toolbar.append(operations, views);
     const changed = () => doc.dispatchEvent(new Event('mw-change'));
     const display = (list: boolean) => {
@@ -278,6 +294,7 @@ export function missionSettings(doc: Document, store: Store, t: Text, edit: Edit
             card.append(make('strong', '', name));
             const open = () => edit(item);
             if (!state.list) {
+                if (!id.startsWith('own-')) card.append(make('p', 'mw-description', t('editor.about' + id)));
                 const preview = button('', open);
                 preview.className = 'mw-preview';
                 preview.setAttribute('aria-label', t('settings.preview', { name }));

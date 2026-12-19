@@ -58,7 +58,10 @@ body:not(:has(> .lssr-frame-bar)) #iframe-inside-container.mw-host {
     background:var(--lssr-surface); border:1px solid var(--lssr-field); border-radius:var(--lssr-radius);
     height:30px; cursor:pointer; padding:2px 6px; }
 .mw-tools > select { max-width:min(160px,35vw); }
-.mw-tools > button { font-size:19px; min-width:30px; }
+.mw-tools > button { font-size:19px; min-width:30px; grid-auto-flow:column; }
+.mw-tools > button > span { margin-inline-start:4px; font-size:13px; white-space:nowrap; }
+@media (max-width:1023px) { .mw-stage[data-sim-mode] .mw-tools > button > span { display:none; } }
+@media (max-width:719px) { .mw-tools > button > span { display:none; } }
 .mw-tools :is(button,select):hover { background:var(--lssr-surface-2); }
 .mw-tools :is(button,select):focus-visible { outline:2px solid var(--lssr-primary); }
 #mw-area { display:flex; flex-direction:column; gap:4px; flex:1 1 0; min-height:0; min-width:0; }

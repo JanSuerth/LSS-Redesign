@@ -12,11 +12,12 @@ import { styleDispatch } from './dispatch.ts';
 import type { Module } from '../../core/modules.ts';
 import { storeFor, type Store } from '../../core/storage.ts';
 import { wordsFor } from '../../core/words.ts';
+import { itemOf } from './editor-model.ts';
 import { openEditor } from './editor.ts';
 import { nativePanels } from './native.ts';
 import { activate, activeLayout, layouts, presetsKey, saveDraft } from './presets.ts';
 import { renderTree } from './tree.ts';
-import { missionSettings } from './settings.ts';
+import { missionSettings, originalKey } from './settings.ts';
 import { mountReplies } from './replies.ts';
 import { mountCatalog } from './catalog.ts';
 import { mountActions } from './actions.ts';
@@ -28,11 +29,20 @@ function editor(doc: Document, store: Store, t: Text): Edit {
     return (layout, duplicate = false) => {
         if (doc.querySelector('dialog.lssr-mw-editor[open]')) return;
         const initial: Layout = layout ?? { id: '', name: '', navigation: 'footer', root: { kind: 'column', children: [] } };
-        openEditor(doc, structuredClone(initial), t, draft => {
-            if (!saveDraft(doc, store, t, draft, duplicate)) return false;
+        const direct = !!layout && !duplicate;
+        const copy = structuredClone(initial);
+        const rules = itemOf(copy, 'aao');
+        if (direct && rules?.view === 'compact') {
+            const saved = store.get('mission.aaoExpanded.' + copy.id);
+            rules.aaoExpanded = typeof saved === 'boolean' ? saved : rules.aaoExpanded ?? false;
+        }
+        openEditor(doc, copy, t, (draft, quick) => {
+            if (!saveDraft(doc, store, t, draft, duplicate, quick)) return false;
+            const expanded = itemOf(draft, 'aao')?.aaoExpanded;
+            if (direct && expanded !== undefined) store.set('mission.aaoExpanded.' + activeLayout(store, t).id, expanded);
             doc.dispatchEvent(new Event('mw-change'));
             return true;
-        }, () => {});
+        }, () => {}, direct);
     };
 }
 
@@ -47,6 +57,24 @@ function start(doc: Document) {
     if (!host || !header || !doc.getElementById('missionH1') || !doc.getElementById('mission-form')) return;
     const store = storeFor(doc.location.hostname);
     const t = wordsFor(doc, 'missionWindow');
+    const close = doc.querySelector('.lssr-frame-bar .lssr-bar-close');
+    const switchOriginal = (original: boolean) => {
+        if (!doc.defaultView?.confirm(t(original ? 'confirmOriginal' : 'confirmRedesigned'))) return false;
+        store.set(originalKey, original);
+        doc.location.reload();
+        return true;
+    };
+    if (store.get(originalKey) === true) {
+        const back = Object.assign(doc.createElement('button'), {
+            type: 'button',
+            className: 'btn btn-default btn-sm',
+            textContent: t('returnToLayout'),
+        });
+        back.addEventListener('click', () => switchOriginal(false));
+        if (close) close.before(back);
+        else header.append(back);
+        return;
+    }
     const edit = editor(doc, store, t);
     const layout = Object.assign(doc.createElement('select'), { id: 'mw-layout', title: t('choose') });
     layout.setAttribute('aria-label', t('choose'));
@@ -54,8 +82,8 @@ function start(doc: Document) {
     pencil.setAttribute('aria-label', t('edit'));
     const tools = Object.assign(doc.createElement('div'), { className: 'mw-tools' });
     lineIcon(pencil);
+    pencil.append(Object.assign(doc.createElement('span'), { textContent: t('edit') }));
     tools.append(layout, pencil);
-    const close = doc.querySelector('.lssr-frame-bar .lssr-bar-close');
     if (close) close.before(tools);
     else header.append(tools);
     const style = Object.assign(doc.createElement('style'), { id: 'mw-style', textContent: missionWindowCss });
@@ -128,6 +156,7 @@ function start(doc: Document) {
         const current = activeLayout(store, t);
         layout.replaceChildren(...layouts(store, t).map(({ id, name }) =>
             Object.assign(doc.createElement('option'), { value: id, textContent: name, selected: current.id === id })));
+        layout.append(Object.assign(doc.createElement('option'), { value: 'original', textContent: t('original') }));
         const signature = JSON.stringify(current);
         if (mounted === signature) return;
         if (!stage.isConnected) {
@@ -156,7 +185,7 @@ function start(doc: Document) {
                 if (item.panel === 'vehicles') afterMount.push(() => cleanup.push(revealVehicles(body)));
                 if (item.panel === 'situation') afterMount.push(() => cleanup.push(mountSituation(body, t)));
                 if (item.panel === 'actions') afterMount.push(() => cleanup.push(mountActions(doc, body, item, t, header, footer)));
-                if (item.panel === 'aao' || item.panel === 'vehicles') cleanup.push(filters(doc, body, item, t));
+                if (item.panel === 'aao' || item.panel === 'vehicles') cleanup.push(filters(doc, body, item, t, store, current.id));
                 if (item.panel === 'patients' || item.panel === 'care' || item.panel === 'prisoners') {
                     cleanup.push(native.observePeople(body, item, () => mountPeople(doc, body, item, t)));
                 }
@@ -192,6 +221,10 @@ function start(doc: Document) {
         }
     };
     layout.addEventListener('change', () => {
+        if (layout.value === 'original') {
+            if (!switchOriginal(true)) layout.value = activeLayout(store, t).id;
+            return;
+        }
         activate(store, layout.value);
         render();
     });
@@ -203,6 +236,7 @@ function start(doc: Document) {
 
 export const missionWindow: Module = {
     id: 'missionWindow',
+    options: [{ key: originalKey, type: 'boolean', fallback: false }],
     pages: ['mission'],
     start: ({ document }) => start(document),
 };
