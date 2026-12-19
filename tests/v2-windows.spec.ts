@@ -441,3 +441,39 @@ test('losing pointer capture while moving a frame releases the title bar', async
     await page.setViewportSize({ width: 900, height: 600 });
     await expect.poll(async () => (await boxOf(page)).width).toBeLessThanOrEqual(900);
 });
+
+test('alliance forum replies fill the available space after the game sizes the editor too early', async ({ context, page }) => {
+    await context.route('https://game.test/alliance_threads/1', route => route.fulfill({ contentType: 'text/html', body: `<!doctype html>
+<html lang="de"><head><link rel="stylesheet" href="/fixture/native.css"><style>
+    #iframe-inside-container { overflow: auto; }
+    .input-group { display: table; width: 100%; }
+    .input-group-addon { display: table-cell; width: 1%; vertical-align: middle; }
+    .sceditor-container { display: flex; flex-direction: column; border: 1px solid #d9d9d9; background: white; color: #333; }
+    .sceditor-toolbar { flex: none; line-height: 32px; }
+    .sceditor-container iframe { flex: 1 1 0%; min-height: 1px; }
+</style></head><body><div id="iframe-inside-container"><h1>Forum</h1>
+    <div style="height: 900px"></div>
+    <form><div class="input-group alliance_post_content"><label class="input-group-addon">Antwort</label>
+        <div class="sceditor-container wysiwygMode" style="width: 39px; height: 194px">
+            <div class="sceditor-toolbar">Fett Kursiv Liste Link Bild Zitat Code</div>
+            <iframe title="Antwort" srcdoc="<body contenteditable></body>"></iframe>
+            <textarea hidden></textarea>
+        </div><textarea hidden name="reply"></textarea>
+    </div></form>
+</div></body></html>` }));
+    await openWindow(page, '/alliance_threads/1');
+    const frame = page.frameLocator('#lightbox_box > iframe');
+    const editor = frame.locator('.sceditor-container');
+    for (const width of [1280, 800]) {
+        await page.setViewportSize({ width, height: 800 });
+        await frame.locator('body').evaluate((body, dark) => body.classList.toggle('dark', dark), width === 800);
+        await editor.scrollIntoViewIfNeeded();
+        const field = editor.locator('iframe');
+        expect(await field.evaluate(node => node.clientHeight)).toBeGreaterThan(100);
+        expect(await editor.evaluate(node => node.clientWidth / node.parentElement!.clientWidth)).toBeGreaterThan(0.8);
+        const reply = field.contentFrame().locator('body');
+        await reply.click();
+        await page.keyboard.type('Test');
+        await expect(reply).toHaveText(width === 1280 ? 'Test' : 'TestTest');
+    }
+});

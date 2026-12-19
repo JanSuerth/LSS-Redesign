@@ -25,6 +25,9 @@ export function startFrame(doc: Document, frame: Element) {
     // below the title bar.
     style.textContent = `${barCss}
 #iframe-inside-container { width: auto !important; height: calc(100vh - 32px - var(--lssr-size-head, 39px)) !important; }
+/* SCEditor measures the forum reply while the game window can still be 98px wide. Let its flex
+   container follow the space beside the label instead of keeping that initial inline width. */
+#iframe-inside-container .alliance_post_content > .sceditor-container:not(.sceditor-maximize) { width: auto !important; }
 /* Fixed to the window's top edge, across its full width, whatever spacing the page gives its body. */
 .lssr-frame-bar { position: fixed; inset: 0 0 auto; z-index: 1040; }
 body:has(> .lssr-frame-bar) { margin-top: 0 !important; padding-top: var(--lssr-size-head, 39px) !important; }
