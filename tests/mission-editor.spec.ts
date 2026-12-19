@@ -89,6 +89,7 @@ test.describe('mission editor', () => {
 
     test('a divider at its limit does not fill the undo history or discard redo', async ({ page }) => {
         const dialog = page.locator('.lssr-mw-editor');
+        await dialog.locator('.mwe-advanced').click();
         const divider = dialog.locator('[data-kind=row] > .mwe-divider').first();
         const undo = dialog.locator('.mwe-controls button').first();
         const start = (await divider.boundingBox())!;
@@ -113,6 +114,7 @@ test.describe('mission editor', () => {
 
     test('scenario changes preserve the draft and active section, and reopening resets the sample', async ({ page }) => {
         const dialog = page.locator('dialog.lssr-mw-editor');
+        await dialog.locator('.mwe-advanced').click();
         const info = dialog.locator('.mwe-card[data-panel=info]');
         const scenario = dialog.locator('.mwe-scenario');
         await expect(scenario.locator('option')).toHaveCount(7);
@@ -135,12 +137,14 @@ test.describe('mission editor', () => {
         await expect(dialog).toBeVisible();
         await dialog.locator('.mwe-cancel').click();
         await page.locator('#mw-edit').click();
+        await dialog.locator('.mwe-advanced').click();
         await expect(scenario).toHaveValue('full');
         await expect(info).toContainText('Example Way');
     });
 
     test('cancelling placement keeps focus and repeated Escape presses inside the editor', async ({ page }) => {
         const dialog = page.locator('.lssr-mw-editor');
+        await dialog.locator('.mwe-advanced').click();
         const origin = dialog.locator('.mwe-library button[data-panel=info]');
         await dialog.evaluate(element => {
             document.addEventListener('keydown', () => element.setAttribute('data-leaked', 'true'));
@@ -170,6 +174,7 @@ test.describe('mission editor', () => {
 
     test('two-step docking and a named save preserve the copy without duplicating interactive panels', async ({ page }) => {
         const dialog = page.locator('dialog.lssr-mw-editor');
+        await dialog.locator('.mwe-advanced').click();
         await expect(dialog.locator('.mwe-library button[data-panel=dispatch]')).toBeDisabled();
         await dialog.locator('.mwe-library button[data-panel=info]').click();
         await dialog.locator('.mwe-card[data-panel=missing] [data-zone=left]').click();
@@ -185,6 +190,7 @@ test.describe('mission editor', () => {
 
     test('keyboard movement and resizing persist across presets and clamp to a narrower window', async ({ page }) => {
         const tool = page.locator('.mwe-tool');
+        await page.locator('.mwe-advanced').click();
         const before = (await tool.boundingBox())!;
         await tool.locator('.mwe-handle').press('ArrowLeft');
         await tool.locator('.mwe-corner').press('ArrowDown');
@@ -194,6 +200,7 @@ test.describe('mission editor', () => {
         await tool.locator('.mwe-cancel').click();
         await page.locator('#mw-layout').selectOption('sim');
         await page.locator('#mw-edit').click();
+        await page.locator('.mwe-advanced').click();
         expect(await tool.boundingBox()).toEqual(moved);
         await page.setViewportSize({ width: 560, height: 360 });
         await expect.poll(() => tool.evaluate(el => {
@@ -211,12 +218,14 @@ test.describe('mission editor', () => {
         await page.goto('https://game.test/missions/1?lang=de&theme=light');
         await page.locator('#mw-layout').selectOption('sim');
         await page.locator('#mw-edit').click();
+        await page.locator('.mwe-advanced').click();
         const alarm = (await page.locator('.mwe-preview [data-mwe-node=alert_btn]').boundingBox())!;
         expect((await page.locator('.mwe-tool').boundingBox())!.y).toBeGreaterThanOrEqual(alarm.y + alarm.height);
     });
 
     test('docking below a fixed panel keeps its chosen height and the limit field fits its hint', async ({ page }) => {
         const dialog = page.locator('.lssr-mw-editor');
+        await dialog.locator('.mwe-advanced').click();
         const info = dialog.locator('.mwe-card[data-panel=info]');
         await info.locator('.mwe-bar button').nth(1).evaluate(node => (node as HTMLButtonElement).click());
         await dialog.locator('select[aria-label=Height]').selectOption('px');
@@ -243,6 +252,7 @@ test.describe('mission editor', () => {
 
     test('dragging a panel into a new tab, renaming it and keyboard resizing remain in the draft', async ({ page }) => {
         const dialog = page.locator('.lssr-mw-editor');
+        await dialog.locator('.mwe-advanced').click();
         const source = dialog.locator('.mwe-card[data-panel=missing] .mwe-bar button').first();
         const rect = (await source.boundingBox())!;
         await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
@@ -269,6 +279,7 @@ test.describe('mission editor', () => {
 
     test('assigned groups can move independently while sharing column settings', async ({ page }) => {
         const dialog = page.locator('.lssr-mw-editor');
+        await dialog.locator('.mwe-advanced').click();
         const cards = dialog.locator('.mwe-card[data-panel=assigned]');
         await cards.getByRole('button', { name: /^Properties/u }).click();
         await dialog.getByRole('button', { name: 'Place groups separately' }).click();
@@ -287,6 +298,7 @@ test.describe('mission editor', () => {
         const live = page.locator('#iframe-inside-container > .mw-stage');
         const dialog = page.locator('dialog.lssr-mw-editor');
         await page.locator('#mw-edit').click();
+        await dialog.locator('.mwe-advanced').click();
         await dialog.locator('.mw-sim-left .mw-panel[data-panel=info] .mwe-bar button').nth(1).click();
         await dialog.locator('select[aria-label=Width]').selectOption('px');
         const width = dialog.locator('input[aria-label=Width]');
@@ -316,6 +328,7 @@ test.describe('mission editor', () => {
         await page.locator('#mw-layout').selectOption('sim');
         await page.locator('#mw-edit').click();
         const dialog = page.locator('dialog.lssr-mw-editor');
+        await dialog.locator('.mwe-advanced').click();
         await dialog.locator('.mw-sim-frame > .mw-tabs > .mw-tabbar button').nth(3).click();
         const actions = dialog.locator('.mw-panel[data-panel=actions]');
         await actions.locator('.mwe-bar button').nth(1).evaluate((b: HTMLButtonElement) => b.click());
@@ -335,6 +348,7 @@ test.describe('mission editor', () => {
         await expect(page.locator('#mw-area .mw-sim-left #missionH1')).toBeVisible();
         await expect(page.locator('#mw-area .mw-panel[data-panel=actions] .mw-quick')).toHaveCount(0);
         await page.locator('#mw-edit').click();
+        await dialog.locator('.mwe-advanced').click();
         await panel.locator('.mwe-bar button').nth(1).evaluate((b: HTMLButtonElement) => b.click());
         await position.selectOption('footer');
         await expect(panel).toHaveCount(0);
@@ -355,10 +369,12 @@ test.describe('mission editor', () => {
         await expect(vehicles.locator('.mw-tab-label')).toBeHidden();
         await expect(vehicles.locator('.mw-icon')).toBeVisible();
         await page.locator('#mw-edit').click();
+        await page.locator('.lssr-mw-editor .mwe-advanced').click();
         page.once('dialog', prompt => prompt.accept('Custom'));
         await page.locator('.mwe-save').click();
         await bar.getByRole('tab', { name: 'People' }).click();
         await page.locator('#mw-edit').click();
+        await page.locator('.lssr-mw-editor .mwe-advanced').click();
         await page.locator('.mwe-pages button').last().click();
         const options = page.locator('.mwe-section [data-group="1"]');
         const name = options.getByLabel('Tab name 3', { exact: true });
@@ -374,6 +390,7 @@ test.describe('mission editor', () => {
 
     test('docking recalculates the entire automatic track and undo restores its measurement', async ({ page }) => {
         const dialog = page.locator('.lssr-mw-editor');
+        await dialog.locator('.mwe-advanced').click();
         const info = dialog.locator('.mw-panel[data-panel=info]');
         const initial = (await info.boundingBox())!.height;
         await dialog.locator('.mwe-library button[data-panel=info]').click();
@@ -390,6 +407,7 @@ test.describe('mission editor', () => {
 
     test('editor measurements survive scenario and window changes without following mission data', async ({ page }) => {
         const panel = page.locator('dialog .mw-panel[data-panel=info]');
+        await page.locator('.lssr-mw-editor .mwe-advanced').click();
         await panel.getByRole('button', { name: /^Properties/u }).click();
         const section = page.locator('.mwe-section');
         const limit = section.getByLabel('Maximum width (px)');
@@ -427,6 +445,7 @@ test.describe('mission editor', () => {
                 .map(background));
             expect(new Set(colors).size).toBe(3);
             await page.locator('#mw-edit').click();
+            await editor.locator('.mwe-advanced').click();
 
             await expect(preview).toHaveAttribute('data-sim-mode', '');
             await expect(preview.locator('.mission_header_info > .mw-navigation [data-mw-nav=next]')).toBeVisible();
@@ -483,6 +502,7 @@ test.describe('mission editor', () => {
             const titleHeight = await livePanel.locator('.mw-panel-title').evaluate(node => getComputedStyle(node).height);
             const tabColor = await live.locator('.mw-tabbar:visible').first().evaluate(node => getComputedStyle(node).backgroundColor);
             await page.locator('#mw-edit').click();
+            await page.locator('.mwe-advanced').click();
             await expect(preview).not.toHaveAttribute('data-sim-mode');
             await expect(preview.locator(info)).toHaveCSS('height', panelHeight);
             await expect(preview.locator(info + ' > .mw-panel-title')).toHaveCSS('height', titleHeight);
@@ -493,6 +513,7 @@ test.describe('mission editor', () => {
     });
 
     test('preview and floating tools have accessible names and keyboard reachable content', async ({ page }) => {
+        await page.locator('.mwe-advanced').click();
         const scan = await new AxeBuilder({ page }).include('dialog.lssr-mw-editor')
             .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
         expect(scan.violations).toEqual([]);

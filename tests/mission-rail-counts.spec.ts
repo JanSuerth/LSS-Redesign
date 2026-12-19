@@ -71,6 +71,7 @@ test('the editor rail uses the selected scenario and does not change the live co
     await page.selectOption('#mw-layout', 'sim');
     await page.click('#mw-edit');
     const editor = page.locator('.lssr-mw-editor');
+    await editor.locator('.mwe-advanced').click();
     await expect(editor.locator('[data-rail=patients] b')).toHaveText('1');
     await expect(editor.locator('[data-rail=missing] b')).toHaveCount(1);
     await expect(editor.locator('[data-counter=openActions]')).toHaveText('2');

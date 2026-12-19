@@ -48,6 +48,7 @@ html[data-lssr-desktop="tiled"] { overflow: hidden; }
     border-radius: var(--lssr-radius, 4px); background: none; color: inherit; cursor: grab; touch-action: none; }
 #lssr-desktop .lssr-handle::before { content: ""; position: absolute; left: 4px; top: 2px; width: 16px; height: 24px; opacity: .55;
     background: radial-gradient(circle, currentColor 2px, transparent 2.4px) 0 0 / 8px 8px; }
+#lssr-desktop[data-editing] .lssr-stack { cursor: pointer; }
 #lssr-desktop .lssr-handle:hover, #lssr-desktop .lssr-handle[aria-expanded="true"] { background: rgba(127, 127, 127, .18); }
 #lssr-desktop .lssr-handle:hover::before, #lssr-desktop .lssr-handle[aria-expanded="true"]::before { opacity: 1; color: var(--lssr-primary, #428bca); }
 #lssr-desktop .lssr-stack[data-stacked] > .lssr-handle { top: -1px; }
@@ -74,7 +75,7 @@ html[data-lssr-desktop="tiled"] { overflow: hidden; }
 #lssr-desktop .lssr-empty { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
 #lssr-desktop .lssr-empty .lssr-action { padding: 2px 10px; border: 1px solid var(--lssr-field, rgba(127, 127, 127, .5)); font-size: inherit; }
 #lssr-add-menu hr { margin: 4px 0; border: 0; border-top: 1px solid var(--lssr-line, rgba(127, 127, 127, .35)); }
-#lssr-add-menu { position: fixed; z-index: 10000; display: flex; flex-direction: column; min-width: 140px; padding: 4px;
+#lssr-add-menu { position: fixed; z-index: 10000; display: flex; flex-direction: column; min-width: 140px; max-height: calc(100dvh - 8px); overflow: auto; padding: 4px;
     border: 1px solid var(--lssr-field, rgba(127, 127, 127, .5)); border-radius: var(--lssr-radius, 4px); background: var(--lssr-surface, #fff); color: var(--lssr-text, #333);
     box-shadow: 0 4px 12px rgba(0, 0, 0, .25); }
 #lssr-add-menu [role="menuitem"] { text-align: left; }
@@ -457,7 +458,7 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onE
 
         // A press on the grip opens the panel's menu; dragging it moves the visible panel like its tab.
         if (editing) handle.addEventListener('pointerdown', event => dragTab(event, stack.panels[stack.active], handle));
-        handle.addEventListener('click', () => {
+        const panelOptions = () => {
             if (!editing) return onEdit();
             if (suppressClick) {
                 suppressClick = false;
@@ -478,17 +479,27 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onE
                 }))) };
             }));
             openMenu(handle, textOf(doc, 'handle', { panel: name }), [
+                ...(targets.length ? [{ label: move, run: chooseTarget }] : []),
                 { label: textOf(doc, 'remove', { panel: name }), run: () => {
                     const next = removePanel(tree, id);
                     // The focus stays in the same place: on the stack's next panel, or on the first panel of the desktop.
                     const neighbour = stack.panels[stack.active + 1] ?? stack.panels[stack.active - 1] ?? panelsIn(next)[0];
                     commit(next, neighbour);
                 } },
-                ...(targets.length ? [{ label: move, run: chooseTarget }] : []),
                 ...hiddenPanels().map(hidden => ({ label: textOf(doc, 'addNamed', { panel: labelOf(panelOf(hidden), doc) }), separated: true,
                     run: () => commit(addPanel(tree, hidden, id), hidden) })),
             ]);
-        });
+        };
+        handle.addEventListener('click', panelOptions);
+        if (editing) {
+            // Inert native controls retarget clicks to their stack. Tabs and the grip have their own handlers.
+            element.addEventListener('pointerdown', event => {
+                if (event.target === element) suppressClick = false;
+            });
+            element.addEventListener('click', event => {
+                if (event.target === element) panelOptions();
+            });
+        }
 
         stack.panels.forEach((id, index) => {
             const { tab, tile } = entries.get(id)!;
@@ -610,7 +621,7 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onE
     }
     const outside = (event: PointerEvent) => {
         const target = event.target instanceof Element ? event.target : null;
-        if (menu && !menu.contains(target) && !opener?.contains(target)) closeMenu();
+        if (menu && !menu.contains(target) && !opener?.contains(target) && target !== opener?.parentElement) closeMenu();
     };
     doc.addEventListener('pointerdown', outside, true);
 

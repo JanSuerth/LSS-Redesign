@@ -18,6 +18,7 @@ test('SimModus keeps empty requests and care in place in the small preview', asy
     await page.goto(origin + '/missions/1?kind=own&lang=de');
     await page.selectOption('#mw-layout', 'sim');
     await page.click('#mw-edit');
+    await page.locator('.lssr-mw-editor .mwe-advanced').click();
     const left = page.locator('.lssr-mw-editor .mw-sim-left');
     await expect(left.locator('.mw-pending')).toHaveText('+1 anfahrend');
     await page.selectOption('.mwe-scenario', 'small');

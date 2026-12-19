@@ -60,6 +60,7 @@ test('the SimModus editor illustrates both people panels with scoped game hooks'
     await page.selectOption('#mw-layout', 'sim');
     await page.locator('#mw-edit').click();
     const editor = page.locator('dialog.lssr-mw-editor');
+    await editor.locator('.mwe-advanced').click();
     const patients = editor.locator('.mwe-card[data-panel=patients]');
     const prisoners = editor.locator('.mwe-card[data-panel=prisoners]');
     await expect(patients.locator('[data-mwe-node=patient_full_view] .mission_patient')).toHaveCount(3);
@@ -78,6 +79,7 @@ test('patient preview only illustrates the enabled suggestion scopes and keeps t
     await page.selectOption('#mw-layout', 'sim');
     await page.locator('#mw-edit').click();
     const editor = page.locator('dialog.lssr-mw-editor');
+    await editor.locator('.mwe-advanced').click();
     const patients = editor.locator('.mwe-card[data-panel=patients]');
     for (const scope of ['all', 'single']) {
         await expect(patients.locator('.mwp-suggest[data-scope=' + scope + ']')).toHaveJSProperty('inert', true);

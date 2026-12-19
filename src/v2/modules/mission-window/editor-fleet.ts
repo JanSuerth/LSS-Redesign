@@ -11,16 +11,19 @@ import type { Item, Text } from './types.ts';
 
 let responderDescription = 0;
 
-export function sampleDispatch(doc: Document, item: Item, t: Text, selected: boolean) {
+export function sampleDispatch(doc: Document, item: Item, t: Text, selected: boolean, direct: boolean) {
     const { element, button } = previewElements(doc);
     const bar = previewNode(element('div'), 'container_navbar_alarm');
     bar.inert = true;
-    bar.toggleAttribute('data-mw-ready', selected);
+    bar.toggleAttribute('data-mw-ready', selected && !direct);
     if (item.simMode) bar.append(element('span', '', t('panel.selection') + ' 2'));
     const shareLink = previewNode(element('a', '', t('editor.labelAlliance')), 'mission_alliance_share_btn');
-    bar.append(shareLink);
+    if (!direct) bar.append(shareLink);
+    const store = storeFor(doc.location.hostname);
     for (const key of ordered(item)) {
         if (item.hidden?.includes(key)) continue;
+        if (direct && key === 'firstResponder' && !featureOn(store, 'firstResponder')) continue;
+        if (direct && key === 'suggest' && !featureOn(store, 'vehicleSuggestion')) continue;
         const caption = t('editor.label' + titleCase(key));
         const control = button(caption);
         control.dataset.field = key;
@@ -54,7 +57,7 @@ export function sampleDispatch(doc: Document, item: Item, t: Text, selected: boo
     return bar;
 }
 
-export function sampleRules(doc: Document, key: string, item: Item, t: Text) {
+export function sampleRules(doc: Document, key: string, item: Item, t: Text, direct: boolean) {
     const { element, button, search } = previewElements(doc);
     const enabled = (name: string) => !item.disabledOptions?.includes(name);
     if (key === 'tools') {
@@ -71,7 +74,7 @@ export function sampleRules(doc: Document, key: string, item: Item, t: Text) {
         }
         if (!item.simMode && enabled('match')) filters.append(sampleCheckbox(doc, t, 'match'));
         if (enabled('search')) filters.append(search(t(item.simMode ? 'option.filterRules' : 'option.search')));
-        if (!item.simMode && item.view === 'compact') filters.append(button(t('option.expand')));
+        if (!item.simMode && item.view === 'compact') filters.append(button(t(item.aaoExpanded ? 'option.less' : 'option.expand')));
         if (enabled('collapse')) {
             const fold = button(item.simMode ? '⌃' : '−');
             fold.setAttribute('aria-label', t('option.collapse'));
@@ -83,14 +86,20 @@ export function sampleRules(doc: Document, key: string, item: Item, t: Text) {
     const group = previewNode(element('div'), 'mission-aao-group');
     const strip = previewNode(element('div'), 'mission_aao_no_category');
     strip.inert = true;
-    for (const name of t('editor.sampleAAO').split(' · ')) {
+    const names = t(direct ? 'editor.sampleUnits' : 'editor.sampleAAO').split(' · ');
+    for (const name of names) {
         const rule = button(name, 'aao_btn btn btn-default btn-sm');
         if (enabled('indicators')) {
             const available = element('span', 'label label-success');
             available.append(element('span', 'glyphicon', '✓'));
             rule.prepend(available, ' ');
         }
-        strip.append(rule);
+        if (direct && (!item.view || item.view === 'native')) {
+            if (strip.childElementCount === 0 || strip.lastElementChild!.childElementCount === 2) {
+                strip.append(element('div', 'aao-tab active'));
+            }
+            strip.lastElementChild!.append(rule, ' ');
+        } else strip.append(rule);
     }
     group.append(strip);
     return group;

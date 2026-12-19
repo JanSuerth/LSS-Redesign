@@ -93,6 +93,7 @@ test('editor uses its own example patients and crew, independent of the active m
     await page.selectOption('#mw-layout', 'sim');
     await page.click('#mw-edit');
     const editor = page.locator('.lssr-mw-editor');
+    await editor.locator('.mwe-advanced').click();
     await expect(editor.locator('.mw-patient-link b')).toHaveText(['3', '1', '1']);
     await expect(editor.locator('[data-counter=patients]')).toHaveText('1');
     await expect(editor.locator('.mw-unit-summary')).toContainText('6 Einsatzkräfte');

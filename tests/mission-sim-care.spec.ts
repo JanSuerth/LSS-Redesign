@@ -87,6 +87,7 @@ test('the SimModus editor shows care counts, known and unknown comparisons, and 
     await page.selectOption('#mw-layout', 'sim');
     await page.locator('#mw-edit').click();
     const editor = page.locator('dialog.lssr-mw-editor');
+    await editor.locator('.mwe-advanced').click();
     const preview = editor.locator('.mwe-card[data-panel=care] .mwe-data[data-panel=care]');
     await expect(preview.locator('[data-field=summary] .mwp-care-value')).toHaveText(['4', '2', '6']);
     await expect(preview.locator('[data-field=list] .mwp-care th')).toHaveText(['Requirement', 'Met / required']);

@@ -107,6 +107,9 @@ lssr:
     missions-wide: Einsatzliste groß
 
 desktop:
+  editHelp: "Panel anklicken für Optionen. Am Griff verschieben, am Rand die Größe ändern."
+  more: "Weitere Optionen"
+  done: "Fertig"
   move: "{panel} verschieben…"
   center: "Als Tab bei {panel}"
   left: "Links von {panel}"
@@ -116,7 +119,7 @@ desktop:
   edit: "Layout bearbeiten"
   undo: "Rückgängig"
   redo: "Wiederholen"
-  changed: "Das gespeicherte Layout hat sich geändert. Abbrechen lädt es, Speichern ersetzt es."
+  changed: "Das gespeicherte Layout wurde geändert. Mit „Abbrechen“ übernehmen oder mit „Fertig“ durch deinen Entwurf ersetzen."
   panel:
     map: Karte
     missions: Einsätze
@@ -205,6 +208,10 @@ missionWindow:
   cancel: "Abbrechen"
   edit: "Layout bearbeiten"
   choose: "Einsatzlayout wechseln"
+  original: "Original"
+  returnToLayout: "Zurück zum LSSR-Layout"
+  confirmOriginal: "Zum originalen Einsatzfenster wechseln? Der Einsatz wird neu geladen. Deine Fahrzeugauswahl kann dabei verloren gehen."
+  confirmRedesigned: "Zum LSSR-Layout zurückkehren? Der Einsatz wird neu geladen. Deine Fahrzeugauswahl kann dabei verloren gehen."
   empty: "{name} N/A"
   previous: "Vorheriger Einsatz"
   next: "Nächster Einsatz"
@@ -388,6 +395,19 @@ missionWindow:
     requirements: "Anforderung"
     estimated: "Offen (geschätzt)"
   editor:
+    done: "Fertig"
+    advanced: "Erweiterte Bearbeitung"
+    direct: "Einfach bearbeiten"
+    safePreview: "Vorschau · Alarmierung aus"
+    back: "Zurück"
+    guide: "Bereich anklicken zum Anpassen. Am Griff verschieben, am Rand die Größe ändern."
+    gameColumns: "Wie im Spiel"
+    wrapped: "Mehrere Zeilen"
+    strip: "Eine Zeile"
+    aboutnative: "Wie im Spiel. Links die AAO, rechts die Fahrzeuge."
+    aboutcompact: "AAO und Fahrzeuge zusammen für schnelles Alarmieren auf kleinen Bildschirmen."
+    aboutsim: "Verfügbarkeit, Sprechwünsche und Schnellaktionen für viele Einsätze."
+    aboutoverview: "Fahrzeuge, Einsatzkräfte und Patienten nebeneinander auf breiten Bildschirmen."
     segments: "Segmente"
     properties: "Eigenschaften"
     layout: "Layout"
@@ -506,6 +526,8 @@ missionWindow:
     sampleVehicles: "2 × LF · 1 × RTW"
     sampleStations: "3 × Feuerwache"
     sampleExpansions: "1 × Rettungsdienst"
+    saveCopy: "Speichert eine Kopie"
+    sampleUnits: "LF · HLF · DLK · RW · ELW 1 · ELW 2 · FuStW · MTW · RTW · NEF · KTW · RTH"
     sampleAAO: "Brand · Rettung · Hilfeleistung"
     sampleSend: "Senden"
     sampleChat: "Im Verbandschat posten"
@@ -651,6 +673,8 @@ missionWindow:
     recall: "Fahrzeuge zurückalarmieren? {name}"
   settings:
     title: Einsatzlayouts
+    original: Originales Einsatzfenster verwenden
+    originalHint: Gilt ab dem nächsten Öffnen eines Einsatzes. Wenn du die Option ausschaltest, gilt wieder dein ausgewähltes Layout.
     tiles: Kacheln
     list: Liste
     name: Name des Einsatzlayouts

@@ -1,3 +1,4 @@
+import type { Store } from '../../core/storage.ts';
 import { simFleet } from './sim-fleet.ts';
 import { textOf } from '../sim/model.ts';
 import { parseNeeds, simVehicleTypes } from '../sim/needs.ts';
@@ -18,8 +19,23 @@ export function revealVehicles(body: HTMLElement) {
         }
         const row = body.querySelector('#mission-form input.vehicle_checkbox')?.closest('tr');
         if (!row?.clientHeight) return;
-        const bottom = row.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom;
-        panel.scrollTop = Math.max(0, Math.ceil(panel.scrollTop + bottom + 3));
+        const first = row.getBoundingClientRect();
+        let end = first.bottom;
+        // Leave the category strip visible when it fits above the first few choices.
+        if (panel.clientHeight < 320 && !body.hasAttribute('data-sim-mode')) {
+            const tabs = body.querySelector('#tabs')?.getBoundingClientRect();
+            const top = tabs?.height && first.bottom - tabs.top + 3 <= panel.clientHeight ? tabs.top : first.top;
+            let next = row.nextElementSibling;
+            for (let i = 1; i < 3 && next?.querySelector('input.vehicle_checkbox'); i++, next = next.nextElementSibling) {
+                const rect = next.getBoundingClientRect();
+                if (!rect.height || rect.bottom - top + 3 > panel.clientHeight) break;
+                end = rect.bottom;
+            }
+        }
+        const bottom = end - panel.getBoundingClientRect().bottom;
+        const offset = Math.ceil(panel.scrollTop + bottom + 3);
+        // Keep the filters intact if only the bottom edge of an extra row would be clipped.
+        panel.scrollTop = end > first.bottom && offset <= (body.querySelector('.mw-filters label')?.clientHeight ?? 0) + 4 ? 0 : Math.max(0, offset);
         automatic = panel.scrollTop;
     });
     resize.observe(panel);
@@ -27,7 +43,7 @@ export function revealVehicles(body: HTMLElement) {
 }
 
 /** Use our own attributes for filtering. Native tab classes, form state and sorting stay intact. */
-export function filters(doc: Document, body: HTMLElement, item: Item, t: Text) {
+export function filters(doc: Document, body: HTMLElement, item: Item, t: Text, store: Store, layout: string) {
     const rules = item.panel === 'aao';
     const target = body.querySelector<HTMLElement>(rules ? '#mission-aao-group' : '#mission-form');
     if (!target) return () => {};
@@ -99,12 +115,18 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text) {
         }
         if (item.view === 'compact') {
             expand.type = 'button';
-            expand.textContent = text('expand');
-            expand.setAttribute('aria-expanded', 'false');
-            expand.onclick = () => {
-                const open = body.toggleAttribute('data-mw-expanded');
-                expand.textContent = text(open ? 'less' : 'expand');
+            const key = 'mission.aaoExpanded.' + layout;
+            const saved = store.get(key);
+            const display = (open: boolean) => {
+                body.toggleAttribute('data-mw-expanded', open);
+                expand.title = expand.textContent = text(open ? 'less' : 'expand');
                 expand.setAttribute('aria-expanded', String(open));
+            };
+            display(typeof saved === 'boolean' ? saved : item.aaoExpanded ?? false);
+            expand.onclick = () => {
+                const open = expand.getAttribute('aria-expanded') !== 'true';
+                display(open);
+                store.set(key, open);
             };
             tools.append(expand);
         }
@@ -131,6 +153,9 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text) {
                 if (match) matching++;
                 if (!button.hasAttribute('data-mw-filtered')) shown++;
             }
+            // Reveal matches without changing Bootstrap's active tab or duplicating native controls.
+            body.toggleAttribute('data-mw-searching', !!phrase);
+            body.toggleAttribute('data-mw-many', total > 48);
             if (item.simMode) body.dispatchEvent(new CustomEvent('mw-rule-counts', { detail: { matching, total, shown, pending: total > 0 && pending === total } }));
             return;
         }
@@ -196,6 +221,27 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text) {
         }
     }
     const schedule = () => { if (!frame) frame = requestAnimationFrame(apply); };
+    const header = rules ? new ResizeObserver(([entry]) => {
+        body.style.setProperty('--mw-filter-height', entry.borderBoxSize[0].blockSize + 'px');
+    }) : null;
+    header?.observe(tools);
+    function resetRules() {
+        const panel = body.closest('.mw-panel');
+        if (panel) panel.scrollTop = 0;
+        target!.scrollLeft = 0;
+    }
+    function chooseCategory(event: Event) {
+        if (!(event.target as Element).closest('#aao-tabs a[href^="#"]')) return;
+        resetRules();
+        if (search.value) {
+            search.value = '';
+            search.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+    }
+    if (rules) {
+        tools.addEventListener('input', resetRules);
+        target.addEventListener('click', chooseCategory);
+    }
     tools.addEventListener('input', schedule);
     target.addEventListener('change', schedule);
     const observer = new MutationObserver(schedule);
@@ -208,6 +254,9 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text) {
     apply();
     return () => {
         observer.disconnect();
+        header?.disconnect();
+        target.removeEventListener('click', chooseCategory);
+        tools.removeEventListener('input', resetRules);
         target.removeEventListener('mw-picks', schedule);
         target.removeEventListener('mw-needs', schedule);
         fleet?.dispose();

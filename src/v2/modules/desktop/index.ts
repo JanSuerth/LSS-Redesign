@@ -48,7 +48,7 @@ export const desktop: Module = {
         if (!available.length) return;
         const availableSet = new Set(available);
         const store = storeFor(location.hostname);
-        // Without a stored layout, or with one this version cannot read, the default preset applies. Only a stored
+        // Without a stored layout, or with one this version cannot read, the starter layout applies. Only a stored
         // `null` tree is the empty desktop.
         const read = (value: unknown): Node | null => {
             if (value && typeof value === 'object' && 'version' in value && value.version === 1 && 'tree' in value) {
@@ -56,7 +56,7 @@ export const desktop: Module = {
                 const tree = sanitize(value.tree, availableSet);
                 if (tree) return tree;
             }
-            return prune(defaultPreset(), availableSet);
+            return prune(defaultPreset({ starter: true }), availableSet);
         };
         const page = typeof unsafeWindow === 'undefined' ? window : unsafeWindow;
         /** The layout shown now, and who wants to know when it changes (the LSSR window). */

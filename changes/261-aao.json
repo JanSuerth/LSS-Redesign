@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["Native keeps the game's AAO columns, Compact and Overview wrap shortcuts across rows, and each layout remembers whether you expanded the AAO. You can also keep the original mission window alongside the redesigned overview (#261).", "Search all AAO categories at once. Search and category tabs stay in reach while scrolling, and Native gives large lists more room (#261)."]
+}

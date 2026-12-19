@@ -24,7 +24,7 @@ const incidentCounts: Record<string, Partial<Record<Panel, number>>> = {
 };
 
 /** A read-only illustration. The sample controls have no native IDs or gameplay handlers. */
-export function sample(doc: Document, item: Item, scenario: string, t: Text, sim = false): HTMLElement {
+export function sample(doc: Document, item: Item, scenario: string, t: Text, sim = false, direct = false): HTMLElement {
     const { panel } = item;
     const count = incidentCounts[scenario][panel] ?? 1;
     const node = doc.createElement('div');
@@ -34,6 +34,7 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text, sim
     const { element, button, search } = previewElements(doc);
     node.dataset.view = item.view ?? (panel === 'help' || panel === 'requirements' ? 'compact' : 'native');
     node.dataset.panel = panel;
+    if (panel === 'aao' && item.view === 'compact' && item.aaoExpanded) node.setAttribute('data-mw-expanded', '');
     if (!count) {
         node.append(element('div', 'mw-empty', t('empty', { name: t('panel.' + panel) })));
         return node;
@@ -60,7 +61,7 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text, sim
         return node;
     }
     if (panel === 'dispatch') {
-        node.append(sampleDispatch(doc, item, t, scenario !== 'scheduled'));
+        node.append(sampleDispatch(doc, item, t, scenario !== 'scheduled', direct));
         return node;
     }
     const keys = ordered(item);
@@ -79,7 +80,7 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text, sim
         if (panel === 'info' && key === 'patients') return [];
         if (panel === 'situation') return sampleSituation(doc, key, t);
         if (panel === 'help' || panel === 'requirements') return sampleCatalog(doc, item, key, t);
-        if (panel === 'aao') return [sampleRules(doc, key, item, t)];
+        if (panel === 'aao') return [sampleRules(doc, key, item, t, direct)];
         if (panel === 'vehicles' && key !== 'distance') return [sampleVehicles(doc, key, item, count, t)];
         if (panel === 'assigned') return sampleAssigned(doc, key, item, t, sim);
         if (panel === 'selection') return [sampleSelection(doc, key, item, t)];
@@ -90,6 +91,7 @@ export function sample(doc: Document, item: Item, scenario: string, t: Text, sim
                     ? { label, total: 3, scene: 0, timely: 1, late: 1 }
                     : { label, total: 1, scene: 1, timely: 0 }))];
             }
+            if (direct && !sim && !item.view) return [element('div', 'mwe-sample-line', text(key, 1))];
             const comparison = element('div', 'mw-comparison');
             for (const need of text(key, 1).split(' · ')) {
                 const [amount, name] = need.split(' × ');

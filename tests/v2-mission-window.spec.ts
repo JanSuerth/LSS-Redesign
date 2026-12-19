@@ -42,6 +42,7 @@ for (const framed of [false, true]) {
         await view.locator('#mw-edit').click();
         const editor = view.locator('dialog.lssr-mw-editor');
         await expect(editor).toBeVisible();
+        await editor.locator('.mwe-advanced').click();
         const scenario = editor.locator('.mwe-scenario');
         await expect(scenario).toHaveValue('full');
         await expect(scenario.locator('option')).toHaveCount(7);
@@ -56,6 +57,7 @@ for (const framed of [false, true]) {
         await expect(box).toBeChecked();
         expect(await box.evaluate(() => window.__nativeActions)).toBe(0);
         await view.locator('#mw-edit').click();
+        await editor.locator('.mwe-advanced').click();
         await expect(scenario).toHaveValue('full');
         await editor.locator('.mwe-cancel').click();
     });
@@ -64,6 +66,7 @@ for (const framed of [false, true]) {
 test('saving a draft activates one personal layout and later saves edit it in place', async ({ page }) => {
     await page.goto(origin + '/missions/1?kind=own&lang=en');
     await page.locator('#mw-edit').click();
+    await page.locator('.lssr-mw-editor .mwe-advanced').click();
     page.once('dialog', async prompt => {
         expect(prompt.type()).toBe('prompt');
         await prompt.accept('Training');
@@ -74,8 +77,9 @@ test('saving a draft activates one personal layout and later saves edit it in pl
     await page.reload();
     await expect(chooser.locator('option:checked')).toHaveText('Training');
     await page.locator('#mw-edit').click();
+    await page.locator('.lssr-mw-editor .mwe-advanced').click();
     await page.locator('.mwe-save').click();
-    await expect(chooser.locator('option')).toHaveCount(5);
+    await expect(chooser.locator('option:not([value=original])')).toHaveCount(5);
     await expect(page.locator('.lssr-mw-editor')).toHaveCount(0);
     expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
 });
@@ -88,6 +92,7 @@ test('one press after editing still reaches the native dispatch control exactly 
     });
     await page.goto(origin + '/missions/1?kind=own&vehicleTable&firstResponder=own&lang=en');
     await page.locator('#mw-edit').click();
+    await page.locator('.mwe-advanced').click();
     await page.locator('.mwe-handle').focus();
     await page.keyboard.press('f');
     expect(await page.evaluate(() => window.__firstResponderActions)).toEqual([]);

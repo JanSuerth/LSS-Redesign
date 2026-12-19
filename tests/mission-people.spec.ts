@@ -121,6 +121,7 @@ test('care counts exclude staffing numbers and prisoner controls stay native', a
     const button = page.getByRole('button', { name: 'Native transport' });
     const native = await button.elementHandle();
     await page.selectOption('#mw-layout', 'native');
+    await page.getByRole('tab', { name: /^Personen/ }).click();
     expect(await button.evaluate((node, source) => node === source, native)).toBe(true);
 });
 

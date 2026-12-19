@@ -114,6 +114,8 @@ export function timerSeconds(timer: HTMLElement | null) {
 
 /** Forecast labels stay outside the cell's text, which the game reads and replaces every second. */
 export function forecast(doc: Document, host: HTMLElement, t: Text, item: Item) {
+    const small = item.panel === 'vehicles' && (!item.view || item.view === 'native')
+        ? doc.defaultView?.matchMedia('(max-width: 1023px), (max-height: 700px)') : undefined;
     const start = () => doc.querySelector<HTMLElement>('[id^="mission_countdown_start_in"]');
     const end = () => doc.querySelector<HTMLElement>('[id^="mission_countdown_"]:not([id*="start"])');
     const cells = () => host.querySelectorAll<HTMLElement>('td[id^="vehicle_drive_"], td[class*="alarm_distance_"]');
@@ -127,7 +129,7 @@ export function forecast(doc: Document, host: HTMLElement, t: Text, item: Item) 
             const travel = duration(textOf(cell));
             // Keep the native text available to the game and assistive technology.
             // Only abbreviate plain text cells, never controls or mixed content.
-            if (item.view === 'compact' && travel !== undefined && !cell.childElementCount) {
+            if ((item.view === 'compact' || small?.matches) && travel !== undefined && !cell.childElementCount) {
                 const clock = clockOf(travel);
                 if (cell.dataset.mwTime !== clock) cell.dataset.mwTime = clock;
             } else if (cell.hasAttribute('data-mw-time')) delete cell.dataset.mwTime;
@@ -156,10 +158,12 @@ export function forecast(doc: Document, host: HTMLElement, t: Text, item: Item) 
             attributeFilter: ['hidden', 'style', 'class'] });
     }
     observer.observe(host, { childList: true, characterData: true, subtree: true });
+    small?.addEventListener('change', update);
     frame = requestAnimationFrame(update);
     return () => {
         observer.disconnect();
         cancelAnimationFrame(frame);
+        small?.removeEventListener('change', update);
         for (const cell of cells()) {
             delete cell.dataset.mwArrival;
             delete cell.dataset.mwTime;

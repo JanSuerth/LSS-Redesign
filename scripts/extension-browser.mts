@@ -532,7 +532,7 @@ function watchFocus(closed: Promise<void>) {
 //   {"colorScheme": "dark"}  OS scheme emulation
 //   {"size": [1920, 1080]}  resizes the window so the page gets this size in CSS pixels (the screen can limit it)
 //   {"scroll": "css", "y": 600}  {"wait": 500}  {"read": "js expression without side effects"}
-//   {"select": "css", "value": "sim"}  chooses an option in one of the layout's own selects (class lssw-…), never
+//   {"select": "css", "value": "sim"}  chooses an option in one of the layout's own selects (v1 or the v2 mission layout), never
 //                       a game form
 //   {"reinstall": true}  rebuilds the development build, installs it again and reloads the page (a plain GET)
 //   {"game": "https://www.meldkamerspel.com/"}  opens the start page of another game edition from the installer's hosts
@@ -601,8 +601,9 @@ async function runSteps(page: Page, steps: Step[]) {
             results.push({ scroll: step.scroll });
         } else if (step.select) {
             const target = scope(step).locator(step.select).first();
-            const own = await target.evaluate(node => node.matches('select') && !node.closest('form')
-                && Boolean(node.closest('[class*="lssw-"]')), undefined, { timeout: 5000 });
+            const own = await target.evaluate((node, value) => node.matches('select') && !node.closest('form')
+                && (Boolean(node.closest('[class*="lssw-"]')) || (node.matches('.mw-tools > select#mw-layout')
+                    && ['native', 'compact', 'overview', 'sim'].includes(value))), String(step.value), { timeout: 5000 });
             if (!own) throw new Error(`Refused: not one of the layout's own selects (${step.select}).`);
             // The setting may sit in a closed menu: set it like the player would and report the change.
             const chosen = await target.evaluate((node, value) => {

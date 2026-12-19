@@ -27,6 +27,7 @@ test('mission type details load on keyboard activation, preserve native controls
     let requests = 0;
     await context.route('**/einsaetze.json', route => { requests++; return route.fulfill({ json: catalog }); });
     await page.goto(origin + path);
+    await page.getByRole('tab', { name: 'Hilfe' }).click();
     const summary = page.locator('.lssr-type-details summary');
     await expect(summary).toHaveText('Angaben zum Einsatztyp');
     const nativeHelp = await page.locator('#mission_help').elementHandle();
@@ -52,6 +53,7 @@ test('mission frames follow skin changes and tolerate an unavailable catalog', a
     await page.goto(origin + '/frame');
     await page.locator('iframe').evaluate((node, url) => { (node as HTMLImageElement).src = url; }, path + '&theme=dark');
     const frame = page.frameLocator('iframe');
+    await frame.getByRole('tab', { name: 'Hilfe' }).click();
     const summary = frame.locator('.lssr-type-details summary');
     await expect(summary).toBeVisible();
     await summary.press('Space');
@@ -71,6 +73,7 @@ test('catalog separates generation conditions from response quantities and reset
     let loads = 0;
     await context.route('**/einsaetze.json', route => { loads++; return route.fulfill({ json: [variant, catalog[2]] }); });
     await page.goto(origin + path);
+    await page.getByRole('tab', { name: 'Hilfe' }).click();
     const info = page.locator('.mw-live[data-panel=info]');
     const help = page.locator('.mw-live[data-panel=help]');
     const conditions = page.locator('.mw-live[data-panel=requirements]');

@@ -17,6 +17,7 @@ export type Item = { kind: 'panel'; panel: Panel; view?: string; hidden?: string
     quick?: string[];
     quickPosition?: 'off' | 'header' | 'footer' | 'panel';
     aaoColumns?: number;
+    aaoExpanded?: boolean;
     groupAAO?: boolean;
     scheduledForecast?: boolean;
     groupByType?: boolean;

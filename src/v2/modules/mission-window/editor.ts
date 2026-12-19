@@ -25,7 +25,7 @@ const directions = ['left', 'top', 'bottom', 'right'] as const;
 const pages = ['segments', 'properties', 'layout'] as const;
 type Page = typeof pages[number];
 
-export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft: Layout) => boolean, cancel: () => void): void {
+export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft: Layout, quick: boolean) => boolean, cancel: () => void, direct = false): void {
     if (doc.querySelector('dialog.lssr-mw-editor')) return;
     const label = (key: string, values?: Record<string, string | number>) => t('editor.' + key, values);
     const name = (id: Panel) => t('panel.' + id);
@@ -67,7 +67,7 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
         modal.addEventListener(event, e => e.stopPropagation());
     }
     const tool = el('section', 'mwe-tool');
-    const handle = button(t('edit') + ' · ' + label('toolMove'), () => {}, '⠿  ' + t('edit'), 'mwe-handle');
+    const handle = button(label('safePreview') + ' · ' + label('toolMove'), () => {}, '⠿  ' + label('safePreview'), 'mwe-handle');
     const corner = button(label('toolResize'), () => {}, '◢', 'mwe-corner');
     const canvas = previewNode(el('div', 'mwe-canvas mw-host'), 'iframe-inside-container');
     canvas.style.setProperty('height', '100%', 'important');
@@ -96,9 +96,12 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
     let dragTab: { group: Group; index: number } | undefined;
     let dragOver: HTMLElement | undefined;
 
+    let quick = direct;
+    let stopWatching: (() => void) | undefined;
     function finish(apply: boolean) {
-        if (apply && !save(draft)) return;
-        stopWatching();
+        // Merely looking around the preview must not create another personal layout.
+        if (apply && (!quick || history.length) && !save(draft, quick)) return;
+        stopWatching?.();
         tree?.dispose();
         modal.close();
         modal.remove();
@@ -109,7 +112,38 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
     const submit = button(t('save'), () => finish(true), t('save'), 'mwe-save');
     controls.append(undo, redo, button(t('cancel'), () => finish(false), t('cancel'), 'mwe-cancel'), submit, corner);
     for (const id of pages) tabs.append(button(label(id), () => show(id)));
-    tool.append(handle, field(label('scenario'), scenario), tabs, notice, section, controls);
+    const mode = button(label('advanced'), () => {
+        quick = !quick;
+        configureTool();
+        refresh();
+        if (!quick) stopWatching = floatTool(modal, tool, handle, corner, !!draft.simMode);
+        mode.focus();
+    }, label('advanced'), 'mwe-advanced');
+    function configureTool() {
+        modal.classList.toggle('mwe-direct', quick);
+        const title = direct ? label('done') : t('save');
+        submit.textContent = submit.title = title;
+        submit.setAttribute('aria-label', title);
+        const switchLabel = label(quick ? 'advanced' : 'direct');
+        mode.title = switchLabel;
+        mode.textContent = quick ? switchLabel : '← ' + switchLabel;
+        mode.setAttribute('aria-label', switchLabel);
+        if (quick) {
+            stopWatching?.();
+            stopWatching = undefined;
+            tool.removeAttribute('style');
+            corner.remove();
+            controls.insertBefore(mode, controls.querySelector('.mwe-cancel'));
+            tool.replaceChildren(notice, section, controls);
+            page = 'properties';
+        } else {
+            controls.append(corner);
+            tool.replaceChildren(handle, field(label('scenario'), scenario), tabs, notice, section, controls);
+            if (direct) handle.after(mode);
+            page = selected ? 'properties' : 'segments';
+        }
+    }
+    configureTool();
     stage.append(header, data);
     canvas.append(stage);
     modal.append(el('style', '', previewCss() + editorCss), canvas, tool);
@@ -119,6 +153,8 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
         if (event.key === 'Escape') {
             event.preventDefault();
             if (pending) choose();
+            else if (quick && selected) { selected = undefined; refresh(); }
+            else if (quick && !history.length) finish(false);
             return;
         }
         if (!(event.ctrlKey || event.metaKey) || event.altKey || event.isComposing) return;
@@ -186,7 +222,7 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
         if (selected && !positions(draft.root).some(p => p.node === selected)) selected = undefined;
         drawCanvas();
         // Widths are now known, including for groups just moved to a different column.
-        const measured = (!draft.simMode || history.length) && measureAutomatic(canvas, draft.root, t);
+        const measured = !quick && (!draft.simMode || history.length) && measureAutomatic(canvas, draft.root, t);
         if (measured && history.length) {
             for (const { node, path } of positions(draft.root)) {
                 if (node.kind === 'panel' || node.kind === 'tabs' || !node.measured?.length) continue;
@@ -207,13 +243,15 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
     function retainFocus(preferred?: HTMLElement | null) {
         if (!modal.open || modal.contains(doc.activeElement)) return;
         if (preferred && modal.contains(preferred)) preferred.focus({ preventScroll: true });
-        if (!modal.contains(doc.activeElement)) handle.focus({ preventScroll: true });
+        if (!modal.contains(doc.activeElement)) (quick ? mode : handle).focus({ preventScroll: true });
     }
     function show(next: Page) {
         page = next;
         [...tabs.children].forEach((tab, i) => tab.setAttribute('aria-pressed', String(pages[i] === next)));
         section.replaceChildren();
-        if (page === 'segments') library();
+        if (quick && !selected) section.append(el('span', 'mwe-guide', label('guide')));
+        else if (quick && selected) quickSettings(selected);
+        else if (page === 'segments') library();
         else if (page === 'layout') layoutSettings();
         else if (selected) properties(selected);
         else section.append(el('p', '', label('choose')));
@@ -315,15 +353,19 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
         const move = button(label('move') + ' · ' + title, () => choose(item), '⠿');
         if (item === draft.root) move.disabled = true;
         else drag(move, item);
-        bar.append(move,
-            button(label('properties') + ' · ' + title, () => inspect(item), '⚙'));
-        if (repeatable.has(item.panel)) {
+        const settings = button(label('properties') + ' · ' + title, () => {
+            inspect(item);
+            if (quick) section.querySelector<HTMLElement>('select, input, button')?.focus();
+        }, '⚙');
+        bar.append(move, settings);
+        if (!quick && repeatable.has(item.panel)) {
             bar.append(button(label('duplicate') + ' · ' + title, () => choose(structuredClone(item)), '⧉'));
         }
-        bar.append(button(label('remove') + ' · ' + title, () => mutate(() => removeNode(draft, item)), '×'));
+        if (!quick) bar.append(button(label('remove') + ' · ' + title, () => mutate(() => removeNode(draft, item)), '×'));
         wrapper.append(bar);
         wrapper.onclick = event => {
-            if (!(event.target as Element).closest('button, summary')) inspect(item);
+            if (pending || (event.target as Element).closest('button, summary, .mwe-targets')) return;
+            inspect(item);
         };
     }
 
@@ -333,6 +375,11 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
         const sim = !!draft.simMode;
         stage.toggleAttribute('data-sim-mode', sim);
         const general = sampleHeader(header, footer, draft, scenario.value, t);
+        if (quick) {
+            const tag = el('strong', 'mwe-preview-tag', label('safePreview'));
+            if (history.length && !draft.id.startsWith('own-')) tag.append(' · ', label('saveCopy'));
+            header.querySelector('.mw-tools')?.replaceChildren(tag);
+        }
         if (!panelCounts(draft.root).size) {
             data.replaceChildren(button(label('empty'), () => show('segments'), label('empty'), 'mwe-empty'));
             return;
@@ -342,7 +389,7 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
         const root = history.length ? draft.root : original.root;
         const actions = itemOf(draft, 'actions');
         tree = renderTree(doc, root, t, item => {
-            const body = sample(doc, item, scenario.value, t, sim);
+            const body = sample(doc, item, scenario.value, t, sim, quick);
             if (item.panel === 'shortcuts' && actions) body.replaceChildren(sampleShortcuts(doc, actions, t));
             return body;
         }, true);
@@ -406,6 +453,17 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
             grip.style[row ? 'gridColumn' : 'gridRow'] = (i + 1) + ' / ' + (i + 2);
             const measure = () => panes.map(p => row ? p.offsetWidth : p.offsetHeight);
             function sizes(tracks: number[], delta: number) {
+                const child = group.children[i];
+                // Let the remaining flexible rows reflow or scroll even if the next row is at its minimum.
+                if (!row && child.kind === 'panel' && child.panel === 'aao'
+                    && (group.sizes?.[i + 1] === 'auto' || group.sizes?.[i + 1]?.endsWith('fr'))
+                    && (group.sizes[i] === 'auto' || group.sizes[i]?.endsWith('px'))) {
+                    const height = Math.max(trackMinimum(group, i), Math.min(trackLimit(group, i), tracks[i] + delta));
+                    if (Math.abs(height - tracks[i]) < 1) return null;
+                    const values = group.sizes.slice();
+                    values[i] = Math.round(height) + 'px';
+                    return values;
+                }
                 const total = tracks[i] + tracks[i + 1];
                 const lower = Math.max(trackMinimum(group, i), total - trackLimit(group, i + 1));
                 const upper = Math.min(trackLimit(group, i), total - trackMinimum(group, i + 1));
@@ -588,6 +646,66 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
             section.append(line);
         });
     }
+    function quickSettings(item: Item) {
+        section.append(button(label('back'), () => {
+            selected = undefined;
+            refresh();
+            mode.focus({ preventScroll: true });
+        }, '← ' + label('back')), el('strong', '', name(item.panel)));
+        const choice = (title: string, values: string[], current: string, update: (value: string) => void) => {
+            section.append(field(label(title), select(label(title), values, current, value => mutate(() => update(value)))));
+        };
+        function option(title: string, values: string[], current: string, update: (value: string) => void) {
+            const control = el('select');
+            for (const value of values) control.append(new Option(t('option.' + value), value));
+            control.value = current;
+            control.onchange = () => mutate(() => update(control.value));
+            section.append(field(t('option.' + title), control));
+        }
+        if (item.panel === 'aao') {
+            const view = item.view === 'compact' ? item.aaoExpanded ? 'wrapped' : 'strip'
+                : item.view === 'table' ? 'table' : 'gameColumns';
+            choice('view', ['gameColumns', 'wrapped', 'strip', 'table'], view, value => {
+                item.view = value === 'gameColumns' ? 'native' : value === 'table' ? 'table' : 'compact';
+                item.aaoExpanded = value === 'wrapped';
+            });
+        } else if (item.panel === 'dispatch') {
+            option('buttons', ['labels', 'icons', 'mixed'], item.buttonStyle ?? 'labels',
+                value => { item.buttonStyle = value as Item['buttonStyle']; });
+        } else if (item.panel === 'log') {
+            section.append(check(label('replyAbove'), !!item.replyAbove, v => mutate(() => { item.replyAbove = v; })));
+        } else if (item.panel === 'actions' || item.panel === 'shortcuts') {
+            const actions = itemOf(draft, 'actions');
+            if (actions) {
+                option('position', ['off', 'header', 'footer', 'panel'], actions.quickPosition ?? 'off',
+                    value => { actions.quickPosition = value as Item['quickPosition']; });
+            }
+        } else if (item.panel !== 'situation') {
+            const views = item.panel === 'help' ? ['compact', 'table', 'compare']
+                : item.panel === 'requirements' ? ['compact', 'table'] : ['native', 'compact', 'table'];
+            choice('view', views, item.view ?? views[0], value => { item.view = value; });
+        }
+        if (item.panel === 'vehicles' || item.panel === 'aao') {
+            for (const key of ['search', item.panel === 'aao' ? 'indicators' : 'available']) {
+                section.append(check(t('option.' + key), !item.disabledOptions?.includes(key), on => mutate(() => {
+                    const disabled = new Set(item.disabledOptions);
+                    if (on) disabled.delete(key);
+                    else disabled.add(key);
+                    item.disabledOptions = [...disabled];
+                })));
+            }
+        } else if (item.panel === 'info' || item.panel === 'situation') {
+            for (const key of item.panel === 'info' ? ['address', 'personnel'] : ['water', 'foam']) {
+                section.append(check(label('label' + titleCase(key)), !item.hidden?.includes(key), on => mutate(() => {
+                    const hidden = new Set(item.hidden);
+                    if (on) hidden.delete(key);
+                    else hidden.add(key);
+                    item.hidden = [...hidden];
+                })));
+            }
+        }
+    }
+
     function properties(item: Item) {
         section.append(el('strong', '', name(item.panel)));
         const setting = (key: string, choices: string[], value: string, action: (v: string) => void) => {
@@ -810,5 +928,6 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
     }
 
     refresh();
-    const stopWatching = floatTool(modal, tool, handle, corner, !!draft.simMode);
+    if (!quick) stopWatching = floatTool(modal, tool, handle, corner, !!draft.simMode);
+    else mode.focus();
 }
