@@ -11,7 +11,7 @@ function requirements(card: HTMLElement): Need[] {
     const alert = [...card.querySelectorAll<HTMLElement>('.alert-danger, .alert-warning')]
         .find(node => !node.hidden && !node.classList.contains('hidden') && node.style.display !== 'none' && textOf(node));
     if (!alert) return [];
-    return textOf(alert).replace(/^[^:：]*[:：]\s*/u, '').split(/\s*,\s*/u).filter(Boolean).map(label => ({ label, amount: 1 }));
+    return textOf(alert).replace(/^[^:：]*[:：]\s*/u, '').split(/\s*,\s*/u).filter(Boolean).map(label => ({ label, amount: 1, patient: card }));
 }
 
 function stateOf(card: HTMLElement, needs: Need[]): State {
@@ -67,7 +67,7 @@ export function patients(doc: Document, body: HTMLElement, list: HTMLElement, it
     const heading = el('mwp-heading');
     const result = el('mwp-result');
     result.setAttribute('aria-live', 'polite');
-    const suggest = suggestions(doc, item, t, result);
+    const suggest = suggestions(doc, item, t, result, requirements);
     const ui = el('mwp-controls');
     list.before(ui);
     const preference = doc.querySelector('.mw-stage[data-sim-mode]') ? sessionChoice(doc, 'patients-grouping') : null;

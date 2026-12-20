@@ -291,3 +291,41 @@ test.describe('prisoner fields on touch laptops', () => {
         await expect(panel.locator('[data-mwp-field]')).toHaveCount(0);
     });
 });
+
+test('each patient gets credit for a selected vehicle only once across individual and combined suggestions', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('lssr2:game.test:feature.vehicleSuggestion', 'true'));
+    await page.goto('https://game.test/missions/1?kind=own&vehicleTable&lang=en&patients=3');
+    await page.selectOption('#mw-layout', 'sim');
+    await page.getByRole('tab', { name: /^People/u }).click();
+    const panel = page.locator('.mw-live[data-panel=patients]');
+    await page.locator('#mission-form input.vehicle_checkbox').evaluateAll(boxes => {
+        for (const box of boxes) {
+            box.setAttribute('vehicle_type_id', '29');
+            box.closest('tr')!.setAttribute('vehicle_type', 'NEF');
+        }
+    });
+    const alerts = panel.locator('.mission_patient .alert-danger');
+    await alerts.last().evaluate(node => { node.textContent = 'We need: NEF'; });
+    const selected = page.locator('#mission-form input.vehicle_checkbox:checked');
+    const single = panel.locator('[data-scope=single]:visible');
+    await page.locator('#mission-form input.vehicle_checkbox:enabled').first().evaluate(box => (box as HTMLInputElement).click());
+    await expect(selected).toHaveCount(1);
+    await single.first().click();
+    await single.first().click();
+    await expect(selected).toHaveCount(1);
+    await single.last().click();
+    await expect(selected).toHaveCount(2);
+    await panel.locator('[data-scope=all]').click();
+    await single.last().click();
+    await expect(selected).toHaveCount(2);
+    await selected.evaluateAll(boxes => boxes.forEach(box => (box as HTMLInputElement).click()));
+    await single.first().click();
+    await single.last().click();
+    await expect(selected).toHaveCount(2);
+    // When the first patient no longer needs a vehicle, their selection is available again.
+    await alerts.first().evaluate(node => node.remove());
+    await selected.last().evaluate(box => (box as HTMLInputElement).click());
+    await single.last().click();
+    await expect(selected).toHaveCount(1);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});

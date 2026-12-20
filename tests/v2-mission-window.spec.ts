@@ -437,3 +437,31 @@ test('forwarded navigation follows the replacement link and stops when the game 
     await next.evaluate(node => node.remove());
     await expect(arrow).toBeHidden();
 });
+
+test('empty native columns do not scroll the mission header and extra links remain reachable', async ({ page }) => {
+    await page.goto(origin + '/missions/1?kind=alliance&lang=de&vehicleTable&unitTables&patients=16&manyVehicles&distance&gameFrame&aaoGrid');
+    for (const [width, height] of [[1440, 900], [828, 587]]) {
+        await page.setViewportSize({ width, height });
+        for (const layout of ['native', 'compact', 'overview', 'sim']) {
+            await page.selectOption('#mw-layout', layout);
+            expect(await page.locator('.mw-host').evaluate(el => el.scrollHeight - el.clientHeight)).toBe(0);
+        }
+    }
+    await page.locator('#col_left').evaluate(col => col.insertAdjacentHTML('beforeend',
+        '<div class="alert alert-info"><a href="#info">Additional information</a></div>'));
+    const link = page.getByText('Additional information');
+    await link.scrollIntoViewIfNeeded();
+    await expect(link).toBeInViewport();
+});
+
+test('keyboard focus follows clear and undo', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('lssr2:game.test:feature.clearSelection', 'true'));
+    await page.goto(origin + '/missions/1?kind=own&vehicleTable&lang=en');
+    await page.locator('input.vehicle_checkbox:enabled').first().check();
+    const clear = page.locator('[data-mw-action=clear]');
+    const undo = page.locator('[data-mw-action=undo]');
+    await clear.press('Enter');
+    await expect(undo).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(clear).toBeFocused();
+});

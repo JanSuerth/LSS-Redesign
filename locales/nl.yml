@@ -164,6 +164,7 @@ sim:
 firstResponder:
   name: First Responder
   about: "Voegt twee knoppen toe aan het inzetvenster: één druk kiest het eerste vrije voertuig van een gekozen type en alarmeert het."
+  reviewSelection: Er zijn meerdere voertuigen geselecteerd. Controleer je selectie en gebruik de alarmeringsknop van het spel.
   alarmButton: FR alarmeren
   shareButton: FR alarmeren + delen
   shared: Al gedeeld met het team
@@ -691,6 +692,7 @@ missionWindow:
     imported: "‘{name}’ is geïmporteerd."
     disabledFeatures: "Deze functies zijn uitgeschakeld in deze spelversie: {names}."
     edition: Deze indeling komt uit een andere spelversie. Panelen zonder gegevens behouden hun plaats en tonen N/A.
+    saveConflict: Deze indeling is ergens anders gewijzigd of verwijderd. Wil je je ontwerp als nieuwe indeling opslaan?
     conflict: "‘{name}’ bestaat al. Hoe wil je deze indeling importeren?"
     overwrite: Overschrijven
     export: Exporteren

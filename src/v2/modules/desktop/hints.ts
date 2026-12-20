@@ -68,9 +68,9 @@ export function watchHints(doc: Document, store: Store) {
     const chatHidden = () => hiddenTile('chat') || doc.getElementById('lssr-tile-chat')?.inert;
     let unread = 0;
     const syncChat = () => {
+        if (!chatHidden() && doc.getElementById('lssr-tile-chat')?.isConnected) unread = 0;
         const parts = marker('chat', 'chat');
         if (!parts) return;
-        if (!chatHidden()) unread = 0;
         showHint(parts.hint, unread > 0);
         const text = unread === 0 ? '' : unread > 99 ? '99+' : String(unread);
         if (parts.hint.textContent !== text) parts.hint.textContent = text;

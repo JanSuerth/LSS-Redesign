@@ -134,7 +134,7 @@ export function fillLayouts(doc: Document, container: HTMLElement, t: Text, desk
         ? t('layoutLimit', { count: presetLimit }) : t('emptyLayout');
     saveButton.addEventListener('click', () => {
         const count = desktop.presets().own.length;
-        if (count >= presetLimit || !desktop.panels().some(panel => panel.shown)) return say(saveWarning());
+        if (count >= presetLimit || !desktop.hasVisibleLayout()) return say(saveWarning());
         const { form, input } = nameForm(`${t('defaultName')} ${count + 1}`, name => {
             const id = desktop.saveCurrent(name);
             if (!id) return say(saveWarning());

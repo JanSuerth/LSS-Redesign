@@ -219,6 +219,54 @@ test('a ready-made layout applies, and own layouts are saved, applied, overwritt
     await expect(again.getByRole('button', { name: '+ Save current layout' })).toBeFocused();
 });
 
+test('restoring a fresh backup resets First Responder defaults and restores the original mission choice', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en');
+    const window = await open(page);
+    const tab = (name: string) => window.getByRole('tab', { name }).click();
+    const original = window.getByLabel('Use the original mission window');
+    await original.check();
+    await tab('Features');
+    await window.getByRole('switch', { name: 'First Responder' }).check();
+    const mode = window.getByLabel('Dispatch mode');
+    await expect(mode).toHaveValue('alarmNext');
+    await tab('Backup');
+    const [download] = await Promise.all([page.waitForEvent('download'), window.getByRole('button', { name: 'Download backup' }).click()]);
+    const file = JSON.parse(readFileSync(await download.path(), 'utf8'));
+    const restore = async () => {
+        await tab('Backup');
+        await window.getByLabel('Backup file').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+        await window.getByRole('button', { name: 'Restore', exact: true }).click();
+        await tab('Layout');
+        await expect(original).toBeChecked();
+        await tab('Features');
+    };
+    await tab('Layout');
+    await original.uncheck();
+    await tab('Features');
+    await mode.selectOption('alarm');
+    await restore();
+    await expect(mode).toHaveValue('alarmNext');
+
+    // Older backups omitted these fields. Keep the current preferences in that case.
+    delete file.settings.missionOriginal;
+    delete file.settings.features.firstResponder.values['firstResponder.mode'];
+    await mode.selectOption('alarm');
+    await restore();
+    await expect(mode).toHaveValue('alarm');
+});
+
+test('one invalid reply template rejects the whole backup before changing settings', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en');
+    const window = await open(page);
+    await window.getByRole('tab', { name: 'Backup' }).click();
+    const [download] = await Promise.all([page.waitForEvent('download'), window.getByRole('button', { name: 'Download backup' }).click()]);
+    const file = JSON.parse(readFileSync(await download.path(), 'utf8'));
+    file.settings.features.replyTemplates.values['mission.replyTemplates'] = [{ name: 'Valid', text: 'Ready' }, { name: 'Invalid', text: '' }];
+    await window.getByLabel('Backup file').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+    await expect(window.getByRole('status').last()).toHaveText('This file is not an LSS-Redesign v2 backup.');
+    await expect(window.getByRole('button', { name: 'Restore', exact: true })).toBeHidden();
+});
+
 test('a backup holds layout, own layouts and window places, and restores them with or without the places', async ({ page }) => {
     await page.goto('https://game.test/?lang=en');
     let window = await open(page);
@@ -277,6 +325,9 @@ test('a backup holds layout, own layouts and window places, and restores them wi
     await refuse(JSON.stringify({ ...file, presets: undefined }), 'This file is not an LSS-Redesign v2 backup.');
     await refuse(JSON.stringify({ ...file, layout: { version: 1, tree: {} } }), 'This file is not an LSS-Redesign v2 backup.');
     await refuse(JSON.stringify({ ...file, settings: { ...file.settings, missionLayouts: {} } }), 'This file is not an LSS-Redesign v2 backup.');
+    const incomplete = structuredClone(file);
+    delete incomplete.windows.places.missions.height;
+    await refuse(JSON.stringify(incomplete), 'This file is not an LSS-Redesign v2 backup.');
     await refuse('not json', 'This file is not an LSS-Redesign v2 backup.');
 });
 
@@ -300,8 +351,8 @@ test('a backup holds the language and each feature with its own settings, and re
     expect(file.settings.features).toEqual({
         clearSelection: { on: false, values: {} },
         vehicleSuggestion: { on: false, values: {} },
-        replyTemplates: { on: false, values: {} },
-        firstResponder: { on: true, values: { 'firstResponder.mode': 'alarm', 'firstResponder.types': [3, 7] } },
+        replyTemplates: { on: false, values: { 'mission.replyTemplates': [] } },
+        firstResponder: { on: true, values: { 'firstResponder.mode': 'alarm', 'firstResponder.types': [3, 7], 'firstResponder.hotkey': '' } },
     });
 
     // The player changes everything in the open window, then restores the file: the open tabs show the restored
@@ -385,4 +436,19 @@ test('a full preset list rejects the next save before it can be lost on reload',
     await window.getByRole('button', { name: '+ Save current layout' }).click();
     await expect(window.getByRole('status')).toHaveText('You have 30 layouts. Delete one before saving another.');
     await expect(window.getByRole('textbox', { name: 'Name' })).toHaveCount(0);
+});
+
+test('a remote template update keeps an unfinished reply template', async ({ context, page }) => {
+    await page.goto('https://game.test/?lang=en');
+    const dialog = await open(page);
+    await dialog.getByRole('tab', { name: 'Features' }).click();
+    await dialog.locator('#lssr-feature-replyTemplates').check();
+    const draft = dialog.locator('.lssr-feature textarea');
+    await draft.fill('Unfinished');
+    const other = await context.newPage();
+    await other.goto('https://game.test/?lang=en');
+    await other.evaluate(() => localStorage.setItem('lssr2:game.test:mission.replyTemplates',
+        JSON.stringify([{ name: 'Remote template', text: 'Ready' }])));
+    await expect(dialog.getByRole('button', { name: 'Remote template', exact: true })).toBeVisible();
+    await expect(draft).toHaveValue('Unfinished');
 });

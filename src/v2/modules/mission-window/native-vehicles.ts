@@ -167,8 +167,8 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
             bar!.append(node);
             return node;
         }
+        const state = doc.createElement('span');
         if (featureOn(store, 'vehicleSuggestion')) {
-            const state = doc.createElement('span');
             state.setAttribute('role', 'status');
             button('suggest', () => {
                 const { picks, open } = plan();
@@ -205,6 +205,7 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
             let restoreGaps = false;
             const forget = () => {
                 clearTimeout(undoTimer);
+                undo.removeEventListener('blur', forget);
                 removed = [];
                 undo.hidden = true;
             };
@@ -212,6 +213,7 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
                 const list = checked().filter(available);
                 if (!list.length || (item.clearMode === 'confirm' && !window.confirm(t('native.confirm')))) return;
                 forget();
+                state.textContent = '';
                 restoreGaps = showGaps;
                 showGaps = false;
                 for (const box of list) {
@@ -221,7 +223,12 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
                 }
                 if (!removed.length) return;
                 undo.hidden = false;
-                undoTimer = window.setTimeout(forget, 5000);
+                if (doc.activeElement === clear) undo.focus({ preventScroll: true });
+                undoTimer = window.setTimeout(() => {
+                    // A keyboard user may still be reading the focused action.
+                    if (doc.activeElement === undo) undo.addEventListener('blur', forget, { once: true });
+                    else forget();
+                }, 5000);
             });
             const undo = button('undo', () => {
                 for (const { box, reason } of removed) {
@@ -230,6 +237,10 @@ export function vehicleActions(doc: Document, t: Text, form: HTMLElement, bar: H
                     if (!box.checked) continue;
                     if (reason) suggested.set(box, reason);
                     if (restoreGaps) showGaps = true;
+                }
+                if (doc.activeElement === undo && checked().some(available)) {
+                    clear.disabled = false;
+                    clear.focus({ preventScroll: true });
                 }
                 forget();
             });

@@ -2,6 +2,8 @@
 // positions, and the settings: the skin (#157), the language (#161) and each feature's switch and own settings (#160).
 // v2 reads only its own files, never v1's (#165).
 import { normalizePresets, presetsKey } from '../mission-window/presets.ts';
+import { libraryKey, validLibrary } from '../mission-window/replies.ts';
+import { originalKey } from '../mission-window/settings.ts';
 import { featureKey, featureOn, type Module } from '../../core/modules.ts';
 import { use } from '../../core/services.ts';
 import { editionOf, type Store } from '../../core/storage.ts';
@@ -38,14 +40,13 @@ export const backupVersion = 1;
 const languageChoiceOf = (value: unknown) => (typeof value === 'string' && languages().some(({ code }) => code === value) ? value : 'auto');
 
 /**
- * Each feature's switch and the values of its backup keys that are stored.
+ * Include effective defaults so restoring a fresh export also undoes later changes.
  */
 function exportFeatures(features: readonly Module[], store: Store) {
     return Object.fromEntries(features.map(module => {
         const values: Record<string, unknown> = {};
         for (const [key, valid] of Object.entries(module.backup ?? {})) {
-            const value = store.get(key);
-            if (value !== undefined) values[key] = valid(value);
+            values[key] = valid(store.get(key));
         }
         return [module.id, { on: featureOn(store, module.id), values }];
     }));
@@ -95,7 +96,11 @@ export function readBackup(text: string, edition: string): BackupResult {
         || !record(presets) || presets.version !== 1 || !Array.isArray(presets.presets)
         || readPresets(presets, known).length !== presets.presets.length
         || !record(windows) || windows.version !== 1 || !record(windows.places)
+        || Object.keys(readPlaces(windows)).length !== Object.keys(windows.places).length
         || !record(settings)) return { error: 'broken' };
+    const replies = record(settings.features) ? settings.features.replyTemplates : undefined;
+    const values = record(replies) ? replies.values : undefined;
+    if (record(values) && Object.hasOwn(values, libraryKey) && !validLibrary(values[libraryKey])) return { error: 'broken' };
     // Older backups predate mission layouts and leave the current ones alone.
     const mission = settings.missionLayouts;
     if (mission !== undefined && (!record(mission) || mission.version !== 1 || !Array.isArray(mission.personal)
@@ -127,6 +132,7 @@ export function fillBackup(doc: Document, container: HTMLElement, t: Text, store
             exported: new Date().toISOString(),
             settings: {
                 skin: skinOf(store.get(skinKey)),
+                missionOriginal: store.get(originalKey) === true,
                 missionLayouts: normalizePresets(store.get(presetsKey)),
                 missionStatus: missionStatusOf(store.get(missionStatusKey)),
                 compactMissions: store.get(compactKey) === true,
@@ -182,8 +188,9 @@ export function fillBackup(doc: Document, container: HTMLElement, t: Text, store
     restore.addEventListener('click', () => {
         if (!pending) return;
         desktop?.importData({ layout: pending.layout, presets: pending.presets });
-        const { skin, missionLayouts, compactMissions, missionStatus, chatHint, language, features: saved } =
+        const { skin, missionOriginal, missionLayouts, compactMissions, missionStatus, chatHint, language, features: saved } =
             (pending.settings ?? {}) as Record<string, unknown>;
+        if (typeof missionOriginal === 'boolean') store.set(originalKey, missionOriginal);
         if (missionLayouts !== undefined) store.set(presetsKey, normalizePresets(missionLayouts));
         if (missionStatus !== undefined) {
             store.set(missionStatusKey, missionStatusOf(missionStatus));

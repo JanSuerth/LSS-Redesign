@@ -114,8 +114,16 @@ export function mountList(doc: Document, missionsOuter: Element): () => void {
     const schedule = () => { frame ||= requestAnimationFrame(sync); };
     const resize = new ResizeObserver(() => { if (pending) schedule(); });
     resize.observe(listBody);
-    const observer = new MutationObserver(schedule);
-    observer.observe(listBody, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    const observer = new MutationObserver(records => {
+        for (const record of records) {
+            const target = record.target instanceof Element ? record.target : record.target.parentElement;
+            if (record.type === 'characterData' && !target?.closest('[id^="mission_patient_summary_"]')) continue;
+            if (record.type === 'childList' && target?.closest('.mission_overview_countdown')) continue;
+            schedule();
+            break;
+        }
+    });
+    observer.observe(listBody, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
     sync();
     return () => {
         resize.disconnect();
