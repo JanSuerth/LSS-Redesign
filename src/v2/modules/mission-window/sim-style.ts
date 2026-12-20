@@ -5,6 +5,7 @@
 const s = '.mw-stage[data-sim-mode]';
 const a = `${s} #mw-area`;
 const fleet = `${a} .mw-live[data-panel=vehicles][data-sim-mode]`;
+const aaoStrip = `${a} .mw-live[data-sim-mode][data-panel=aao]:not([data-view=table])`;
 const bar = `${a} .mw-live[data-sim-mode] #container_navbar_alarm`;
 const mono = 'ui-monospace, Menlo, Consolas, monospace';
 export const simStyle = `
@@ -207,7 +208,7 @@ ${bar} .btn:is(:disabled,.disabled) { opacity:1; filter:saturate(.3); color:colo
         border:0; border-radius:0; background:var(--mw-alarm); color:var(--mw-alarm-text); font:600 12px var(--lssr-font); }
     ${fleet} #alert_next_btn .glyphicon-arrow-right::before { content:'→' / ''; }
 }
-${a} .mw-split:has(> .mw-panel[data-panel=aao] > .mw-live[data-sim-mode]:not([data-mw-expanded])) { --mw-aao-height:74px; }
+${a} .mw-split:has(> .mw-panel[data-panel=aao] > .mw-live[data-sim-mode]:not([data-view=table],[data-mw-expanded])) { --mw-aao-height:74px; }
 @container (max-width:1199px) {
     ${bar} { gap:4px; padding:4px 6px; }
     ${bar} .btn:not([data-mw-short]) { padding-inline:8px; }
@@ -282,16 +283,16 @@ ${a} .mw-live[data-sim-mode] .mw-picked > span > button {
 ${a} .mw-live[data-sim-mode] .mw-picked > span > button:hover { background:var(--mw-tint); }
 
 /* AAO strip as in v1. Rules in the player's categories keep their tabs on the same row. */
-${a} .mw-live[data-sim-mode][data-panel=aao] #mission-aao-group > div:has(> #aao-tabs) {
+${aaoStrip} #mission-aao-group > div:has(> #aao-tabs) {
     display:flex; align-items:flex-start; gap:8px; flex:1 1 auto; min-width:0; }
-${a} .mw-live[data-sim-mode][data-panel=aao] #mission-aao-group > div > #aao-tabs { flex:none; border:0; }
-${a} .mw-live[data-sim-mode][data-panel=aao] #mission-aao-group > div > .tab-content { flex:1 1 0; min-width:0; }
-${a} .mw-live[data-sim-mode][data-panel=aao] .tab-pane > .row { display:flex; flex-wrap:wrap; gap:5px; margin:0; }
-${a} .mw-live[data-sim-mode][data-panel=aao] .tab-pane > .row > * { display:contents; }
-${a} .mw-live[data-sim-mode][data-panel=aao] .tab-pane br { display:none; }
-${a} .mw-live[data-sim-mode][data-panel=aao]:not([data-mw-expanded]) .tab-pane > .row {
+${aaoStrip} #mission-aao-group > div > #aao-tabs { flex:none; border:0; }
+${aaoStrip} #mission-aao-group > div > .tab-content { flex:1 1 0; min-width:0; }
+${aaoStrip} .tab-pane > .row { display:flex; flex-wrap:wrap; gap:5px; margin:0; }
+${aaoStrip} .tab-pane > .row > * { display:contents; }
+${aaoStrip} .tab-pane br { display:none; }
+${aaoStrip}:not([data-mw-expanded]) .tab-pane > .row {
     flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; }
-${a} .mw-live[data-sim-mode][data-panel=aao]:not([data-mw-expanded]) .tab-pane .aao_btn { flex:none; white-space:nowrap; }
+${aaoStrip}:not([data-mw-expanded]) .tab-pane .aao_btn { flex:none; white-space:nowrap; }
 ${a} .mw-live[data-sim-mode][data-panel=aao] #mission-aao-group > br,
 ${a} .mw-live[data-sim-mode][data-panel=aao] #mission_aao_no_category:not(:has(.aao_btn)) { display:none; }
 ${a} .mw-panel[data-panel=aao]:has(> .mw-live[data-sim-mode]) { background:var(--lssr-surface-2); }
@@ -301,7 +302,7 @@ ${a} .mw-live[data-sim-mode][data-panel=aao][data-mw-expanded][data-mw-many] #mi
 ${a} .mw-live[data-sim-mode][data-panel=aao][data-mw-expanded][data-mw-many] #mission-aao-group > div > #aao-tabs {
     width:100%; }
 /* Folded, the strip is one row that scrolls sideways; a few pixels of padding must not add a vertical scrollbar. */
-${a} .mw-panel[data-panel=aao]:has(> .mw-live[data-sim-mode]:not([data-mw-expanded])) { overflow-y:hidden; }
+${a} .mw-panel[data-panel=aao]:has(> .mw-live[data-sim-mode]:not([data-view=table],[data-mw-expanded])) { overflow-y:hidden; }
 ${a} .mw-live[data-sim-mode][data-panel=aao] #mission-aao-group .btn { border-radius:0; }
 `;
 

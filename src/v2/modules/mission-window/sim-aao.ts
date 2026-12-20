@@ -184,7 +184,7 @@ export function simAao(body: HTMLElement, t: Text) {
 export const simAaoStyle = `
 /* Only the unmeasured, automatic SimModus track consumes this property.
    The editor's saved sizes and any manually resized rows keep their own track. */
-#mw-area .mw-split:has(> .mw-panel[data-panel=aao] > .mw-live[data-sim-mode][data-mw-expanded]:not([data-mw-folded])) {
+#mw-area .mw-split:has(> .mw-panel[data-panel=aao] > .mw-live[data-sim-mode]:is([data-mw-expanded],[data-view=table]):not([data-mw-folded])) {
     --mw-aao-height:fit-content(clamp(80px,30vh,360px)); }
 #mw-area .mw-panel[data-panel=aao]:has(> .mw-live[data-sim-mode][data-mw-expanded]) { min-height:80px; }
 #mw-area .mw-panel[data-panel=aao]:has(> .mw-live[data-sim-mode]) > .mw-panel-title::before {

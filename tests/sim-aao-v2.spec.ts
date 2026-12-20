@@ -302,3 +302,43 @@ test('uncategorised shortcuts remain visible beside populated category tabs', as
     }
     expect(await page.evaluate(() => window.__nativeActions)).toBe(3);
 });
+
+for (const [theme, width, groupAAO] of [['light', 1280, false], ['dark', 828, true]] as const) {
+    test(`SimModus AAO table uses the saved columns inside categories at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.addInitScript(groupAAO => {
+            const id = 'own-table';
+            const root = { kind: 'column', sizes: ['auto', '1fr'], children: [
+                { kind: 'panel', panel: 'aao', view: 'table', simMode: true, aaoColumns: 3, groupAAO },
+                { kind: 'panel', panel: 'vehicles' },
+            ] };
+            localStorage.setItem('lssr2:game.test:mission.presets', JSON.stringify({
+                version: 1, active: id, personal: [{ id, name: 'Table', root, navigation: 'header', simMode: true }],
+            }));
+        }, groupAAO);
+        await page.goto('https://game.test/missions/1?kind=own&lang=en&aaoCategories&vehicleTable&theme=' + theme);
+        const panel = page.locator('.mw-panel[data-panel=aao]');
+        const rules = panel.locator('.tab-pane.active .aao_btn');
+        await expect(rules).toHaveCount(12);
+        await expect(panel.locator('#aao-tabs.nav-tabs')).toBeVisible({ visible: !groupAAO });
+        const boxes = await rules.evaluateAll(nodes => nodes.map(node => {
+            const { left, top } = node.getBoundingClientRect();
+            return { left, top };
+        }));
+        expect(boxes[3].top).toBeGreaterThan(boxes[0].top);
+        expect(boxes[3].left).toBe(boxes[0].left);
+        expect(boxes[2].top).toBe(boxes[0].top);
+        await expect(rules.last()).toBeInViewport({ ratio: 1 });
+        await rules.first().evaluate(node => { node.lastChild!.textContent = 'LongVehicleTitle'.repeat(5); });
+        expect(await panel.locator('.tab-pane.active > .row').evaluate(row => row.scrollWidth <= row.clientWidth)).toBe(true);
+        await panel.locator('input[type=search]').fill('a');
+        const matches = panel.locator('.tab-pane .aao_btn:visible');
+        await expect(rules.first()).toBeHidden();
+        await expect(matches.nth(3)).toBeVisible();
+        expect((await matches.nth(3).boundingBox())!.x).toBe((await matches.first().boundingBox())!.x);
+        await panel.locator('input[type=search]').fill('');
+        await expect(rules.first()).toBeVisible();
+        await rules.last().click();
+        expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
+    });
+}
