@@ -18,7 +18,7 @@ import type { Store } from '../../core/storage.ts';
 
 type Text = ReturnType<typeof wordsFor>['text'];
 
-const tabs = ['layout', 'redesign', 'features', 'backup'] as const;
+const tabs = ['layout', 'overview', 'mission', 'features', 'skins', 'system', 'backup'] as const;
 type Tab = typeof tabs[number];
 
 const css = `
@@ -26,16 +26,26 @@ const css = `
     border: 1px solid var(--lssr-field, rgb(66, 66, 66)); border-radius: var(--lssr-radius, 4px); background: var(--lssr-surface, #fff); color: var(--lssr-text, #333);
     font-family: var(--lssr-font, inherit); font-size: 14px; line-height: 1.43; }
 #lssr-window[hidden] { display: none; }
-#lssr-window [role="tablist"] { display: flex; flex-wrap: wrap; padding: 0 8px; border-bottom: 1px solid var(--lssr-line, rgba(127, 127, 127, .35)); }
-#lssr-window [role="tab"] { padding: 6px 10px; border: 0; border-bottom: 2px solid transparent; background: none;
-    color: inherit; font: inherit; opacity: .85; cursor: pointer; }
-#lssr-window [role="tab"]:hover { opacity: 1; }
-#lssr-window [role="tab"][aria-selected="true"] { border-bottom-color: var(--lssr-primary, #428bca); opacity: 1; font-weight: 600; }
-#lssr-window [role="tabpanel"] { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px; }
+#lssr-window .lssr-settings { display: flex; flex: 1; min-height: 0; }
+#lssr-window [role="tablist"] { display: flex; flex-direction: column; flex: 0 0 172px; overflow: auto;
+    background: var(--lssr-surface-2, #eee); border-right: 1px solid var(--lssr-line, rgba(127, 127, 127, .35)); padding: 8px 0; }
+#lssr-window [role="tab"] { padding: 9px 12px; border: 0 solid transparent; border-left-width: 3px;
+    text-align: left; background: none; color: inherit; font: inherit; cursor: pointer; }
+#lssr-window [role="tab"]:hover { background: var(--lssr-surface, #fff); }
+#lssr-window [role="tab"][aria-selected="true"] { border-color: var(--lssr-primary, #428bca); background: var(--lssr-surface, #fff); font-weight: 600; }
+#lssr-window [aria-orientation="vertical"] #lssr-wtab-skins { margin-top: 12px; }
+#lssr-window [role="tabpanel"] { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding: 14px 16px; }
+#lssr-window [role="tabpanel"] > .mw-settings { margin-top: 0; }
+#lssr-window [role="tabpanel"] > .lssr-choice + .lssr-choice { border-top: 1px solid var(--lssr-line, rgba(127, 127, 127, .35)); margin-top: 16px; }
+#lssr-window .lssr-settings:has(> [aria-orientation="horizontal"]) { flex-direction: column; }
+#lssr-window [role="tablist"][aria-orientation="horizontal"] { flex-flow: row wrap; flex: none; border: 0;
+    border-bottom: 1px solid var(--lssr-line, rgba(127, 127, 127, .35)); padding: 0; }
+#lssr-window [aria-orientation="horizontal"] [role="tab"] { flex: auto; margin: 0; padding: 5px 8px;
+    text-align: center; border-width: 0 0 3px; }
 #lssr-window [role="tabpanel"] h3 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
 #lssr-window .lssr-panel-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px 12px;
-    margin: 0 0 6px; padding: 0; border: 0; }
-#lssr-window .lssr-panel-list label { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: normal; }
+    margin: 18px 0 6px; padding: 0; border: 0; }
+#lssr-window .lssr-panel-list label { display: flex; min-height: 24px; align-items: center; gap: 6px; margin: 0; font-weight: normal; }
 #lssr-window .lssr-panel-list input { margin: 0; }
 #lssr-window .lssr-hint { margin: 0 0 12px; opacity: .85; font-size: 13px; }
 #lssr-window .lssr-status { min-height: 20px; margin: 8px 0 0; font-size: 13px; }
@@ -53,7 +63,7 @@ const css = `
 #lssr-window input[type="file"] { margin: 4px 0 10px; }
 #lssr-window .lssr-choice { margin: 6px 0 0; padding: 0; border: 0; }
 #lssr-window .lssr-choice legend { margin: 8px 0 6px; padding: 0; border: 0; color: inherit; font-size: 15px; font-weight: 600; }
-#lssr-window .lssr-choice label { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-weight: normal; }
+#lssr-window .lssr-choice label { display: flex; min-height: 24px; align-items: center; gap: 6px; margin: 0 0 4px; font-weight: normal; }
 #lssr-window .lssr-choice input { margin: 0; }
 #lssr-window .lssr-feature { margin: 0 0 12px; padding: 0 0 8px; border-bottom: 1px solid var(--lssr-line, rgba(127, 127, 127, .2)); }
 #lssr-window .lssr-feature > .lssr-check { margin: 0 0 2px; }
@@ -120,6 +130,7 @@ export function createLssrWindow(doc: Document, store: Store, t: Text) {
     const tablist = doc.createElement('div');
     tablist.setAttribute('role', 'tablist');
     tablist.setAttribute('aria-label', t('tabs'));
+    const settings = Object.assign(doc.createElement('div'), { className: 'lssr-settings' });
     let active: Tab = 'layout';
     const tabButtons = tabs.map(key => {
         const tab = Object.assign(doc.createElement('button'), { type: 'button', id: `lssr-wtab-${key}`, textContent: t(key) });
@@ -132,7 +143,7 @@ export function createLssrWindow(doc: Document, store: Store, t: Text) {
     tablist.addEventListener('keydown', event => {
         const index = tabs.indexOf(active);
         const destinations: Partial<Record<string, number>> = {
-            ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1,
+            ArrowDown: index + 1, ArrowUp: index - 1, ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1,
         };
         const next = destinations[event.key];
         if (next === undefined) return;
@@ -168,14 +179,21 @@ export function createLssrWindow(doc: Document, store: Store, t: Text) {
             rereads.push(() => listener(store.get(key)));
         },
     };
-    fillFeatures(doc, tabPanels[tabs.indexOf('features')], t, shown);
-    // The skins first (when their module is there), then the language of these texts.
-    const skinsBox = doc.createElement('div');
-    tabPanels[tabs.indexOf('redesign')].append(skinsBox, languageChoice(doc, t, shown), channelChoice(doc, t));
-    use('skins', service => fillRedesign(doc, skinsBox, t, service));
-    fillLayout(doc, tabPanels[0], t, shown);
-    tabPanels[0].append(layoutSettings(doc, shown));
-    fillBackup(doc, tabPanels[tabs.indexOf('backup')], t, store, () => {
+    const panel = (key: Tab) => tabPanels[tabs.indexOf(key)];
+    fillLayout(doc, panel('layout'), t);
+    const overview = panel('overview');
+    if (doc.getElementById('missions_outer')) overview.append(compactChoice(doc, t, shown), missionStatusChoice(doc, t, shown));
+    overview.append(chatHintChoice(doc, t, shown));
+    panel('mission').append(layoutSettings(doc, shown));
+    fillFeatures(doc, panel('features'), t, shown);
+    const skins = panel('skins');
+    skins.textContent = t('noSkins');
+    use('skins', service => {
+        skins.replaceChildren();
+        fillRedesign(doc, skins, t, service);
+    });
+    panel('system').append(languageChoice(doc, t, shown), channelChoice(doc, t));
+    fillBackup(doc, panel('backup'), t, store, () => {
         for (const reread of [...rereads]) reread();
     });
 
@@ -187,7 +205,10 @@ export function createLssrWindow(doc: Document, store: Store, t: Text) {
         const { left, top, width, height } = element.getBoundingClientRect();
         return { x: left, y: top, width, height };
     };
-    const place = (next: Box) => Object.assign(element.style, { left: `${next.x}px`, top: `${next.y}px`, width: `${next.width}px`, height: `${next.height}px` });
+    const place = (next: Box) => {
+        tablist.setAttribute('aria-orientation', next.width < 560 ? 'horizontal' : 'vertical');
+        Object.assign(element.style, { left: `${next.x}px`, top: `${next.y}px`, width: `${next.width}px`, height: `${next.height}px` });
+    };
     const save = () => savePlace(store, 'lssr', toShares(rect(), view()));
     const placer = { rect, place, save };
     const moveBy = (start: Box, dx: number, dy: number) => fit({ ...start, x: start.x + dx, y: start.y + dy }, area(), minimum());
@@ -204,14 +225,15 @@ export function createLssrWindow(doc: Document, store: Store, t: Text) {
         place(moveBy(rect(), offset[0], offset[1]));
         save();
     });
-    element.append(bar, tablist, ...tabPanels, ...resizeEdges(doc, placer, area, minimum));
+    settings.append(tablist, ...tabPanels);
+    element.append(bar, settings, ...resizeEdges(doc, placer, area, minimum));
     doc.body.append(element);
 
     /** Where it opens: its remembered place, or beside the right edge below the header. */
     const restore = () => {
         const visible = area();
         const remembered = placeOf(store, 'lssr');
-        const width = 460;
+        const width = 640;
         const fallback = { x: visible.x + visible.width - width - 35, y: visible.y + 10, width, height: Math.min(560, visible.height - 20) };
         place(fit(remembered ? fromShares(remembered, view()) : fallback, visible, minimum()));
     };
@@ -252,7 +274,7 @@ export function createLssrWindow(doc: Document, store: Store, t: Text) {
 /**
  * The Layout tab: the layouts to apply or save (layouts.ts), and every panel this page has, to show or hide.
  */
-function fillLayout(doc: Document, panel: HTMLElement, t: Text, store: Store) {
+function fillLayout(doc: Document, panel: HTMLElement, t: Text) {
     const message = Object.assign(doc.createElement('p'), { textContent: t('noDesktop') });
     panel.append(message);
     use('desktop', service => {
@@ -264,7 +286,7 @@ function fillLayout(doc: Document, panel: HTMLElement, t: Text, store: Store) {
         const list = doc.createElement('fieldset');
         list.className = 'lssr-panel-list';
         const legend = Object.assign(doc.createElement('legend'), { textContent: t('panels') });
-        legend.style.cssText = 'margin: 14px 0 6px; padding: 0; border: 0; font-size: 15px; font-weight: 600; grid-column: 1 / -1;';
+        legend.style.cssText = 'margin: 0 0 6px; padding: 0; border: 0; font-size: 15px; font-weight: 600; grid-column: 1 / -1;';
         list.append(legend);
         const boxes = new Map(desktop.panels().map(({ id, label }) => {
             const row = doc.createElement('label');
@@ -283,9 +305,7 @@ function fillLayout(doc: Document, panel: HTMLElement, t: Text, store: Store) {
         };
         sync();
         desktop.subscribe(sync);
-        panel.append(list, hint);
-        if (doc.getElementById('missions_outer')) panel.append(compactChoice(doc, t, store), missionStatusChoice(doc, t, store));
-        panel.append(chatHintChoice(doc, t, store), status);
+        panel.append(list, hint, status);
     });
 }
 
@@ -294,7 +314,6 @@ function missionStatusChoice(doc: Document, t: Text, store: Store) {
     group.append(Object.assign(doc.createElement('legend'), { textContent: t('missionStatus') }));
     const inputs = (['stripe', 'shape', 'both'] as const).map(value => {
         const label = doc.createElement('label');
-        label.style.minHeight = '24px';
         const input = Object.assign(doc.createElement('input'), { type: 'radio', name: 'lssr-mission-status', value });
         input.addEventListener('change', () => {
             if (!input.checked) return;
@@ -317,7 +336,6 @@ function missionStatusChoice(doc: Document, t: Text, store: Store) {
 function compactChoice(doc: Document, t: Text, store: Store) {
     const group = Object.assign(doc.createElement('div'), { className: 'lssr-choice' });
     const label = doc.createElement('label');
-    label.style.minHeight = '24px';
     const input = Object.assign(doc.createElement('input'), { type: 'checkbox' });
     const hint = Object.assign(doc.createElement('p'), { className: 'lssr-hint', id: 'lssr-compact-hint', textContent: t('compactHint') });
     input.setAttribute('aria-describedby', hint.id);

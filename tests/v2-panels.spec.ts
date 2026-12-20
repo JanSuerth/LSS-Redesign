@@ -107,6 +107,7 @@ test('stacked tabs hint at a request to speak and at new chat messages, as chose
 
     // Every message counts once the player chooses so.
     await page.getByRole('button', { name: 'LSSR' }).click();
+    await page.getByRole('tab', { name: 'Mission list & chat' }).click();
     const dialog = page.getByRole('dialog', { name: 'LSS-Redesign' });
     await dialog.getByRole('radio', { name: 'Count every new message' }).check();
     await page.evaluate(() => window.addChat(''));

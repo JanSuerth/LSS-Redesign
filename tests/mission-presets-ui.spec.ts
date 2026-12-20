@@ -14,6 +14,7 @@ test.beforeEach(async ({ context, page }) => {
     }, script);
     await page.goto('https://game.test/?lang=en');
     await page.getByRole('button', { name: 'LSSR' }).click();
+    await page.getByRole('tab', { name: 'Mission window' }).click();
 });
 
 test('mission tiles, list order and the active choice survive reopening the settings', async ({ page }) => {
@@ -31,6 +32,7 @@ test('mission tiles, list order and the active choice survive reopening the sett
     await expect(cards.nth(1)).toHaveAttribute('data-layout', 'compact');
     await page.reload();
     await page.getByRole('button', { name: 'LSSR' }).click();
+    await page.getByRole('tab', { name: 'Mission window' }).click();
     await expect(cards.nth(1)).toHaveAttribute('data-active', '');
     await expect(settings.locator('.mw-preview')).toHaveCount(0);
     await settings.getByRole('button', { name: 'Tiles' }).click();
@@ -101,7 +103,7 @@ test('tile editing uses a draft, then saves a named copy that survives a backup 
     await expect(active).toHaveAttribute('aria-label', 'Live test');
     const window = page.locator('#lssr-window');
     const backup = window.getByRole('tab', { name: 'Backup' });
-    const layout = window.getByRole('tab', { name: 'Layout' });
+    const layout = window.getByRole('tab', { name: 'Mission window' });
     await backup.click();
     const [download] = await Promise.all([page.waitForEvent('download'), window.getByRole('button', { name: 'Download backup' }).click()]);
     await layout.click();

@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["LSSR groups settings by task, with separate sections for the mission window, list and chat, skins, and language and updates. Narrow windows show the categories above the settings (#271)."]
+}

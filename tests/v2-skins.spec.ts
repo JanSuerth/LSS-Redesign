@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 import { buildV2 } from '../scripts/build-v2.mts';
 import { defaultSkin, skinOf, skins, skinTokens } from '../src/v2/modules/skins/tokens.ts';
 
-// Skins (#157) on the synthetic overview: the contract, the default, the choice in the Redesign tab and the game theme.
+// Skins (#157) on the synthetic overview: the contract, the default, the choice in the Skins tab and the game theme.
 const drkBars = {
     drk: 'rgb(230, 0, 5)',
     bereitschaften: 'rgb(124, 124, 124)',
@@ -63,6 +63,7 @@ test('SimModus state shapes follow the native mission class even in forced colou
         await expect(row).toHaveCSS('display', 'grid');
         await page.emulateMedia({ forcedColors: 'none' });
         await page.getByRole('button', { name: 'LSSR' }).click();
+        await page.getByRole('tab', { name: 'Mission list & chat' }).click();
         await page.getByRole('radio', { name: 'Coloured bar' }).check();
         const content = () => row.evaluate(node => getComputedStyle(node, '::before').content);
         expect(await content()).toBe('none');
@@ -148,7 +149,7 @@ test('SimModus is the default and brings the SimModus list; the game skin restor
 
     await page.getByRole('button', { name: 'LSSR' }).click();
     const window = page.getByRole('dialog', { name: 'LSS-Redesign' });
-    await window.getByRole('tab', { name: 'Redesign' }).click();
+    await window.getByRole('tab', { name: 'Skins' }).click();
     await expect(window.getByRole('radio', { name: /SimModus/u })).toBeChecked();
     const tools = await list.locator('.lssr-list-tools').elementHandle();
     for (const id of drkSkins) {
@@ -192,7 +193,7 @@ for (const theme of ['light', 'dark']) {
         const details = mission.locator('.lssr-type-details');
         await expect(details).toBeAttached();
         await page.getByRole('button', { name: 'LSSR' }).click();
-        await page.getByRole('tab', { name: 'Redesign' }).click();
+        await page.getByRole('tab', { name: 'Skins' }).click();
         for (const [id, band] of Object.entries(drkBars)) {
             await page.locator(`#lssr-skin-${id}`).check();
             await expect(mission.locator('body')).toHaveAttribute('data-lssr-skin', id);
@@ -255,7 +256,7 @@ test('the panel heads and the mission type tabs have the same shape in every ski
     }));
     await page.getByRole('button', { name: 'LSSR' }).click();
     const window = page.getByRole('dialog', { name: 'LSS-Redesign' });
-    await window.getByRole('tab', { name: 'Redesign' }).click();
+    await window.getByRole('tab', { name: 'Skins' }).click();
     for (const { id: skin } of skins) {
         await window.locator(`#lssr-skin-${skin}`).check();
         await expect(page.locator('body')).toHaveAttribute('data-lssr-skin', skin);
@@ -283,12 +284,12 @@ test('the panel heads and the mission type tabs have the same shape in every ski
 });
 
 for (const theme of ['light', 'dark'] as const) {
-    test(`restyled skins follow the game's ${theme} theme and pass axe in the Redesign tab`, async ({ page }) => {
+    test(`restyled skins follow the game's ${theme} theme and pass axe in the Skins tab`, async ({ page }) => {
         await page.goto(`https://game.test/?lang=en&theme=${theme}`);
         const body = page.locator('body');
         await expect(body).toHaveClass(theme === 'dark' ? /\bdark\b/u : /\bbright\b/u);
         await page.getByRole('button', { name: 'LSSR' }).click();
-        await page.getByRole('dialog', { name: 'LSS-Redesign' }).getByRole('tab', { name: 'Redesign' }).click();
+        await page.getByRole('dialog', { name: 'LSS-Redesign' }).getByRole('tab', { name: 'Skins' }).click();
         for (const skin of skins.filter(skin => skin.restyle)) {
             await page.locator(`#lssr-skin-${skin.id}`).check();
             const surface = await body.evaluate(node => getComputedStyle(node).getPropertyValue('--lssr-surface').trim());

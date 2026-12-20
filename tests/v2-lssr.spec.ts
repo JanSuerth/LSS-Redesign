@@ -30,19 +30,21 @@ const open = async (page: Page) => {
     return page.getByRole('dialog', { name: 'LSS-Redesign' });
 };
 
-test('the header item opens the LSSR window with its four tabs, and Escape closes it', async ({ page }) => {
+test('the header item opens the LSSR window with its settings categories, and Escape closes it', async ({ page }) => {
     await page.goto('https://game.test/?lang=en');
     const item = page.getByRole('button', { name: 'LSSR' });
     await expect(item).toHaveAttribute('aria-expanded', 'false');
     const window = await open(page);
     await expect(window).toBeVisible();
     await expect(item).toHaveAttribute('aria-expanded', 'true');
-    await expect(window.getByRole('tab')).toHaveText(['Layout', 'Redesign', 'Features', 'Backup']);
+    await expect(window.getByRole('tab')).toHaveText(['Layout', 'Mission list & chat', 'Mission window', 'Features', 'Skins', 'Language & updates', 'Backup']);
     await expect(window.getByRole('tab', { name: 'Layout' })).toBeFocused();
     // Arrow keys move between the tabs.
-    await page.keyboard.press('ArrowRight');
-    await expect(window.getByRole('tab', { name: 'Redesign' })).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('ArrowDown');
+    await expect(window.getByRole('tab', { name: 'Mission list & chat' })).toHaveAttribute('aria-selected', 'true');
+    await window.getByRole('tab', { name: 'Skins' }).click();
     await expect(window.getByRole('tabpanel').getByRole('group', { name: 'Skin' }).getByRole('radio')).toHaveCount(skins.length);
+    await window.getByRole('tab', { name: 'Language & updates' }).click();
     // The language: Automatic and each locale file.
     await expect(window.getByRole('tabpanel').getByRole('group', { name: 'Language' }).getByRole('radio')).toHaveCount(4);
     // No backdrop: the desktop beside it stays usable.
@@ -51,6 +53,27 @@ test('the header item opens the LSSR window with its four tabs, and Escape close
     await expect(window).toBeHidden();
     await expect(item).toBeFocused();
     await expect(item).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('a narrow settings window keeps every category reachable without horizontal scrolling', async ({ page }) => {
+    await page.goto('https://game.test/?lang=de&theme=dark');
+    const dialog = await open(page);
+    const tabs = dialog.getByRole('tablist');
+    await expect(tabs).toHaveAttribute('aria-orientation', 'vertical');
+    const left = (await dialog.locator('[data-edge="w"]').boundingBox())!;
+    await page.mouse.move(left.x + 4, left.y + 100);
+    await page.mouse.down();
+    await page.mouse.move(left.x + 350, left.y + 100, { steps: 5 });
+    await page.mouse.up();
+    await expect(tabs).toHaveAttribute('aria-orientation', 'horizontal');
+    await tabs.getByRole('tab').first().focus();
+    for (const tab of await tabs.getByRole('tab').all()) {
+        await expect(tab).toBeFocused();
+        await expect(tab).toHaveAttribute('aria-selected', 'true');
+        expect(await dialog.getByRole('tabpanel').evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+        await page.keyboard.press('ArrowRight');
+    }
+    await expect(tabs.getByRole('tab').first()).toBeFocused();
 });
 
 test('compact SimModus rows keep native controls and remember the choice', async ({ page }) => {
@@ -67,6 +90,7 @@ test('compact SimModus rows keep native controls and remember the choice', async
     const address = row.locator('.map_position_mover small');
     const height = () => row.evaluate(panel => panel.getBoundingClientRect().height);
     const window = await open(page);
+    await window.getByRole('tab', { name: 'Mission list & chat' }).click();
     const compact = window.getByLabel('Compact mission rows in SimModus');
     await expect(compact).not.toBeChecked();
     const normal = await height();
@@ -85,6 +109,7 @@ test('compact SimModus rows keep native controls and remember the choice', async
     await prepare();
     await expect(address).toHaveCSS('clip-path', 'inset(50%)');
     await open(page);
+    await window.getByRole('tab', { name: 'Mission list & chat' }).click();
     await expect(compact).toBeChecked();
     await compact.uncheck();
     await expect(address).toHaveCSS('clip-path', 'none');
@@ -95,18 +120,20 @@ test('compact rows follow other tabs and leave the Game skin alone', async ({ co
     const other = await context.newPage();
     await Promise.all([page, other].map(tab => tab.goto('https://game.test/?lang=en')));
     const window = await open(page);
+    await window.getByRole('tab', { name: 'Mission list & chat' }).click();
     const compact = window.getByLabel('Compact mission rows in SimModus');
     const row = other.locator('.missionSideBarEntry > .panel').first();
     await compact.check();
     await expect(row).toHaveCSS('min-height', '36px');
-    await window.getByRole('tab', { name: 'Redesign' }).click();
+    await window.getByRole('tab', { name: 'Skins' }).click();
     await window.getByRole('radio', { name: /Game/u }).check();
     await expect(row).toHaveCSS('display', 'block');
     await expect(row).not.toHaveCSS('min-height', '36px');
     await window.getByRole('radio', { name: /SimModus/u }).check();
     await expect(row).toHaveCSS('min-height', '36px');
-    await (await open(other)).getByLabel('Compact mission rows in SimModus').uncheck();
-    await window.getByRole('tab', { name: 'Layout' }).click();
+    await (await open(other)).getByRole('tab', { name: 'Mission list & chat' }).click();
+    await other.getByLabel('Compact mission rows in SimModus').uncheck();
+    await window.getByRole('tab', { name: 'Mission list & chat' }).click();
     await expect(compact).not.toBeChecked();
 });
 
@@ -223,6 +250,7 @@ test('restoring a fresh backup resets First Responder defaults and restores the 
     await page.goto('https://game.test/?lang=en');
     const window = await open(page);
     const tab = (name: string) => window.getByRole('tab', { name }).click();
+    await tab('Mission window');
     const original = window.getByLabel('Use the original mission window');
     await original.check();
     await tab('Features');
@@ -236,11 +264,11 @@ test('restoring a fresh backup resets First Responder defaults and restores the 
         await tab('Backup');
         await window.getByLabel('Backup file').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
         await window.getByRole('button', { name: 'Restore', exact: true }).click();
-        await tab('Layout');
+        await tab('Mission window');
         await expect(original).toBeChecked();
         await tab('Features');
     };
-    await tab('Layout');
+    await tab('Mission window');
     await original.uncheck();
     await tab('Features');
     await mode.selectOption('alarm');
@@ -271,9 +299,11 @@ test('a backup holds layout, own layouts and window places, and restores them wi
     await page.goto('https://game.test/?lang=en');
     let window = await open(page);
     await window.getByRole('button', { name: 'Apply: Three columns' }).click();
+    await window.getByRole('tab', { name: 'Mission list & chat' }).click();
     await expect(window.getByRole('radio', { name: 'Coloured bar' })).toBeChecked();
     await window.getByRole('radio', { name: 'Icon', exact: true }).check();
     await window.getByLabel('Compact mission rows in SimModus').check();
+    await window.getByRole('tab', { name: 'Layout' }).click();
     await window.getByRole('button', { name: '+ Save current layout' }).click();
     await window.getByRole('textbox', { name: 'Name' }).fill('Mine');
     await page.keyboard.press('Enter');
@@ -295,8 +325,10 @@ test('a backup holds layout, own layouts and window places, and restores them wi
     });
     await page.reload();
     window = await open(page);
+    await window.getByRole('tab', { name: 'Mission list & chat' }).click();
     await window.getByRole('radio', { name: 'Both', exact: true }).check();
     await window.getByLabel('Compact mission rows in SimModus').uncheck();
+    await window.getByRole('tab', { name: 'Layout' }).click();
     await window.getByRole('button', { name: 'Apply: Game default' }).click();
     await window.getByRole('tab', { name: 'Backup' }).click();
     await window.getByLabel('Backup file').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(text) });
@@ -306,11 +338,12 @@ test('a backup holds layout, own layouts and window places, and restores them wi
     await expect(window.getByRole('status').last()).toHaveText('Backup restored.');
     await expect(page.locator('#lssr-desktop').getByRole('tab')).toHaveText(['Missions', 'Buildings']);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lssr2:game.test:windows.places')!).places)).toEqual({});
-    await window.getByRole('tab', { name: 'Layout' }).click();
+    await window.getByRole('tab', { name: 'Mission list & chat' }).click();
     await expect(window.getByRole('radio', { name: 'Icon', exact: true })).toBeChecked();
     await expect(page.locator('#missions_outer')).toHaveAttribute('data-lssr-status', 'shape');
     await expect(window.getByLabel('Compact mission rows in SimModus')).toBeChecked();
     await expect(page.locator('#missions_outer')).toHaveAttribute('data-lssr-compact', '');
+    await window.getByRole('tab', { name: 'Layout' }).click();
     await expect(window.getByRole('button', { name: 'Apply: Mine' })).toBeVisible();
 
     // Files of another edition, from v1, or anything else are refused.
@@ -360,7 +393,7 @@ test('a backup holds the language and each feature with its own settings, and re
     await window.getByRole('tab', { name: 'Features' }).click();
     await window.getByLabel('Dispatch mode').selectOption('alarmNext');
     await window.getByRole('switch', { name: 'First Responder' }).uncheck();
-    await window.getByRole('tab', { name: 'Redesign' }).click();
+    await window.getByRole('tab', { name: 'Language & updates' }).click();
     await window.getByRole('radio', { name: 'Automatic' }).check();
     const restore = async (content: unknown) => {
         await window.getByRole('tab', { name: 'Backup' }).click();
@@ -369,7 +402,7 @@ test('a backup holds the language and each feature with its own settings, and re
         await expect(window.getByRole('status').last()).toHaveText('Backup restored.');
     };
     await restore(file);
-    await window.getByRole('tab', { name: 'Redesign' }).click();
+    await window.getByRole('tab', { name: 'Language & updates' }).click();
     await expect(window.getByRole('radio', { name: 'English' })).toBeChecked();
     await window.getByRole('tab', { name: 'Features' }).click();
     await expect(window.getByRole('switch', { name: 'First Responder' })).toBeChecked();

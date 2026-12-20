@@ -1,6 +1,4 @@
-// The LSSR window (#171): one item in the game's header opens our settings in a free window, with the tabs Layout,
-// Redesign, Features and Backup. Layout holds the presets and panels, Backup the export (#172); Redesign and Features
-// follow with the modules that offer options.
+// The header item opens the LSSR settings window on demand (#171, #271).
 import type { Module } from '../../core/modules.ts';
 import { storeFor } from '../../core/storage.ts';
 import { createHeaderItem, createLssrWindow } from './window.ts';

@@ -79,7 +79,7 @@ test('signed v2 replaces v1 in Tampermonkey and survives an offline reload and m
         expect(requests).toEqual(['/latest/download/manifest.json', '/latest/download/module.js']);
         const switchTo = async (target: 'stable' | 'nightly') => {
             await page.locator('#lssr-menu-link').click();
-            await page.locator('#lssr-wtab-redesign').click();
+            await page.locator('#lssr-wtab-system').click();
             await page.locator('#lssr-channel').selectOption(target);
             await page.getByRole('button', { name: /^(Übernehmen|Apply)$/ }).click();
         };

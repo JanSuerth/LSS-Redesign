@@ -55,8 +55,12 @@ lssr:
   move: Move window
   tabs: Sections
   layout: Layout
-  redesign: Redesign
+  overview: Mission list & chat
+  mission: Mission window
   features: Features
+  skins: Skins
+  noSkins: Skins are unavailable.
+  system: Language & updates
   backup: Backup
   panels: Panels
   panelsHint: A hidden panel comes back beside another panel.
