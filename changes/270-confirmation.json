@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["SimModus: Dispatch confirmations appear over the mission header so the panels stay in place when the message appears or expires (#270)."]
+}

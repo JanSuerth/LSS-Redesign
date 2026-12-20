@@ -26,7 +26,7 @@ function watchSlot(slot: HTMLElement, doc: Document, sim: boolean) {
     };
     const tracked = new Set<Element>();
     const visible = new Set<Element>();
-    const collapsed = new Map<Element, HTMLButtonElement>();
+    const collapsed = new Map<Element, HTMLButtonElement | null>();
     const reopened = new WeakSet<Element>();
     const show = wordsFor(doc, 'feedback')('show');
     const forget = (node: Element) => {
@@ -49,6 +49,12 @@ function watchSlot(slot: HTMLElement, doc: Document, sim: boolean) {
         const id = setTimeout(() => {
             if (!slot.contains(node) || !reading(node)) return;
             forget(node);
+            node.setAttribute(dismissed, '');
+            if (sim) {
+                // Keep the native node ready for new content without leaving a reopen control.
+                collapsed.set(node, null);
+                return;
+            }
             const button = doc.createElement('button');
             button.type = 'button';
             button.className = 'btn btn-default btn-sm';
@@ -60,7 +66,6 @@ function watchSlot(slot: HTMLElement, doc: Document, sim: boolean) {
                 node.querySelector<HTMLElement>('.close[data-dismiss="alert"], .mw-note-close')?.focus();
             });
             collapsed.set(node, button);
-            node.setAttribute(dismissed, '');
             node.before(button);
         }, duration);
         timers.set(node, { id, end: performance.now() + duration });
@@ -82,7 +87,9 @@ function watchSlot(slot: HTMLElement, doc: Document, sim: boolean) {
     };
     const update = (node: Element, newContent = false) => {
         notes?.update(node, newContent);
-        if (!eligible(node)) {
+        const timed = eligible(node);
+        if (sim) node.toggleAttribute('data-mw-confirmation', timed);
+        if (!timed) {
             forget(node);
             return;
         }
