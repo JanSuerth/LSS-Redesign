@@ -12,8 +12,8 @@ test.beforeEach(async ({ page }) => {
     await page.addInitScript(script => { window.unsafeWindow = window; new Function(script)(); }, source);
 });
 
-for (const [width, theme] of [[1280, 'light'], [760, 'dark']] as const) {
-    test(`SimModus keeps native messages below the header and restores replaced slots at ${width}px`, async ({ page }) => {
+for (const [width, theme] of [[1920, 'light'], [1280, 'light'], [760, 'dark']] as const) {
+    test(`SimModus overlays confirmations on the header and restores replaced slots at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 710 });
         await page.goto(mission + '&theme=' + theme);
         const host = page.locator('#iframe-inside-container');
@@ -35,8 +35,13 @@ for (const [width, theme] of [[1280, 'light'], [760, 'dark']] as const) {
         expect(await confirmation.locator('button').evaluate((node, old) => node === old, original)).toBe(true);
         const top = (await page.locator('.mw-stage > .mission_header_info').boundingBox())!;
         const box = (await strip.boundingBox())!;
-        expect(Math.abs(top.y + top.height - box.y)).toBeLessThanOrEqual(1);
-        expect(Math.abs(top.width - box.width)).toBeLessThanOrEqual(1);
+        expect(box.y).toBeGreaterThanOrEqual(top.y);
+        expect(box.y + box.height).toBeLessThanOrEqual(top.y + top.height);
+        const tools = (await page.locator('.mw-stage > .mission_header_info > .mw-tools').boundingBox())!;
+        expect(box.x + box.width).toBeLessThanOrEqual(tools.x + 1);
+        expect(Math.abs(box.width - Math.min(top.width * 0.7, top.width - 2 * tools.width))).toBeLessThanOrEqual(1);
+        expect(Math.abs(box.x + box.width / 2 - top.x - top.width / 2)).toBeLessThanOrEqual(1);
+        await expect(confirmation).toHaveCSS('text-align', 'center');
         await confirmation.locator('button').press('Enter');
         await expect(host).toHaveAttribute('data-dismissals', '1');
         await host.evaluate(root => {
@@ -45,6 +50,7 @@ for (const [width, theme] of [[1280, 'light'], [760, 'dark']] as const) {
         });
         const warning = strip.locator('.alert-warning');
         await expect(warning).toHaveAttribute('aria-live', 'assertive');
+        expect((await warning.boundingBox())!.y).toBeGreaterThanOrEqual(top.y + top.height);
         await expect(strip.getByRole('link', { name: 'Details' })).toBeVisible();
         await expect(strip.locator('.alert-success button')).toHaveCount(0);
         const scan = await new AxeBuilder({ page }).include('.mw-feedback').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
@@ -64,9 +70,11 @@ for (const [width, theme] of [[1280, 'light'], [760, 'dark']] as const) {
 }
 
 test('SimModus pauses the confirmation countdown and never auto-hides an error or action', async ({ page }) => {
-    await page.clock.install();
+    const start = new Date('2026-01-01T12:00:00Z');
+    await page.clock.install({ time: start });
     await page.goto(mission);
     await page.selectOption('#mw-layout', 'sim');
+    await page.clock.pauseAt(new Date(start.getTime() + 60_000));
     await page.locator('#iframe-inside-container').evaluate(root => {
         root.insertAdjacentHTML('afterbegin', '<div id="infoBox"><div class="alert alert-success">Saved</div>'
             + '<div class="alert alert-danger" role="alert">Unavailable</div>'
@@ -86,8 +94,39 @@ test('SimModus pauses the confirmation countdown and never auto-hides an error o
     await expect(saved).toBeHidden();
     await expect(page.getByRole('alert').filter({ hasText: 'Unavailable' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Review', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Show confirmation' }).press('Enter');
-    await expect(saved).toBeVisible();
-    await expect(saved.locator('button')).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Show confirmation' })).toHaveCount(0);
     expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
 });
+
+for (const framed of [false, true]) {
+    test(`SimModus panels stay put when confirmations disappear completely (framed: ${framed})`, async ({ page }) => {
+        await page.clock.install();
+        await page.setViewportSize({ width: 960, height: 710 });
+        if (framed) {
+            await page.route('https://game.test/host', route => route.fulfill({
+                contentType: 'text/html', body: `<iframe width="760" height="640" src="${mission}"></iframe>`,
+            }));
+        }
+        await page.goto(framed ? 'https://game.test/host' : mission);
+        const view = framed ? page.frameLocator('iframe') : page;
+        await view.locator('#mw-layout').selectOption('sim');
+        const panels = view.locator('#mw-area');
+        const before = await panels.boundingBox();
+        await view.locator('#iframe-inside-container').evaluate(root => {
+            root.insertAdjacentHTML('beforeend', '<div id="infoBox"><div class="alert alert-success">Vehicle dispatched</div></div>');
+        });
+        const note = view.locator('.mw-feedback .alert');
+        await expect(note).toHaveAttribute('data-mw-running', 'active');
+        expect(await panels.boundingBox()).toEqual(before);
+        await page.clock.fastForward(5100);
+        await expect(note).toBeHidden();
+        expect(await panels.boundingBox()).toEqual(before);
+        await expect(view.locator('.mw-feedback')).toBeHidden();
+        await note.evaluate(node => { node.firstChild!.textContent = 'Another vehicle dispatched'; });
+        await expect(note).toBeVisible();
+        expect(await panels.boundingBox()).toEqual(before);
+        await note.getByRole('button').click();
+        await expect(note).toBeHidden();
+        expect(await panels.boundingBox()).toEqual(before);
+    });
+}

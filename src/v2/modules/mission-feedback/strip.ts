@@ -1,7 +1,10 @@
 import { wordsFor } from '../../core/words.ts';
 
 const hidden = 'data-mw-notice-closed';
-const strip = '#iframe-inside-container .mw-stage > .mw-feedback';
+const stage = '#iframe-inside-container .mw-stage';
+const strip = `${stage} > .mw-feedback`;
+// Keep warnings and actionable messages in the normal, scrollable strip.
+const overlay = `${strip}:has([data-mw-confirmation]):not(:has(.alert:not([data-mw-confirmation])))`;
 export const stripStyle = `
 ${strip} { flex:none; max-height:25%; overflow:auto; background:var(--lssr-surface); color:var(--lssr-text); }
 ${strip} :is(#infoBox,#flash_insert_point) { margin:0; padding:0; width:auto; }
@@ -23,6 +26,16 @@ ${strip} .alert > :is(.close,.mw-note-close) { position:absolute; inset:3px 4px 
 ${strip} .mw-note-close::before { content:'×'; }
 ${strip} .alert > :is(.close,.mw-note-close):hover { background:var(--mw-tint); }
 ${strip} button:focus-visible { outline:2px solid var(--lssr-primary); outline-offset:-2px; }
+${stage}[data-sim-mode] { position:relative; }
+/* Reserve equal space on both sides so the layout controls remain usable. */
+${stage}[data-sim-mode] > .mission_header_info > .mw-tools { anchor-name:--mw-tools; }
+${overlay} {
+    position:absolute; z-index:5; top:0; inset-inline:15%;
+    inset-inline:max(15%,anchor-size(--mw-tools width,0px));
+    background:transparent; border-radius:6px; }
+${overlay} :is(#infoBox,#flash_insert_point) .alert {
+    text-align:center; padding:10px 40px; border:0;
+    background:color-mix(in srgb,var(--lssr-success) 20%,var(--lssr-surface)); }
 @media (prefers-reduced-motion:no-preference) {
     ${strip} .alert[data-mw-running]::after { content:''; position:absolute; inset:auto 0 0; height:2px;
         background:var(--note-tone,var(--lssr-info)); transform-origin:left; animation:mw-note-run 5s linear forwards; }
@@ -73,6 +86,7 @@ export function decorate(slot: HTMLElement, interactive: string) {
         if (entry.live && node.getAttribute('aria-live') === entry.live) node.removeAttribute('aria-live');
         entry.button?.remove();
         node.removeAttribute(hidden);
+        node.removeAttribute('data-mw-confirmation');
         entries.delete(node);
     }
     function update(node: Element, changed: boolean) {
