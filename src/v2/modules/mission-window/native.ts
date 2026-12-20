@@ -31,6 +31,8 @@ export function nativePanels(doc: Document, t: Text) {
     const distance = many('[id="group_max_distance"], [id="group_aircraft_max_distance"]');
     const assigned = assignedPanels(doc, t, move);
     const cleanup: (() => void)[] = [];
+    const response = form && responseControl(doc, t, form, move);
+    if (response) cleanup.push(response.restore);
     const moved = new Map<HTMLElement, HTMLElement>();
     const style = Object.assign(doc.createElement('style'), { textContent: nativeCss });
     doc.head.append(style);
@@ -390,11 +392,7 @@ export function nativePanels(doc: Document, t: Text) {
                     vehicles.selection(item, field('summary'), field('list'));
                     if (item.estimate !== false) vehicles.addEstimate(field('list'));
                 }
-                if (item.simMode && form) {
-                    const response = responseControl(doc, t, form);
-                    field('response').append(response.node);
-                    cleanup.push(response.restore);
-                }
+                response?.mount(field('response'));
                 break;
             case 'patients':
             case 'care':

@@ -32,20 +32,27 @@ test('without the game switch, the response choice adds the native field only wh
     await expect(field).toHaveCount(0);
     await toggle.click();
     await expect(field).toHaveCount(1);
-    // Other layouts have no response control, so the field leaves with SimModus.
+    // A layout change resets the fallback choice.
     await page.locator('#mw-layout').selectOption('native');
     await expect(field).toHaveCount(0);
     expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
 });
 
 test('with the game switch, one press clicks the switch once and adds no field', async ({ page }) => {
-    await openSim(page, 'lang=nl&specialRights');
-    const toggle = page.locator('.mw-response > button');
+    await page.goto(`${origin}/missions/1?kind=own&vehicleTable&liveBar&lang=nl&specialRights`);
+    await page.selectOption('#mw-layout', 'native');
+    const original = await page.locator('[data-field=response] #sonderrechte_switch').elementHandle();
+    await page.selectOption('#mw-layout', 'sim');
+    await expect(page.locator('#sonderrechte_switch, .mw-response > button')).toHaveCount(1);
+    const toggle = page.locator('.mw-response > #sonderrechte_switch');
+    expect(await toggle.evaluate((node, source) => node === source, original)).toBe(true);
     await expect(toggle).toHaveText(/Prio 1/u);
     await toggle.click();
     expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
     await expect(page.locator('#mission-form input[name="sonderrechte"]')).toHaveCount(1);
     await expect(page.locator('input[data-mw-response]')).toHaveCount(0);
+    await page.selectOption('#mw-layout', 'native');
+    await expect(page.locator('[data-field=response] #sonderrechte_switch')).toHaveCount(1);
 });
 
 test('SimModus requirements show matching vehicles en route', async ({ page }) => {
@@ -83,14 +90,20 @@ test('a field of the game that arrives later replaces the response fallback', as
     // The game changes its field by property; the reflected attribute keeps the control in step.
     await page.locator('#sonderrechte').evaluate(input => input.setAttribute('value', '0'));
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await page.locator('#sonderrechte').evaluate(input => input.insertAdjacentHTML('beforebegin',
+        '<a href="#" id="sonderrechte_switch">Priority</a>'));
+    await expect(toggle).toHaveCount(0);
+    await expect(page.locator('.mw-response > #sonderrechte_switch')).toBeVisible();
+    await page.selectOption('#mw-layout', 'native');
+    await expect(page.locator('[data-field=response] #sonderrechte_switch')).toHaveCount(1);
 });
 
-test('only SimModus selections mount the response control', async ({ page }) => {
+test('the German fallback follows the selection in Native and SimModus', async ({ page }) => {
     await page.goto(`${origin}/missions/1?kind=own&vehicleTable&lang=de`);
     await page.locator('#mw-layout').selectOption('native');
-    await expect(page.locator('.mw-response')).toHaveCount(0);
+    await expect(page.locator('[data-field=response] > .mw-response > button')).toBeVisible();
     await page.locator('#mw-layout').selectOption('sim');
-    await expect(page.locator('.mw-response')).toHaveCount(1);
+    await expect(page.locator('[data-field=response] > .mw-response > button')).toBeVisible();
 });
 
 test('en-route counts follow status changes and a replacement table without a layout reload', async ({ page }) => {

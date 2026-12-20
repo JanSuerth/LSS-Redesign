@@ -22,7 +22,6 @@ export const fields: Record<Panel, string[]> = {
 export const titleCase = (key: string) => key[0].toUpperCase() + key.slice(1);
 export function ordered(item: Item) {
     if (item.panel === 'assigned' && item.group) return [item.group];
-    // The response choice exists only where the panel enables SimModus controls.
-    const keys = item.panel === 'selection' && !item.simMode ? fields.selection.filter(key => key !== 'response') : fields[item.panel];
+    const keys = fields[item.panel];
     return [...new Set([...(item.order ?? []).filter(key => keys.includes(key)), ...keys])];
 }

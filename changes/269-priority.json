@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["Mission window: show Prio 1 once in the vehicle selection across layouts. Use the game's switch when available (#269)."]
+}
