@@ -103,6 +103,8 @@ body:not(:has(> .lssr-frame-bar)) #iframe-inside-container.mw-host {
 #mw-area .mw-live[data-panel=info] > [data-field] { margin-block-end:5px; }
 ${area} .mw-live[data-panel=info] > :is([data-field=origin],[data-field=overlay],[data-field=sharing])::before {
     content:attr(data-mw-label) ' · '; color:var(--lssr-muted); }
+#mw-area .mw-live[data-panel=info] [data-field=sharing] > .alert-info {
+    display:inline; margin:0; padding:0; border:0; background:none; color:inherit; overflow-wrap:anywhere; }
 #mw-area .mw-live[data-panel=info] #amount_of_people { line-height:1.7; }
 #mw-area .mw-live[data-panel=info] .amount_of_people_label { display:inline-flex; gap:6px; align-items:center; }
 #mw-area .mw-original-notice {

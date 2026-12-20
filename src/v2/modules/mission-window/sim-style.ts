@@ -85,6 +85,7 @@ ${a} .mw-sim-left .mw-live[data-panel=info] [data-mw-label]:not(:empty) {
     font:600 13px/1.35 var(--lssr-font); overflow-wrap:anywhere; }
 ${a} .mw-sim-left .mw-live[data-panel=info] [data-mw-label]::before {
     content:attr(data-mw-label); color:var(--lssr-muted); font:500 12px/1.35 var(--lssr-font); }
+${a} .mw-sim-left .mw-live[data-panel=info] > [data-field=sharing]:has(> .alert-info) { grid-column:1/-1; }
 ${a} .mw-sim-left .mw-live[data-panel=info] [data-shared]::after {
     content:"✓" / ""; margin-inline-start:auto; color:var(--lssr-text); }
 ${a} .mw-sim-left .mw-live[data-panel=info] [data-field=overlay]:not(:empty) {

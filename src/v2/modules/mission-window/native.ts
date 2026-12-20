@@ -21,6 +21,8 @@ export function nativePanels(doc: Document, t: Text) {
     const info = byId('mission_general_info');
     const heading = byId('missionH1');
     const profile = info?.querySelector<HTMLElement>('a[href^="/profile/"]');
+    // The attribution is a separate native notice, independent of the mission creator.
+    const sharedBy = one('#col_left > div.alert.alert-info:has(> a[href^="/profile/"]:only-child)');
     const people = byId('amount_of_people');
     const help = byId('mission_help') ?? one('a[href^="/einsaetze/"]:not(.visible-xs)');
     const details = one('.lssr-type-details');
@@ -292,10 +294,11 @@ export function nativePanels(doc: Document, t: Text) {
                     link.textContent = row?.getAttribute('building') || textOf(station) || '#' + building;
                     field('origin').append(link);
                 }
-                const shared = !!byId('new_mission_reply');
+                const shared = !!sharedBy || !!byId('new_mission_reply');
                 if (shared || byId('mission_alliance_share_btn')) {
                     const status = field('sharing');
-                    status.textContent = t(shared ? 'simState.shared' : 'simState.private');
+                    if (sharedBy) move(sharedBy, status);
+                    else status.textContent = t(shared ? 'simState.shared' : 'simState.private');
                     status.toggleAttribute('data-shared', shared);
                 }
                 if (info?.dataset.additiveOverlays?.trim()) {
