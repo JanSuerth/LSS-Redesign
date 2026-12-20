@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["Mission window: Show who shared the mission with a link to their profile in mission information (#275)."]
+}
