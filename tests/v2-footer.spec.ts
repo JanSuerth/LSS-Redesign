@@ -67,7 +67,7 @@ for (const theme of ['light', 'dark']) {
     test(`Bereitschaften tiles pictograms across the header and removes them on switching to DRK in ${theme} mode`, async ({ page }) => {
         await page.goto(`https://game.test/?lang=en&theme=${theme}`);
         await page.getByRole('button', { name: 'LSSR' }).click();
-        await page.getByRole('tab', { name: 'Redesign' }).click();
+        await page.getByRole('tab', { name: 'Skins' }).click();
         const navbar = page.locator('#main_navbar');
         await page.locator('#lssr-skin-bereitschaften').check();
         await expect(navbar).toHaveCSS('background-repeat', /repeat-x/u);
@@ -86,7 +86,7 @@ for (const theme of ['light', 'dark']) {
     test(`Bergwacht keeps its contours on the game header in ${theme} mode`, async ({ page }) => {
         await page.goto(`https://game.test/?lang=en&theme=${theme}`);
         await page.getByRole('button', { name: 'LSSR' }).click();
-        await page.getByRole('tab', { name: 'Redesign' }).click();
+        await page.getByRole('tab', { name: 'Skins' }).click();
         await page.locator('#lssr-skin-bergwacht').check();
         const navbar = page.locator('#main_navbar');
         const white = 'rgb(255, 255, 255)', green = 'rgb(0, 120, 75)';
@@ -109,7 +109,7 @@ for (const theme of ['light', 'dark']) {
     test(`Wasserwacht styles the game header reversibly and keeps its help links working in ${theme} mode`, async ({ page }) => {
         await page.goto(`https://game.test/?lang=en&theme=${theme}`);
         await page.getByRole('button', { name: 'LSSR' }).click();
-        await page.getByRole('tab', { name: 'Redesign' }).click();
+        await page.getByRole('tab', { name: 'Skins' }).click();
         const navbar = page.locator('#main_navbar');
         await page.addStyleTag({ content: '#main_navbar { background: #c9302b linear-gradient(90deg, #c9302b, #d04b46); }' });
         const background = () => navbar.evaluate(node => getComputedStyle(node).background);
@@ -129,7 +129,7 @@ for (const theme of ['light', 'dark']) {
         expect(await page.evaluate(() => window.__switchedTo)).toBe('https://www.other-edition.test/');
         await menu.evaluate(node => { node.style.display = 'none'; });
         await page.getByRole('button', { name: 'LSSR' }).click();
-        await page.getByRole('tab', { name: 'Redesign' }).click();
+        await page.getByRole('tab', { name: 'Skins' }).click();
         await page.locator('#lssr-skin-sim').check();
         expect(await background()).toBe(original);
     });

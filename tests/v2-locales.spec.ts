@@ -29,7 +29,7 @@ test.beforeEach(async ({ context, page }) => {
 
 const expected = {
     nl: { grip: 'Kaart verplaatsen of menu openen', backup: 'Back-up', preset: 'Grote kaart + tabs' },
-    de: { grip: 'Karte verschieben oder Menü öffnen', backup: 'Sichern', preset: 'Karte groß + Tabs' },
+    de: { grip: 'Karte verschieben oder Menü öffnen', backup: 'Sicherung', preset: 'Karte groß + Tabs' },
     en: { grip: 'Move Map or open its menu', backup: 'Backup', preset: 'Large map + tabs' },
     // A language without a file follows English.
     fr: { grip: 'Move Map or open its menu', backup: 'Backup', preset: 'Large map + tabs' },
@@ -54,7 +54,7 @@ test('the player picks the language for this edition; Automatic follows the game
     await page.goto('https://game.test/?lang=en');
     await page.getByRole('button', { name: 'LSSR' }).click();
     let window = page.getByRole('dialog', { name: 'LSS-Redesign' });
-    await window.getByRole('tab', { name: 'Redesign' }).click();
+    await window.getByRole('tab', { name: 'Language & updates' }).click();
     const group = window.getByRole('group', { name: 'Language' });
     await expect(group.getByRole('radio', { name: 'Automatic (the game\'s language)' })).toBeChecked();
     await group.getByRole('radio', { name: 'Deutsch' }).check();
@@ -71,7 +71,7 @@ test('the player picks the language for this edition; Automatic follows the game
     await expect(page.getByRole('button', { name: 'Karte verschieben oder Menü öffnen' })).toBeVisible();
     await page.getByRole('button', { name: 'LSSR' }).click();
     window = page.getByRole('dialog', { name: 'LSS-Redesign' });
-    await window.getByRole('tab', { name: 'Redesign' }).click();
+    await window.getByRole('tab', { name: 'Sprache & Updates' }).click();
     const sprache = window.getByRole('group', { name: 'Sprache' });
     await expect(sprache.getByRole('radio', { name: 'Deutsch' })).toBeChecked();
     await sprache.getByRole('radio', { name: 'Automatisch (Sprache des Spiels)' }).check();

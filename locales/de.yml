@@ -55,14 +55,18 @@ lssr:
   move: Fenster verschieben
   tabs: Bereiche
   layout: Layout
-  redesign: Redesign
-  features: Features
-  backup: Sichern
+  overview: Einsatzliste & Chat
+  mission: Einsatzfenster
+  features: Extras
+  skins: Skins
+  noSkins: Skins sind nicht verfügbar.
+  system: Sprache & Updates
+  backup: Sicherung
   panels: Panels
   panelsHint: Ausgeblendete Panels kommen neben ein anderes Panel zurück.
   noDesktop: Die Panels gibt es nur auf der Übersicht mit der Karte.
   featuresHint: "Zusatzfunktionen, die du selbst auslöst. Jede ist aus, bis du sie in dieser Spielversion einschaltest; eine Änderung gilt für Fenster, die du danach öffnest."
-  noFeatures: Es sind keine Features installiert.
+  noFeatures: Es sind keine Extras installiert.
   featureOn: "„{name}“ eingeschaltet. Gilt für Einsatzfenster, die du ab jetzt öffnest."
   featureOff: "„{name}“ ausgeschaltet. Gilt für Einsatzfenster, die du ab jetzt öffnest."
   layouts: Layouts
@@ -88,13 +92,13 @@ lssr:
   removed: „{name}“ gelöscht.
   defaultName: Mein Layout
   exportTitle: Sichern
-  exportHint: Eine Datei mit deinem Layout, deinen eigenen Layouts, dem Skin, der Sprache, den Features mit ihren Einstellungen und den Fensterpositionen für diese Spielversion.
+  exportHint: Eine Datei mit deinem Layout, deinen eigenen Layouts, dem Skin, der Sprache, den Extras mit ihren Einstellungen und den Fensterpositionen für diese Spielversion.
   export: Sicherung herunterladen
   importTitle: Wiederherstellen
   importFile: Sicherungsdatei
   importWindows: Fensterpositionen übernehmen
   importButton: Wiederherstellen
-  importHint: Ersetzt dein Layout, deine eigenen Layouts, den Skin, die Sprache und die Features mit ihren Einstellungen.
+  importHint: Ersetzt dein Layout, deine eigenen Layouts, den Skin, die Sprache und die Extras mit ihren Einstellungen.
   importSummary: "Enthält: Layout, {count} eigene Layouts, Fensterpositionen für {windows} Fensterarten."
   importDone: Sicherung wiederhergestellt.
   importV1: Dateien aus Version 1 lassen sich nicht importieren.

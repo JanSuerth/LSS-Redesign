@@ -10,7 +10,9 @@ A customizable Tampermonkey userscript for Leitstellenspiel, MissionChief, Meldk
 
 Install [Tampermonkey](https://www.tampermonkey.net/), open [LSS-Redesign](https://raw.githubusercontent.com/JanSuerth/LSS-Redesign/main/leitstellenspiel-kartenlayout.user.js), confirm the installation or update and reload the game. The first launch needs access to GitHub. v2 starts with fresh settings and does not import v1 preferences.
 
-**Stable** is the default. To test previews, select **Nightly** under **LSSR → Redesign → Update channel** and reload. The choice applies to all editions. When there is no newer Nightly, Stable runs and your Nightly preference is saved.
+Open **LSSR** in the game header. **Layout** controls the map and panels. **Mission list & chat** covers mission rows, status markers and chat notifications. Use **Mission window** for mission layouts and **Features** for tools such as First Responder. **Skins** changes the appearance. **Backup** saves or restores your settings.
+
+**Stable** is the default. To test previews, select **Nightly** under **LSSR → Language & updates → Update channel** and reload. The choice applies to all editions. When there is no newer Nightly, Stable runs and your Nightly preference is saved.
 
 **Already on Beta?** Tampermonkey can update 2.0.5 through its original URL. For 2.0.3 or 2.0.4, open the installation link above once. For 2.0.2, first export a backup in each edition and disable the separate **LSS-Redesign v2** script. Install LSS-Redesign, then restore each backup.
 

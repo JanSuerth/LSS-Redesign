@@ -55,7 +55,7 @@ async function setup(page: Page, stableBuild: Release | null, legacy = false, pr
 
 async function settings(page: Page) {
     await page.locator('#lssr-menu-link').click();
-    await page.locator('#lssr-wtab-redesign').click();
+    await page.locator('#lssr-wtab-system').click();
     return page.locator('#lssr-channel');
 }
 
@@ -106,7 +106,9 @@ test('one installer switches both ways on reload and keeps settings', async ({ p
     const apply = page.getByRole('button', { name: 'Übernehmen', exact: true });
     const html = page.locator('html');
     await expect(select).toHaveValue('nightly');
+    await page.locator('#lssr-wtab-skins').click();
     await page.locator('#lssr-skin-game').check();
+    await page.locator('#lssr-wtab-system').click();
     await select.focus();
     await select.selectOption('stable');
     await page.keyboard.press('Tab');
@@ -138,7 +140,7 @@ for (const [theme, width, fault] of [['light', 1280, 'missing'], ['dark', 900, '
         await expect(page.getByText(/Nightly bleibt ausgewählt/)).toBeVisible();
         await expect(select).toHaveValue('nightly');
         expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lssr2:release:channel')!))).toBe('nightly');
-        expect(await page.locator('#lssr-wpanel-redesign').evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+        expect(await page.locator('#lssr-wpanel-system').evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
         const scan = await new AxeBuilder({ page }).include('#lssr-window').analyze();
         expect(scan.violations.map(v => v.id)).toEqual([]);
         await page.reload();
@@ -163,7 +165,7 @@ test('other tabs follow the saved choice and draft edits clear stale messages', 
     await page.locator('#lssr-channel').selectOption('stable');
     await page.getByRole('button', { name: 'Übernehmen', exact: true }).click();
     const select = second.locator('#lssr-channel');
-    const status = second.locator('#lssr-wpanel-redesign section [role=status]');
+    const status = second.locator('#lssr-wpanel-system section [role=status]');
     await expect(select).toHaveValue('stable');
     await expect(status).toContainText('Stable ist bereit');
     await select.selectOption('nightly');

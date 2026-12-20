@@ -1,4 +1,4 @@
-// The skin choice in the LSSR window's Redesign tab (#157): one radio per skin, with a small preview in the game's
+// The skin choice in the LSSR window's Skins tab (#157): one radio per skin, with a small preview in the game's
 // current theme. The choice applies at once, in this tab, its open windows and every other game tab.
 import type { SkinService } from '../skins/index.ts';
 import type { wordsFor } from '../../core/words.ts';

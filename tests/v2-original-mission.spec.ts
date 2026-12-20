@@ -29,6 +29,7 @@ test('the original mission window is an edition preference and preserves the act
     const openSettings = async (edition: string) => {
         await page.goto(edition + '/?lang=en');
         await page.getByRole('button', { name: 'LSSR' }).click();
+        await page.getByRole('tab', { name: 'Mission window' }).click();
     };
 
     await page.goto(origin + mission);

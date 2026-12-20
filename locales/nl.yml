@@ -55,8 +55,12 @@ lssr:
   move: Venster verplaatsen
   tabs: Onderdelen
   layout: Layout
-  redesign: Redesign
-  features: Functies
+  overview: Meldingen & chat
+  mission: Meldingsvenster
+  features: Extra’s
+  skins: Skins
+  noSkins: Skins zijn niet beschikbaar.
+  system: Taal & updates
   backup: Back-up
   panels: Panelen
   panelsHint: Een verborgen paneel komt terug naast een ander paneel.
