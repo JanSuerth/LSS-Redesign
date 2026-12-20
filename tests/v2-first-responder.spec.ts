@@ -363,3 +363,40 @@ test('a saved native dispatch shortcut cannot also trigger First Responder', asy
     await page.keyboard.press('s');
     expect(await trace(page)).toEqual(['alarmNext']);
 });
+
+test('a disabled dispatch can be retried without selecting another vehicle', async ({ page }) => {
+    await setValues(page, on({ 'firstResponder.types': [0] }));
+    await page.goto(origin + mission());
+    const next = page.locator('[data-fr-action=alarmNext]');
+    await next.evaluate(node => node.setAttribute('disabled', ''));
+    await alarm(page).click();
+    expect(await trace(page)).toEqual(['select:3']);
+    await next.evaluate(node => node.removeAttribute('disabled'));
+    await alarm(page).click();
+    await alarm(page).click();
+    expect(await trace(page)).toEqual(['select:3', 'alarmNext']);
+});
+
+test('when all matches are selected FR does not skip the mission or dispatch a group', async ({ page }) => {
+    await setValues(page, on({ 'firstResponder.types': [0] }));
+    await page.goto(origin + mission());
+    const boxes = page.locator('input.vehicle_checkbox[vehicle_type_id="0"]:enabled');
+    await boxes.evaluateAll(nodes => nodes.forEach(node => { (node as HTMLInputElement).checked = true; }));
+    await alarm(page).click();
+    expect(await trace(page)).toEqual([]);
+    const warning = page.getByRole('status').filter({ hasText: 'Several vehicles' });
+    await expect(warning).toBeVisible();
+    await page.setViewportSize({ width: 580, height: 700 });
+    await page.selectOption('#mw-layout', 'sim');
+    await alarm(page).click();
+    await expect(alarm(page)).toBeInViewport();
+    const panel = page.locator('.mw-panel[data-panel=dispatch]');
+    const bounds = await panel.boundingBox();
+    const text = await warning.boundingBox();
+    expect(text!.x).toBeGreaterThanOrEqual(bounds!.x);
+    expect(text!.x + text!.width).toBeLessThanOrEqual(bounds!.x + bounds!.width);
+    expect(await trace(page)).toEqual([]);
+    await boxes.evaluateAll(nodes => nodes.slice(1).forEach(node => node.setAttribute('disabled', '')));
+    await alarm(page).click();
+    expect(await trace(page)).toEqual(['alarmNext']);
+});

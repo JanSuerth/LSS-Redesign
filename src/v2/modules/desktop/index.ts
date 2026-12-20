@@ -29,6 +29,7 @@ export interface DesktopService {
     show(id: PanelId, visible: boolean): void;
     presets(): { builtIn: string[]; own: Array<{ id: string; name: string }> };
     applyPreset(id: string): void;
+    hasVisibleLayout(): boolean;
     /** Saves the layout shown now as an own preset and returns its id. */
     saveCurrent(name: string): string | undefined;
     /** Replaces an own preset's layout with the one shown now. */
@@ -147,16 +148,19 @@ export const desktop: Module = {
                 const tree = preset ? preset.tree() : ownPresets().find(entry => entry.id === id)?.tree;
                 if (tree) apply(sanitize(tree, availableSet));
             },
+            hasVisibleLayout: () => !!view.snapshot(),
             saveCurrent(name) {
                 const list = ownPresets();
-                if (!current || list.length >= presetLimit) return undefined;
+                const tree = view.snapshot();
+                if (!tree || list.length >= presetLimit) return undefined;
                 const id = newId(list);
-                saveOwn([...list, { id, name: cleanName(name), tree: current }]);
+                saveOwn([...list, { id, name: cleanName(name), tree }]);
                 return id;
             },
             overwrite(id) {
-                if (!current) return false;
-                editOwn(id, { tree: current });
+                const tree = view.snapshot();
+                if (!tree) return false;
+                editOwn(id, { tree });
                 return true;
             },
             rename: (id, name) => editOwn(id, { name: cleanName(name) }),

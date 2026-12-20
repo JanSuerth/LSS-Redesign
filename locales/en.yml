@@ -164,6 +164,7 @@ sim:
 firstResponder:
   name: First Responder
   about: "Adds two buttons to the mission window: one press selects the first free vehicle of a chosen type and dispatches it."
+  reviewSelection: Several vehicles are selected. Check your selection and use the game’s dispatch button.
   alarmButton: FR dispatch
   shareButton: FR dispatch + share
   shared: Already shared with the alliance
@@ -691,6 +692,7 @@ missionWindow:
     imported: "Imported “{name}”."
     disabledFeatures: "These features are turned off in this edition: {names}."
     edition: This layout comes from another game edition. Panels without data keep their place and show N/A.
+    saveConflict: This layout was changed or deleted elsewhere. Save your draft as a new layout?
     conflict: "“{name}” already exists. How would you like to import this layout?"
     overwrite: Overwrite
     export: Export

@@ -1,0 +1,9 @@
+{
+  "component": "layout",
+  "changelog": [
+    "First Responder can retry an unavailable dispatch on a new press and keeps the mission open when several vehicles need review (#266).",
+    "Patient suggestions account for vehicles already selected for other patients. Clear and Undo preserve keyboard focus (#266).",
+    "Remove empty space below mission layouts, keep extra links accessible and refresh mission totals and chat badges (#266).",
+    "Protect layout and template drafts across tabs. Save the visible desktop layout and restore mission preferences and feature defaults from new backups. Reject damaged template and window data before restoring (#266)."
+  ]
+}

@@ -164,6 +164,7 @@ sim:
 firstResponder:
   name: First Responder
   about: "Fügt dem Einsatzfenster zwei Knöpfe hinzu: Ein Druck wählt das erste freie Fahrzeug eines gewählten Typs und alarmiert es."
+  reviewSelection: Mehrere Fahrzeuge sind ausgewählt. Prüfe deine Auswahl und nutze den Alarmierungsknopf des Spiels.
   alarmButton: FR alarmieren
   shareButton: FR alarmieren + teilen
   shared: Bereits im Verband geteilt
@@ -691,6 +692,7 @@ missionWindow:
     imported: "„{name}“ wurde importiert."
     disabledFeatures: "In dieser Spielversion sind folgende Funktionen ausgeschaltet: {names}."
     edition: Dieses Layout stammt aus einer anderen Spielversion. Segmente ohne Daten behalten ihren Platz und zeigen N/A an.
+    saveConflict: Dieses Layout wurde an anderer Stelle geändert oder gelöscht. Möchtest du deinen Entwurf als neues Layout speichern?
     conflict: "„{name}“ existiert bereits. Wie möchtest du das Layout importieren?"
     overwrite: Überschreiben
     export: Exportieren

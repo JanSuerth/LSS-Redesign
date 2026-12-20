@@ -179,6 +179,5 @@ export function createSettings({ document: doc, store }: FeatureContext): HTMLEl
         summary.focus({ preventScroll: true });
         void load();
     });
-    store.watch(typesKey, renderCount);
     return box;
 }

@@ -22,6 +22,8 @@ interface FeatureEntry {
     about: string;
     /** Built the first time the feature is on while the tab is open. */
     settings?: () => HTMLElement;
+    /** Settings with live drafts reconcile external changes without rebuilding their inputs. */
+    watchesSettings?: boolean;
 }
 
 export interface FeatureContext {

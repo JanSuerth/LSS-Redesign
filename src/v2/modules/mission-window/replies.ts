@@ -5,13 +5,19 @@ import { readSimModel } from '../sim/model.ts';
 import { fillTemplate, placeholders, validTemplates } from '../sim/template.ts';
 import type { Item, Text } from './types.ts';
 
-const libraryKey = 'mission.replyTemplates';
+export const libraryKey = 'mission.replyTemplates';
 interface Template { name: string; text: string; favorite: boolean }
 
 function normalize(value: unknown): Template[] {
     if (!Array.isArray(value) || value.length > 20) return [];
     const templates = value.map(entry => ({ name: entry?.name, text: entry?.text }));
     return validTemplates(templates) ? templates.map((entry, i) => ({ ...entry, favorite: value[i].favorite === true })) : [];
+}
+
+/** An invalid library normalizes to an empty one. Only an explicit empty list may clear a backup. */
+export function validLibrary(value: unknown): boolean {
+    return Array.isArray(value) && normalize(value).length === value.length
+        && value.every(item => item.favorite === undefined || typeof item.favorite === 'boolean');
 }
 
 function button(doc: Document, title: string, run: () => void) {
@@ -99,7 +105,9 @@ function library(doc: Document, store: Store, t: Text) {
     refresh();
     store.watch(libraryKey, value => {
         items = normalize(value);
-        editing = undefined;
+        // Keep the draft and only resume editing if the stored version is unchanged.
+        const previous = editing;
+        editing = items.find(item => item.name === previous?.name && item.text === previous.text);
         refresh();
     });
     return box;
@@ -110,6 +118,7 @@ export const missionFeatures: Module[] = ['vehicleSuggestion', 'clearSelection',
     feature({ document, store }) {
         const t = wordsFor(document, 'missionWindow');
         return { name: t(id), about: t(id + 'About'),
+            watchesSettings: id === 'replyTemplates',
             settings: id === 'replyTemplates' ? () => library(document, store, t) : undefined };
     },
     backup: id === 'replyTemplates' ? { [libraryKey]: normalize } : undefined,

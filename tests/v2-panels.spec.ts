@@ -112,3 +112,33 @@ test('stacked tabs hint at a request to speak and at new chat messages, as chose
     await page.evaluate(() => window.addChat(''));
     await expect(chatHint).toHaveText('1');
 });
+
+test('mission totals follow in-place patient changes and hidden entries', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en');
+    const entry = page.locator('.missionSideBarEntry').first();
+    await entry.locator(':scope > .panel').evaluate(panel => panel.insertAdjacentHTML('beforeend',
+        '<div id="mission_patients_test"><span id="mission_patient_summary_test">2</span></div>'));
+    const totals = page.locator('.lssr-list-foot b');
+    await expect(totals).toHaveText(['1', '2']);
+    await page.locator('#mission_patient_summary_test').evaluate(el => { el.firstChild!.nodeValue = '7'; });
+    await expect(totals).toHaveText(['1', '7']);
+    await entry.evaluate(el => { el.setAttribute('hidden', ''); });
+    await expect(totals).toHaveText(['0', '0']);
+});
+
+test('reading chat in a standalone tile clears the count when tabs return', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en&chatMessages');
+    const hint = page.locator('#lssr-tab-chat .lssr-tab-hint');
+    await page.evaluate(() => window.addChat('chatToSelf'));
+    await expect(hint).toHaveText('1');
+    for (const label of ['Game default', 'Large map + tabs']) {
+        await page.locator('.lssr-edit').click();
+        await page.getByRole('button', { name: 'More options' }).click();
+        await page.getByRole('combobox', { name: 'Layouts' }).selectOption({ label });
+        await page.getByRole('button', { name: 'Apply', exact: true }).click();
+        await page.getByRole('button', { name: 'Done', exact: true }).click();
+        if (label === 'Game default') await expect(page.locator('#chat_panel_body')).toBeVisible();
+    }
+    await tab(page, 'Missions').click();
+    await expect(hint).toHaveText('');
+});

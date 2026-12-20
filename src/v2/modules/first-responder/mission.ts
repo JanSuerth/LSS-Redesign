@@ -15,6 +15,8 @@ const css = `
 .lssr-first-responder > button { max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
 .lssr-first-responder > button[data-shared] { border-color: var(--lssr-success, #3c763d); }
 .lssr-first-responder > button:disabled { cursor: default; }
+.lssr-fr-warning { white-space:normal; flex-basis:100%; min-width:0; overflow-wrap:anywhere; font-size:12px; }
+.lssr-fr-warning:empty { display:none; }
 .lssr-first-responder-status { font-size: 12px; opacity: .8; }
 `;
 
@@ -57,6 +59,11 @@ export function mountFirstResponder(doc: Document) {
     // One press may cause one native action. The game loads a new page after it, so further presses on this page are
     // ignored until then; otherwise quick repeated presses would select and dispatch several vehicles.
     let acted = false;
+    let pending: HTMLInputElement | undefined;
+    const warning = doc.createElement('span');
+    warning.className = 'lssr-fr-warning';
+    warning.setAttribute('role', 'status');
+    actions.append(warning);
     addEventListener('pageshow', event => {
         if (event.persisted) acted = false;
     });
@@ -69,14 +76,22 @@ export function mountFirstResponder(doc: Document) {
         const types = typesOf(store.get(typesKey));
         // Already involved: no vehicle. As in FirstResponderReloaded, a vehicle hidden by the category tab or the
         // search still counts.
-        const vehicle = doc.querySelector('#missionH1 .glyphicon-user') ? undefined
-            : [...doc.querySelectorAll('input.vehicle_checkbox[vehicle_type_id]:enabled:not(:checked)')].find(node => {
+        warning.textContent = '';
+        const matches = doc.querySelector('#missionH1 .glyphicon-user') ? []
+            : [...doc.querySelectorAll<HTMLInputElement>('input.vehicle_checkbox[vehicle_type_id]:enabled')].filter(node => {
                 const id = node.getAttribute('vehicle_type_id') ?? '';
                 return /^\d+$/u.test(id) && types.has(Number(id));
             });
+        // A failed attempt may already have selected a vehicle. Reuse it only on a fresh press.
+        const retry = pending?.checked && matches.includes(pending) ? pending : undefined;
+        const vehicle = retry ?? matches.find(node => !node.checked) ?? matches[0];
+        if (!retry && vehicle?.checked && doc.querySelectorAll('input.vehicle_checkbox:enabled:checked').length > 1) {
+            warning.textContent = t('reviewSelection');
+            return;
+        }
         if (!(vehicle instanceof HTMLInputElement)) {
             const next = doc.getElementById('mission_next_mission_btn');
-            if (next) {
+            if (next && !next.matches(':disabled, .disabled, [aria-disabled="true"]')) {
                 acted = true;
                 next.click();
             }
@@ -94,11 +109,16 @@ export function mountFirstResponder(doc: Document) {
         };
         if (!controls().length) return;
         acted = true;
-        vehicle.click();
+        if (!vehicle.checked) vehicle.click();
         // The game's checkbox handler updates the selection and may enable its dispatch controls.
-        if (!vehicle.checked) return;
         const control = controls().find(node => !node.matches(':disabled, .disabled, [aria-disabled="true"]'));
-        if (control instanceof HTMLElement) control.click();
+        if (!vehicle.checked || !(control instanceof HTMLElement)) {
+            pending = vehicle.checked ? vehicle : undefined;
+            acted = false;
+            return;
+        }
+        pending = undefined;
+        control.click();
     }
 
     alarm.addEventListener('click', event => {

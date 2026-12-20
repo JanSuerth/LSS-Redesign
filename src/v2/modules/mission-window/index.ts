@@ -15,7 +15,7 @@ import { wordsFor } from '../../core/words.ts';
 import { itemOf } from './editor-model.ts';
 import { openEditor } from './editor.ts';
 import { nativePanels } from './native.ts';
-import { activate, activeLayout, layouts, presetsKey, saveDraft } from './presets.ts';
+import { activate, activeLayout, layouts, presets, presetsKey, saveDraft } from './presets.ts';
 import { renderTree } from './tree.ts';
 import { missionSettings, originalKey } from './settings.ts';
 import { mountReplies } from './replies.ts';
@@ -37,7 +37,11 @@ function editor(doc: Document, store: Store, t: Text): Edit {
             rules.aaoExpanded = typeof saved === 'boolean' ? saved : rules.aaoExpanded ?? false;
         }
         openEditor(doc, copy, t, (draft, quick) => {
-            if (!saveDraft(doc, store, t, draft, duplicate, quick)) return false;
+            // A second tab may have changed or deleted this layout while the editor held a private copy.
+            const personal = direct && initial.id.startsWith('own-');
+            const changed = personal && JSON.stringify(presets(store).personal.find(item => item.id === initial.id)) !== JSON.stringify(initial);
+            if (changed && !doc.defaultView?.confirm(t('settings.saveConflict'))) return false;
+            if (!saveDraft(doc, store, t, draft, duplicate || changed, quick || changed)) return false;
             const expanded = itemOf(draft, 'aao')?.aaoExpanded;
             if (direct && expanded !== undefined) store.set('mission.aaoExpanded.' + activeLayout(store, t).id, expanded);
             doc.dispatchEvent(new Event('mw-change'));

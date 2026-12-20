@@ -47,6 +47,7 @@ export function fillFeatures(doc: Document, panel: HTMLElement, t: Text, store: 
             store.watch(featureKey(module.id), sync);
             // A setting changed elsewhere (another game tab, a restored backup): the settings are built again from the
             // store, so no control shows an old value.
+            if (entry.watchesSettings) continue;
             for (const key of Object.keys(module.backup ?? {})) {
                 store.watch(key, () => {
                     settings.replaceChildren();

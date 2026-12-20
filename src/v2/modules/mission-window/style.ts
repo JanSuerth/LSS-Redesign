@@ -4,7 +4,7 @@ const dispatch = `${area} #container_navbar_alarm`;
 
 export const missionStyle = `
 #iframe-inside-container.mw-host {
-    display:flex; flex-direction:column; gap:5px; background:var(--lssr-page); color:var(--lssr-text);
+    display:flex; flex-direction:column; gap:0; background:var(--lssr-page); color:var(--lssr-text);
     box-sizing:border-box; width:100%; padding:0; padding-inline:0 !important; overflow:auto;
 }
 /* Standalone missions receive an inline height:auto from the game. Keep a definite
@@ -137,7 +137,11 @@ ${area} .mw-live[data-panel=info] > :is([data-field=origin],[data-field=overlay]
 }
 #mw-area .mw-panel-body > :is(.row,.col-lg-6) { margin:0; width:auto; float:none; }
 .mw-host > .row:has(#col_left:empty):has(#col_right:empty) { display:none; }
-.mw-host > .row { margin-inline:0; }
+/* The original columns retain whitespace, anchors and line breaks after their panels move.
+   Remove the spacers while keeping unmapped content in the scrollable host. */
+.mw-host > .row { margin:0; }
+.mw-host > .row > :is(#col_left,#col_right) { padding-block:0; min-height:0; }
+.mw-host > .row > :is(#col_left,#col_right) > br { display:none; }
 .mw-host > :not(.mw-stage) { flex-shrink:0; }
 
 /* The other mission layouts use the same surfaces, typography and controls as SimModus. */
