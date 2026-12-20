@@ -141,7 +141,7 @@ ${a} .mw-live[data-sim-mode][data-panel=selection]:has(> [data-field=response]) 
     display:grid; grid-template-columns:auto minmax(0,1fr); align-content:center; column-gap:12px; }
 ${a} .mw-live[data-sim-mode][data-panel=selection] > :not([data-field=summary],[data-field=response]) { grid-column:1 / -1; }
 ${a} .mw-live[data-sim-mode][data-panel=selection] > [data-field=response] { justify-self:start; align-self:center; }
-/* The response control mounts wherever a panel enables SimModus controls, saved copies included. */
+/* The response control follows the selection panel in every layout. */
 .mw-stage .mw-response { display:inline-flex; }
 .mw-stage .mw-response > button {
     display:inline-flex; align-items:center; gap:5px; height:22px; padding:0 7px; border:1px solid var(--lssr-line); border-radius:0;
