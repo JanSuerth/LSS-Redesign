@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["Mission window: Dispatch rules in categories now use the column count shown in the table preview, including in SimModus (#226)."]
+}
