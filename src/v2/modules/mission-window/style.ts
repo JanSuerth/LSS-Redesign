@@ -30,6 +30,9 @@ body:not(:has(> .lssr-frame-bar)) #iframe-inside-container.mw-host {
 .mw-host #mission_progress_info.mw-waiting > :not(.mw-planned) { display:none; }
 .mw-tools, .mw-navigation { display:flex; align-items:center; gap:4px; flex:none; }
 .mw-navigation > [data-mw-nav][hidden], .mw-original-nav { display:none !important; }
+/* Keep the native chat checkbox clear of the reply field directly below it. */
+body[data-lssr-skin=game] ${area} #new_mission_reply .mission_reply_alliance_chat label {
+    min-height:26px; padding-bottom:5px; }
 .mw-reply-templates { display:flex; flex-wrap:wrap; gap:4px; margin-block:4px; }
 .mw-reply-templates button { white-space:normal; text-align:left; }
 #mw-area .mw-live :is(#mission_help,#container_navbar_alarm,#mission-aao-group) .btn-default:not([style*="color"]),
