@@ -215,7 +215,7 @@ ${area} .mw-live[data-panel=info] .amount_of_people_label {
     gap:4px; padding:1px 4px; border:1px solid var(--lssr-line); background:var(--lssr-surface); font-size:11.5px;
 }
 ${area} .mw-live[data-panel=info] #amount_of_people { gap:4px; line-height:1.45; }
-${area} #amount_of_people .label { font-size:11px; }
+${area} #amount_of_people .label { font-size:11px; padding:1px 4px; line-height:1; }
 ${area} #amount_of_people .label-danger { background-color:var(--lssr-error); color:var(--lssr-on-error); }
 ${area} #amount_of_people .label-warning { background-color:var(--lssr-warning); color:var(--lssr-on-warning); }
 ${area} #amount_of_people .label-success { background-color:var(--lssr-success); color:var(--lssr-on-success); }

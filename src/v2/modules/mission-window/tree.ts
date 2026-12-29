@@ -24,7 +24,18 @@ const css = `
     background:transparent; color:inherit; border:0; border-bottom:3px solid transparent;
     font:500 13px/1.4 var(--lssr-font); padding:7px 8px; min-height:32px; min-width:32px; cursor:pointer; }
 .mw-tabbar > button:hover { background:var(--lssr-surface-2); }
-.mw-tabbar > button[aria-selected=true] { border-color:var(--lssr-primary); font-weight:bold; background:var(--lssr-surface-2); }
+/* Draw the selection on the pane side without moving the label or replacing the focus outline. */
+.mw-tabbar { --mw-indicator:0 0 3px; }
+.mw-tabs[data-edge=bottom] > .mw-tabbar { --mw-indicator:3px 0 0; }
+.mw-tabs[data-edge=left] > .mw-tabbar { --mw-indicator:0 3px 0 0; }
+.mw-tabs[data-edge=right] > .mw-tabbar { --mw-indicator:0 0 0 3px; }
+.mw-tabbar > button[aria-selected=true] { position:relative; font-weight:bold; background:var(--lssr-surface-2); }
+.mw-tabbar > button[aria-selected=true]::after, .mw-sim-rail > button[aria-expanded=true]::after {
+    content:""; position:absolute; inset:0; pointer-events:none; border-style:solid;
+    border-width:var(--mw-indicator,0 0 0 3px); border-color:color-mix(in srgb,var(--lssr-primary) 65%,var(--lssr-text)); }
+@media (forced-colors:active) {
+    .mw-tabbar > button[aria-selected=true]::after, .mw-sim-rail > button[aria-expanded=true]::after { border-color:Highlight; }
+}
 .mw-tabbar > button:focus-visible { outline:2px solid var(--lssr-text); outline-offset:-3px; }
 .mw-tabbar [data-mode=icons] > .mw-tab-label { display:none; }
 @media (max-width:1199px) { .mw-tabbar [data-mode=responsive] > .mw-icon + .mw-tab-label { display:none; } }

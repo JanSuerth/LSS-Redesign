@@ -137,7 +137,7 @@ ${scope} .mw-sim-rail { display:none; }
         text-align:center; font:700 11px/16px var(--lssr-font); font-variant-numeric:tabular-nums;
         color:var(--lssr-on-error); background:var(--lssr-error); border-radius:var(--lssr-radius); }
     ${scope} .mw-sim-rail button:is(:hover,[aria-expanded=true]) { background:var(--lssr-surface-3); }
-    ${scope} .mw-sim-rail button[aria-expanded=true] { box-shadow:inset 3px 0 var(--lssr-primary); color:var(--lssr-text); }
+    ${scope} .mw-sim-rail button[aria-expanded=true] { color:var(--lssr-text); }
     ${scope} .mw-sim-rail button:focus-visible { outline:2px solid var(--lssr-text); }
     ${scope} .mw-sim-left { display:none; }
     ${scope} .mw-sim-left[data-open] { display:grid; position:absolute; inset:0 auto 0 48px;

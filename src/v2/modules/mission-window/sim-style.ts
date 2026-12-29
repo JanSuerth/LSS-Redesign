@@ -64,7 +64,7 @@ ${a} .mw-sim-left .mw-panel > .mw-panel-body { padding:8px 10px 10px; }
 ${a} .mw-sim-left .mw-tabbar { padding:0; gap:0; }
 ${a} .mw-sim-left .mw-tabbar > button { flex:0 0 auto; min-height:35px; padding:0 10px; border-bottom:2px solid transparent;
     color:var(--lssr-muted); font:600 13px var(--lssr-font); background:transparent; }
-${a} .mw-sim-left .mw-tabbar > button[aria-selected=true] { color:var(--lssr-text); border-color:var(--lssr-primary); background:transparent; }
+${a} .mw-sim-left .mw-tabbar > button[aria-selected=true] { color:var(--lssr-text); background:transparent; }
 ${a} .mw-sim-left .mw-tabbar:not(:has(> button:nth-child(3))) [data-mode=responsive] > .mw-icon + .mw-tab-label { display:inline; }
 ${a} .mw-sim-left .mw-tabs > .mw-panel > .mw-panel-title { display:none; }
 ${a} .mw-sim-left:not([data-mwe-track-override]) .mw-tabs > [data-mw-path] { flex:none; }
