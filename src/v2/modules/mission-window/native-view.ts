@@ -176,6 +176,8 @@ export function forecast(doc: Document, host: HTMLElement, t: Text, item: Item) 
 export function squareStatuses(body: HTMLElement) {
     const rows = new Set<HTMLTableRowElement>();
     const narrow = body.closest('.mw-stage[data-sim-mode]') ? undefined : matchMedia('(max-width:767px)');
+    // Assigned rows share the panel's scroll area through a display:contents wrapper.
+    const viewport = body.classList.contains('mw-units') ? body.parentElement! : body;
     let panelWidth: number | undefined;
     let frame = 0;
     // Narrow layouts can settle with taller rows and wider statuses. Start from
@@ -193,7 +195,7 @@ export function squareStatuses(body: HTMLElement) {
     }
     const observer = new ResizeObserver(entries => {
         for (const entry of entries) {
-            if (entry.target === body) {
+            if (entry.target === viewport) {
                 const width = entry.contentRect.width;
                 if (panelWidth !== undefined && panelWidth !== width) resetWidths();
                 panelWidth = width;
@@ -207,7 +209,7 @@ export function squareStatuses(body: HTMLElement) {
         }
     });
     if (narrow) {
-        observer.observe(body);
+        observer.observe(viewport);
         narrow.addEventListener('change', resetWidths);
     }
     function sync() {

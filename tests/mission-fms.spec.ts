@@ -46,4 +46,14 @@ test('square vehicle statuses do not squeeze other columns or stay enlarged afte
     await page.locator('body').evaluate(body => { body.dataset.lssrSkin = 'game'; });
     await resize(900);
     await bounded();
+    const assigned = page.locator('#mw-area .mw-panel[data-panel=assigned]');
+    await assigned.evaluate(panel => { panel.scrollLeft = panel.scrollWidth; });
+    await expect.poll(() => assigned.evaluate(panel => {
+        const { left, right } = panel.getBoundingClientRect();
+        const controls = panel.querySelectorAll('.mw-panel-title, .mw-unit-filter, .mw-unit-heading');
+        return panel.scrollLeft > 0 && [...controls].every(control => {
+            const box = control.getBoundingClientRect();
+            return box.left >= left - 1 && box.right <= right + 1;
+        });
+    })).toBe(true);
 });

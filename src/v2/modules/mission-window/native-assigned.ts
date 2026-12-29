@@ -54,15 +54,20 @@ body[data-lssr-skin=game] #mw-area .mw-units td a:not(.btn) {
 .mw-units .building_list_fms_5 { outline:2px solid var(--lssr-text); outline-offset:-2px; font-weight:700; }
 .mw-units :focus-visible { outline:2px solid var(--lssr-text); outline-offset:-2px; }
 
-${units}.mw-panel-body { padding:0; gap:0; }
-${units} .mw-unit-filter { width:auto; margin:6px 8px; padding-inline:8px; font-size:12px; }
+/* Let the panel hold the controls in place while wider vehicle rows scroll beneath them. */
+.mw-stage:not([data-sim-mode]) #mw-area .mw-panel:has(> .mw-units) > .mw-panel-title {
+    order:-2; inset-inline-start:0;
+}
+${units}.mw-panel-body { display:contents; }
+${units} .mw-unit-filter, ${units} .mw-unit-heading { position:sticky; inset-inline-start:0; flex:none; }
+${units} .mw-unit-filter { inset-inline-start:8px; width:auto; margin:6px 8px; padding-inline:8px; font-size:12px; }
 ${units} .mw-unit-heading {
     min-height:30px; padding:4px 8px; border-bottom:1px solid var(--lssr-line); background:var(--lssr-surface-2);
     color:var(--mw-muted); font:600 11.5px/1.3 var(--lssr-font); letter-spacing:.04em; text-transform:uppercase;
 }
 ${units} .mw-unit-heading:hover { color:var(--lssr-text); }
 ${units} .mw-unit-heading[data-field=requests][data-active] { color:var(--lssr-text); border-inline-start-width:3px; }
-${row} { min-height:var(--mw-row); background:var(--lssr-surface); border:0; box-shadow:inset 0 -1px var(--lssr-line); }
+${row} { min-width:min-content; flex:none; min-height:var(--mw-row); background:var(--lssr-surface); border:0; box-shadow:inset 0 -1px var(--lssr-line); }
 ${row}:has(> th) { min-height:30px; }
 ${row}:has(> td):hover { background:var(--mw-row-hover); }
 ${row}[data-mwa-group=requests]:has(> td) {
