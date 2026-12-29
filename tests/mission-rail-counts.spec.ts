@@ -45,6 +45,10 @@ test('SimModus rail follows requests, care and treatment without opening a nativ
     await expect(page.locator('.mw-panel[data-panel=patients]')).toBeFocused();
     await expect(page.locator('.mw-sim-left')).toBeHidden();
     await expect(page.locator('[data-counter=patients]')).toHaveText('15');
+    await patients.focus();
+    await page.locator('.mission_patient').evaluateAll(nodes => nodes.forEach(node => node.remove()));
+    await expect(patients).toBeHidden();
+    await expect(care).toBeFocused();
     await page.selectOption('#mw-layout', 'native');
     await expect(rail).toHaveCount(0);
     expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
