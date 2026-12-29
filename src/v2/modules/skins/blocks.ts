@@ -152,7 +152,7 @@ body[data-lssr-skin] #building-list-header-search { flex: 0 1 150px; }
 body[data-lssr-skin] #building-list-header-search .search-station-input { float: none; width: 100%; min-width: 80px; margin: 0; }
 
 /* The stations' type filters: a row of tab-look toggles under the head, one line high per row (the game's "Show all"
-   sits in the middle of its row). A shown type is underlined, a hidden one muted, as the mission type tabs. */
+   sits in the middle of its row). Use a fixed weight so changing the selection never moves the next filter. */
 body[data-lssr-skin] #buildings_outer #btn-group-building-select {
     display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; margin: -15px -15px 0; padding: 0 8px;
     border-bottom: 1px solid var(--lssr-line); }
@@ -161,11 +161,18 @@ body[data-lssr-skin] #building_panel_body:not(.panel-body) #btn-group-building-s
 body[data-lssr-skin] #building_panel_body > * + #btn-group-building-select { margin-top: 0; }
 body[data-lssr-skin] #buildings_outer #btn-group-building-select > .building_selection {
     flex: none; min-height: 30px; margin: 0 0 -1px; padding: 5px 8px 3px; border: 0; border-bottom: 2px solid transparent;
-    border-radius: 0; background: transparent; color: var(--lssr-muted); font: 400 12px/20px var(--lssr-font); float: none; }
+    border-radius: 0; background: transparent; color: var(--lssr-muted); font: 500 12px/20px var(--lssr-font); float: none; text-decoration: none; }
 body[data-lssr-skin] #buildings_outer #btn-group-building-select > .building_selection.btn-success {
-    border-bottom-color: var(--lssr-primary); color: var(--lssr-text); font-weight: 600; }
-body[data-lssr-skin] #buildings_outer #btn-group-building-select > .building_selection:is(:hover, :focus-visible) {
+    border-bottom-color: var(--lssr-info-text); color: var(--lssr-text);
+    background: color-mix(in oklab, var(--lssr-info-text) 8%, transparent); }
+body[data-lssr-skin] #buildings_outer #btn-group-building-select > .building_selection:not(.btn-success):is(:hover, :focus-visible) {
     background: color-mix(in oklab, var(--lssr-text) 8%, transparent); color: var(--lssr-text); }
+body[data-lssr-skin] #buildings_outer #btn-group-building-select > .building_selection:focus-visible {
+    outline: 2px solid currentColor; outline-offset: -3px; }
+@media (forced-colors: active) {
+    body[data-lssr-skin] #buildings_outer #btn-group-building-select > .building_selection:not(.btn-success) {
+        border-bottom: 0; padding-bottom: 5px; }
+}
 body[data-lssr-skin] #buildings_outer #btn-group-building-select > :not(.building_selection) { margin: 0 0 0 auto; float: none; }
 /* A station's name takes the room beside its Details button and wraps there, instead of running over the next row. */
 body[data-lssr-skin] #building_list .building_list_caption > .flex-row { flex: 1 1 auto; min-width: 0; align-items: center; }

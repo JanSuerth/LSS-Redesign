@@ -325,3 +325,46 @@ test('mission filters announce native state changes and keep states set by the g
     });
     await expect(filter).toHaveAttribute('aria-pressed', 'mixed');
 });
+
+test('station filters keep their positions and expose the game’s current selection', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto(origin + '/?lang=de');
+    const group = page.locator('#btn-group-building-select');
+    const links = group.locator('a.building_selection');
+    const positions = () => group.locator('a').evaluateAll(nodes => nodes.map(node => {
+        const { x, y } = node.getBoundingClientRect();
+        return [x, y];
+    }));
+    const before = await positions();
+    await links.nth(1).click();
+    expect(await positions()).toEqual(before);
+    const fire = group.getByRole('button', { name: 'Fire' });
+    await expect(fire).toHaveAttribute('aria-pressed', 'true');
+    await fire.focus();
+    await page.keyboard.down('Space');
+    await page.keyboard.down('Space');
+    await page.keyboard.up('Space');
+    await expect(fire).toHaveAttribute('aria-pressed', 'false');
+    expect(await page.evaluate(() => window.__buildingFilterClicks)).toBe(2);
+    await fire.press('Enter');
+    await expect(fire).toHaveAttribute('aria-pressed', 'true');
+    await links.last().dblclick();
+    await expect(fire).toHaveAttribute('aria-pressed', 'false');
+    await expect(group.getByRole('link', { name: 'Show all' })).not.toHaveAttribute('aria-pressed');
+    await group.evaluate(node => {
+        const fresh = node.cloneNode(true) as HTMLElement;
+        for (const link of fresh.children) {
+            link.removeAttribute('role');
+            link.removeAttribute('aria-pressed');
+        }
+        fresh.firstElementChild!.setAttribute('role', 'link');
+        node.replaceWith(fresh);
+        window.__bindBuildingFilters();
+    });
+    await expect(group.getByRole('button', { name: 'Police' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(links.first()).not.toHaveAttribute('aria-pressed');
+    await expect(links.first()).toHaveAttribute('role', 'link');
+    await links.last().evaluate(node => node.removeAttribute('role'));
+    await expect(links.last()).not.toHaveAttribute('aria-pressed');
+    await expect(links.last()).not.toHaveAttribute('role');
+});
