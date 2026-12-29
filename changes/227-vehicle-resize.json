@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["Keep the first available vehicle in view when the mission window changes size, until you scroll the list yourself (#227)."]
+}

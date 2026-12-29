@@ -11,12 +11,19 @@ import type { Item, Text } from './types.ts';
 export function revealVehicles(body: HTMLElement) {
     const panel = body.closest<HTMLElement>('.mw-panel')!;
     let automatic = 0;
+    // Browser scroll anchoring also moves the list when the filters wrap. Let only
+    // one mechanism position the first row until the player takes over.
+    // A taller panel can also clamp the previous offset to its new scroll range.
+    const manual = () => Math.abs(panel.scrollTop - Math.min(automatic, panel.scrollHeight - panel.clientHeight)) > 1;
+    const onScroll = () => { if (manual()) stop(); };
+    const stop = () => {
+        resize.disconnect();
+        panel.removeEventListener('scroll', onScroll);
+        panel.style.removeProperty('overflow-anchor');
+    };
     const resize = new ResizeObserver(() => {
         if (!panel.clientHeight) return;
-        if (Math.abs(panel.scrollTop - automatic) > 1 || panel.contains(body.ownerDocument.activeElement)) {
-            resize.disconnect();
-            return;
-        }
+        if (manual() || panel.contains(body.ownerDocument.activeElement)) return stop();
         const row = body.querySelector('#mission-form input.vehicle_checkbox')?.closest('tr');
         if (!row?.clientHeight) return;
         const first = row.getBoundingClientRect();
@@ -38,8 +45,10 @@ export function revealVehicles(body: HTMLElement) {
         panel.scrollTop = end > first.bottom && offset <= (body.querySelector('.mw-filters label')?.clientHeight ?? 0) + 4 ? 0 : Math.max(0, offset);
         automatic = panel.scrollTop;
     });
+    panel.style.setProperty('overflow-anchor', 'none');
+    panel.addEventListener('scroll', onScroll);
     resize.observe(panel);
-    return () => resize.disconnect();
+    return stop;
 }
 
 /** Use our own attributes for filtering. Native tab classes, form state and sorting stay intact. */
