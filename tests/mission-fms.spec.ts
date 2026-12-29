@@ -42,4 +42,8 @@ test('square vehicle statuses do not squeeze other columns or stay enlarged afte
     }
     await resize(1440);
     await expect.poll(measure).toEqual(wide);
+    // The game's shortened station name must not cover the adjacent crew count.
+    await page.locator('body').evaluate(body => { body.dataset.lssrSkin = 'game'; });
+    await resize(900);
+    await bounded();
 });

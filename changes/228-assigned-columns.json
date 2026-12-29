@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["Keep station names clear of crew counts and give radio requests more readable owner names in narrow assigned vehicle lists (#228)."]
+}
