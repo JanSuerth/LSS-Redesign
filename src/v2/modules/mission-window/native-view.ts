@@ -179,10 +179,20 @@ export function squareStatuses(body: HTMLElement) {
     // Assigned rows share the panel's scroll area through a display:contents wrapper.
     const viewport = body.classList.contains('mw-units') ? body.parentElement! : body;
     let panelWidth: number | undefined;
+    const pending = new Map<HTMLTableRowElement, string>();
+    let paint = 0;
+    // A wider badge can wrap a neighbouring cell and change its own row height.
+    // Apply the batch outside ResizeObserver delivery so the next measurement is not dropped.
+    function applyWidths() {
+        paint = 0;
+        for (const [row, dimension] of pending) row.style.setProperty('--mw-fms', dimension);
+        pending.clear();
+    }
     let frame = 0;
     // Narrow layouts can settle with taller rows and wider statuses. Start from
     // the CSS fallback widths and request fresh measurements after a resize.
     function resetWidths() {
+        pending.clear();
         if (frame) return;
         frame = requestAnimationFrame(() => {
             frame = 0;
@@ -205,7 +215,9 @@ export function squareStatuses(body: HTMLElement) {
             const size = entry.borderBoxSize[0]?.blockSize ?? entry.contentRect.height;
             if (!size) continue;
             const dimension = size + 'px';
-            if (row.style.getPropertyValue('--mw-fms') !== dimension) row.style.setProperty('--mw-fms', dimension);
+            if (frame || row.style.getPropertyValue('--mw-fms') === dimension) continue;
+            pending.set(row, dimension);
+            if (!paint) paint = requestAnimationFrame(applyWidths);
         }
     });
     if (narrow) {
@@ -217,6 +229,7 @@ export function squareStatuses(body: HTMLElement) {
             if (body.contains(row)) continue;
             observer.unobserve(row);
             row.style.removeProperty('--mw-fms');
+            pending.delete(row);
             rows.delete(row);
         }
         for (const badge of body.querySelectorAll('.building_list_fms')) {
@@ -237,6 +250,7 @@ export function squareStatuses(body: HTMLElement) {
         changes.disconnect();
         narrow?.removeEventListener('change', resetWidths);
         cancelAnimationFrame(frame);
+        cancelAnimationFrame(paint);
         for (const row of rows) row.style.removeProperty('--mw-fms');
     };
 }
