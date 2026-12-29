@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["SimModus: the information rail opens the requested tab, marks the active shortcut and closes the overlay when the window widens. The editor preview follows the same behavior (#280)."]
+}

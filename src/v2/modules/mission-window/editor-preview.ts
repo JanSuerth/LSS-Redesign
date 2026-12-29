@@ -1,4 +1,4 @@
-import { headerFacts, simColumns } from './sim-header.ts';
+import { headerFacts, simColumns, simRail } from './sim-header.ts';
 import { actionShortcut } from './action-row.ts';
 import { previewElements, previewNode } from './editor-dom.ts';
 import { lineIcon } from './icons.ts';
@@ -75,8 +75,6 @@ export function sampleHeader(header: HTMLElement, footer: HTMLElement, layout: L
 }
 
 export function previewSimLayout(tree: HTMLElement, general: HTMLElement, layout: Layout, t: Text) {
-    const doc = tree.ownerDocument;
-    const { element } = previewElements(doc);
     const columns = simColumns(tree, layout, t);
     if (!columns) return;
     const { frame, left } = columns;
@@ -84,41 +82,5 @@ export function previewSimLayout(tree: HTMLElement, general: HTMLElement, layout
     const header = tree.closest('.mw-stage')?.querySelector<HTMLElement>('.mission_header_info');
     if (header) headerFacts(header, left, '1', t);
 
-    const rail = element('div', 'mw-sim-rail');
-    let active: HTMLButtonElement | undefined;
-    function close() {
-        active?.setAttribute('aria-expanded', 'false');
-        active = undefined;
-        left!.removeAttribute('data-open');
-    }
-    for (const [panel, icon] of [['info', 'ⓘ'], ['missing', '✓'], ['help', '?'], ['care', '♟'], ['situation', '▥']]) {
-        const target = left.querySelector<HTMLElement>('.mw-panel[data-panel=' + panel + ']');
-        if (!target) continue;
-        const control = Object.assign(element('button', '', icon), { type: 'button', title: t('panel.' + panel) });
-        lineIcon(control);
-        control.dataset.rail = panel;
-        control.setAttribute('aria-label', control.title);
-        control.setAttribute('aria-expanded', 'false');
-        control.onclick = () => {
-            const toggle = active !== control;
-            close();
-            if (!toggle) return;
-            active = control;
-            control.setAttribute('aria-expanded', 'true');
-            left.setAttribute('data-open', '');
-            (target.closest('.mw-tabs') ?? target).scrollIntoView({ block: 'nearest' });
-        };
-        rail.append(control);
-    }
-    frame.addEventListener('keydown', event => {
-        if (event.key !== 'Escape' || !active) return;
-        event.preventDefault();
-        event.stopPropagation();
-        active.focus();
-        close();
-    });
-    frame.addEventListener('pointerdown', event => {
-        if (event.target instanceof Node && !rail.contains(event.target) && !left.contains(event.target)) close();
-    });
-    frame.prepend(rail);
+    return simRail(frame, left, t);
 }

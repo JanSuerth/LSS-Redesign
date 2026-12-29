@@ -84,6 +84,7 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
     prepareTabs(original.root, true);
     let draft = structuredClone(original);
     let tree: ReturnType<typeof renderTree> | undefined;
+    let stopRail: (() => void) | undefined;
     let selected: Item | undefined;
     let pending: Item | undefined;
     let placementOrigin: HTMLElement | null = null;
@@ -102,6 +103,7 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
         // Merely looking around the preview must not create another personal layout.
         if (apply && (!quick || history.length) && !save(draft, quick)) return;
         stopWatching?.();
+        stopRail?.();
         tree?.dispose();
         modal.close();
         modal.remove();
@@ -370,6 +372,7 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
     }
 
     function drawCanvas() {
+        stopRail?.();
         tree?.dispose();
         cards.clear();
         const sim = !!draft.simMode;
@@ -414,7 +417,7 @@ export function openEditor(doc: Document, layout: Layout, t: Text, save: (draft:
                 tabDrag(tab, node, index);
             }
         }
-        if (sim) previewSimLayout(tree, general, draft, t);
+        stopRail = sim ? previewSimLayout(tree, general, draft, t) : undefined;
         indicators(doc, tree, t, true);
         if (pending) choose(pending);
         retainFocus();

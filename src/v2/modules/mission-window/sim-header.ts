@@ -134,6 +134,7 @@ ${scope} .mw-sim-rail { display:none; }
         text-align:center; font:700 11px/16px var(--lssr-font); font-variant-numeric:tabular-nums;
         color:var(--lssr-on-error); background:var(--lssr-error); border-radius:var(--lssr-radius); }
     ${scope} .mw-sim-rail button:is(:hover,[aria-expanded=true]) { background:var(--lssr-surface-3); }
+    ${scope} .mw-sim-rail button[aria-expanded=true] { box-shadow:inset 3px 0 var(--lssr-primary); color:var(--lssr-primary); }
     ${scope} .mw-sim-rail button:focus-visible { outline:2px solid var(--lssr-primary); }
     ${scope} .mw-sim-left { display:none; }
     ${scope} .mw-sim-left[data-open] { display:grid; position:absolute; inset:0 auto 0 48px;
@@ -176,7 +177,6 @@ export function simHeader(doc: Document, header: HTMLElement, tree: HTMLElement,
     const columns = simColumns(tree, layout, t);
     if (!columns) return () => {};
     const { frame, left } = columns;
-    left.id = 'mw-sim-left';
     const general = header.querySelector<HTMLElement>('#mission_general_info');
     const anchor = doc.createComment('mission title');
     if (general) {
@@ -224,10 +224,31 @@ export function simHeader(doc: Document, header: HTMLElement, tree: HTMLElement,
     if (units) observer.observe(units, { childList: true, subtree: true, attributeFilter: ['data-mwa-group'] });
     update();
 
+    const stopRail = simRail(frame, left, t);
+    return () => {
+        observer.disconnect();
+        stopRail();
+        if (general) anchor.replaceWith(general);
+        clearFacts();
+        state.remove();
+        delete stage.dataset.tone;
+    };
+}
+
+export function simRail(frame: HTMLElement, left: HTMLElement, t: Text) {
+    const doc = frame.ownerDocument;
+    const preview = frame.closest('.lssr-mw-editor');
+    left.id ||= preview ? 'mwe-sim-left' : 'mw-sim-left';
     const rail = Object.assign(doc.createElement('div'), { className: 'mw-sim-rail' });
     frame.prepend(rail);
     let active: HTMLButtonElement | undefined;
+    let opener: HTMLButtonElement | undefined;
+    // Observe the rail only while open. Its container can widen without a window resize.
+    const resize = new ResizeObserver(entries => {
+        if (!entries[0].contentRect.width) close();
+    });
     const close = () => {
+        resize.disconnect();
         active?.setAttribute('aria-expanded', 'false');
         active = undefined;
         left.removeAttribute('data-open');
@@ -246,15 +267,34 @@ export function simHeader(doc: Document, header: HTMLElement, tree: HTMLElement,
             close();
             if (!toggle) return;
             active = button;
+            opener = button;
             button.setAttribute('aria-expanded', 'true');
             left.setAttribute('data-open', '');
-            const target = section.closest<HTMLElement>('.mw-tabs') ?? section;
-            target.tabIndex = -1;
+            resize.observe(rail);
+            // Custom layouts can nest tab groups. Activate only our own tab buttons.
+            let target = section;
+            for (let view: HTMLElement | null = section; view && view !== left; view = view.parentElement) {
+                if (!view.matches('[data-mw-path][role=tabpanel]')) continue;
+                const tab = view.parentElement?.querySelector<HTMLButtonElement>(
+                    ':scope > .mw-tabbar > button[aria-controls="' + view.id + '"]');
+                if (!tab) continue;
+                if (view.hidden) tab.click();
+                if (view === section) target = tab;
+            }
+            if (target === section && !section.hasAttribute('tabindex')) section.tabIndex = -1;
             target.focus({ preventScroll: true });
             target.scrollIntoView({ block: 'nearest' });
         };
         rail.append(button);
     }
+    // At the narrow breakpoint the browser blurs the hidden column without
+    // choosing a new focus target. Keep the keyboard in the same part of the UI.
+    const returnFocus = (event: FocusEvent) => {
+        if (!event.relatedTarget && !left.getClientRects().length && rail.getClientRects().length) {
+            (opener ?? rail.querySelector('button'))?.focus({ preventScroll: true });
+        }
+    };
+    const boundary = preview ? frame : doc;
     const outside = (event: Event) => {
         if (active && event.target instanceof Node && !rail.contains(event.target) && !left.contains(event.target)) close();
     };
@@ -266,16 +306,14 @@ export function simHeader(doc: Document, header: HTMLElement, tree: HTMLElement,
         close();
     };
     frame.addEventListener('keydown', escape);
-    doc.addEventListener('pointerdown', outside);
-    doc.addEventListener('focusin', outside);
+    left.addEventListener('focusout', returnFocus);
+    boundary.addEventListener('pointerdown', outside);
+    boundary.addEventListener('focusin', outside);
     return () => {
-        observer.disconnect();
-        doc.removeEventListener('pointerdown', outside);
-        doc.removeEventListener('focusin', outside);
+        resize.disconnect();
+        left.removeEventListener('focusout', returnFocus);
+        boundary.removeEventListener('pointerdown', outside);
+        boundary.removeEventListener('focusin', outside);
         frame.removeEventListener('keydown', escape);
-        if (general) anchor.replaceWith(general);
-        clearFacts();
-        state.remove();
-        delete stage.dataset.tone;
     };
 }

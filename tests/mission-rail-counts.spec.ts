@@ -80,3 +80,23 @@ test('the editor rail uses the selected scenario and does not change the live co
     await expect(editor.locator('[data-rail=missing] b')).toHaveCount(0);
     await expect(page.locator('#mw-area [data-rail=patients] b')).toHaveText('16');
 });
+
+test('Help reveals its own tab and the narrow rail resets after widening', async ({ page }) => {
+    await page.goto(mission);
+    await page.selectOption('#mw-layout', 'sim');
+    const help = page.locator('#mw-area [data-rail=help]');
+    const left = page.locator('#mw-area .mw-sim-left');
+    await help.press('Enter');
+    await left.getByRole('tab', { name: 'Voraussetzungen' }).click();
+    await page.keyboard.press('Escape');
+    await expect(help).toBeFocused();
+    await help.press('Enter');
+    await expect(left.locator('.mw-panel[data-panel=help]')).toBeVisible();
+    await expect(left.getByRole('tab', { name: 'Hilfe' })).toBeFocused();
+    await page.setViewportSize({ width: 1280, height: 760 });
+    await expect(help).toHaveAttribute('aria-expanded', 'false');
+    await page.setViewportSize({ width: 960, height: 760 });
+    await expect(left).toBeHidden();
+    await expect(help).toBeFocused();
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});
