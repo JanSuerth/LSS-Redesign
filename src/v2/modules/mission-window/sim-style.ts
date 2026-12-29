@@ -312,7 +312,7 @@ export const simUnitsStyle = `
 /* Assigned vehicles: one grid for all groups, so columns line up as in v1. */
 ${a} .mw-sim-frame .mw-panel:has(> .mw-units) > .mw-panel-title { display:none; }
 ${units} { gap:0; padding:0; font-size:14px; flex-flow:row wrap; align-content:flex-start; }
-${units} > :not(a), ${units} .mw-unit-source tr[data-mwa-group] { flex:1 0 100%; }
+${units} > :not(a), ${units} .mw-unit-source tr:is([data-mwa-group],[data-mwa-footer]) { flex:1 0 100%; }
 ${units} > .mw-unit-summary { flex:1 1 auto; align-content:center; min-height:38px; }
 ${units} > .mw-unit-filter { flex:1 1 190px; max-width:calc(100% - 20px); box-sizing:border-box; }
 ${units} > .mw-unit-warning { order:-1; }

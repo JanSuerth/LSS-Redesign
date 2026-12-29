@@ -24,7 +24,7 @@ export const assignedCss = `
 .mw-units .mw-unit-warning { order:-2; border-inline-start:3px solid var(--lssr-warning);
     background:color-mix(in srgb,var(--lssr-warning) 10%,var(--lssr-surface)); }
 .mw-stage:not([data-tone=b]) .mw-units:not(.mwe-data) > .mw-unit-warning { display:none; }
-.mw-units .mw-unit-source tr[data-mwa-footer] { display:block; order:var(--mwa-order); flex:1 0 100%; }
+.mw-units .mw-unit-source tr[data-mwa-footer] { display:block; order:var(--mwa-order); flex:none; }
 .mw-units .mw-unit-source tr[data-mwa-footer] > td { display:block; }
 .mw-units td[data-mwa-max] { white-space:nowrap; padding-inline:2px !important; }
 .mw-units td[data-mwa-max]::after { content:'/' attr(data-mwa-max); font-weight:400; }
