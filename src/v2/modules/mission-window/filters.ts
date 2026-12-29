@@ -65,7 +65,10 @@ function categoryStrip(tabs: HTMLElement, t: Text) {
     let frame = 0;
     function measure() {
         frame = 0;
-        if (tabs.clientWidth && button.getAttribute('aria-expanded') === 'true') return;
+        if (button.getAttribute('aria-expanded') === 'true') {
+            button.hidden = !tabs.clientWidth;
+            return;
+        }
         // Count the space the toggle itself would give back.
         const fits = !tabs.clientWidth || tabs.scrollWidth <= tabs.clientWidth + button.offsetWidth + 1;
         if (fits && tabs.ownerDocument.activeElement === button) {

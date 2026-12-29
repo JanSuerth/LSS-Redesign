@@ -284,6 +284,14 @@ test('expand crowded vehicle categories without replacing tabs or activating the
         await page.selectOption('#mw-layout', layout);
         await toggle.press('Enter');
         await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        if (layout === 'sim') {
+            const panels = page.locator('.mw-sim-frame > .mw-tabs > .mw-tabbar > button');
+            const vehicles = await panels.evaluateAll(nodes => nodes.findIndex(node => node.getAttribute('aria-selected') === 'true'));
+            await panels.nth(vehicles ? 0 : 1).click();
+            await expect(strip).toBeHidden();
+            await panels.nth(vehicles).click();
+            await expect(toggle).toBeVisible();
+        }
         expect(await strip.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
         await last.press('Escape');
         await expect(toggle).toBeFocused();

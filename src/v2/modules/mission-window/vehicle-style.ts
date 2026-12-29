@@ -52,6 +52,7 @@ export const vehicleStyle = `
 @media (max-width:1023px), (max-height:700px) {
     ${form} .mw-categories { height:28px; }
 }
+.mw-stage[data-sim-mode] #mw-area .mw-categories { height:27px; }
 #mw-area .mw-categories::before {
     content:""; display:block; width:8px; height:8px; margin:-3px auto 0;
     border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); }
