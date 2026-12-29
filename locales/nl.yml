@@ -157,6 +157,17 @@ sim:
     followups: Vervolgmeldingen
     loading: Informatie over het meldingtype wordt geladen…
     empty: Er is geen informatie beschikbaar over dit meldingtype.
+  radar:
+    focus: "Naar melding"
+    title: "Meldingsradar"
+    unattended: "Onbehandeld"
+    missing: "Versterking"
+    patients: "Met patiënten"
+    previous: "Vorige resultaat"
+    next: "Volgende resultaat"
+    choose: "Kies een categorie"
+    empty: "Geen resultaten in de lijst"
+    position: "{group} · {current} van {total}"
   totals:
     - [inzet, inzetten]
     - [patiënt, patiënten]

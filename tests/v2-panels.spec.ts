@@ -143,3 +143,81 @@ test('reading chat in a standalone tile clears the count when tabs return', asyn
     await tab(page, 'Missions').click();
     await expect(hint).toHaveText('');
 });
+
+test('mission radar steps through visible matches in native order without activating or moving controls', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en');
+    const body = page.locator('#missions-panel-body');
+    await body.evaluate(list => {
+        const template = list.firstElementChild!;
+        list.replaceChildren(...Array.from({ length: 40 }, (_, i) => {
+            const entry = template.cloneNode(false) as HTMLElement;
+            entry.hidden = i === 1;
+            const panel = entry.appendChild(document.createElement('div'));
+            panel.className = 'panel mission_panel_' + (i % 2 ? 'red' : 'green');
+            const native = panel.appendChild(document.createElement('button'));
+            native.textContent = String(i);
+            native.className = 'mission-alarm-button';
+            native.onclick = () => { list.setAttribute('data-activated', ''); };
+            if (i % 10 === 1) {
+                const need = panel.appendChild(document.createElement('div'));
+                need.id = 'mission_missing_' + i;
+                need.textContent = 'Engine';
+                need.hidden = i === 21;
+            }
+            return entry;
+        }));
+    });
+    const toggle = page.getByRole('button', { name: 'Mission radar' });
+    await toggle.click();
+    const radar = page.getByRole('group', { name: 'Mission radar' });
+    const needs = radar.getByRole('button', { name: /Missing units/u });
+    await expect(needs).toContainText('2');
+    await expect(radar.getByRole('button', { name: /Unattended/u })).toContainText('19');
+    const target = body.locator('[data-lssr-target] button');
+    await needs.press('Enter');
+    await expect(target).toHaveText('11');
+    await expect(target).toBeInViewport();
+    await expect(needs).toBeFocused();
+    await radar.getByRole('button', { name: 'Focus mission' }).press('Enter');
+    await expect(target).toBeFocused();
+    await expect(body).not.toHaveAttribute('data-activated');
+    await radar.getByRole('button', { name: 'Previous match' }).click();
+    await expect(target).toHaveText('31');
+    await expect(target).toBeInViewport();
+    await expect(radar.getByRole('status')).toContainText('2 of 2');
+    await body.evaluate(list => list.prepend(list.children[31]));
+    await expect(radar.getByRole('status')).toContainText('1 of 2');
+    await radar.getByRole('button', { name: 'Next match' }).click();
+    await expect(target).toHaveText('11');
+    await body.locator('#mission_missing_11').evaluate(el => { el.firstChild!.nodeValue = ''; });
+    await expect(target).toHaveCount(0);
+    await expect(needs).toContainText('1');
+    await needs.click();
+    await expect(target).toHaveText('31');
+    await page.keyboard.press('Escape');
+    await expect(toggle).toBeFocused();
+    await expect(radar).toBeHidden();
+    await expect(target).toHaveCount(0);
+});
+
+test('mission radar counts missions with patients separately from the native patient total', async ({ page }) => {
+    await page.setViewportSize({ width: 1040, height: 720 });
+    await page.goto('https://game.test/?lang=de&theme=dark');
+    await page.getByRole('button', { name: 'Einsatzradar' }).click();
+    const panel = page.locator('.missionSideBarEntry > .panel').first();
+    await panel.evaluate(el => {
+        el.classList.remove('mission_panel_red');
+        el.insertAdjacentHTML('beforeend', '<div id="mission_patients_test"><span id="mission_patient_summary_test">0</span></div>');
+    });
+    const patients = page.getByRole('button', { name: /Mit Patienten/u });
+    await expect(page.locator('.lssr-radar [role=status]')).toHaveText('Keine Treffer in der Liste');
+    await page.locator('#mission_patient_summary_test').evaluate(el => { el.firstChild!.nodeValue = '7'; });
+    await expect(patients).toContainText('1');
+    await expect(page.locator('.lssr-list-foot')).toContainText('7 Patienten');
+    await patients.click();
+    await expect(panel).toHaveAttribute('data-lssr-target', '');
+    expect(await page.locator('.lssr-list-foot').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await panel.evaluate(el => { (el.parentElement as HTMLElement).hidden = true; });
+    await expect(patients).toHaveAttribute('aria-disabled', 'true');
+    await expect(panel).not.toHaveAttribute('data-lssr-target');
+});

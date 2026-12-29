@@ -157,6 +157,17 @@ sim:
     followups: Folgeeinsätze
     loading: Angaben zum Einsatztyp werden geladen…
     empty: Für diesen Einsatztyp sind keine Angaben verfügbar.
+  radar:
+    focus: "Zum Einsatz"
+    title: "Einsatzradar"
+    unattended: "Unbearbeitet"
+    missing: "Nachforderung"
+    patients: "Mit Patienten"
+    previous: "Vorheriger Treffer"
+    next: "Nächster Treffer"
+    choose: "Kategorie wählen"
+    empty: "Keine Treffer in der Liste"
+    position: "{group} · {current} von {total}"
   totals:
     - [Einsatz, Einsätze]
     - [Patient, Patienten]

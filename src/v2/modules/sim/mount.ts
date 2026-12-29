@@ -1,6 +1,7 @@
 // The SimModus list's own parts (ported from v1, #146): a tools row in the head, a footer with
 // totals, the patient count of each mission and the flash of a new mission. The game's nodes keep their ids, classes
 // and handlers; the few that move return to their places on teardown.
+import { mountRadar } from './radar.ts';
 import { wordsFor } from '../../core/words.ts';
 
 /**
@@ -70,13 +71,23 @@ export function mountList(doc: Document, missionsOuter: Element): () => void {
             for (const entry of listBody.querySelectorAll('.missionSideBarEntry')) known.add(entry);
             return;
         }
+        radar.reset();
         let shown = 0;
         let shownPatients = 0;
         // Read visibility for the whole batch before changing any row's style.
         const entries = [...listBody.querySelectorAll<HTMLElement>('.missionSideBarEntry')];
         const visible = entries.map(entry => !entry.classList.contains('hidden') && entry.offsetParent !== null);
-        for (const [index, entry] of entries.entries()) {
+        const rows = entries.map((entry, index) => {
             const panel = entry.querySelector(':scope > .panel');
+            const patients = panel ? patientsOf(panel) : 0;
+            if (panel && visible[index]) {
+                shown += 1;
+                shownPatients += patients;
+                radar.collect(panel, patients);
+            }
+            return { entry, panel, patients };
+        });
+        for (const { entry, panel, patients } of rows) {
             if (!known.has(entry)) {
                 known.add(entry);
                 // Missions the game adds after the first look flash briefly.
@@ -90,11 +101,6 @@ export function mountList(doc: Document, missionsOuter: Element): () => void {
                 }
             }
             if (panel) {
-                const patients = patientsOf(panel);
-                if (visible[index]) {
-                    shown += 1;
-                    shownPatients += patients;
-                }
                 const value = patients ? String(patients) : null;
                 if (panel.getAttribute('data-lssr-patients') !== value) {
                     if (value) panel.setAttribute('data-lssr-patients', value);
@@ -102,6 +108,7 @@ export function mountList(doc: Document, missionsOuter: Element): () => void {
                 }
             }
         }
+        radar.render();
         started = true;
         [shown, shownPatients].forEach((number, index) => {
             const { value, label } = totals[index];
@@ -112,12 +119,13 @@ export function mountList(doc: Document, missionsOuter: Element): () => void {
         if (!foot.isConnected) listBody.after(foot);
     };
     const schedule = () => { frame ||= requestAnimationFrame(sync); };
+    const radar = mountRadar(doc, foot, listBody, schedule);
     const resize = new ResizeObserver(() => { if (pending) schedule(); });
     resize.observe(listBody);
     const observer = new MutationObserver(records => {
         for (const record of records) {
             const target = record.target instanceof Element ? record.target : record.target.parentElement;
-            if (record.type === 'characterData' && !target?.closest('[id^="mission_patient_summary_"]')) continue;
+            if (record.type === 'characterData' && !target?.closest('[id^="mission_patient_summary_"], [id^="mission_missing_"]')) continue;
             if (record.type === 'childList' && target?.closest('.mission_overview_countdown')) continue;
             schedule();
             break;
@@ -130,6 +138,7 @@ export function mountList(doc: Document, missionsOuter: Element): () => void {
         observer.disconnect();
         cancelAnimationFrame(frame);
         for (const timer of timers) clearTimeout(timer);
+        radar.clear();
         foot.remove();
         stopHead();
         for (const panel of listBody.querySelectorAll('.missionSideBarEntry > .panel')) {

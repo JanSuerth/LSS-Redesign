@@ -157,6 +157,17 @@ sim:
     followups: Follow-up missions
     loading: Loading mission type details…
     empty: No details available for this mission type.
+  radar:
+    focus: "Focus mission"
+    title: "Mission radar"
+    unattended: "Unattended"
+    missing: "Missing units"
+    patients: "With patients"
+    previous: "Previous match"
+    next: "Next match"
+    choose: "Choose a category"
+    empty: "No matches in the list"
+    position: "{group} · {current} of {total}"
   totals:
     - [mission, missions]
     - [patient, patients]
