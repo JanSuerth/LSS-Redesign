@@ -32,7 +32,8 @@ export const nativeCss = `
 .mw-live[data-view=compact] #mission_aao_no_category { margin:0; display:flex; flex-wrap:wrap; gap:4px; }
 .mw-live #mission-aao-group .aao_btn { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
 .mw-live #mission-form :is(.mission_vehicle_label,.mission_building_label,.text-nowrap) { white-space:normal; overflow-wrap:anywhere; }
-.mw-live #mission-form #tabs { display:flex; list-style:none; gap:4px; padding:0; overflow-x:auto; }
+.mw-live #mission-form #tabs { display:flex; list-style:none; gap:4px; padding:0; overflow-x:auto;
+    scroll-padding-inline:min(35%,120px); }
 .mw-live #mission-form #tabs > li { flex:none; white-space:nowrap; }
 .mw-live #mission-form #tabs a { display:inline-block; min-height:24px; padding:3px 6px; }
 .mw-live #mission-form #tabs .active a { font-weight:bold; border-bottom:2px solid var(--lssr-primary); }

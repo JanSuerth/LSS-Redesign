@@ -54,6 +54,11 @@ const css = `
 @container (min-width:610px) {
     .mw-stage:not([data-sim-mode]) .mw-tabbar [data-mode=responsive] > .mw-icon + .mw-tab-label { display:inline; }
 }
+/* Reserve the sticky heading when tabbing back to an earlier control in a scrolled panel. */
+.mw-stage:not([data-sim-mode]) #mw-area .mw-panel:not([role=tabpanel],[data-panel=vehicles],[data-panel=selection],[data-panel=dispatch]) {
+    scroll-padding-top:var(--mw-heading); }
+/* Leave room either side of a focused owner link in horizontally scrolling tables. */
+.mw-stage #mw-area .mw-panel[data-panel=assigned] { scroll-padding-inline:min(30%,80px); }
 .mw-stage:not([data-sim-mode]) :is(#mw-area,[data-mwe-node=mw-area]) .mw-panel > .mw-panel-title {
     display:flex; align-items:center; flex:none; min-height:var(--mw-heading); padding:4px 10px;
     background:var(--lssr-surface); font:700 13px/1.3 var(--lssr-font);

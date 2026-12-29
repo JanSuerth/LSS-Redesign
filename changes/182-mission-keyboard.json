@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["Keep keyboard focus clear of sticky mission panel headings and the edges of vehicle categories and assigned vehicle lists (#182)."]
+}
