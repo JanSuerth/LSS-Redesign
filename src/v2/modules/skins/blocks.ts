@@ -155,6 +155,7 @@ body[data-lssr-skin] #building-list-header-buttons > .btn { float: none; margin:
         order: 3; margin-left: -28px; flex-basis: calc(100% + 28px); max-width: calc(100% + 28px); }
 }
 body[data-lssr-skin] #building-list-header-buttons.header-is-wrapped > .btn-xs {
+    flex: 1 1 min-content; white-space: normal;
     padding: 3px; font-size: 12px; line-height: 16px; }
 body[data-lssr-skin] #building-list-header-search { flex: 0 1 150px; }
 body[data-lssr-skin] #building-list-header-search .search-station-input { float: none; width: 100%; min-width: 80px; margin: 0; }

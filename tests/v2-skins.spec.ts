@@ -333,15 +333,21 @@ test('a wrapped station header keeps both creation links together at laptop widt
         return Math.abs(handle.y + handle.height / 2 - title.y - title.height / 2);
     }).toBeLessThan(2);
     const links = head.locator('a');
-    const [building, poi] = await links.evaluateAll(nodes => nodes.map(node => {
-        const { top, height } = node.getBoundingClientRect();
-        return { top, height, clipped: node.scrollWidth > node.clientWidth };
-    }));
-    expect(poi.top).toBe(building.top);
-    const handle = (await grip.boundingBox())!;
-    expect(building.top).toBeGreaterThanOrEqual(handle.y + handle.height);
-    for (const link of [building, poi]) {
-        expect(link.height).toBeGreaterThanOrEqual(24);
-        expect(link.clipped).toBe(false);
+    // Keep the controls together even when wider font metrics require two-line labels.
+    for (const spacing of ['normal', '1px']) {
+        await head.locator('#building-list-header-buttons').evaluate((node, value) => {
+            node.style.letterSpacing = value;
+        }, spacing);
+        const [building, poi] = await links.evaluateAll(nodes => nodes.map(node => {
+            const { top, height } = node.getBoundingClientRect();
+            return { top, height, clipped: node.scrollWidth > node.clientWidth };
+        }));
+        expect(poi.top).toBe(building.top);
+        const handle = (await grip.boundingBox())!;
+        expect(building.top).toBeGreaterThanOrEqual(handle.y + handle.height);
+        for (const link of [building, poi]) {
+            expect(link.height).toBeGreaterThanOrEqual(24);
+            expect(link.clipped).toBe(false);
+        }
     }
 });
