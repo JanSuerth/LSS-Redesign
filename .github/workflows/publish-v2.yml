@@ -88,12 +88,9 @@ jobs:
             test -z "$CANDIDATE"
             version="2.0.$GITHUB_RUN_NUMBER"
             source_sha="$GITHUB_SHA"
-            node scripts/build-v2-release.mts nightly "$version"
-            if [[ "$latest" == v2.* ]]; then
-              node scripts/v2-notes.mts "$latest"
-            else
-              node scripts/v2-notes.mts
-            fi
+            previous=""
+            if [[ "$latest" == v2.* ]]; then previous="$latest"; fi
+            node scripts/build-v2-release.mts nightly "$version" "$previous"
           else
             [[ "$CANDIDATE" =~ ^v(2\.0\.[1-9][0-9]{0,7})-nightly$ ]] || {
               echo "::error::Select the exact tested v2.0.N-nightly tag."

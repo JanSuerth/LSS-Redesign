@@ -220,7 +220,7 @@ test('mission window: the progress, the state picture and the icons have names; 
     const headers = page.locator('#vehicle_show_table_all thead th');
     await expect(headers.nth(0)).toHaveAccessibleName('Select');
     await expect(headers.nth(1)).toHaveAccessibleName('Status');
-    const audit = await new AxeBuilder({ page }).withRules(['image-alt']).analyze();
+    const audit = await new AxeBuilder({ page }).withRules(['image-alt', 'empty-table-header']).analyze();
     expect(audit.violations).toEqual([]);
     await state.evaluate(node => node.setAttribute('src', '/images/fire_gelb.png'));
     await expect(state).toHaveAttribute('alt', 'Attended, not all requirements met');

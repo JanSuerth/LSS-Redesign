@@ -14,6 +14,8 @@ For UI changes, complete the [player checklist](spieltest.md) on the candidate v
 
 ## GitHub Releases
 
+The Nightly build uses the same player-facing lines for the signed module and the release notes. The overview remembers the sorted notes by content, so a promotion or a change in ordering does not reopen the changelog. Edits to the GitHub release after publication do not change the offline copy.
+
 Use [Publish v2](../.github/workflows/publish-v2.yml) on main with explicit approval for each publication. Include the playtest record above. Nightly is a channel name. There is no scheduled release. Merging a pull request does not publish a game update.
 
 1. Add player-facing changes in [changes/](../changes/README.md). Run the source checks, Chromium and Tampermonkey tests and review the change.

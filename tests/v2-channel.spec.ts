@@ -8,9 +8,10 @@ import { buildRelease } from '../scripts/build-v2-release.mts';
 
 type Release = { source: string; manifest: ReturnType<typeof import('../scripts/sign-v2.mts').signRelease>; loader?: string };
 let nightly: Release, stable: Release, promoted: Release;
+let sign: (channel: 'stable' | 'nightly', version: string, notes?: string[]) => Promise<Release>;
 test.beforeAll(async () => {
     const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
-    const sign = (channel: 'stable' | 'nightly', version: string) => buildRelease({ channel, version, privateKey, publicKey: publicKey.export({ format: 'jwk' }) });
+    sign = (channel, version, notes = []) => buildRelease({ channel, version, notes, privateKey, publicKey: publicKey.export({ format: 'jwk' }) });
     // Stable can legitimately be older than the installed nightly.
     nightly = await sign('nightly', '2.0.4');
     stable = await sign('stable', '2.0.3');
@@ -246,4 +247,82 @@ test('corrupt Nightly falls back to verified Stable offline and can be repaired'
     await settings(page);
     await page.getByRole('button', { name: 'Nach Updates suchen' }).click();
     await expect.poll(() => page.evaluate(() => localStorage.indexRequests)).toBe('2');
+});
+
+test('the signed changelog opens once across tabs and stays available offline after promotion', async ({ context, page }) => {
+    const notes = ['A change (#159).', 'Show <strong>text</strong> literally.'];
+    const preview = await sign('nightly', '2.0.4', notes);
+    const release = await sign('stable', '2.0.4', notes);
+    const url = 'https://game.test/?lang=en&theme=dark';
+    await setup(page, stable, false, 'nightly', preview);
+    await page.goto(url);
+    const panel = page.locator('#lssr-wpanel-changelog');
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('li')).toHaveText(notes);
+    await expect(panel.locator('strong')).toHaveCount(0);
+    await expect(panel.getByRole('link')).toHaveAttribute('href', 'https://github.com/JanSuerth/LSS-Redesign/releases/tag/v2.0.4-nightly');
+    await expect(page.getByRole('tab', { name: 'Changelog' })).toBeFocused();
+    expect((await new AxeBuilder({ page }).include('#lssr-window').analyze()).violations.map(v => v.id)).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#lssr-menu-link')).toBeFocused();
+    expect(await page.evaluate(() => window.__nativeActions ?? 0)).toBe(0);
+
+    const other = await context.newPage();
+    await setup(other, stable, false, 'nightly', preview);
+    await other.goto(url);
+    await expect(other.locator('#lssr-menu-link')).toBeVisible();
+    // Queued behind the module's own request, so its decision has been made.
+    await other.evaluate(() => navigator.locks.request('lssr-changelog', () => {}));
+    await expect(other.locator('#lssr-window')).toHaveCount(0);
+    await other.close();
+
+    await page.evaluate(build => {
+        localStorage.setItem('lssr2:release:stable', JSON.stringify(build));
+        localStorage.offline = '1';
+    }, { manifest: release.manifest, source: release.source });
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'stable');
+    await expect(page.locator('#lssr-menu-link')).toBeVisible();
+    await page.evaluate(() => navigator.locks.request('lssr-changelog', () => {}));
+    await expect(page.locator('#lssr-window')).toHaveCount(0);
+    await page.locator('#lssr-menu-link').click();
+    await page.keyboard.press('End');
+    await expect(panel.locator('li')).toHaveText(notes);
+    await expect(panel.getByRole('link')).toHaveAttribute('href', 'https://github.com/JanSuerth/LSS-Redesign/releases/tag/v2.0.4');
+
+    const updated = await sign('stable', '2.0.5', [...notes, 'Another change.']);
+    await page.evaluate(build => localStorage.setItem('lssr2:release:stable', JSON.stringify(build)),
+        { manifest: updated.manifest, source: updated.source });
+    await page.reload();
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('li').last()).toHaveText('Another change.');
+});
+
+test('new notes wait until the overview is visible', async ({ page }) => {
+    const preview = await sign('nightly', '2.0.4', ['A change.']);
+    await page.addInitScript(() => {
+        let hidden = true;
+        Object.defineProperty(document, 'hidden', { get: () => hidden });
+        addEventListener('fixture-show', () => {
+            hidden = false;
+            document.dispatchEvent(new Event('visibilitychange'));
+        });
+    });
+    await setup(page, stable, false, 'nightly', preview);
+    await page.goto('https://game.test/?lang=de');
+    await expect(page.locator('#lssr-menu-link')).toBeVisible();
+    await page.evaluate(() => navigator.locks.request('lssr-changelog', () => {}));
+    await expect(page.locator('#lssr-window')).toHaveCount(0);
+    await page.evaluate(() => dispatchEvent(new Event('fixture-show')));
+    await expect(page.locator('#lssr-wpanel-changelog')).toBeVisible();
+});
+
+test('an empty release opens only on request', async ({ page }) => {
+    await setup(page, stable, false, 'stable');
+    await page.goto('https://game.test/?lang=de');
+    await expect(page.locator('#lssr-menu-link')).toBeVisible();
+    await expect(page.locator('#lssr-window')).toHaveCount(0);
+    await page.locator('#lssr-menu-link').click();
+    await page.getByRole('tab', { name: 'Änderungsprotokoll' }).click();
+    await expect(page.locator('#lssr-wpanel-changelog')).toContainText('keine neuen Änderungen');
 });

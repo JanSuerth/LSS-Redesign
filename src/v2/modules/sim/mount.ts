@@ -59,7 +59,11 @@ export function mountList(doc: Document, missionsOuter: Element): () => void {
         const holder = panel.querySelector('[id^="mission_patients_"]');
         if (!holder) return 0;
         const total = holder.querySelector('[id^="mission_patient_summary_"]')?.textContent?.match(/\d+/u)?.[0];
-        return total ? Number(total) : holder.querySelectorAll(':scope > [id^="patient_"]').length;
+        if (total) return Number(total);
+        const individual = holder.querySelectorAll(':scope > [id^="patient_"]').length;
+        if (individual) return individual;
+        // The US line can read "15 Patient - 7 Untreated patients" without a separate summary (#113).
+        return Number(holder.textContent.match(/^\s*(\d+)\s+patients?\b/iu)?.[1] ?? 0);
     };
     let pending = false;
     const sync = () => {
@@ -125,7 +129,7 @@ export function mountList(doc: Document, missionsOuter: Element): () => void {
     const observer = new MutationObserver(records => {
         for (const record of records) {
             const target = record.target instanceof Element ? record.target : record.target.parentElement;
-            if (record.type === 'characterData' && !target?.closest('[id^="mission_patient_summary_"], [id^="mission_missing_"]')) continue;
+            if (record.type === 'characterData' && !target?.closest('[id^="mission_patients_"], [id^="mission_missing_"]')) continue;
             if (record.type === 'childList' && target?.closest('.mission_overview_countdown')) continue;
             schedule();
             break;

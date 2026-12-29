@@ -213,6 +213,28 @@ for (const theme of ['light', 'dark']) {
     });
 }
 
+test('SimModus counts the US patient total and follows native text updates (#113)', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en');
+    const row = page.locator('.missionSideBarEntry > .panel').first();
+    const foot = page.locator('.lssr-list-foot');
+    await expect(foot).toContainText('0 patients');
+    await row.locator('.panel-body').evaluate(body => {
+        body.insertAdjacentHTML('beforeend', '<div id="mission_patients_sample">15 Patient - 7 Untreated patients</div>');
+    });
+    const holder = row.locator('#mission_patients_sample');
+    await expect(row).toHaveAttribute('data-lssr-patients', '15');
+    await expect(foot).toContainText('15 patients');
+    await holder.evaluate(node => { (node.firstChild as Text).data = '12 Patients - 4 Untreated patients'; });
+    await expect(foot).toContainText('12 patients');
+    await holder.evaluate(node => { node.innerHTML = '<div id="mission_patient_summary_sample"><strong>3 Patients</strong></div>'; });
+    await expect(foot).toContainText('3 patients');
+    await holder.evaluate(node => { node.innerHTML = '<div id="patient_sample">2 Patients requested transport</div>'; });
+    await expect(foot).toContainText('1 patient');
+    await holder.evaluate(node => { node.textContent = '4 Untreated patients'; });
+    await expect(row).not.toHaveAttribute('data-lssr-patients');
+    await expect(foot).toContainText('0 patients');
+});
+
 test('SimModus follows the native mission order across state changes and sorting', async ({ page }) => {
     await page.goto('https://game.test/?lang=en');
     const sort = page.locator('.lssr-list-tools #missions-sortable-select');
@@ -292,6 +314,9 @@ for (const theme of ['light', 'dark'] as const) {
         await page.getByRole('dialog', { name: 'LSS-Redesign' }).getByRole('tab', { name: 'Skins' }).click();
         for (const skin of skins.filter(skin => skin.restyle)) {
             await page.locator(`#lssr-skin-${skin.id}`).check();
+            await expect(page.locator('#missions_outer .lssr-list-tools #search_input_field_missions')).toHaveCount(1);
+            await expect(page.locator('#missions_outer .lssr-list-foot')).toContainText('1 mission');
+            await expect(page.locator('.missionSideBarEntry > .panel').first()).toHaveCSS('display', 'grid');
             const surface = await body.evaluate(node => getComputedStyle(node).getPropertyValue('--lssr-surface').trim());
             expect(surface, skin.id).toBe(skin[theme].surface);
             expect(await background(page, '#lssr-window')).toBe(await resolved(page, 'surface'));

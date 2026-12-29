@@ -7,6 +7,8 @@ interface Window {
 // Defined by the shared v2 bundler for both development and signed releases.
 declare const LSSR_CHANNEL: 'development' | 'nightly' | 'stable';
 declare const LSSR_VERSION: string;
+declare const LSSR_NOTES: readonly string[];
+declare const LSSR_NOTES_ID: string;
 
 // Supplied only by installers with in-game channel switching.
 declare const LSSR_CHANNELS: {
