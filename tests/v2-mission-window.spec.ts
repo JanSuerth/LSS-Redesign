@@ -460,6 +460,7 @@ test('keyboard focus follows clear and undo', async ({ page }) => {
     await page.locator('input.vehicle_checkbox:enabled').first().check();
     const clear = page.locator('[data-mw-action=clear]');
     const undo = page.locator('[data-mw-action=undo]');
+    await expect(clear).toBeEnabled();
     await clear.press('Enter');
     await expect(undo).toBeFocused();
     await page.keyboard.press('Enter');
