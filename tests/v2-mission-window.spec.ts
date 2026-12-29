@@ -434,6 +434,15 @@ test('forwarded navigation follows the replacement link and stops when the game 
     await expect(page).toHaveTitle('current');
     await expect(next).toBeHidden();
     await expect(arrow.locator('.mw-nav-count')).toHaveText('7');
+    await expect(arrow).toHaveAccessibleName('Nächster 7');
+    await next.evaluate(node => { node.textContent = 'Weiter (12)'; });
+    await expect(arrow).toHaveAccessibleName('Nächster 12');
+    await page.setViewportSize({ width: 900, height: 640 });
+    await page.selectOption('#mw-layout', 'sim');
+    await expect(arrow).toHaveAccessibleName('Nächster 12');
+    const previous = page.locator('.mw-navigation [data-mw-nav=previous]');
+    await expect(previous).toHaveAccessibleName('Vorheriger');
+    expect((await previous.boundingBox())!.width).toBeGreaterThanOrEqual(24);
     await next.evaluate(node => node.remove());
     await expect(arrow).toBeHidden();
 });

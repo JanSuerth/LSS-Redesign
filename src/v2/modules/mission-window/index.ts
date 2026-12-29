@@ -120,9 +120,9 @@ function start(doc: Document) {
                 if (!link) return;
                 link.classList.add('mw-original-nav');
                 link.dataset.mwNav = direction;
-                const label = link.getAttribute('aria-label') || link.title || link.textContent?.trim() || t(direction);
-                arrow.setAttribute('aria-label', label);
-                arrow.title = label;
+                // Let the translated label and live count form the accessible name, even at narrow widths.
+                const text = link.textContent?.trim();
+                arrow.title = link.getAttribute('aria-label') || link.title || (text && !/\d/u.test(text) ? text : t(direction));
                 syncCount();
                 counter.observe(link, { childList: true, characterData: true, subtree: true });
             };
@@ -209,7 +209,7 @@ function start(doc: Document) {
             for (const mount of afterMount) mount();
             if (current.simMode) {
                 cleanup.push(simHeader(doc, header, tree, current, t));
-                cleanup.push(keyHints(doc, tree));
+                cleanup.push(keyHints(doc, tree, t));
             }
             cleanup.push(indicators(doc, tree, t));
             mounted = signature;

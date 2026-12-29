@@ -60,7 +60,10 @@ ${scope} .mw-sim-number { font-family:var(--mw-mono); border-inline-end:1px soli
 ${scope} .mw-sim-meta { display:block; align-self:center; max-width:19ch; padding:0 8px; font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--lssr-muted); }
 ${scope} #mission_progress_info.mw-waiting { padding-inline:6px; font-size:12px; text-wrap:balance; }
 ${scope} #mission_progress_info > :is(.mission_header_info_progress,span) { margin-inline:0; }
-${scope} > .mission_header_info > .mw-navigation :is(.btn,button,a)[data-mw-nav] { padding-inline:6px; }
+${scope} > .mission_header_info > .mw-navigation :is(.btn,button,a)[data-mw-nav] {
+    min-width:24px; justify-content:center; padding-inline:6px; }
+${scope} > .mission_header_info > .mw-navigation [data-mw-nav]:focus-visible {
+    outline:2px solid currentColor; outline-offset:-3px; }
 /* Live links use generated labels, while the editor and delegated controls use spans.
    Keep the direction in the accessible name and leave both arrows and counters in flow. */
 @media (max-width:1240px) {

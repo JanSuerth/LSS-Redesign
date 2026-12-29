@@ -110,6 +110,35 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 900, height: 700 
     }
 }
 
+test('icon-only dispatch links have a name until the game supplies its own', async ({ page }) => {
+    await openSim(page, 'dark', liveBar);
+    await page.selectOption('#mw-layout', 'native');
+    const form = page.locator('#alert_next_btn');
+    const bar = page.locator('#container_navbar_alarm a.alert_next');
+    await expect(form).toHaveAccessibleName('Alarmieren und weiter');
+    await expect(bar).toHaveAccessibleName('Alarmieren und weiter');
+    await form.evaluate(node => { node.textContent = 'Weiter alarmieren'; });
+    await expect(form).toHaveAccessibleName('Weiter alarmieren');
+    await bar.evaluate(node => {
+        const fresh = node.cloneNode(true) as HTMLElement;
+        fresh.removeAttribute('aria-label');
+        node.replaceWith(fresh);
+    });
+    await expect(bar).toHaveAccessibleName('Alarmieren und weiter');
+    await page.addScriptTag({ content: 'function checkCombinations() {}' });
+    await page.selectOption('#mw-layout', 'sim');
+    await expect(bar).toHaveAttribute('title', 'Alarmieren und weiter (S)');
+    await expect(bar).toHaveAccessibleName(/^Alarmieren und weiter/u);
+    await page.selectOption('#mw-layout', 'native');
+    await bar.evaluate(node => { node.textContent = 'Weiter alarmieren'; });
+    await expect(bar).toHaveAccessibleName('Weiter alarmieren');
+    await bar.evaluate(node => node.setAttribute('aria-label', 'Eigene Beschriftung'));
+    await page.selectOption('#mw-layout', 'sim');
+    await page.selectOption('#mw-layout', 'native');
+    await expect(bar).toHaveAccessibleName('Eigene Beschriftung');
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});
+
 test('SimModus keeps a native alarm route whenever the bar lacks one', async ({ page }) => {
     // The standalone alliance share link stays reachable.
     await openSim(page, 'light', 'firstResponder=linkOnly&vehicleTable');

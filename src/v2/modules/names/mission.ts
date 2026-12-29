@@ -9,6 +9,7 @@ import { keepNames } from './own.ts';
 export function startMissionNames(doc: Document): () => void {
     const t = wordsFor(doc, 'names');
     const describeState = stateDescription(t);
+    const mission = wordsFor(doc, 'missionWindow');
     return keepNames(doc, want => {
         const reply = doc.querySelector<HTMLInputElement | HTMLTextAreaElement>('#new_mission_reply #mission_reply_content');
         const heading = doc.querySelector('#new_mission_reply #h2_write_feedback');
@@ -39,14 +40,19 @@ export function startMissionNames(doc: Document): () => void {
         for (const icon of doc.querySelectorAll('.capacity-info > img:first-child')) {
             if (/(?:^|\/)equipment(?:_dark)?\.(?:png|svg)(?:\?.*)?$/u.test(icon.getAttribute('src') ?? '')) want(icon, 'alt', t('equipment'));
         }
-        for (const link of doc.querySelectorAll('a.show_hide_search')) {
+        // The game can provide an icon-only dispatch link in both the form and the alarm bar.
+        for (const link of doc.querySelectorAll('a.show_hide_search, :is(#dispatch_buttons, #container_navbar_alarm) a:is(.alert_next, #alert_next_btn, .alert_next_alliance)')) {
             const named = link.matches('[aria-labelledby], [title]:not([title=""])') || link.querySelector('img[alt]:not([alt=""]), svg title, [aria-label]:not([aria-label=""]), [aria-labelledby]');
-            if (!link.textContent?.trim() && !named) want(link, 'aria-label', t('searchVehicles'));
+            if (link.textContent?.trim() || named) continue;
+            const label = link.matches('.show_hide_search') ? t('searchVehicles')
+                : mission(link.matches('.alert_next_alliance') ? 'option.alliance' : 'option.next');
+            want(link, 'aria-label', label);
         }
     }, observe => {
         observe(doc.getElementById('mission_general_info'));
         observe(doc.getElementById('mission_progress_info'));
         observe(doc.getElementById('mission-form'));
+        observe(doc.getElementById('container_navbar_alarm'));
         observe(doc.getElementById('new_mission_reply'));
         observe(doc.getElementById('new_mission_reply')?.parentElement, false);
         observe(doc.getElementById('col_right'), false);
