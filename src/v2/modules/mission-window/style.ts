@@ -40,6 +40,8 @@ body[data-lssr-skin=game] ${area} #new_mission_reply .mission_reply_alliance_cha
     color:var(--lssr-text); background-color:var(--lssr-surface-2); border-color:var(--lssr-field); }
 #mw-area #container_navbar_alarm .btn-success {
     color:var(--lssr-on-success); background-color:var(--lssr-success); border-color:var(--lssr-success); }
+#mw-area #container_navbar_alarm .badge.vehicle_amount_selected {
+    background-color:var(--lssr-surface); color:var(--lssr-text); font-variant-numeric:tabular-nums; }
 #mw-area #container_navbar_alarm .btn:disabled { opacity:.62; }
 #mw-area #container_navbar_alarm .btn:focus-visible { outline:2px solid var(--lssr-text); outline-offset:2px; }
 .mw-comparison table { width:100%; table-layout:fixed; font-variant-numeric:tabular-nums; }
@@ -213,6 +215,10 @@ ${area} .mw-live[data-panel=info] .amount_of_people_label {
     gap:4px; padding:1px 4px; border:1px solid var(--lssr-line); background:var(--lssr-surface); font-size:11.5px;
 }
 ${area} .mw-live[data-panel=info] #amount_of_people { gap:4px; line-height:1.45; }
+${area} #amount_of_people .label { font-size:11px; }
+${area} #amount_of_people .label-danger { background-color:var(--lssr-error); color:var(--lssr-on-error); }
+${area} #amount_of_people .label-warning { background-color:var(--lssr-warning); color:var(--lssr-on-warning); }
+${area} #amount_of_people .label-success { background-color:var(--lssr-success); color:var(--lssr-on-success); }
 ${area} .mw-comparison > div { padding:5px 0; }
 ${area} :is(.mw-original-notice,.mw-live .mw-empty) { color:var(--mw-muted); }
 ${area} #mission_replies li { border-radius:0; }
