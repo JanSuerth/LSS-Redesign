@@ -158,7 +158,7 @@ ${fleet} .mw-free button { cursor:pointer; font-weight:600; }
 ${fleet} .mw-free button:is([aria-pressed=true],[aria-expanded=true]) {
     background:var(--lssr-primary); color:var(--lssr-on-primary); border-color:var(--lssr-primary); }
 ${fleet} :is(.mw-free button,.mw-free input,.vehicle_checkbox):focus-visible {
-    outline:2px solid var(--lssr-primary); outline-offset:1px; }
+    outline:2px solid var(--lssr-text); outline-offset:1px; }
 ${fleet}:not([data-extra-filters]) > details:has([data-field=distance]),
 ${fleet}:not([data-extra-filters]) #mission-form thead tr:has(> th:only-child > .mission_vehicle_search_input:only-child) { display:none; }
 ${fleet} #mission-form tr.mw-columns { position:relative; align-items:stretch; }
@@ -184,10 +184,10 @@ ${fleet} #mission-form tr.mw-columns[data-mw-station]::before { content:attr(dat
     letter-spacing:.045em; text-transform:uppercase; }
 ${fleet} #mission-form input.vehicle_checkbox {
     appearance:none; cursor:pointer; width:26px; height:26px; display:grid; place-items:center;
-    border:none; background:transparent; color:var(--lssr-success); }
+    border:none; background:transparent; color:var(--lssr-success-text); }
 ${fleet} #mission-form input.vehicle_checkbox::before { content:'+'; display:grid; place-items:center;
     font:600 15px/1 var(--lssr-font); border:2px solid currentColor; width:18px; height:18px; border-radius:50%; }
-${fleet} #mission-form input.vehicle_checkbox:checked { color:var(--lssr-error); }
+${fleet} #mission-form input.vehicle_checkbox:checked { color:var(--lssr-error-text); }
 ${fleet} #mission-form input.vehicle_checkbox:checked::before { content:'−'; }
 ${fleet} #mission-form input.vehicle_checkbox:disabled { cursor:not-allowed; color:var(--lssr-muted); opacity:.65; }
 ${fleet} #mission-form input.vehicle_checkbox:enabled:hover { background:var(--lssr-surface-3); border-radius:50%; }
@@ -216,5 +216,5 @@ ${fleet} #mission-form table[id^=vehicle_show_table_] { table-layout:fixed; }
 #mw-area .mw-live[data-sim-mode] .mw-picked > span[data-suggested] { border-inline-start-color:var(--lssr-warning); }
 #mw-area .mw-picked :is(b,span,small) { overflow:hidden; text-overflow:ellipsis; }
 #mw-area .mw-picked > span > button { justify-self:center; font-weight:700; }
-#mw-area .mw-live[data-sim-mode] .mw-selection button { color:var(--lssr-error); font-size:18px; }
+#mw-area .mw-live[data-sim-mode] .mw-selection button { color:var(--lssr-error-text); font-size:18px; }
 `;

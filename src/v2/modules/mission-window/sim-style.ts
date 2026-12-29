@@ -109,13 +109,13 @@ ${a} .mw-sim-left #amount_of_people .amount_of_people_label {
     font:600 11px var(--mw-mono); }
 ${a} .mw-sim-left #amount_of_people .label { padding:0; background:none; color:inherit; font:inherit; }
 ${a} .mw-sim-left #amount_of_people .amount_of_people_label:has(.label-danger) {
-    color:var(--lssr-error); border-color:color-mix(in srgb,var(--lssr-error) 50%,transparent); }
+    color:var(--lssr-error-text); border-color:color-mix(in srgb,var(--lssr-error) 50%,transparent); }
 
 /* Let long names wrap independently of the count. In the narrow column put the ETA below the name. */
 ${a} .mw-sim-left .mw-comparison > div {
     display:grid; grid-template-columns:16px minmax(0,1fr) auto auto; gap:2px 6px; align-items:baseline;
     padding:5px 0; font-size:13px; overflow-wrap:anywhere; }
-${a} .mw-sim-left .mw-comparison > div::before { content:"⊗"; color:var(--lssr-error); }
+${a} .mw-sim-left .mw-comparison > div::before { content:"⊗"; color:var(--lssr-error-text); }
 ${a} .mw-sim-left .mw-comparison > div > strong { grid-area:1/4; font:600 13px var(--mw-mono); }
 ${a} .mw-sim-left .mw-comparison > div > strong[data-label]::after { content:" " attr(data-label); text-transform:lowercase; }
 ${a} .mw-sim-left .mw-comparison > div > .mw-pending {
@@ -145,11 +145,11 @@ ${a} .mw-live[data-sim-mode][data-panel=selection] > [data-field=response] { jus
 /* The response control follows the selection panel in every layout. */
 .mw-stage .mw-response { display:inline-flex; }
 .mw-stage .mw-response > button {
-    display:inline-flex; align-items:center; gap:5px; height:22px; padding:0 7px; border:1px solid var(--lssr-line); border-radius:0;
+    display:inline-flex; align-items:center; gap:5px; min-height:24px; padding:0 7px; border:1px solid var(--lssr-line); border-radius:0;
     background:var(--lssr-surface); color:var(--lssr-text); font:600 11.5px var(--lssr-font); box-shadow:none; white-space:nowrap; }
-/* On: the error red, darkened so white text keeps 4.5:1 in every skin. */
+/* The foreground follows the skin, including light red fills in dark mode. */
 .mw-stage .mw-response > button[aria-pressed=true] {
-    background:color-mix(in srgb,var(--lssr-error) 78%,#000); border-color:transparent; color:#fff; }
+    background:var(--lssr-error); border-color:transparent; color:var(--lssr-on-error); }
 /* Off reads as the project's diagonal stroke, as on the mission filters. */
 .mw-stage .mw-response > button[aria-pressed=false] {
     background-image:linear-gradient(to top right, transparent calc(50% - .75px), currentColor calc(50% - .75px),
@@ -158,7 +158,7 @@ ${a} .mw-live[data-sim-mode][data-panel=selection] > [data-field=response] { jus
 ${a} .mw-live[data-sim-mode][data-panel=selection] [data-field=summary] b {
     padding:0 5px; margin-inline-start:6px; background:var(--lssr-surface-3); font:700 11px/16px var(--lssr-font); }
 ${a} .mw-live[data-sim-mode][data-panel=selection] > small {
-    max-height:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--lssr-error); font:600 11px/14px var(--lssr-font); }
+    max-height:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--lssr-error-text); font:600 11px/14px var(--lssr-font); }
 ${bar} { flex-wrap:wrap; justify-content:flex-end; gap:6px; padding:6px 10px; min-height:44px; height:100%; box-sizing:border-box; background:transparent; }
 /* The game wraps its own controls in Bootstrap navbar boxes; they join the strip as they are. */
 ${bar} :is(.container-fluid,.navbar-header,.navbar-header > .flex-row,.navbar-header > .btn-group) { display:contents; }
@@ -226,7 +226,7 @@ ${fleet} .mw-free input { flex:1 1 180px; background:var(--lssr-surface); paddin
 ${fleet} .mw-loaded { font-size:12px; color:var(--lssr-warning-text); font-weight:600; }
 ${fleet} #mission-form tr[data-mw-fit] > td[data-mw-column=vehicle] {
     box-shadow:inset 3px 0 var(--lssr-success); background:color-mix(in srgb,var(--lssr-success) 8%,transparent); }
-${fleet} #mission-form tr[data-mw-fit] .mission_vehicle_label::before { content:'✓ '; color:var(--lssr-success); }
+${fleet} #mission-form tr[data-mw-fit] .mission_vehicle_label::before { content:'✓ '; color:var(--lssr-success-text); }
 ${fleet} #mission-form .missing_vehicles_load {
     display:flex; align-items:center; justify-content:center; gap:6px; min-height:32px; margin:0; border:0; border-radius:0;
     background:color-mix(in srgb,var(--lssr-info) 12%,var(--lssr-surface)); color:var(--lssr-text); font:600 12px var(--lssr-font);
@@ -322,7 +322,7 @@ ${units} > a[href*=backalarm]:hover { background:var(--mw-tint-2); }
 ${units} .mw-unit-filter { margin:6px 10px; width:auto; min-height:28px; border-radius:0; font-size:12px; }
 ${units} .mw-unit-heading { min-height:30px; padding:4px 10px; border-bottom:1px solid var(--lssr-line);
     background:var(--lssr-surface-2); color:var(--lssr-muted); font:600 11.5px var(--lssr-font); letter-spacing:.05em; text-transform:uppercase; }
-${units} .mw-unit-heading[data-field=requests][data-active] { color:var(--lssr-error); border-inline-start-width:3px; }
+${units} .mw-unit-heading[data-field=requests][data-active] { color:var(--lssr-error-text); border-inline-start-width:3px; }
 /* Bootstrap moves station and owner into detail rows at this viewport width.
    Keep the shared action track for groups with controls and leave other editions intact. */
 @media (max-width:767px) {

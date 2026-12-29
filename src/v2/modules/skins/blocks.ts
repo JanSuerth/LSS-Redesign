@@ -243,6 +243,7 @@ ${replyForm} .input-group-addon > .btn {
 ${replyForm} :focus-visible, ${replies} a:focus-visible {
     position: relative; z-index: 3; outline: 2px solid var(--lssr-info-text); outline-offset: 1px;
 }
+${replyForm} .input-group-addon > .btn:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
 ${replies} { list-style: none; margin: 0 0 10px; padding: 0; font-variant-numeric: tabular-nums; }
 ${replies} > li { padding: 5px 8px; border-bottom: 1px solid var(--lssr-line); }
 ${replies} a:not(.btn) { color: var(--lssr-info-text); text-decoration: underline; }

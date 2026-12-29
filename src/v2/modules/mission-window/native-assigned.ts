@@ -52,7 +52,7 @@ body[data-lssr-skin=game] #mw-area .mw-units td a:not(.btn) {
     display:inline-grid; place-items:center; width:var(--lssr-size-control); height:var(--lssr-size-control);
     border-radius:0; margin:0; padding:0; font-weight:700; }
 .mw-units .building_list_fms_5 { outline:2px solid var(--lssr-text); outline-offset:-2px; font-weight:700; }
-.mw-units :focus-visible { outline:2px solid var(--lssr-primary); outline-offset:-2px; }
+.mw-units :focus-visible { outline:2px solid var(--lssr-text); outline-offset:-2px; }
 
 ${units}.mw-panel-body { padding:0; gap:0; }
 ${units} .mw-unit-filter { width:auto; margin:6px 8px; padding-inline:8px; font-size:12px; }

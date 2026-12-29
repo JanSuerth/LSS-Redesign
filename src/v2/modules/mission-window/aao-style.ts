@@ -45,7 +45,9 @@ export const aaoStyle = `
 #mw-area .mw-live[data-panel=aao] .mw-filters > button { border-color:transparent; background:transparent; font-weight:600; }
 #mw-area .mw-live[data-panel=aao] .mw-filters > button:first-of-type { margin-inline-start:auto; }
 #mw-area .mw-live[data-panel=aao] .mw-filters > button:hover { background:var(--lssr-surface); }
-#mw-area .mw-live[data-panel=aao] .mw-filters label:has(:checked) { color:var(--lssr-primary); font-weight:600; }
+/* Keep the first checkbox clear of the adjacent search field even at the compact gap. */
+#mw-area .mw-live[data-panel=aao] .mw-filters label { padding-inline-start:3px; }
+#mw-area .mw-live[data-panel=aao] .mw-filters label:has(:checked) { color:var(--lssr-text); font-weight:600; }
 #mw-area .mw-live[data-panel=aao] > :not(.mw-filters) { grid-column:1 / -1; min-width:0; padding:8px 7px; }
 #mw-area .mw-live[data-panel=aao] #aao-tabs {
     display:inline-flex; vertical-align:middle; gap:4px; list-style:none; margin:0; padding:0; flex:none; }
@@ -64,7 +66,7 @@ export const aaoStyle = `
 #mw-area #mission-aao-group .aao_btn > .label { font-size:10px; padding:1px 3px; vertical-align:1px; }
 #mw-area #mission-aao-group .aao_btn { scroll-margin:3px; }
 #mw-area #mission-aao-group .btn:hover { outline:1px solid var(--lssr-primary); outline-offset:-1px; }
-#mw-area .mw-live[data-panel=aao] :focus-visible { outline:2px solid var(--lssr-primary); outline-offset:-2px; }
+#mw-area .mw-live[data-panel=aao] :focus-visible { outline:2px solid var(--lssr-text); outline-offset:-2px; }
 #mw-area .mw-live[data-view=compact]:not([data-mw-expanded]) #mission-aao-group {
     display:flex; align-items:center; gap:5px; overflow-x:auto; scrollbar-width:thin; }
 #mw-area .mw-live[data-view=compact]:not([data-mw-expanded]) #mission-aao-group > * { flex:none; }

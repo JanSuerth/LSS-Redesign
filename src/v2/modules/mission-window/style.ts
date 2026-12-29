@@ -38,7 +38,7 @@ body:not(:has(> .lssr-frame-bar)) #iframe-inside-container.mw-host {
 #mw-area #container_navbar_alarm .btn-success {
     color:var(--lssr-on-success); background-color:var(--lssr-success); border-color:var(--lssr-success); }
 #mw-area #container_navbar_alarm .btn:disabled { opacity:.62; }
-#mw-area #container_navbar_alarm .btn:focus-visible { outline:2px solid var(--lssr-primary); outline-offset:2px; }
+#mw-area #container_navbar_alarm .btn:focus-visible { outline:2px solid var(--lssr-text); outline-offset:2px; }
 .mw-comparison table { width:100%; table-layout:fixed; font-variant-numeric:tabular-nums; }
 .mw-comparison :is(th,td) { text-align:right; padding:2px; border-bottom:1px solid var(--lssr-line); }
 .mw-comparison :is(th,td):first-child { text-align:left; width:40%; }
@@ -63,7 +63,7 @@ body:not(:has(> .lssr-frame-bar)) #iframe-inside-container.mw-host {
 @media (max-width:1023px) { .mw-stage[data-sim-mode] .mw-tools > button > span { display:none; } }
 @media (max-width:719px) { .mw-tools > button > span { display:none; } }
 .mw-tools :is(button,select):hover { background:var(--lssr-surface-2); }
-.mw-tools :is(button,select):focus-visible { outline:2px solid var(--lssr-primary); }
+.mw-tools :is(button,select):focus-visible { outline:2px solid var(--lssr-text); }
 #mw-area { display:flex; flex-direction:column; gap:4px; flex:1 1 0; min-height:0; min-width:0; }
 #mw-area > .mw-tree { flex:1 1 0; }
 #mw-area > .mw-navigation { justify-content:space-between; }
@@ -116,14 +116,17 @@ ${area} .mw-live[data-panel=info] > :is([data-field=origin],[data-field=overlay]
 #mw-area .mw-comparison:not(:empty) + .mw-original-notice:not([hidden])[aria-expanded=false] + #missing_text { display:none; }
 #mw-area .mw-comparison > div { display:flex; justify-content:space-between; align-items:center;
     padding:4px 2px; gap:8px; border-bottom:1px solid var(--lssr-line); font-size:13px; }
-#mw-area .mw-comparison > div > strong { color:var(--lssr-error); font-variant-numeric:tabular-nums; }
+#mw-area .mw-comparison > div > strong { color:var(--lssr-error-text); font-variant-numeric:tabular-nums; }
 #mw-area .mw-live #missing_text { margin:0; padding:4px; background:transparent; color:var(--lssr-text); border:0; }
 #mw-area .mw-panel[data-panel=missing] .mw-live { padding-block:2px; }
 #mw-area .mw-live > .mw-empty { font-size:13px; }
 #mw-area .mw-log-empty { margin:0; padding:8px 10px; color:var(--mw-muted,var(--lssr-muted)); font-size:13px; font-style:italic; }
 #mw-area [data-field=messages]:has(#mission_replies > li) > .mw-log-empty { display:none; }
 #mw-area .mw-live:has(> .mw-empty:not([hidden])) { padding:8px 10px; }
-#mw-area .mw-tabbar button:has([data-counter=requests]) .mw-icon { color:var(--lssr-error); }
+#mw-area .mw-tabbar button:has([data-counter=requests]) .mw-icon { color:var(--lssr-error-text); }
+#mw-area :is(.mw-filters input, .mw-unit-filter, .mission_vehicle_search_input)::placeholder {
+    color:var(--lssr-muted); opacity:1;
+}
 #mw-area .mw-counter { border-radius:var(--lssr-radius); font-variant-numeric:tabular-nums; }
 #mw-area .mw-counter[data-counter=requests] { background:var(--lssr-error); color:var(--lssr-on-error); border:1px solid transparent; }
 
@@ -177,7 +180,11 @@ ${area} :is(.mw-filters > input,.mw-filters > select,.mw-live .form-control,.mw-
     border:1px solid var(--lssr-field); font:12px/1.3 var(--lssr-font);
 }
 ${stage} :is(.mw-tools,.mw-navigation,.mw-live) :is(button,.btn,input,select,textarea):focus-visible {
-    outline:2px solid var(--lssr-primary); outline-offset:-2px;
+    outline:2px solid var(--lssr-text); outline-offset:-2px;
+}
+/* The inset ring sits on the button fill, including the red response and amber dispatch states. */
+${stage} :is(.mw-response > button,#alert_btn,#mission_alarm_btn):focus-visible {
+    outline-color:currentColor;
 }
 ${area} .mw-counter {
     padding:0 5px; background:var(--lssr-surface-2); font:700 11px/16px var(--mw-mono);
@@ -229,7 +236,7 @@ ${dispatch} .lssr-first-responder > button.btn.btn-default {
 }
 ${dispatch} .lssr-first-responder > button.btn.btn-default:not(:disabled):hover { background:var(--mw-fr); }
 ${dispatch} .lssr-first-responder > button[aria-describedby] { box-shadow:inset 0 -3px var(--mw-share); }
-${dispatch} :is(.btn,[data-mw-short]):focus-visible { outline-offset:-2px; }
+${dispatch} :is(.btn,[data-mw-short]):focus-visible { outline-color:currentColor; outline-offset:-2px; }
 ${dispatch} .btn[data-mw-short] { font-size:0; }
 ${dispatch} [data-mw-icon][data-mw-short] { min-width:var(--mw-control); min-height:var(--mw-control); }
 ${dispatch} [data-mw-short=""] { width:var(--mw-control); padding-inline:0; }

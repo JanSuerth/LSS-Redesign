@@ -69,7 +69,7 @@ export const nativeCss = `
     width:var(--mw-fms,30px); height:var(--mw-fms,30px); border-radius:0; margin:0; padding:0; font-weight:700; }
 .mw-live [data-mw-arrival]::after { content:attr(data-mw-arrival); display:block; font-size:12px; font-weight:600;
     color:var(--lssr-info-text); white-space:normal; }
-.mw-live [data-mw-late]::after { color:var(--lssr-error); }
+.mw-live [data-mw-late]::after { color:var(--lssr-error-text); }
 .mw-live #container_navbar_alarm { position:static; width:100%; height:auto; min-width:0; padding:5px; }
 .mw-live #container_navbar_alarm, .mw-live #container_navbar_alarm > .container-fluid {
     display:flex; align-items:center; gap:4px; flex-wrap:wrap; }

@@ -19,7 +19,7 @@ export const actionStyle = `
 :is(.mw-quick,.mw-action-list,.mw-action-options) button:not(:disabled):hover { background:var(--lssr-surface-3); }
 :is(.mw-quick,.mw-action-list,.mw-action-options) button[aria-pressed=true] {
     font-weight:600; box-shadow:inset 0 -3px var(--lssr-primary); }
-:is(.mw-quick,.mw-action-list,.mw-action-options) :is(button,input,summary):focus-visible { outline:2px solid var(--lssr-primary); outline-offset:-2px; }
+:is(.mw-quick,.mw-action-list,.mw-action-options) :is(button,input,summary):focus-visible { outline:2px solid var(--lssr-text); outline-offset:-2px; }
 :is(.mw-quick,.mw-action-list,.mw-action-options) button:disabled { color:var(--lssr-muted); cursor:default; }
 :is(.mw-quick,.mw-action-list) button[data-mw-action=finish] { border-color:var(--lssr-warning); }
 .mw-action-row { max-width:100%; }

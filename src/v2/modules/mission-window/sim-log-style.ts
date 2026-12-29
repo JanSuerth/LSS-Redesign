@@ -51,6 +51,7 @@ ${form}:has(.mission_reply_alliance_chat input:checked) .input-group-addon { bac
 ${form}:has(.mission_reply_alliance_chat input:checked) .btn { color:var(--lssr-on-success); }
 ${form} .input-group-addon:hover { filter:brightness(1.08); }
 ${log} :is(.mw-mention,button,input,a):focus-visible { outline:2px solid var(--lssr-info-text); outline-offset:1px; }
+${form} .input-group-addon > .btn:focus-visible { outline:2px solid currentColor; outline-offset:-4px; }
 @container (max-width:760px) {
     ${messages}, ${log} > [data-field=reply] { padding-inline:16px; }
 }
