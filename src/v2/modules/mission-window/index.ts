@@ -6,7 +6,6 @@ import { simAao } from './sim-aao.ts';
 import { simHeader } from './sim-header.ts';
 import { lineIcon } from './icons.ts';
 import { missionClock } from './clock.ts';
-import { squareStatuses } from './native-view.ts';
 import { indicators } from './indicators.ts';
 import { styleDispatch } from './dispatch.ts';
 import type { Module } from '../../core/modules.ts';
@@ -120,9 +119,9 @@ function start(doc: Document) {
                 if (!link) return;
                 link.classList.add('mw-original-nav');
                 link.dataset.mwNav = direction;
-                const label = link.getAttribute('aria-label') || link.title || link.textContent?.trim() || t(direction);
-                arrow.setAttribute('aria-label', label);
-                arrow.title = label;
+                // Let the translated label and live count form the accessible name, even at narrow widths.
+                const text = link.textContent?.trim();
+                arrow.title = link.getAttribute('aria-label') || link.title || (text && !/\d/u.test(text) ? text : t(direction));
                 syncCount();
                 counter.observe(link, { childList: true, characterData: true, subtree: true });
             };
@@ -181,9 +180,6 @@ function start(doc: Document) {
                 const body = native.content(item);
                 body.toggleAttribute('data-sim-mode', !!item.simMode);
                 if (item.simMode && item.panel === 'aao') afterMount.push(() => cleanup.push(simAao(body, t)));
-                if (body.dataset.status === 'square' && (item.panel === 'vehicles' || item.panel === 'assigned')) {
-                    afterMount.push(() => cleanup.push(squareStatuses(body)));
-                }
                 if (['info', 'help', 'requirements'].includes(item.panel)) catalog.push({ item, body });
                 if (item.panel === 'dispatch') cleanup.push(styleDispatch(doc, body, item, t));
                 if (item.panel === 'vehicles') afterMount.push(() => cleanup.push(revealVehicles(body)));
@@ -209,7 +205,7 @@ function start(doc: Document) {
             for (const mount of afterMount) mount();
             if (current.simMode) {
                 cleanup.push(simHeader(doc, header, tree, current, t));
-                cleanup.push(keyHints(doc, tree));
+                cleanup.push(keyHints(doc, tree, t));
             }
             cleanup.push(indicators(doc, tree, t));
             mounted = signature;

@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["Assigned vehicles now show the number of matching vehicles in each group while you search, even in collapsed groups. Empty column headings disappear when no rows match (#228)."]
+}

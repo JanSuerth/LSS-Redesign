@@ -1,5 +1,5 @@
 import { crewMax } from '../sim/needs.ts';
-import { assignedGrid, decorateCrew, unitSummary, unitWarning } from './assigned-grid.ts';
+import { assignedGrid, decorateCrew, unitHeading, unitSummary, unitWarning } from './assigned-grid.ts';
 import { textOf } from '../sim/model.ts';
 import { titleCase } from './editor-fields.ts';
 import { forecast } from './native-view.ts';
@@ -24,7 +24,7 @@ export const assignedCss = `
 .mw-units .mw-unit-warning { order:-2; border-inline-start:3px solid var(--lssr-warning);
     background:color-mix(in srgb,var(--lssr-warning) 10%,var(--lssr-surface)); }
 .mw-stage:not([data-tone=b]) .mw-units:not(.mwe-data) > .mw-unit-warning { display:none; }
-.mw-units .mw-unit-source tr[data-mwa-footer] { display:block; order:var(--mwa-order); flex:1 0 100%; }
+.mw-units .mw-unit-source tr[data-mwa-footer] { display:block; order:var(--mwa-order); flex:none; }
 .mw-units .mw-unit-source tr[data-mwa-footer] > td { display:block; }
 .mw-units td[data-mwa-max] { white-space:nowrap; padding-inline:2px !important; }
 .mw-units td[data-mwa-max]::after { content:'/' attr(data-mwa-max); font-weight:400; }
@@ -33,8 +33,18 @@ export const assignedCss = `
     background:var(--lssr-surface); color:inherit; font:inherit; min-height:28px; padding:2px 6px; }
 .mw-units .mw-unit-heading { text-align:start; min-height:28px; border:0; padding:4px;
     background:var(--lssr-surface-2); color:inherit; cursor:pointer; font:inherit; font-weight:600; }
-.mw-units .mw-unit-heading::before { content:"▾ "; }
-.mw-units .mw-unit-heading[aria-expanded=false]::before { content:"▸ "; }
+.mw-units .mw-unit-heading { display:flex; align-items:center; gap:7px; }
+.mw-units .mw-unit-heading > span { min-width:0; overflow-wrap:anywhere; }
+.mw-units .mw-unit-heading > b {
+    padding:1px 6px; min-width:20px; border-radius:var(--lssr-radius); background:var(--lssr-surface-3);
+    color:var(--lssr-text); font:700 12px/16px var(--lssr-font); font-variant-numeric:tabular-nums;
+    text-align:center; text-transform:none; letter-spacing:normal; }
+.mw-units .mw-unit-heading > b:empty { display:none; }
+.mw-units .mw-unit-heading[data-field=requests] > b { background:var(--lssr-error); color:var(--lssr-on-error); }
+.mw-units .mw-unit-heading::after {
+    content:""; flex:none; margin:-3px 4px 0 auto; width:7px; height:7px; border:solid currentColor;
+    border-width:0 2px 2px 0; transform:rotate(45deg); }
+.mw-units .mw-unit-heading[aria-expanded=false]::after { transform:rotate(-45deg); margin-top:0; }
 .mw-units .mw-unit-heading[data-field=requests][data-active] { border-inline-start:4px solid var(--lssr-error); }
 .mw-units .mw-unit-source, .mw-units .mw-unit-source > table,
 .mw-units .mw-unit-source > table > :is(thead,tbody) { display:contents; }
@@ -49,20 +59,25 @@ body[data-lssr-skin=game] #mw-area .mw-units td a:not(.btn) {
     color:color-mix(in srgb,var(--lssr-link) 65%,var(--lssr-text)); text-decoration:underline; }
 .mw-units .mw-transfer:has(> tbody:empty) { display:none; }
 .mw-units[data-status=square] .mw-transfer .building_list_fms {
-    display:inline-grid; place-items:center; width:var(--lssr-size-control); height:var(--lssr-size-control);
+    display:inline-grid; place-items:center; width:var(--mw-fms); height:var(--mw-fms);
     border-radius:0; margin:0; padding:0; font-weight:700; }
 .mw-units .building_list_fms_5 { outline:2px solid var(--lssr-text); outline-offset:-2px; font-weight:700; }
-.mw-units :focus-visible { outline:2px solid var(--lssr-primary); outline-offset:-2px; }
+.mw-units :focus-visible { outline:2px solid var(--lssr-text); outline-offset:-2px; }
 
-${units}.mw-panel-body { padding:0; gap:0; }
-${units} .mw-unit-filter { width:auto; margin:6px 8px; padding-inline:8px; font-size:12px; }
+/* Let the panel hold the controls in place while wider vehicle rows scroll beneath them. */
+.mw-stage:not([data-sim-mode]) #mw-area .mw-panel:has(> .mw-units) > .mw-panel-title {
+    order:-2; inset-inline-start:0;
+}
+${units}.mw-panel-body { display:contents; }
+${units} .mw-unit-filter, ${units} .mw-unit-heading { position:sticky; inset-inline-start:0; flex:none; }
+${units} .mw-unit-filter { inset-inline-start:8px; width:auto; margin:6px 8px; padding-inline:8px; font-size:12px; }
 ${units} .mw-unit-heading {
     min-height:30px; padding:4px 8px; border-bottom:1px solid var(--lssr-line); background:var(--lssr-surface-2);
     color:var(--mw-muted); font:600 11.5px/1.3 var(--lssr-font); letter-spacing:.04em; text-transform:uppercase;
 }
 ${units} .mw-unit-heading:hover { color:var(--lssr-text); }
 ${units} .mw-unit-heading[data-field=requests][data-active] { color:var(--lssr-text); border-inline-start-width:3px; }
-${row} { min-height:var(--mw-row); background:var(--lssr-surface); border:0; box-shadow:inset 0 -1px var(--lssr-line); }
+${row} { min-width:min-content; flex:none; min-height:var(--mw-row); background:var(--lssr-surface); border:0; box-shadow:inset 0 -1px var(--lssr-line); }
 ${row}:has(> th) { min-height:30px; }
 ${row}:has(> td):hover { background:var(--mw-row-hover); }
 ${row}[data-mwa-group=requests]:has(> td) {
@@ -78,9 +93,19 @@ ${row} > :is([data-mwa-column=station],[data-mwa-column=owner]) > a {
 ${units}[data-status=square] .mw-unit-source tr[data-mwa-group] > :is([data-mwa-column=station],[data-mwa-column=owner]) > a {
     white-space:normal; overflow:visible; text-overflow:clip;
 }
-/* Long station names increase both the height and width of square status badges. */
+/* The game's minimum width for shortened names can otherwise cover the crew count. */
+${row} > [data-mwa-column=station] .short-name { min-width:0; }
+${units}[data-status=square] .mw-unit-source tr[data-mwa-group] > [data-mwa-column=station] .short-name {
+    white-space:normal; text-wrap:balance;
+}
+/* Leave room for the owner next to a request to speak. */
+${units}[data-view=compact][data-status=square] .mw-unit-source tr[data-mwa-group=requests] > [data-mwa-column=owner] {
+    min-width:6em;
+}
+/* Allow the same room for short column headings as for the values below. */
+${units}[data-view=compact][data-status=square] .mw-unit-source tr[data-mwa-group] > th { padding-inline:2px; }
 ${units}[data-view=compact][data-status=square] .mw-unit-source tr[data-mwa-group] > td:not([data-mwa-column=status]) {
-    padding-inline:2px; line-height:1.25;
+    padding:2px; line-height:1.25;
 }
 ${row} > :is([data-mwa-column=eta],[data-mwa-column=crew]) { font-family:var(--mw-mono); }
 ${row} > [data-mwa-column=vehicle] small { color:var(--mw-muted); }
@@ -96,6 +121,8 @@ interface Placement {
     open: boolean;
     label: string;
     count: number;
+    shown: number;
+    query: string;
 }
 
 // Keep DOM order for the game's sortable headers, delegated actions and live arrivals.
@@ -197,7 +224,7 @@ export function assignedPanels(doc: Document, t: Text, move: Move) {
         frame = 0;
         observer.disconnect();
         const active = new Set<string | HTMLTableRowElement>();
-        const rows: { row: HTMLTableRowElement; origin: Group; destination: Group; head: boolean }[] = [];
+        const rows: { row: HTMLTableRowElement; origin: Group; destination: Group; head: boolean; filtered?: boolean }[] = [];
         for (const group of ['driving', 'scene'] as const) {
             const table = source[group];
             if (!table) continue;
@@ -228,7 +255,10 @@ export function assignedPanels(doc: Document, t: Text, move: Move) {
             } else rows.push({ row, origin: original.group, destination: original.group, head: false });
         }
         for (const row of decorated) if (!row.isConnected) decorated.delete(row);
-        for (const place of placements.values()) place.count = 0;
+        for (const place of placements.values()) {
+            place.count = place.shown = 0;
+            place.query = place.filter.value.trim().toLowerCase();
+        }
         const requests = placements.get('requests');
         for (const entry of rows) {
             if (entry.head) continue;
@@ -243,7 +273,11 @@ export function assignedPanels(doc: Document, t: Text, move: Move) {
                 entry.destination = 'scene';
             }
             const group = placements.get(entry.destination);
-            if (group) group.count++;
+            if (group) {
+                group.count++;
+                entry.filtered = !!group.query && !textOf(row).toLowerCase().includes(group.query);
+                if (!entry.filtered) group.shown++;
+            }
             if (group?.target && origin !== entry.destination) {
                 if (!originals.has(row)) {
                     const anchor = doc.createComment('assigned vehicle');
@@ -260,18 +294,16 @@ export function assignedPanels(doc: Document, t: Text, move: Move) {
             group.filter.hidden = !source.scene && !source.driving;
             group.button.setAttribute('aria-expanded', String(group.open));
             group.button.toggleAttribute('data-active', !!group.count);
-            const title = group.count ? group.label + ' · ' + group.count : t('empty', { name: group.label });
-            if (title !== group.button.textContent) group.button.textContent = title;
+            const count = group.query ? t('native.unitMatches', { shown: group.shown, total: group.count }) : String(group.count);
+            unitHeading(group.button, group.count ? group.label : t('empty', { name: group.label }), group.count ? count : '');
         }
         let crew: number | undefined = 0;
-        for (const { row, origin, destination, head } of rows) {
+        for (const { row, origin, destination, head, filtered } of rows) {
             const place = placements.get(destination);
             if (!place) continue;
-            const query = place.filter.value.trim().toLowerCase();
-            const match = !query || head || textOf(row).toLowerCase().includes(query);
             row.dataset.mwaGroup = destination;
             row.style.setProperty('--mwa-order', String(place.rank + (head ? 1 : 2)));
-            row.toggleAttribute('data-mwa-hidden', !place.open || !!place.button.hidden || !match || (head && !place.count));
+            row.toggleAttribute('data-mwa-hidden', !place.open || !!place.button.hidden || filtered || (head && !place.shown));
             columnsFor(row, origin);
             decorated.add(row);
             if (!sim || head) continue;
@@ -326,7 +358,7 @@ export function assignedPanels(doc: Document, t: Text, move: Move) {
             button.hidden = !!item.hidden?.includes(key);
             const host = Object.assign(doc.createElement('div'), { className: 'mw-unit-source' });
             const group: Placement = { button, host, filter, item, rank: index * 4, open: !item.collapsed?.includes(key),
-                label: t('editor.label' + titleCase(key)), count: 0 };
+                label: t('editor.label' + titleCase(key)), count: 0, shown: 0, query: '' };
             button.style.order = String(group.rank);
             button.addEventListener('click', () => collapse(group));
             placements.set(key, group);

@@ -9,7 +9,7 @@ export const situationStyle = `
 .mw-live[data-panel=situation] { font-size:13px; overflow-wrap:anywhere; }
 .mw-sit-people { display:flex; flex-wrap:wrap; gap:4px; padding-block:4px; }
 .mw-sit-people span { padding:2px 6px; background:var(--lssr-surface); border:1px solid var(--lssr-line); font-size:12px; }
-.mw-sit-people [data-tone=miss], .mw-sit-short { color:var(--lssr-error); }
+.mw-sit-people [data-tone=miss], .mw-sit-short { color:var(--lssr-error-text); }
 .mw-sit-resource { padding:6px 0; }
 .mw-sit-line { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; }
 .mw-sit-line strong { margin-inline-start:auto; }

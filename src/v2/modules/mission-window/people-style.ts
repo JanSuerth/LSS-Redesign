@@ -11,7 +11,7 @@ export const peopleStyle = `
   border:1px solid var(--lssr-field); border-radius:var(--lssr-radius); min-width:24px; min-height:24px; height:auto; padding:2px 5px; }
 .mw-live .mwp-line input::placeholder { color:inherit; opacity:.85; }
 .mw-live :is(.mwp-line button,.mwp-commands button,.mwp-suggest):hover { background:var(--lssr-surface-2); }
-.mw-live :is(.mwp-line button,.mwp-line input,.mwp-commands button,.mwp-suggest):focus-visible { outline:2px solid var(--lssr-primary); }
+.mw-live :is(.mwp-line button,.mwp-line input,.mwp-commands button,.mwp-suggest):focus-visible { outline:2px solid var(--lssr-text); }
 .mw-live .mwp-line:has(> span:empty):not(:has(button:not([hidden]))) { display:none; }
 .mw-live .mwp-counts:empty { display:none; }
 .mw-live .mwp-line button[aria-pressed=true] { box-shadow:inset 0 -3px var(--lssr-primary); }

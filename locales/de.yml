@@ -13,7 +13,10 @@ lssr:
   channelWaiting: "Nightly ist ausgewählt. Bis eine neuere Nightly-Version verfügbar ist, läuft Stable."
   channelAutomatic: "Automatisch nach Modul-Updates suchen"
   channelCheck: "Nach Updates suchen"
-  channelNotes: "Änderungsprotokoll"
+  changelog: "Änderungsprotokoll"
+  changelogEmpty: "Diese Version enthält keine neuen Änderungen für Spieler."
+  changelogLink: "Release auf GitHub ansehen"
+  changelogAll: "Alle Releases auf GitHub"
   channelCurrent: "Du nutzt die aktuelle Version."
   channelChecking: "{name} wird geprüft …"
   channelReady: "{name} ist bereit. Lade die Seite neu, um zu wechseln."
@@ -157,6 +160,17 @@ sim:
     followups: Folgeeinsätze
     loading: Angaben zum Einsatztyp werden geladen…
     empty: Für diesen Einsatztyp sind keine Angaben verfügbar.
+  radar:
+    focus: "Zum Einsatz"
+    title: "Einsatzradar"
+    unattended: "Unbearbeitet"
+    missing: "Nachforderung"
+    patients: "Mit Patienten"
+    previous: "Vorheriger Treffer"
+    next: "Nächster Treffer"
+    choose: "Kategorie wählen"
+    empty: "Keine Treffer in der Liste"
+    position: "{group} · {current} von {total}"
   totals:
     - [Einsatz, Einsätze]
     - [Patient, Patienten]
@@ -301,6 +315,7 @@ missionWindow:
     simMode: "SimModus-Bedienung"
     openActions: "Offene Aktionen"
     vehicleMatch: "Passend"
+    expandCategories: "Alle Fahrzeugkategorien anzeigen"
     expandRules: "Alle AAO-Regeln anzeigen"
     match: "Passend"
     search: "Suche"
@@ -674,6 +689,7 @@ missionWindow:
     loadedLimit: "{count} Fahrzeuge geladen · Weitere verfügbar"
     openPatients: "Patienten mit offenem Bedarf"
     patientJump: "Patienten anzeigen"
+    unitMatches: "{shown} von {total}"
     unitSearch: "Eingesetzte Fahrzeuge suchen"
     recall: "Fahrzeuge zurückalarmieren? {name}"
   settings:

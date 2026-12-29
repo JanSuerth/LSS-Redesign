@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["Mission radar lets you jump between visible unattended missions, requests for additional units and missions with patients without changing the game's filters or sort order (#156)."]
+}

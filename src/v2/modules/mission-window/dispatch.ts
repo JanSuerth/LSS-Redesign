@@ -102,20 +102,24 @@ export function styleDispatch(doc: Document, body: HTMLElement, item: Item, t: T
         const style = item.buttonStyle === 'mixed' ? item.styles?.[key] ?? 'both' : item.buttonStyle;
         if (!style || style === 'text') continue;
         for (const node of body.querySelectorAll<HTMLElement>(selector)) {
-            const attrs = ['title', 'aria-label', 'data-mw-icon', 'data-mw-short'].map(attr => [attr, node.getAttribute(attr)] as const);
-                        const name = node.getAttribute('aria-label') || node.title || node.textContent?.trim() || t('option.' + key);
-            node.dataset.mwIcon = key;
+            // Rewriting even an identical aria-label transfers ownership away from the names module.
+            const set = (attr: string, value: string) => {
+                const previous = node.getAttribute(attr);
+                if (previous === value) return;
+                node.setAttribute(attr, value);
+                clean.push(() => {
+                    if (node.getAttribute(attr) !== value) return;
+                    if (previous === null) node.removeAttribute(attr);
+                    else node.setAttribute(attr, previous);
+                });
+            };
+            set('data-mw-icon', key);
             if (style === 'icons' || (key === 'firstResponder' && item.buttonStyle === 'mixed')) {
-                node.dataset.mwShort = style === 'icons' ? '' : 'FR';
-                node.title = name;
-                node.setAttribute('aria-label', name);
+                const name = node.getAttribute('aria-label') || node.title || node.textContent?.trim() || t('option.' + key);
+                set('data-mw-short', style === 'icons' ? '' : 'FR');
+                set('title', name);
+                set('aria-label', name);
             }
-            clean.push(() => {
-                for (const [attr, value] of attrs) {
-                    if (value === null) node.removeAttribute(attr);
-                    else node.setAttribute(attr, value);
-                }
-            });
         }
     }
     const [main, share] = body.querySelectorAll<HTMLButtonElement>(controls.firstResponder);

@@ -13,7 +13,10 @@ lssr:
   channelWaiting: "Nightly is selected. Stable runs until a newer Nightly is available."
   channelAutomatic: "Automatically check for module updates"
   channelCheck: "Check for updates"
-  channelNotes: "Changelog"
+  changelog: "Changelog"
+  changelogEmpty: "No new player-facing changes in this release."
+  changelogLink: "View release on GitHub"
+  changelogAll: "All releases on GitHub"
   channelCurrent: "You are up to date."
   channelChecking: "Checking {name}…"
   channelReady: "{name} is ready. Reload the page to switch."
@@ -157,6 +160,17 @@ sim:
     followups: Follow-up missions
     loading: Loading mission type details…
     empty: No details available for this mission type.
+  radar:
+    focus: "Focus mission"
+    title: "Mission radar"
+    unattended: "Unattended"
+    missing: "Missing units"
+    patients: "With patients"
+    previous: "Previous match"
+    next: "Next match"
+    choose: "Choose a category"
+    empty: "No matches in the list"
+    position: "{group} · {current} of {total}"
   totals:
     - [mission, missions]
     - [patient, patients]
@@ -301,6 +315,7 @@ missionWindow:
     simMode: "SimModus controls"
     openActions: "Pending actions"
     vehicleMatch: "Matching"
+    expandCategories: "Show all vehicle categories"
     expandRules: "Show all dispatch rules"
     match: "Available rules only"
     search: "Search"
@@ -674,6 +689,7 @@ missionWindow:
     loadedLimit: "{count} vehicles loaded · More available"
     openPatients: "Patients with unmet needs"
     patientJump: "Show patients"
+    unitMatches: "{shown} of {total}"
     unitSearch: "Search assigned vehicles"
     recall: "Recall vehicles? {name}"
   settings:

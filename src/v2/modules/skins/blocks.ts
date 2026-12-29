@@ -142,12 +142,26 @@ ${heads} > :is(.btn-group.pull-right, .flex-row) { order: 2; margin-inline-start
 body[data-lssr-skin] #radio_panel_heading > .flex-row { flex: 1; align-items: center; }
 body[data-lssr-skin] #building_panel_heading > #building-list-header-title { flex: 1 1 auto; }
 body[data-lssr-skin] #building-list-header-buttons { display: flex; flex-wrap: wrap; gap: 4px; }
-body[data-lssr-skin] #building-list-header-buttons > .btn { float: none; margin: 0; }
+/* Bootstrap's clearfix would occupy two extra slots in this flex row. */
+body[data-lssr-skin] #building-list-header-buttons::before,
+body[data-lssr-skin] #building-list-header-buttons::after { content: none; }
+body[data-lssr-skin] #building-list-header-buttons > .btn { float: none; margin: 0; min-height: 24px; }
+@container (width < 340px) {
+    /* Only the title row needs the 28px reserved for the desktop grip. Keep it clear even without a search box. */
+    #lssr-desktop .lssr-stack:not([data-stacked]) .lssr-headed:has(> #building-list-header-buttons.header-is-wrapped)
+        > #building-list-header-title { min-height: 24px; align-content: center; }
+    #lssr-desktop .lssr-stack:not([data-stacked]) .lssr-headed:has(> #building-list-header-title)
+        > #building-list-header-buttons.header-is-wrapped {
+        order: 3; margin-left: -28px; flex-basis: calc(100% + 28px); max-width: calc(100% + 28px); }
+}
+body[data-lssr-skin] #building-list-header-buttons.header-is-wrapped > .btn-xs {
+    flex: 1 1 min-content; white-space: normal;
+    padding: 3px; font-size: 12px; line-height: 16px; }
 body[data-lssr-skin] #building-list-header-search { flex: 0 1 150px; }
 body[data-lssr-skin] #building-list-header-search .search-station-input { float: none; width: 100%; min-width: 80px; margin: 0; }
 
 /* The stations' type filters: a row of tab-look toggles under the head, one line high per row (the game's "Show all"
-   sits in the middle of its row). A shown type is underlined, a hidden one muted, as the mission type tabs. */
+   sits in the middle of its row). Use a fixed weight so changing the selection never moves the next filter. */
 body[data-lssr-skin] #buildings_outer #btn-group-building-select {
     display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; margin: -15px -15px 0; padding: 0 8px;
     border-bottom: 1px solid var(--lssr-line); }
@@ -156,11 +170,18 @@ body[data-lssr-skin] #building_panel_body:not(.panel-body) #btn-group-building-s
 body[data-lssr-skin] #building_panel_body > * + #btn-group-building-select { margin-top: 0; }
 body[data-lssr-skin] #buildings_outer #btn-group-building-select > .building_selection {
     flex: none; min-height: 30px; margin: 0 0 -1px; padding: 5px 8px 3px; border: 0; border-bottom: 2px solid transparent;
-    border-radius: 0; background: transparent; color: var(--lssr-muted); font: 400 12px/20px var(--lssr-font); float: none; }
+    border-radius: 0; background: transparent; color: var(--lssr-muted); font: 500 12px/20px var(--lssr-font); float: none; text-decoration: none; }
 body[data-lssr-skin] #buildings_outer #btn-group-building-select > .building_selection.btn-success {
-    border-bottom-color: var(--lssr-primary); color: var(--lssr-text); font-weight: 600; }
-body[data-lssr-skin] #buildings_outer #btn-group-building-select > .building_selection:is(:hover, :focus-visible) {
+    border-bottom-color: var(--lssr-info-text); color: var(--lssr-text);
+    background: color-mix(in oklab, var(--lssr-info-text) 8%, transparent); }
+body[data-lssr-skin] #buildings_outer #btn-group-building-select > .building_selection:not(.btn-success):is(:hover, :focus-visible) {
     background: color-mix(in oklab, var(--lssr-text) 8%, transparent); color: var(--lssr-text); }
+body[data-lssr-skin] #buildings_outer #btn-group-building-select > .building_selection:focus-visible {
+    outline: 2px solid currentColor; outline-offset: -3px; }
+@media (forced-colors: active) {
+    body[data-lssr-skin] #buildings_outer #btn-group-building-select > .building_selection:not(.btn-success) {
+        border-bottom: 0; padding-bottom: 5px; }
+}
 body[data-lssr-skin] #buildings_outer #btn-group-building-select > :not(.building_selection) { margin: 0 0 0 auto; float: none; }
 /* A station's name takes the room beside its Details button and wraps there, instead of running over the next row. */
 body[data-lssr-skin] #building_list .building_list_caption > .flex-row { flex: 1 1 auto; min-width: 0; align-items: center; }
@@ -235,9 +256,13 @@ ${replyForm} .input-group-addon > .btn {
     min-height: var(--lssr-size-control); padding: 4px 12px; color: var(--lssr-on-primary);
     font: 600 13px/1.4 var(--lssr-font); text-shadow: none;
 }
+@media (forced-colors: active) {
+    ${replyForm} .input-group-addon > .btn:not(:focus-visible) { outline: 1px solid ButtonText; outline-offset: -1px; }
+}
 ${replyForm} :focus-visible, ${replies} a:focus-visible {
     position: relative; z-index: 3; outline: 2px solid var(--lssr-info-text); outline-offset: 1px;
 }
+${replyForm} .input-group-addon > .btn:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
 ${replies} { list-style: none; margin: 0 0 10px; padding: 0; font-variant-numeric: tabular-nums; }
 ${replies} > li { padding: 5px 8px; border-bottom: 1px solid var(--lssr-line); }
 ${replies} a:not(.btn) { color: var(--lssr-info-text); text-decoration: underline; }
@@ -251,12 +276,17 @@ ${assigned} > thead > tr > th {
     padding: 4px 6px; background-color: var(--lssr-surface-2); color: var(--lssr-text);
     border-bottom: 1px solid var(--lssr-line); text-align: start;
 }
+/* The mission window moves these tables into a grid with its own cell padding. */
+${assigned} > thead > tr > th.tablesorter-header:not(.sorter-false),
+${simMission} #mw-area .mw-unit-source :is(#mission_vehicle_driving, #mission_vehicle_at_mission) th.tablesorter-header:not(.sorter-false) {
+    padding-inline-end: 22px;
+}
 ${assigned} th .tablesorter-header-inner > img:only-child {
     vertical-align: middle; background: var(--lssr-on-primary); border-radius: var(--lssr-radius);
 }
 ${assigned} > tbody > tr > td {
     padding: 3px 6px; vertical-align: middle; border-bottom: 1px solid var(--lssr-line);
-    overflow-wrap: anywhere;
+    background-color: var(--lssr-surface); overflow-wrap: anywhere;
 }
 ${assigned} .short-name { min-width: 0; white-space: normal; text-wrap: balance; }
 ${assigned} a:not(.btn) { color: var(--lssr-info-text); }

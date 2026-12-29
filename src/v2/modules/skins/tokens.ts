@@ -16,8 +16,8 @@ export const skinTokens = [
     'field', // control borders
     'link',
     'primary', 'on-primary', // accent and the text on it; also the focus ring
-    'success', 'on-success',
-    'error', 'on-error',
+    'success', 'on-success', 'success-text',
+    'error', 'on-error', 'error-text',
     'warning', 'on-warning', 'warning-text', // warning-text: the accent as text on a surface
     'info', 'on-info', 'info-text',
     'responder', 'on-responder', // blue across skins, distinct from alliance sharing
@@ -50,8 +50,8 @@ const drkLight: TokenSet = {
     text: '#554f4a', muted: '#595959', line: '#d9d9d9', field: '#767676', link: '#002d55',
     primary: '#e60005', 'on-primary': '#ffffff',
     responder: '#165ca8', 'on-responder': '#ffffff',
-    success: '#00784b', 'on-success': '#ffffff',
-    error: '#a51e0f', 'on-error': '#ffffff',
+    success: '#00784b', 'on-success': '#ffffff', 'success-text': '#006039',
+    error: '#a51e0f', 'on-error': '#ffffff', 'error-text': '#a51e0f',
     warning: '#f59100', 'on-warning': '#000000', 'warning-text': '#804600',
     info: '#002d55', 'on-info': '#ffffff', 'info-text': '#002d55',
     font: drkFont, radius: '2px',
@@ -61,8 +61,8 @@ const drkDark: TokenSet = {
     text: '#ffffff', muted: '#c5d6e5', line: '#42607a', field: '#8faac2', link: '#92d5ff',
     primary: '#ff8177', 'on-primary': '#000000',
     responder: '#92d5ff', 'on-responder': '#000000',
-    success: '#65dbab', 'on-success': '#000000',
-    error: '#ff9999', 'on-error': '#000000',
+    success: '#65dbab', 'on-success': '#000000', 'success-text': '#65dbab',
+    error: '#ff9999', 'on-error': '#000000', 'error-text': '#ff9999',
     warning: '#f59100', 'on-warning': '#000000', 'warning-text': '#ffc266',
     info: '#92d5ff', 'on-info': '#002d55', 'info-text': '#92d5ff',
     font: drkFont, radius: '2px',
@@ -70,18 +70,18 @@ const drkDark: TokenSet = {
 
 export const skins: readonly Skin[] = [
     {
-        // The game's own colours (its Bootstrap 3 palette and its dark theme) and font. Nothing of the game changes.
+        // The game's own colours (its Bootstrap 3 palette and its dark theme) and font. Use dark ink on the bright status fills.
         id: 'game',
         restyle: false,
         light: {
             page: '#fafafa', surface: '#fff', 'surface-2': '#f5f5f5', 'surface-3': '#e8e8e8',
-            text: '#333', muted: '#777', line: '#ddd', field: '#ccc', link: '#337ab7',
+            text: '#333', muted: '#606060', line: '#ddd', field: '#ccc', link: '#337ab7',
             primary: '#337ab7', 'on-primary': '#fff',
             responder: '#337ab7', 'on-responder': '#fff',
-            success: '#5cb85c', 'on-success': '#fff',
-            error: '#d9534f', 'on-error': '#fff',
-            warning: '#f0ad4e', 'on-warning': '#fff', 'warning-text': '#8a6d3b',
-            info: '#5bc0de', 'on-info': '#fff', 'info-text': '#31708f',
+            success: '#5cb85c', 'on-success': '#111', 'success-text': '#25682a',
+            error: '#d9534f', 'on-error': '#111', 'error-text': '#a52a26',
+            warning: '#f0ad4e', 'on-warning': '#111', 'warning-text': '#7b6135',
+            info: '#5bc0de', 'on-info': '#111', 'info-text': '#2f6c89',
             font: gameFont, radius: '4px',
         },
         dark: {
@@ -89,10 +89,10 @@ export const skins: readonly Skin[] = [
             text: '#fff', muted: '#ddd', line: '#3a3a3a', field: '#252525', link: '#5bc0de',
             primary: '#337ab7', 'on-primary': '#fff',
             responder: '#337ab7', 'on-responder': '#fff',
-            success: '#5cb85c', 'on-success': '#fff',
-            error: '#e74c3c', 'on-error': '#fff',
-            warning: '#f0ad4e', 'on-warning': '#fff', 'warning-text': '#f0ad4e',
-            info: '#3498db', 'on-info': '#fff', 'info-text': '#5bc0de',
+            success: '#5cb85c', 'on-success': '#111', 'success-text': '#a7f1a7',
+            error: '#e74c3c', 'on-error': '#111', 'error-text': '#ffc1b9',
+            warning: '#f0ad4e', 'on-warning': '#111', 'warning-text': '#f3bd70',
+            info: '#3498db', 'on-info': '#111', 'info-text': '#87d1e7',
             font: gameFont, radius: '4px',
         },
     },
@@ -106,10 +106,10 @@ export const skins: readonly Skin[] = [
             line: '#0000001a', field: '#00000030', link: '#1c5dc5',
             primary: '#1c5dc5', 'on-primary': '#f3f5f9',
             responder: '#1c5dc5', 'on-responder': '#f3f5f9',
-            success: '#107823', 'on-success': '#f3f6f3',
-            error: '#bc001c', 'on-error': '#f9f4f3',
+            success: '#107823', 'on-success': '#f3f6f3', 'success-text': '#0c671f',
+            error: '#bc001c', 'on-error': '#f9f4f3', 'error-text': '#bc001c',
             warning: '#c87c00', 'on-warning': '#1e0d00', 'warning-text': '#824800',
-            info: '#007aa6', 'on-info': '#f1f6f8', 'info-text': '#005680',
+            info: '#007aa6', 'on-info': '#fff', 'info-text': '#005680',
             font: '"Noto Sans", system-ui, sans-serif', radius: '2px',
         },
         dark: {
@@ -119,8 +119,8 @@ export const skins: readonly Skin[] = [
             line: '#ffffff12', field: '#ffffff33', link: '#00bafe',
             primary: '#2f73a7', 'on-primary': '#f6f9fd',
             responder: '#2f73a7', 'on-responder': '#f6f9fd',
-            success: '#00d390', 'on-success': '#030903',
-            error: '#ff6266', 'on-error': '#000000',
+            success: '#00d390', 'on-success': '#030903', 'success-text': '#00d390',
+            error: '#ff6266', 'on-error': '#000000', 'error-text': '#ff6266',
             warning: '#fcb700', 'on-warning': '#0c0601', 'warning-text': '#fcb700',
             info: '#00bafe', 'on-info': '#01090e', 'info-text': '#00bafe',
             font: '"Noto Sans", system-ui, sans-serif', radius: '2px',
@@ -154,12 +154,12 @@ export const skins: readonly Skin[] = [
         light: {
             ...drkLight, page: '#f0f0f0', 'surface-2': '#f0f0f0', 'surface-3': '#e5e5e5',
             text: '#000000', line: '#b2b2b2', link: '#005c39', primary: '#00784b',
-            success: '#305f16', info: '#005c39', 'info-text': '#005c39',
+            success: '#305f16', 'success-text': '#305f16', info: '#005c39', 'info-text': '#005c39',
         },
         dark: {
             ...drkDark, page: '#0d1914', surface: '#152720', 'surface-2': '#19382b', 'surface-3': '#244638',
             muted: '#c2d6ca', line: '#486457', field: '#96b5a6', link: '#91e6bf', primary: '#65dbab',
-            success: '#b1e286', info: '#91e6bf', 'on-info': '#000000', 'info-text': '#91e6bf',
+            success: '#b1e286', 'success-text': '#b1e286', info: '#91e6bf', 'on-info': '#000000', 'info-text': '#91e6bf',
         },
     },
 ];

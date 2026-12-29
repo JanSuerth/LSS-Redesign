@@ -3,6 +3,7 @@
 // are no longer wanted are removed. Changes are gathered into one pass per frame.
 
 export type Want = (node: Element, attribute: string, value: string) => void;
+type Overridden = (node: Element, attribute: string) => boolean;
 type Observe = (node: Element | null | undefined, deep?: boolean) => void;
 
 const attributeFilter = ['class', 'style', 'src', 'href', 'role', 'alt', 'title', 'aria-label', 'aria-labelledby',
@@ -13,7 +14,7 @@ const attributeFilter = ['class', 'style', 'src', 'href', 'role', 'alt', 'title'
  * subtree, text and attributes, or just added and removed children. The return value removes
  * the names this module wrote that are still present.
  */
-export function keepNames(doc: Document, collect: (want: Want) => void, watch: (observe: Observe) => void): () => void {
+export function keepNames(doc: Document, collect: (want: Want, overridden: Overridden) => void, watch: (observe: Observe) => void): () => void {
     // What was written, by node and attribute.
     const written = new Map<Element, Map<string, string>>();
     // Attributes someone else changed after they were written.
@@ -42,7 +43,7 @@ export function keepNames(doc: Document, collect: (want: Want) => void, watch: (
             const attributes = wanted.get(node);
             if (attributes) attributes.set(attribute, value);
             else wanted.set(node, new Map([[attribute, value]]));
-        });
+        }, (node, attribute) => foreign.get(node)?.has(attribute) ?? false);
         // Give up what others changed, and remove names no longer needed.
         for (const [node, attributes] of written) {
             for (const [attribute, value] of attributes) {

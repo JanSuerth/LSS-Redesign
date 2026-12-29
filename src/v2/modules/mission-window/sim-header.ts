@@ -60,7 +60,10 @@ ${scope} .mw-sim-number { font-family:var(--mw-mono); border-inline-end:1px soli
 ${scope} .mw-sim-meta { display:block; align-self:center; max-width:19ch; padding:0 8px; font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--lssr-muted); }
 ${scope} #mission_progress_info.mw-waiting { padding-inline:6px; font-size:12px; text-wrap:balance; }
 ${scope} #mission_progress_info > :is(.mission_header_info_progress,span) { margin-inline:0; }
-${scope} > .mission_header_info > .mw-navigation :is(.btn,button,a)[data-mw-nav] { padding-inline:6px; }
+${scope} > .mission_header_info > .mw-navigation :is(.btn,button,a)[data-mw-nav] {
+    min-width:24px; justify-content:center; padding-inline:6px; }
+${scope} > .mission_header_info > .mw-navigation [data-mw-nav]:focus-visible {
+    outline:2px solid currentColor; outline-offset:-3px; }
 /* Live links use generated labels, while the editor and delegated controls use spans.
    Keep the direction in the accessible name and leave both arrows and counters in flow. */
 @media (max-width:1240px) {
@@ -134,7 +137,8 @@ ${scope} .mw-sim-rail { display:none; }
         text-align:center; font:700 11px/16px var(--lssr-font); font-variant-numeric:tabular-nums;
         color:var(--lssr-on-error); background:var(--lssr-error); border-radius:var(--lssr-radius); }
     ${scope} .mw-sim-rail button:is(:hover,[aria-expanded=true]) { background:var(--lssr-surface-3); }
-    ${scope} .mw-sim-rail button:focus-visible { outline:2px solid var(--lssr-primary); }
+    ${scope} .mw-sim-rail button[aria-expanded=true] { color:var(--lssr-text); }
+    ${scope} .mw-sim-rail button:focus-visible { outline:2px solid var(--lssr-text); }
     ${scope} .mw-sim-left { display:none; }
     ${scope} .mw-sim-left[data-open] { display:grid; position:absolute; inset:0 auto 0 48px;
         z-index:5; width:min(360px,80vw); box-shadow:8px 0 24px #0004; }
@@ -176,7 +180,6 @@ export function simHeader(doc: Document, header: HTMLElement, tree: HTMLElement,
     const columns = simColumns(tree, layout, t);
     if (!columns) return () => {};
     const { frame, left } = columns;
-    left.id = 'mw-sim-left';
     const general = header.querySelector<HTMLElement>('#mission_general_info');
     const anchor = doc.createComment('mission title');
     if (general) {
@@ -224,13 +227,59 @@ export function simHeader(doc: Document, header: HTMLElement, tree: HTMLElement,
     if (units) observer.observe(units, { childList: true, subtree: true, attributeFilter: ['data-mwa-group'] });
     update();
 
+    const stopRail = simRail(frame, left, t);
+    return () => {
+        observer.disconnect();
+        stopRail();
+        if (general) anchor.replaceWith(general);
+        clearFacts();
+        state.remove();
+        delete stage.dataset.tone;
+    };
+}
+
+export function simRail(frame: HTMLElement, left: HTMLElement, t: Text) {
+    const doc = frame.ownerDocument;
+    const preview = frame.closest('.lssr-mw-editor');
+    left.id ||= preview ? 'mwe-sim-left' : 'mw-sim-left';
     const rail = Object.assign(doc.createElement('div'), { className: 'mw-sim-rail' });
     frame.prepend(rail);
     let active: HTMLButtonElement | undefined;
+    let opener: HTMLButtonElement | undefined;
+    // Observe the rail only while open. Its container can widen without a window resize.
+    const resize = new ResizeObserver(entries => {
+        if (!entries[0].contentRect.width) close();
+    });
     const close = () => {
+        resize.disconnect();
         active?.setAttribute('aria-expanded', 'false');
         active = undefined;
         left.removeAttribute('data-open');
+    };
+    const focusSection = (section: HTMLElement, activate: boolean) => {
+        // Custom layouts can nest tab groups. Activate only our own tab buttons.
+        let target = section;
+        for (let view: HTMLElement | null = section; view && view !== left; view = view.parentElement) {
+            if (!view.matches('[data-mw-path][role=tabpanel]')) continue;
+            const tab = view.parentElement?.querySelector<HTMLButtonElement>(
+                ':scope > .mw-tabbar > button[aria-controls="' + view.id + '"]');
+            if (!tab) continue;
+            if (activate && view.hidden) tab.click();
+            if (view.hidden) target = tab.parentElement!.querySelector<HTMLElement>('[aria-selected=true]') ?? tab;
+            else if (view === section) target = tab;
+        }
+        if (target === section && !section.hasAttribute('tabindex')) section.tabIndex = -1;
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: 'nearest' });
+    };
+    // Include shortcuts added by live counters. Resizing must not activate a different tab.
+    const focusColumn = (event: FocusEvent) => {
+        if (event.relatedTarget || rail.getClientRects().length || !left.getClientRects().length) return;
+        const button = event.target;
+        if (!(button instanceof HTMLButtonElement)) return;
+        opener = button;
+        const section = left.querySelector<HTMLElement>('.mw-panel[data-panel=' + button.dataset.rail + ']');
+        focusSection(section ?? left, false);
     };
     for (const [panel, icon] of [['info', 'ⓘ'], ['missing', '✓'], ['help', '?'], ['care', '♟'], ['situation', '▥']]) {
         const section = left.querySelector<HTMLElement>('.mw-panel[data-panel=' + panel + ']');
@@ -246,15 +295,24 @@ export function simHeader(doc: Document, header: HTMLElement, tree: HTMLElement,
             close();
             if (!toggle) return;
             active = button;
+            opener = button;
             button.setAttribute('aria-expanded', 'true');
             left.setAttribute('data-open', '');
-            const target = section.closest<HTMLElement>('.mw-tabs') ?? section;
-            target.tabIndex = -1;
-            target.focus({ preventScroll: true });
-            target.scrollIntoView({ block: 'nearest' });
+            resize.observe(rail);
+            focusSection(section, true);
         };
         rail.append(button);
     }
+    // At the narrow breakpoint the browser blurs the hidden column without
+    // choosing a new focus target. Keep the keyboard in the same part of the UI.
+    const returnFocus = (event: FocusEvent) => {
+        if (!event.relatedTarget && !left.getClientRects().length && rail.getClientRects().length) {
+            const target = opener && rail.contains(opener) && !opener.hidden
+                ? opener : rail.querySelector<HTMLButtonElement>('button:not([hidden]):enabled');
+            target?.focus({ preventScroll: true });
+        }
+    };
+    const boundary = preview ? frame : doc;
     const outside = (event: Event) => {
         if (active && event.target instanceof Node && !rail.contains(event.target) && !left.contains(event.target)) close();
     };
@@ -266,16 +324,16 @@ export function simHeader(doc: Document, header: HTMLElement, tree: HTMLElement,
         close();
     };
     frame.addEventListener('keydown', escape);
-    doc.addEventListener('pointerdown', outside);
-    doc.addEventListener('focusin', outside);
+    rail.addEventListener('focusout', focusColumn);
+    left.addEventListener('focusout', returnFocus);
+    boundary.addEventListener('pointerdown', outside);
+    boundary.addEventListener('focusin', outside);
     return () => {
-        observer.disconnect();
-        doc.removeEventListener('pointerdown', outside);
-        doc.removeEventListener('focusin', outside);
+        resize.disconnect();
+        rail.removeEventListener('focusout', focusColumn);
+        left.removeEventListener('focusout', returnFocus);
+        boundary.removeEventListener('pointerdown', outside);
+        boundary.removeEventListener('focusin', outside);
         frame.removeEventListener('keydown', escape);
-        if (general) anchor.replaceWith(general);
-        clearFacts();
-        state.remove();
-        delete stage.dataset.tone;
     };
 }

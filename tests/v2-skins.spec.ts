@@ -213,6 +213,28 @@ for (const theme of ['light', 'dark']) {
     });
 }
 
+test('SimModus counts the US patient total and follows native text updates (#113)', async ({ page }) => {
+    await page.goto('https://game.test/?lang=en');
+    const row = page.locator('.missionSideBarEntry > .panel').first();
+    const foot = page.locator('.lssr-list-foot');
+    await expect(foot).toContainText('0 patients');
+    await row.locator('.panel-body').evaluate(body => {
+        body.insertAdjacentHTML('beforeend', '<div id="mission_patients_sample">15 Patient - 7 Untreated patients</div>');
+    });
+    const holder = row.locator('#mission_patients_sample');
+    await expect(row).toHaveAttribute('data-lssr-patients', '15');
+    await expect(foot).toContainText('15 patients');
+    await holder.evaluate(node => { (node.firstChild as Text).data = '12 Patients - 4 Untreated patients'; });
+    await expect(foot).toContainText('12 patients');
+    await holder.evaluate(node => { node.innerHTML = '<div id="mission_patient_summary_sample"><strong>3 Patients</strong></div>'; });
+    await expect(foot).toContainText('3 patients');
+    await holder.evaluate(node => { node.innerHTML = '<div id="patient_sample">2 Patients requested transport</div>'; });
+    await expect(foot).toContainText('1 patient');
+    await holder.evaluate(node => { node.textContent = '4 Untreated patients'; });
+    await expect(row).not.toHaveAttribute('data-lssr-patients');
+    await expect(foot).toContainText('0 patients');
+});
+
 test('SimModus follows the native mission order across state changes and sorting', async ({ page }) => {
     await page.goto('https://game.test/?lang=en');
     const sort = page.locator('.lssr-list-tools #missions-sortable-select');
@@ -292,6 +314,9 @@ for (const theme of ['light', 'dark'] as const) {
         await page.getByRole('dialog', { name: 'LSS-Redesign' }).getByRole('tab', { name: 'Skins' }).click();
         for (const skin of skins.filter(skin => skin.restyle)) {
             await page.locator(`#lssr-skin-${skin.id}`).check();
+            await expect(page.locator('#missions_outer .lssr-list-tools #search_input_field_missions')).toHaveCount(1);
+            await expect(page.locator('#missions_outer .lssr-list-foot')).toContainText('1 mission');
+            await expect(page.locator('.missionSideBarEntry > .panel').first()).toHaveCSS('display', 'grid');
             const surface = await body.evaluate(node => getComputedStyle(node).getPropertyValue('--lssr-surface').trim());
             expect(surface, skin.id).toBe(skin[theme].surface);
             expect(await background(page, '#lssr-window')).toBe(await resolved(page, 'surface'));
@@ -309,4 +334,45 @@ test('a press on a native control in the SimModus list still reaches the game on
     await expect(page.locator('#missions_outer .lssr-list-tools')).toBeVisible();
     await page.getByRole('button', { name: 'Native mission control' }).click();
     expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
+});
+
+test('a wrapped station header keeps both creation links together at laptop width', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 690 });
+    await page.goto('https://game.test/?lang=de');
+    const head = page.locator('#building_panel_heading');
+    await page.addStyleTag({ content: '.btn-group::before, .btn-group::after { display: table; content: " "; }' });
+    await head.evaluate(node => {
+        node.classList.add('panel-heading', 'big_map_window_head');
+        node.innerHTML = `<div id="building-list-header-title">Gebäude</div>
+            <div id="building-list-header-buttons" class="btn-group header-is-wrapped" style="order:3">
+                <a class="btn btn-xs btn-default" href="#new">Neues Gebäude bauen</a>
+                <a class="btn btn-xs btn-default" href="#poi">Neuen POI platzieren</a>
+            </div>
+            <div id="building-list-header-search" class="flex-row"><input class="search-station-input" aria-label="Suche"></div>`;
+    });
+    await page.locator('#lssr-desktop .lssr-edit').click();
+    const grip = page.locator('.lssr-stack[data-active=buildings] > .lssr-handle');
+    await expect.poll(async () => {
+        const handle = (await grip.boundingBox())!;
+        const title = (await head.locator('#building-list-header-title').boundingBox())!;
+        return Math.abs(handle.y + handle.height / 2 - title.y - title.height / 2);
+    }).toBeLessThan(2);
+    const links = head.locator('a');
+    // Keep the controls together even when wider font metrics require two-line labels.
+    for (const spacing of ['normal', '1px']) {
+        await head.locator('#building-list-header-buttons').evaluate((node, value) => {
+            node.style.letterSpacing = value;
+        }, spacing);
+        const [building, poi] = await links.evaluateAll(nodes => nodes.map(node => {
+            const { top, height } = node.getBoundingClientRect();
+            return { top, height, clipped: node.scrollWidth > node.clientWidth };
+        }));
+        expect(poi.top).toBe(building.top);
+        const handle = (await grip.boundingBox())!;
+        expect(building.top).toBeGreaterThanOrEqual(handle.y + handle.height);
+        for (const link of [building, poi]) {
+            expect(link.height).toBeGreaterThanOrEqual(24);
+            expect(link.clipped).toBe(false);
+        }
+    }
 });

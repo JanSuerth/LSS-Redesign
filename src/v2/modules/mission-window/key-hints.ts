@@ -1,3 +1,4 @@
+import type { Text } from './types.ts';
 import { storeFor } from '../../core/storage.ts';
 import { hotkeyKey, hotkeyOf } from '../first-responder/settings.ts';
 
@@ -14,7 +15,7 @@ const bindings = [
 ] as const;
 const attribute = 'aria-keyshortcuts';
 
-export function keyHints(doc: Document, tree: HTMLElement) {
+export function keyHints(doc: Document, tree: HTMLElement, t: Text) {
     const stage = tree.closest('.mw-stage')!;
     const defaults = [...doc.scripts].some(script => /\bfunction\s+checkCombinations\s*\(/u.test(script.textContent ?? ''));
     const responder = '.lssr-first-responder > button:first-child';
@@ -38,7 +39,10 @@ export function keyHints(doc: Document, tree: HTMLElement) {
         if (!key) return;
         const title = node.getAttribute('title');
         const value = node instanceof HTMLInputElement ? node.value : node.textContent ?? '';
-        const label = title || node.getAttribute('aria-label') || value.trim();
+        // A newly inserted icon link may not have received its accessible name yet.
+        const label = title || node.getAttribute('aria-label') || value.trim()
+            || (node.matches('.alert_next_alliance') ? t('option.alliance')
+                : node.matches('.alert_next, #alert_next_btn') ? t('option.next') : '');
         const text = label.endsWith('(' + key + ')') ? label : (label + ' (' + key + ')').trim();
         original.set(node, { title, hint: text, key: node.hasAttribute(attribute) ? '' : key });
         if (title !== text) node.title = text;

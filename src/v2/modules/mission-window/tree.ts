@@ -11,7 +11,7 @@ const css = `
 .mw-split { display:grid; gap:5px; overflow:auto; }
 .mw-tree,.mw-tabs { container-type:inline-size; }
 .mw-panel[data-panel=dispatch] > .mw-live { flex:none; }
-.mw-tree [role=tabpanel]:focus-visible { outline:2px solid var(--lssr-primary); outline-offset:-2px; }
+.mw-tree :is([role=tabpanel],.mw-panel):focus-visible { outline:2px solid var(--lssr-text); outline-offset:-2px; }
 .mw-tabs { display:flex; flex-direction:column; gap:0; overflow:hidden; }
 .mw-tabs > [data-mw-path] { flex:1 1 0; }
 .mw-tabs[data-edge=bottom] { flex-direction:column-reverse; }
@@ -24,8 +24,19 @@ const css = `
     background:transparent; color:inherit; border:0; border-bottom:3px solid transparent;
     font:500 13px/1.4 var(--lssr-font); padding:7px 8px; min-height:32px; min-width:32px; cursor:pointer; }
 .mw-tabbar > button:hover { background:var(--lssr-surface-2); }
-.mw-tabbar > button[aria-selected=true] { border-color:var(--lssr-primary); font-weight:bold; background:var(--lssr-surface-2); }
-.mw-tabbar > button:focus-visible { outline:2px solid var(--lssr-primary); outline-offset:-3px; }
+/* Draw the selection on the pane side without moving the label or replacing the focus outline. */
+.mw-tabbar { --mw-indicator:0 0 3px; }
+.mw-tabs[data-edge=bottom] > .mw-tabbar { --mw-indicator:3px 0 0; }
+.mw-tabs[data-edge=left] > .mw-tabbar { --mw-indicator:0 3px 0 0; }
+.mw-tabs[data-edge=right] > .mw-tabbar { --mw-indicator:0 0 0 3px; }
+.mw-tabbar > button[aria-selected=true] { position:relative; font-weight:bold; background:var(--lssr-surface-2); }
+.mw-tabbar > button[aria-selected=true]::after, .mw-sim-rail > button[aria-expanded=true]::after {
+    content:""; position:absolute; inset:0; pointer-events:none; border-style:solid;
+    border-width:var(--mw-indicator,0 0 0 3px); border-color:color-mix(in srgb,var(--lssr-primary) 65%,var(--lssr-text)); }
+@media (forced-colors:active) {
+    .mw-tabbar > button[aria-selected=true]::after, .mw-sim-rail > button[aria-expanded=true]::after { border-color:Highlight; }
+}
+.mw-tabbar > button:focus-visible { outline:2px solid var(--lssr-text); outline-offset:-3px; }
 .mw-tabbar [data-mode=icons] > .mw-tab-label { display:none; }
 @media (max-width:1199px) { .mw-tabbar [data-mode=responsive] > .mw-icon + .mw-tab-label { display:none; } }
 .mw-panel { position:relative; display:flex; flex-direction:column; overflow:auto; scrollbar-width:thin;
@@ -54,6 +65,11 @@ const css = `
 @container (min-width:610px) {
     .mw-stage:not([data-sim-mode]) .mw-tabbar [data-mode=responsive] > .mw-icon + .mw-tab-label { display:inline; }
 }
+/* Reserve the sticky heading when tabbing back to an earlier control in a scrolled panel. */
+.mw-stage:not([data-sim-mode]) #mw-area .mw-panel:not([role=tabpanel],[data-panel=vehicles],[data-panel=selection],[data-panel=dispatch]) {
+    scroll-padding-top:var(--mw-heading); }
+/* Leave room either side of a focused owner link in horizontally scrolling tables. */
+.mw-stage #mw-area .mw-panel[data-panel=assigned] { scroll-padding-inline:min(30%,80px); }
 .mw-stage:not([data-sim-mode]) :is(#mw-area,[data-mwe-node=mw-area]) .mw-panel > .mw-panel-title {
     display:flex; align-items:center; flex:none; min-height:var(--mw-heading); padding:4px 10px;
     background:var(--lssr-surface); font:700 13px/1.3 var(--lssr-font);

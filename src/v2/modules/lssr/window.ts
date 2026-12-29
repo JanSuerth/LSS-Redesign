@@ -4,6 +4,7 @@
 import { use } from '../../core/services.ts';
 import { fit, fromShares, minimumSizes, toShares, type Box } from '../windows/geometry.ts';
 import { handlesCss, placeOf, resizeEdges, savePlace, track, visibleArea } from '../windows/handles.ts';
+import { fillChangelog, markChangelogSeen } from './changelog.ts';
 import { channelChoice } from './channel.ts';
 import { fillBackup } from './backup.ts';
 import { applyCompact, applyMissionStatus, compactKey, missionStatusKey, missionStatusOf } from '../sim/list.ts';
@@ -18,7 +19,7 @@ import type { Store } from '../../core/storage.ts';
 
 type Text = ReturnType<typeof wordsFor>['text'];
 
-const tabs = ['layout', 'overview', 'mission', 'features', 'skins', 'system', 'backup'] as const;
+const tabs = ['layout', 'overview', 'mission', 'features', 'skins', 'system', 'backup', 'changelog'] as const;
 type Tab = typeof tabs[number];
 
 const css = `
@@ -43,6 +44,10 @@ const css = `
 #lssr-window [aria-orientation="horizontal"] [role="tab"] { flex: auto; margin: 0; padding: 5px 8px;
     text-align: center; border-width: 0 0 3px; }
 #lssr-window [role="tabpanel"] h3 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+#lssr-wpanel-changelog { overflow-wrap: anywhere; }
+#lssr-wpanel-changelog ul { margin: 0 0 12px; padding-left: 20px; }
+#lssr-wpanel-changelog li { margin-bottom: 8px; }
+#lssr-wpanel-changelog a { display: inline-block; line-height: 24px; color: inherit; text-decoration: underline; }
 #lssr-window .lssr-panel-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px 12px;
     margin: 18px 0 6px; padding: 0; border: 0; }
 #lssr-window .lssr-panel-list label { display: flex; min-height: 24px; align-items: center; gap: 6px; margin: 0; font-weight: normal; }
@@ -166,6 +171,7 @@ export function createLssrWindow(doc: Document, store: Store, t: Text) {
             tabButtons[index].tabIndex = selected ? 0 : -1;
             tabPanels[index].hidden = !selected;
         });
+        if (active === 'changelog' && !element.hidden) markChangelogSeen(store);
     };
     select(active);
     // The tabs show stored values and follow changes from other game tabs. A restored backup writes the store in this
@@ -196,6 +202,7 @@ export function createLssrWindow(doc: Document, store: Store, t: Text) {
     fillBackup(doc, panel('backup'), t, store, () => {
         for (const reread of [...rereads]) reread();
     });
+    fillChangelog(doc, panel('changelog'), t);
 
     // Place, size and the controls shared with the game's windows.
     const area = () => visibleArea(doc);
@@ -262,6 +269,13 @@ export function createLssrWindow(doc: Document, store: Store, t: Text) {
     });
 
     return {
+        /** Opens on the changelog for new release notes (#159). */
+        openChangelog(from: HTMLElement) {
+            opener = from;
+            select('changelog');
+            setOpen(true);
+            markChangelogSeen(store);
+        },
         /** The control that opened it gets the focus back on close. */
         toggle(from: HTMLElement) {
             opener = from;

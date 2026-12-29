@@ -58,7 +58,8 @@ jobs:
 
   tampermonkey:
     # Keep Chromium sandboxed without changing the Linux runner's host security policy.
-    runs-on: macos-15
+    # ARM capacity shortages have repeatedly cancelled the job before checkout (#163).
+    runs-on: macos-15-intel
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6

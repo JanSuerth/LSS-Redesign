@@ -47,3 +47,20 @@ test('native skin keeps readable unit links and announces changing counts on ico
     await expect(people).toHaveAccessibleName('Personen');
     await expect(people).not.toHaveAttribute('aria-description');
 });
+
+for (const [skin, theme] of [['game', 'light'], ['drk', 'dark']]) {
+    test('mission state, response control and rule filter targets in ' + skin + ' ' + theme, async ({ page }) => {
+        await page.setViewportSize({ width: 960, height: 720 });
+        await page.addInitScript(id => localStorage.setItem('lssr2:game.test:skin', JSON.stringify(id)), skin);
+        await page.goto('https://game.test/missions/1?kind=own&lang=de&vehicleNeeds&vehicleTable&unitTables&patients=8&gameFrame&theme=' + theme);
+        await expect(page.locator('body')).toHaveAttribute('data-lssr-skin', skin);
+        await page.locator('.mw-filters').getByRole('checkbox', { name: 'Passend', exact: true }).check();
+        const audit = await new AxeBuilder({ page }).include('.mw-response').include('.mw-filters')
+            .withRules(['color-contrast', 'target-size']).analyze();
+        expect.soft(audit.violations.map(rule => [rule.id, rule.nodes[0].target]), skin).toEqual([]);
+        await page.selectOption('#mw-layout', 'sim');
+        const status = await new AxeBuilder({ page }).include('.mw-sim-state').include('.mw-sim-rail')
+            .withRules(['color-contrast']).analyze();
+        expect.soft(status.violations.map(rule => [rule.id, rule.nodes[0].target]), skin).toEqual([]);
+    });
+}

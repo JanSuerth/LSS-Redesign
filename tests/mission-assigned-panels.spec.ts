@@ -56,7 +56,16 @@ test('combined assigned groups keep original rows, columns, live status and manu
     await page.locator('.mw-unit-filter').fill('Patrol');
     await expect(page.locator('#vehicle_row_12')).toBeHidden();
     await expect(row).toBeVisible();
+    await expect(requests).toHaveAccessibleName('Radio requests 0 of 1');
+    const driving = page.locator('.mw-unit-heading[data-field=driving]');
+    await expect(driving).toHaveAccessibleName('En route 0 of 3');
+    await expect(page.locator('thead tr[data-mwa-group=driving]')).toBeHidden();
+    await driving.click();
+    await page.locator('.mw-unit-filter').fill('Florian');
+    await expect(driving).toHaveAccessibleName('En route 2 of 3');
+    await expect(driving).toHaveAttribute('aria-expanded', 'false');
     await page.locator('.mw-unit-filter').clear();
+    await expect(driving).toHaveAccessibleName('En route 3');
     await expect(page.locator('#vehicle_row_12')).toBeVisible();
     await page.locator('#mw-layout').selectOption('native');
     expect(await original.evaluate(node => node === document.getElementById('vehicle_row_12'))).toBe(true);

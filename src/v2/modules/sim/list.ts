@@ -210,6 +210,41 @@ ${list} .lssr-list-foot {
     font: 12px/1.4 var(--lssr-font);
 }
 ${list} .lssr-list-foot b { color: var(--lssr-text); font-variant-numeric: tabular-nums; }
+${list} .lssr-list-foot { align-items: center; container: radar / inline-size; }
+${list} .lssr-list-foot button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    min-height: 28px; min-width: 28px; padding: 2px 6px;
+    border: 1px solid var(--lssr-line); border-radius: var(--lssr-radius);
+    background: var(--lssr-surface); color: var(--lssr-text); font: 600 12px/1.3 var(--lssr-font);
+}
+${list} .lssr-list-foot button[aria-disabled=true] { color: var(--lssr-muted); cursor: default; }
+${list} .lssr-list-foot button:not([aria-disabled=true]):hover { border-color: var(--lssr-primary); }
+${list} .lssr-list-foot :is(button[aria-expanded=true], button[aria-pressed=true]) {
+    background: var(--lssr-primary); color: var(--lssr-on-primary); border-color: currentColor;
+}
+${list} .lssr-radar-toggle { margin-inline-start: auto; }
+${list} .lssr-list-foot svg { width: 15px; height: 15px; fill: currentColor; }
+${list} .lssr-radar-toggle[aria-expanded=true] svg { transform: rotate(180deg); }
+${list} .lssr-radar:not([hidden]) {
+    flex: 1 0 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px;
+    font-variant-numeric: tabular-nums;
+}
+${list} .lssr-radar > button { flex-wrap: wrap; overflow-wrap: anywhere; }
+${list} .lssr-radar > button span {
+    min-width: 20px; padding: 1px 4px; background: color-mix(in oklab, currentColor 12%, transparent);
+    border-radius: 10px;
+}
+${list} .lssr-radar > div { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+${list} .lssr-radar > div button[hidden] { display: none; }
+${list} .lssr-radar > div span { text-align: center; overflow-wrap: anywhere; }
+${list} .lssr-radar > div button { min-width: 38px; }
+@container radar (max-width: 406px) {
+    ${list} .lssr-radar > button { flex-direction: column-reverse; gap: 2px; padding: 4px 1px; }
+}
+${row}[data-lssr-target] {
+    background: color-mix(in oklab, var(--lssr-primary) 12%, var(--lssr-surface));
+    outline: 2px solid var(--lssr-primary); outline-offset: -2px; animation: none;
+}
 ${body} { padding: 0; }
 
 /* Forced colours suppress inset shadows, so always keep the shape there (#19). */

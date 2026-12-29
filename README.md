@@ -34,6 +34,11 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 
 ## Changelog
 
+Open **LSSR → Changelog** to read the current release notes offline. New notes open once on the overview. Browse [all releases on GitHub](https://github.com/JanSuerth/LSS-Redesign/releases).
+
+<details>
+<summary>Earlier v1 releases</summary>
+
 ### Layout 1.16.0
 
 - SimModus mission window: mission type, average credits, chances, expansions and follow-ups.
@@ -186,6 +191,8 @@ Use issues for context and decisions and pull requests for changes. A short Engl
 - Starts preparing the selected layout during mission navigation to reduce the flash of unstyled content.
 
 Read the [full layout and installer history](CHANGELOG.md) or browse [GitHub Releases](https://github.com/JanSuerth/LSS-Redesign/releases).
+
+</details>
 
 ## Privacy
 

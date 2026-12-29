@@ -37,7 +37,7 @@ test('the header item opens the LSSR window with its settings categories, and Es
     const window = await open(page);
     await expect(window).toBeVisible();
     await expect(item).toHaveAttribute('aria-expanded', 'true');
-    await expect(window.getByRole('tab')).toHaveText(['Layout', 'Mission list & chat', 'Mission window', 'Features', 'Skins', 'Language & updates', 'Backup']);
+    await expect(window.getByRole('tab')).toHaveText(['Layout', 'Mission list & chat', 'Mission window', 'Features', 'Skins', 'Language & updates', 'Backup', 'Changelog']);
     await expect(window.getByRole('tab', { name: 'Layout' })).toBeFocused();
     // Arrow keys move between the tabs.
     await page.keyboard.press('ArrowDown');

@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["Improve contrast for vehicle and personnel counts, status labels, missing resources and the siren switch, give mission rule filters more space, mark the active tab in every contrast mode, and show keyboard focus on scrollable panels (#182)."]
+}

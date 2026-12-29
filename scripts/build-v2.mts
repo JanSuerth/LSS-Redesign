@@ -2,6 +2,7 @@
 //   node scripts/build-v2.mts           writes .local/lss-redesign-v2.dev.user.js
 //   node scripts/build-v2.mts --check   bundles in memory only and fails on any error
 // The release builder uses the same bundle, with the channel and version supplied at build time.
+import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { installerURL } from './v2-installer.mts';
@@ -68,13 +69,15 @@ export async function buildV2() {
     return `${v2Metadata()}\n\n${await bundleV2({ channel: 'development', version: '0.0.0' })}`;
 }
 
-export async function bundleV2({ channel, version }: { channel: 'development' | 'nightly' | 'stable', version: string }) {
+export async function bundleV2({ channel, version, notes = [] }: { channel: 'development' | 'nightly' | 'stable', version: string, notes?: readonly string[] }) {
     const result = await build({
         entryPoints: [fileURLToPath(new URL('src/v2/main.ts', root))],
         bundle: true,
         // The verified manifest supplies the running channel. Promotion preserves the module bytes.
         define: { LSSR_CHANNEL: channel === 'development' ? '"development"' : 'LSSR_ACTIVE_CHANNEL',
-            LSSR_VERSION: JSON.stringify(version) },
+            LSSR_VERSION: JSON.stringify(version),
+            LSSR_NOTES: JSON.stringify(notes),
+            LSSR_NOTES_ID: JSON.stringify(createHash('sha256').update(JSON.stringify([...notes].sort())).digest('hex')) },
         format: 'iife',
         target: 'es2023',
         // The type checker is strict without changing the execution mode of the userscript.

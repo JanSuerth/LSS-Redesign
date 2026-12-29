@@ -272,3 +272,116 @@ test('native AAO checkbox changes followed by a counter text update refresh pick
     await expect(box).toBeVisible();
     expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
 });
+
+test('expand crowded vehicle categories without replacing tabs or activating them on Escape', async ({ page }) => {
+    await page.setViewportSize({ width: 960, height: 720 });
+    await page.goto('https://game.test/missions/1?kind=own&lang=en&vehicleTable&gameFrame');
+    const strip = page.locator('#tabs');
+    const toggle = page.getByRole('button', { name: 'Show all vehicle categories' });
+    const last = strip.getByRole('tab').last();
+    const original = await last.elementHandle();
+    for (const layout of ['native', 'sim', 'overview']) {
+        await page.selectOption('#mw-layout', layout);
+        await toggle.press('Enter');
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        if (layout === 'sim') {
+            const panels = page.locator('.mw-sim-frame > .mw-tabs > .mw-tabbar > button');
+            const vehicles = await panels.evaluateAll(nodes => nodes.findIndex(node => node.getAttribute('aria-selected') === 'true'));
+            await panels.nth(vehicles ? 0 : 1).click();
+            await expect(strip).toBeHidden();
+            await panels.nth(vehicles).click();
+            await expect(toggle).toBeVisible();
+        }
+        expect(await strip.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+        await last.press('Escape');
+        await expect(toggle).toBeFocused();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await toggle.click();
+        await last.click();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(last).toBeInViewport();
+        expect(await last.evaluate((el, node) => el === node, original)).toBe(true);
+    }
+    expect(await page.evaluate(() => window.__categorySwitches)).toBe(3);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});
+
+test('the category toggle follows live changes and hands focus to the selected tab when the strip fits', async ({ page }) => {
+    await page.setViewportSize({ width: 960, height: 720 });
+    await page.goto('https://game.test/missions/1?kind=own&lang=en&vehicleTable&gameFrame');
+    const strip = page.locator('#tabs');
+    const toggle = page.locator('.mw-categories');
+    await toggle.focus();
+    await strip.evaluate(el => [...el.children].slice(2).forEach(item => item.remove()));
+    await expect(toggle).toBeHidden();
+    await expect(strip.locator('.active a')).toBeFocused();
+    await strip.evaluate(el => { el.querySelector('a')!.textContent = 'Long category '.repeat(15); });
+    await expect(toggle).toBeVisible();
+    await strip.evaluate(el => el.replaceWith(el.cloneNode(true)));
+    await expect(toggle).toHaveCount(1);
+    await toggle.click();
+    await expect(strip).toHaveCSS('flex-wrap', 'wrap');
+    await strip.locator('a').first().press('Escape');
+    await expect(toggle).toBeFocused();
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});
+
+test('SimModus groups consecutive stations, keeps travelling units separate and preserves native FMS colours', async ({ page }) => {
+    await page.goto('https://game.test/missions/1?kind=own&lang=de&vehicleTable');
+    const rows = page.locator('#vehicle_show_table_all tbody tr');
+    await rows.evaluateAll(nodes => {
+        for (const [i, row] of nodes.slice(0, 5).entries()) {
+            for (const link of row.querySelectorAll('a')) {
+                link.textContent = i === 2 ? 'North' : 'Centre';
+                link.href = i === 2 ? '/buildings/2' : '/buildings/1';
+            }
+            row.setAttribute('data-distance', i === 3 ? '4.6' : '1.2');
+            if (i === 3) {
+                const fms = row.querySelector('.building_list_fms')!;
+                fms.classList.replace('building_list_fms_2', 'building_list_fms_1');
+                fms.textContent = '1';
+            }
+        }
+    });
+    const colours = () => rows.locator('.building_list_fms').evaluateAll(nodes =>
+        nodes.map(node => [getComputedStyle(node).backgroundColor, getComputedStyle(node).color]));
+    const original = await colours();
+    const first = rows.first().locator('td:last-child a');
+    const link = await first.elementHandle();
+    await page.selectOption('#mw-layout', 'sim');
+    const headings = () => rows.evaluateAll(nodes => nodes.slice(0, 5).map(row => row.getAttribute('data-mw-station')));
+    await expect.poll(headings).toEqual(['Centre · 1,2 km', null, 'North · 1,2 km', 'Centre · 4,6 km', 'Centre · 1,2 km']);
+    await expect(first).toBeVisible();
+    const secondStation = rows.nth(1).locator('td:last-child');
+    await expect(secondStation).toBeHidden();
+    for (const mode of ['hidden', 'class', 'style']) {
+        const toggle = () => rows.first().evaluate((row, how) => {
+            if (how === 'hidden') row.toggleAttribute('hidden');
+            if (how === 'class') row.classList.toggle('hidden');
+            if (how === 'style') row.style.display = row.style.display ? '' : 'none';
+        }, mode);
+        await toggle();
+        await expect(secondStation).toBeVisible();
+        await toggle();
+        await expect(secondStation).toBeHidden();
+    }
+    await expect(page.locator('#vehicle_show_table_all th[data-mw-column=station]')).toBeHidden();
+    expect(await first.evaluate((node, source) => node === source, link)).toBe(true);
+    expect(await colours()).toEqual(original);
+    await page.setViewportSize({ width: 740, height: 800 });
+    await expect(first).toBeVisible();
+    await expect(rows.first().locator('.mission_building_label:visible')).toHaveCount(1);
+    await expect(rows.nth(1).locator('.mission_building_label:visible')).toHaveCount(0);
+    expect(await rows.nth(3).locator('td:last-child').evaluate(cell => getComputedStyle(cell, '::after').content)).toContain('4,6 km');
+    await rows.nth(3).evaluate(row => row.setAttribute('data-distance', '1.2'));
+    await expect.poll(headings).toEqual(['Centre · 1,2 km', null, 'North · 1,2 km', 'Centre · 1,2 km', 'Centre · 1,2 km']);
+    await page.locator('.mw-free input').fill('Patrol');
+    await expect(rows.nth(1).locator('td:last-child a')).toBeVisible();
+    await page.selectOption('#mw-layout', 'native');
+    await expect(rows.locator('[data-mw-distance]')).toHaveCount(0);
+    await expect(first).toBeHidden();
+    await expect(rows.first().locator('.visible-xs a')).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(first).toBeVisible();
+    expect(await colours()).toEqual(original);
+});

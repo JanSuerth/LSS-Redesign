@@ -64,7 +64,7 @@ ${a} .mw-sim-left .mw-panel > .mw-panel-body { padding:8px 10px 10px; }
 ${a} .mw-sim-left .mw-tabbar { padding:0; gap:0; }
 ${a} .mw-sim-left .mw-tabbar > button { flex:0 0 auto; min-height:35px; padding:0 10px; border-bottom:2px solid transparent;
     color:var(--lssr-muted); font:600 13px var(--lssr-font); background:transparent; }
-${a} .mw-sim-left .mw-tabbar > button[aria-selected=true] { color:var(--lssr-text); border-color:var(--lssr-primary); background:transparent; }
+${a} .mw-sim-left .mw-tabbar > button[aria-selected=true] { color:var(--lssr-text); background:transparent; }
 ${a} .mw-sim-left .mw-tabbar:not(:has(> button:nth-child(3))) [data-mode=responsive] > .mw-icon + .mw-tab-label { display:inline; }
 ${a} .mw-sim-left .mw-tabs > .mw-panel > .mw-panel-title { display:none; }
 ${a} .mw-sim-left:not([data-mwe-track-override]) .mw-tabs > [data-mw-path] { flex:none; }
@@ -109,13 +109,13 @@ ${a} .mw-sim-left #amount_of_people .amount_of_people_label {
     font:600 11px var(--mw-mono); }
 ${a} .mw-sim-left #amount_of_people .label { padding:0; background:none; color:inherit; font:inherit; }
 ${a} .mw-sim-left #amount_of_people .amount_of_people_label:has(.label-danger) {
-    color:var(--lssr-error); border-color:color-mix(in srgb,var(--lssr-error) 50%,transparent); }
+    color:var(--lssr-error-text); border-color:color-mix(in srgb,var(--lssr-error) 50%,transparent); }
 
 /* Let long names wrap independently of the count. In the narrow column put the ETA below the name. */
 ${a} .mw-sim-left .mw-comparison > div {
     display:grid; grid-template-columns:16px minmax(0,1fr) auto auto; gap:2px 6px; align-items:baseline;
     padding:5px 0; font-size:13px; overflow-wrap:anywhere; }
-${a} .mw-sim-left .mw-comparison > div::before { content:"⊗"; color:var(--lssr-error); }
+${a} .mw-sim-left .mw-comparison > div::before { content:"⊗"; color:var(--lssr-error-text); }
 ${a} .mw-sim-left .mw-comparison > div > strong { grid-area:1/4; font:600 13px var(--mw-mono); }
 ${a} .mw-sim-left .mw-comparison > div > strong[data-label]::after { content:" " attr(data-label); text-transform:lowercase; }
 ${a} .mw-sim-left .mw-comparison > div > .mw-pending {
@@ -145,11 +145,11 @@ ${a} .mw-live[data-sim-mode][data-panel=selection] > [data-field=response] { jus
 /* The response control follows the selection panel in every layout. */
 .mw-stage .mw-response { display:inline-flex; }
 .mw-stage .mw-response > button {
-    display:inline-flex; align-items:center; gap:5px; height:22px; padding:0 7px; border:1px solid var(--lssr-line); border-radius:0;
+    display:inline-flex; align-items:center; gap:5px; min-height:24px; padding:0 7px; border:1px solid var(--lssr-line); border-radius:0;
     background:var(--lssr-surface); color:var(--lssr-text); font:600 11.5px var(--lssr-font); box-shadow:none; white-space:nowrap; }
-/* On: the error red, darkened so white text keeps 4.5:1 in every skin. */
+/* The foreground follows the skin, including light red fills in dark mode. */
 .mw-stage .mw-response > button[aria-pressed=true] {
-    background:color-mix(in srgb,var(--lssr-error) 78%,#000); border-color:transparent; color:#fff; }
+    background:var(--lssr-error); border-color:transparent; color:var(--lssr-on-error); }
 /* Off reads as the project's diagonal stroke, as on the mission filters. */
 .mw-stage .mw-response > button[aria-pressed=false] {
     background-image:linear-gradient(to top right, transparent calc(50% - .75px), currentColor calc(50% - .75px),
@@ -158,7 +158,7 @@ ${a} .mw-live[data-sim-mode][data-panel=selection] > [data-field=response] { jus
 ${a} .mw-live[data-sim-mode][data-panel=selection] [data-field=summary] b {
     padding:0 5px; margin-inline-start:6px; background:var(--lssr-surface-3); font:700 11px/16px var(--lssr-font); }
 ${a} .mw-live[data-sim-mode][data-panel=selection] > small {
-    max-height:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--lssr-error); font:600 11px/14px var(--lssr-font); }
+    max-height:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--lssr-error-text); font:600 11px/14px var(--lssr-font); }
 ${bar} { flex-wrap:wrap; justify-content:flex-end; gap:6px; padding:6px 10px; min-height:44px; height:100%; box-sizing:border-box; background:transparent; }
 /* The game wraps its own controls in Bootstrap navbar boxes; they join the strip as they are. */
 ${bar} :is(.container-fluid,.navbar-header,.navbar-header > .flex-row,.navbar-header > .btn-group) { display:contents; }
@@ -226,7 +226,7 @@ ${fleet} .mw-free input { flex:1 1 180px; background:var(--lssr-surface); paddin
 ${fleet} .mw-loaded { font-size:12px; color:var(--lssr-warning-text); font-weight:600; }
 ${fleet} #mission-form tr[data-mw-fit] > td[data-mw-column=vehicle] {
     box-shadow:inset 3px 0 var(--lssr-success); background:color-mix(in srgb,var(--lssr-success) 8%,transparent); }
-${fleet} #mission-form tr[data-mw-fit] .mission_vehicle_label::before { content:'✓ '; color:var(--lssr-success); }
+${fleet} #mission-form tr[data-mw-fit] .mission_vehicle_label::before { content:'✓ '; color:var(--lssr-success-text); }
 ${fleet} #mission-form .missing_vehicles_load {
     display:flex; align-items:center; justify-content:center; gap:6px; min-height:32px; margin:0; border:0; border-radius:0;
     background:color-mix(in srgb,var(--lssr-info) 12%,var(--lssr-surface)); color:var(--lssr-text); font:600 12px var(--lssr-font);
@@ -240,13 +240,37 @@ ${fleet} #mission-form tbody tr.mw-columns { min-height:42px; box-shadow:inset 0
 ${fleet} #mission-form tr.mw-columns > td { min-height:0; border:0; background:transparent; }
 ${fleet} #mission-form tr.mw-columns > [data-mw-column=status] { flex-basis:var(--mw-fms,42px); align-self:stretch; }
 ${fleet}[data-status=square] #mission-form tr.mw-columns > [data-mw-column=status] :is(.building_list_fms,span,label) {
-    width:100%; height:100%; display:grid; place-items:center; margin:0; border-radius:0;
+    width:var(--mw-fms); height:100%; display:grid; place-items:center; margin:0; border-radius:0;
     font:700 20px/1 var(--lssr-font); }
+/* Leave two lines for a roll-off container and its carrier without growing the row. */
+${fleet}[data-status=square] #mission-form tr.mw-columns > td[data-mw-column=vehicle] {
+    padding-block:0; line-height:17px; }
+${fleet}[data-status=square] #mission-form tr.mw-columns > td[data-mw-column=vehicle] label { margin-block:0; }
 ${fleet} #mission-form tr.mw-columns .mission_vehicle_label { font:600 14px/1.25 var(--lssr-font); }
 ${fleet} #mission-form tr.mw-columns .mission_building_label { font-size:14px; }
 ${fleet} #mission-form tr.mw-columns > td[data-mw-time]::before { font:600 13px var(--mw-mono); }
+${fleet} #mission-form tr.mw-columns > td[data-mw-column=station],
+${fleet} #mission-form tr.mw-columns > th[data-mw-column=station]:not(:has(a,button,input,select),[tabindex],[aria-sort]) { display:none; }
+${fleet} #mission-form tr.mw-columns[data-mw-station] { margin-top:29px; }
+${fleet} #mission-form tr.mw-columns > [data-mw-column=time] { align-items:end; }
+/* Bootstrap hides the normal link and repeats it under each vehicle in narrow windows. */
+@media (max-width:767px) {
+    ${fleet} #mission-form tr.mw-columns[data-mw-station] > td.hidden-xs[data-mw-distance]:not([hidden],[data-mw-filtered]) {
+        display:block !important; }
+    ${fleet} #mission-form tr.mw-columns > td[data-mw-column=vehicle] .visible-xs > .mission_building_label {
+        display:none !important; }
+}
+/* Use the game's station cell as the group heading. Keep the text fallback for layouts without that cell. */
+${fleet} #mission-form tr.mw-columns[data-mw-station]:has(> td[data-mw-distance]:not([data-mw-filtered],[hidden]))::before { content:""; }
+${fleet} #mission-form tr.mw-columns[data-mw-station] > td[data-mw-distance] {
+    display:block; position:absolute; inset:-29px 0 auto; height:29px; padding:6px 10px; box-sizing:border-box;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--lssr-muted);
+    font:400 11.5px/17px var(--lssr-font); letter-spacing:.045em; text-transform:uppercase; }
+${fleet} #mission-form tr.mw-columns[data-mw-station] > td[data-mw-distance] .mission_building_label {
+    display:inline; font:inherit; color:inherit; }
+${fleet} #mission-form tr.mw-columns[data-mw-station] > td[data-mw-distance]::after { content:attr(data-mw-distance); }
 ${fleet} #mission-form tr.mw-columns[data-mw-station]::before {
-    background:var(--lssr-surface-2); border-bottom:1px solid var(--lssr-line); box-sizing:border-box; font:400 11.5px/17px var(--lssr-font); }
+    top:-29px; height:29px; padding-block:6px; background:var(--lssr-surface-2); border-bottom:1px solid var(--lssr-line); box-sizing:border-box; font:400 11.5px/17px var(--lssr-font); }
 ${fleet} #mission-form tr:has(.vehicle_checkbox):hover { background:color-mix(in srgb,var(--lssr-text) 4%,transparent); }
 ${fleet} #mission-form tr.mw-columns > [data-mw-column=check] { align-self:stretch; padding:0; }
 ${fleet} #mission-form input.vehicle_checkbox { width:100%; height:100%; min-height:36px; border-radius:0; }
@@ -312,7 +336,7 @@ export const simUnitsStyle = `
 /* Assigned vehicles: one grid for all groups, so columns line up as in v1. */
 ${a} .mw-sim-frame .mw-panel:has(> .mw-units) > .mw-panel-title { display:none; }
 ${units} { gap:0; padding:0; font-size:14px; flex-flow:row wrap; align-content:flex-start; }
-${units} > :not(a), ${units} .mw-unit-source tr[data-mwa-group] { flex:1 0 100%; }
+${units} > :not(a), ${units} .mw-unit-source tr:is([data-mwa-group],[data-mwa-footer]) { flex:1 0 100%; }
 ${units} > .mw-unit-summary { flex:1 1 auto; align-content:center; min-height:38px; }
 ${units} > .mw-unit-filter { flex:1 1 190px; max-width:calc(100% - 20px); box-sizing:border-box; }
 ${units} > .mw-unit-warning { order:-1; }
@@ -322,7 +346,7 @@ ${units} > a[href*=backalarm]:hover { background:var(--mw-tint-2); }
 ${units} .mw-unit-filter { margin:6px 10px; width:auto; min-height:28px; border-radius:0; font-size:12px; }
 ${units} .mw-unit-heading { min-height:30px; padding:4px 10px; border-bottom:1px solid var(--lssr-line);
     background:var(--lssr-surface-2); color:var(--lssr-muted); font:600 11.5px var(--lssr-font); letter-spacing:.05em; text-transform:uppercase; }
-${units} .mw-unit-heading[data-field=requests][data-active] { color:var(--lssr-error); border-inline-start-width:3px; }
+${units} .mw-unit-heading[data-field=requests][data-active] { color:var(--lssr-error-text); border-inline-start-width:3px; }
 /* Bootstrap moves station and owner into detail rows at this viewport width.
    Keep the shared action track for groups with controls and leave other editions intact. */
 @media (max-width:767px) {
@@ -334,7 +358,7 @@ ${units} .mw-unit-heading[data-field=requests][data-active] { color:var(--lssr-e
 }
 ${units} .mw-unit-source tr[data-mwa-group] {
     grid-template-columns:var(--mwa-sim-track);
-    min-height:42px; border-bottom:1px solid var(--lssr-line); background:var(--lssr-surface) !important; }
+    min-height:42px; box-shadow:inset 0 -1px var(--lssr-line); background:var(--lssr-surface) !important; }
 ${units} .mw-unit-source tr.tablesorter-headerRow { min-height:30px; }
 ${units} .mw-unit-source tr[data-mwa-group] > * { padding:4px 8px; font-size:14px; border:0; background:transparent !important; }
 ${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=status] { grid-column:status; align-self:stretch; padding:0 !important; width:auto !important; min-width:0 !important; }
@@ -348,7 +372,7 @@ ${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=owner] { grid-col
 ${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=actions] { grid-column:actions; justify-self:end; }
 ${units} .mw-unit-source tr.tablesorter-headerRow > * { font:500 12.5px var(--lssr-font); color:var(--lssr-text); }
 ${units}[data-status=square] .mw-unit-source tr[data-mwa-group] > [data-mwa-column=status] .building_list_fms {
-    display:grid !important; place-items:center; width:100% !important; height:100% !important; margin:0; border-radius:0; font:700 20px/1 var(--lssr-font); }
+    display:grid !important; place-items:center; width:var(--mw-fms); height:100%; margin:0; border-radius:0; font:700 20px/1 var(--lssr-font); }
 ${units} .mw-unit-source tr[data-mwa-group=requests] { background:color-mix(in srgb,var(--lssr-error) 16%,var(--lssr-surface)) !important; }
 ${units} .building_list_fms_5 { outline:0; }
 ${units} td[data-mw-time] { font-size:0 !important; }

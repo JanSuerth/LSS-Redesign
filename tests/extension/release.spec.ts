@@ -33,6 +33,7 @@ test('signed v2 replaces v1 in Tampermonkey and survives an offline reload and m
     });
     const updated = await buildRelease({
         channel: 'nightly', version: '2.0.3', privateKey, publicKey: publicKey.export({ format: 'jwk' }),
+        notes: ['A new Nightly feature.'],
     });
     let published = false;
     const requests: string[] = [];
@@ -95,6 +96,10 @@ test('signed v2 replaces v1 in Tampermonkey and survives an offline reload and m
         await page.reload();
         await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'nightly');
         await expect(page.locator('body')).toHaveAttribute('data-lssr-skin', 'game');
+        const note = page.locator('#lssr-wpanel-changelog li');
+        await expect(note).toBeVisible();
+        await expect(note).toHaveText('A new Nightly feature.');
+        await page.keyboard.press('Escape');
         await switchTo('stable');
         await expect(page.getByText(/Stable ist bereit|Stable is ready/)).toBeVisible();
         await page.reload();
@@ -105,6 +110,9 @@ test('signed v2 replaces v1 in Tampermonkey and survives an offline reload and m
         await page.reload();
         await expect(page.locator('html')).toHaveAttribute('data-lssr-channel', 'nightly');
         await expect(page.locator('html')).toHaveAttribute('data-lssr-version', '2.0.3');
+        await page.locator('#lssr-menu-link').click();
+        await page.locator('#lssr-wtab-changelog').click();
+        await expect(note).toHaveText('A new Nightly feature.');
         // Chromium may reject dynamic compilation under the site's CSP. Never weaken it or hide the game.
         const outcome = page.waitForEvent('console', message =>
             message.text() === 'LSS-Redesign v2: cached release failed to start.');

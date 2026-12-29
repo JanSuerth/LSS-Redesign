@@ -54,7 +54,9 @@ export function railCounts(tree: HTMLElement, t: Text, editing: boolean, jump: (
     refresh();
     return {
         update(total: number, count: number) {
+            const losingFocus = !total && patients === tree.ownerDocument.activeElement;
             patients.hidden = !total;
+            if (losingFocus) (support ?? rail.querySelector<HTMLButtonElement>('button:enabled:not([hidden])'))?.focus();
             badge(patients, count, count ? t('native.openPatients') : t('panel.patients'));
         },
         dispose() {

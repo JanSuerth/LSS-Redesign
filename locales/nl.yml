@@ -13,7 +13,10 @@ lssr:
   channelWaiting: "Nightly is geselecteerd. Stable blijft actief tot er een nieuwere Nightly-versie beschikbaar is."
   channelAutomatic: "Automatisch op module-updates controleren"
   channelCheck: "Controleren op updates"
-  channelNotes: "Wijzigingen"
+  changelog: "Wijzigingen"
+  changelogEmpty: "Deze versie bevat geen nieuwe wijzigingen voor spelers."
+  changelogLink: "Release op GitHub bekijken"
+  changelogAll: "Alle releases op GitHub"
   channelCurrent: "Je gebruikt de nieuwste versie."
   channelChecking: "{name} wordt gecontroleerd…"
   channelReady: "{name} is klaar. Herlaad de pagina om over te schakelen."
@@ -157,6 +160,17 @@ sim:
     followups: Vervolgmeldingen
     loading: Informatie over het meldingtype wordt geladen…
     empty: Er is geen informatie beschikbaar over dit meldingtype.
+  radar:
+    focus: "Naar melding"
+    title: "Meldingsradar"
+    unattended: "Onbehandeld"
+    missing: "Versterking"
+    patients: "Met patiënten"
+    previous: "Vorige resultaat"
+    next: "Volgende resultaat"
+    choose: "Kies een categorie"
+    empty: "Geen resultaten in de lijst"
+    position: "{group} · {current} van {total}"
   totals:
     - [inzet, inzetten]
     - [patiënt, patiënten]
@@ -301,6 +315,7 @@ missionWindow:
     simMode: "SimModus-bediening"
     openActions: "Openstaande acties"
     vehicleMatch: "Passend"
+    expandCategories: "Alle voertuigcategorieën tonen"
     expandRules: "Alle inzetregels tonen"
     match: "Alleen beschikbaar"
     search: "Zoeken"
@@ -674,6 +689,7 @@ missionWindow:
     loadedLimit: "{count} voertuigen geladen · Meer beschikbaar"
     openPatients: "Patiënten met openstaande hulpvragen"
     patientJump: "Patiënten tonen"
+    unitMatches: "{shown} van {total}"
     unitSearch: "Ingezette voertuigen zoeken"
     recall: "Voertuigen terugroepen? {name}"
   settings:

@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["Give the alliance chat checkbox more room above the reply field in the Game skin (#182)."]
+}

@@ -1,7 +1,7 @@
 import { availableColumns, orderedKeys } from './options.ts';
 import { languageOf } from '../../core/words.ts';
 import { stationCaption } from './sim-fleet.ts';
-import { decorateCrew } from './assigned-grid.ts';
+import { decorateCrew, unitHeading } from './assigned-grid.ts';
 import { featureOn } from '../../core/modules.ts';
 import { storeFor } from '../../core/storage.ts';
 import { markSuggestion, selectionTable, suggestionGap } from './suggestion-view.ts';
@@ -171,7 +171,6 @@ export function sampleVehicles(doc: Document, key: string, item: Item, count: nu
     for (let i = 1; i <= count; i++) {
         const row = body.insertRow();
         row.className = 'mw-columns';
-        row.style.setProperty('--mw-fms', '42px');
         const station = t('editor.sampleSource');
         if (item.simMode && i === 1) {
             row.dataset.mwStation = stationCaption(station, 1.2, new Intl.NumberFormat(languageOf(doc) || 'en').format);
@@ -198,14 +197,14 @@ export function sampleVehicles(doc: Document, key: string, item: Item, count: nu
 
 export function sampleAssigned(doc: Document, key: string, item: Item, t: Text, sim: boolean) {
     const { element } = previewElements(doc);
-    const heading = element('div', 'mw-unit-heading', t('editor.label' + titleCase(key)) + ' · 1');
+    const heading = element('div', 'mw-unit-heading');
+    unitHeading(heading, t('editor.label' + titleCase(key)), '1');
     heading.dataset.field = key;
     heading.toggleAttribute('data-active', key === 'requests');
     const source = element('div', 'mw-unit-source');
     const table = element('table');
     const row = table.createTBody().insertRow();
     row.dataset.mwaGroup = key;
-    row.style.setProperty('--mw-fms', '42px');
     const status = key === 'requests' ? '5' : key === 'scene' ? '4' : '3';
     const values: Record<string, string> = {
         status, vehicle: t('editor.sampleVehicle', { n: status }), station: t('editor.sampleSource'),

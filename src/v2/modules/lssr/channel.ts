@@ -44,7 +44,7 @@ export function channelChoice(doc: Document, t: Text) {
     if (LSSR_CHANNELS.check) {
         const checkButton = make('button', { type: 'button', className: 'btn btn-default btn-sm', textContent: t('channelCheck') });
         check = checkButton;
-        const notes = make('a', { textContent: t('channelNotes'), target: '_blank', rel: 'noopener noreferrer',
+        const notes = make('a', { textContent: t('changelog'), target: '_blank', rel: 'noopener noreferrer',
             href: 'https://github.com/JanSuerth/LSS-Redesign/releases' });
         const actions = make('div', { className: 'lssr-field-row' });
         actions.append(checkButton, notes);

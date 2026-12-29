@@ -200,7 +200,7 @@ export const simAaoStyle = `
 #mw-area .mw-live[data-sim-mode][data-panel=aao] .mw-filters label:has(:checked) {
     font-weight:700; border-color:var(--lssr-primary); }
 #mw-area .mw-live[data-sim-mode][data-panel=aao] .mw-filters label:focus-within {
-    outline:2px solid var(--lssr-primary); outline-offset:-2px; }
+    outline:2px solid var(--lssr-text); outline-offset:-2px; }
 #mw-area .mw-live[data-sim-mode][data-panel=aao] .mw-filters label small { font-size:11px; font-weight:600; }
 #mw-area .mw-live[data-sim-mode][data-panel=aao] .mw-filters input[type=search] {
     max-width:160px; min-width:56px; padding-inline:8px; }

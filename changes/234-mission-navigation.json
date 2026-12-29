@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["Name icon-only dispatch links, announce the current mission count with the navigation arrows and make the arrows easier to focus and tap in narrow SimModus windows (#234)."]
+}

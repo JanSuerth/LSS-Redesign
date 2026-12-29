@@ -264,7 +264,10 @@ export function renderDesktop(doc: Document, { available, header, redrawMap, onE
             const centred = /flex|grid/u.test(style.display) && style.alignItems === 'center';
             const top = parseFloat(style.paddingTop) + parseFloat(style.borderTopWidth);
             const inner = box.height - top - parseFloat(style.paddingBottom) - parseFloat(style.borderBottomWidth);
-            const centre = box.top - stack.getBoundingClientRect().top + top + (centred ? inner / 2 : line / 2);
+            // The station actions can wrap onto a separate row below the title and grip.
+            const title = element.querySelector(':scope > #building-list-header-title')?.getBoundingClientRect();
+            const middle = title?.height ? title.top + title.height / 2 : box.top + top + (centred ? inner / 2 : line / 2);
+            const centre = middle - stack.getBoundingClientRect().top;
             return { stack, handle, top: `${Math.max(0, Math.round(centre - 14))}px`, loose: false };
         });
         for (const { stack, handle, top, loose } of places) {

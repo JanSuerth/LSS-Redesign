@@ -183,7 +183,7 @@ test('tab indicators count live patients and only replies received while hidden'
     await expect(badge).toHaveCount(0);
 });
 
-test('SimDispatcher status remains square at the full row height, including wrapped rows', async ({ page }) => {
+test('SimDispatcher status fills the row without widening when a vehicle row grows', async ({ page }) => {
     await page.goto(origin + '/missions/1?kind=own&lang=en&vehicleTable');
     await page.selectOption('#mw-layout', 'sim');
     const row = page.locator('#mission-form tbody tr').first();
@@ -191,8 +191,9 @@ test('SimDispatcher status remains square at the full row height, including wrap
         await row.evaluate((node, n) => { (node as HTMLElement).style.height = n + 'px'; }, size);
         await expect.poll(() => row.evaluate(el => {
             const badge = el.querySelector('.building_list_fms')!.getBoundingClientRect();
-            const height = el.getBoundingClientRect().height;
-            return Math.max(Math.abs(height - badge.height), Math.abs(height - badge.width));
+            const box = el.getBoundingClientRect();
+            return Math.max(Math.abs(box.height - badge.height), Math.abs(42 - badge.width),
+                Math.abs(box.top + box.height / 2 - badge.top - badge.height / 2));
         })).toBeLessThan(1);
     }
     await page.selectOption('#mw-layout', 'compact');
@@ -201,7 +202,6 @@ test('SimDispatcher status remains square at the full row height, including wrap
     await expect(row.locator('.building_list_fms').first()).toHaveCSS('border-radius', '3px');
     await page.selectOption('#mw-layout', 'native');
     await expect(row.locator('.building_list_fms').first()).toHaveCSS('border-radius', '3px');
-    expect(await row.evaluate(node => (node as HTMLElement).style.getPropertyValue('--mw-fms'))).toBe('');
 });
 
 test('scheduled header retains the game timer and switches to remaining work at zero', async ({ page }) => {
@@ -325,6 +325,35 @@ test('first vehicle and wrapped dispatch buttons fit the initial viewport in eac
     expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
 });
 
+test('resizing keeps the first vehicle in view until the player scrolls', async ({ page }) => {
+    await page.addInitScript(() => {
+        for (const key of ['firstResponder', 'vehicleSuggestion', 'clearSelection']) {
+            localStorage.setItem('lssr2:game.test:feature.' + key, 'true');
+        }
+    });
+    await page.goto(origin + '/missions/1?kind=own&lang=nl&vehicleTable&unitTables&vehicleNeeds&liveBar&firstResponder=own&gameFrame&aaoGrid&patients=16&distance&manyVehicles');
+    await page.selectOption('#mw-layout', 'overview');
+    const panel = page.locator('.mw-panel[data-panel=vehicles]');
+    const first = panel.locator('.vehicle_checkbox').first();
+    for (const [width, height] of [[1024, 768], [1280, 720], [900, 600]]) {
+        await page.setViewportSize({ width, height });
+        await expect(first).toBeInViewport();
+    }
+    // When the whole short list fits, the browser clamps scrollTop to zero by itself.
+    await page.goto(origin + '/missions/1?kind=own&lang=nl&vehicleTable&unitTables&vehicleNeeds&missionMeta&firstResponder=own&gameFrame&aaoGrid&patients=16');
+    await page.selectOption('#mw-layout', 'overview');
+    await expect(first).toBeInViewport();
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await expect.poll(() => panel.evaluate(node => node.scrollTop)).toBe(0);
+    await page.setViewportSize({ width: 888, height: 617 });
+    await expect(first).toBeInViewport();
+    await panel.evaluate(node => { node.scrollTop = 0; });
+    await page.setViewportSize({ width: 900, height: 600 });
+    await expect(first).not.toBeInViewport();
+    expect(await panel.evaluate(node => node.scrollTop)).toBe(0);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});
+
 test('SimModus keeps demand and care beside the fleet and retains the original notice', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(origin + '/missions/1?kind=own&lang=de&unitTables&vehicleTable&aaoGrid&gameFrame&distance&vehicleNeeds&patients=16&shared');
@@ -434,6 +463,15 @@ test('forwarded navigation follows the replacement link and stops when the game 
     await expect(page).toHaveTitle('current');
     await expect(next).toBeHidden();
     await expect(arrow.locator('.mw-nav-count')).toHaveText('7');
+    await expect(arrow).toHaveAccessibleName('Nächster 7');
+    await next.evaluate(node => { node.textContent = 'Weiter (12)'; });
+    await expect(arrow).toHaveAccessibleName('Nächster 12');
+    await page.setViewportSize({ width: 900, height: 640 });
+    await page.selectOption('#mw-layout', 'sim');
+    await expect(arrow).toHaveAccessibleName('Nächster 12');
+    const previous = page.locator('.mw-navigation [data-mw-nav=previous]');
+    await expect(previous).toHaveAccessibleName('Vorheriger');
+    expect((await previous.boundingBox())!.width).toBeGreaterThanOrEqual(24);
     await next.evaluate(node => node.remove());
     await expect(arrow).toBeHidden();
 });
@@ -460,6 +498,7 @@ test('keyboard focus follows clear and undo', async ({ page }) => {
     await page.locator('input.vehicle_checkbox:enabled').first().check();
     const clear = page.locator('[data-mw-action=clear]');
     const undo = page.locator('[data-mw-action=undo]');
+    await expect(clear).toBeEnabled();
     await clear.press('Enter');
     await expect(undo).toBeFocused();
     await page.keyboard.press('Enter');

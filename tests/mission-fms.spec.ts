@@ -22,7 +22,8 @@ test('square vehicle statuses do not squeeze other columns or stay enlarged afte
                 width: badge.closest('td')!.clientWidth,
                 columns: [...row.cells].map(cell => cell.clientWidth),
                 fits: [...row.cells].every(cell => !cell.clientWidth || cell.scrollWidth <= cell.clientWidth + 1),
-                square: height > 0 && Math.abs(rect.width - height) < 1 && Math.abs(rect.height - height) < 1,
+                square: height >= 42 && rect.width === 42 && Math.abs(rect.height - height) < 1.1
+                    && Math.abs(rect.top + rect.height / 2 - row.getBoundingClientRect().top - height / 2) < 1,
             };
         });
         return {
@@ -42,4 +43,44 @@ test('square vehicle statuses do not squeeze other columns or stay enlarged afte
     }
     await resize(1440);
     await expect.poll(measure).toEqual(wide);
+    // The game's shortened station name must not cover the adjacent crew count.
+    await page.locator('body').evaluate(body => { body.dataset.lssrSkin = 'game'; });
+    await resize(900);
+    await bounded();
+    const assigned = page.locator('#mw-area .mw-panel[data-panel=assigned]');
+    await assigned.evaluate(panel => { panel.scrollLeft = panel.scrollWidth; });
+    await expect.poll(() => assigned.evaluate(panel => {
+        const { left, right } = panel.getBoundingClientRect();
+        const controls = panel.querySelectorAll('.mw-panel-title, .mw-unit-filter, .mw-unit-heading');
+        return panel.scrollLeft > 0 && [...controls].every(control => {
+            const box = control.getBoundingClientRect();
+            return box.left >= left - 1 && box.right <= right + 1;
+        });
+    })).toBe(true);
+
+    await resize(1280);
+    await page.selectOption('#mw-layout', 'sim');
+    const vehicles = page.locator('#mission-form tr.mw-columns:has(.building_list_fms):visible');
+    await vehicles.first().locator('.mission_vehicle_label').evaluate(label => {
+        label.insertAdjacentHTML('afterend', '<small>Roll-off container · carrier</small>');
+    });
+    const subtitle = vehicles.first().locator('small').first();
+    await expect(subtitle).toBeVisible();
+    expect(await subtitle.evaluate(node => {
+        const name = node.previousElementSibling!.getBoundingClientRect();
+        const text = node.getBoundingClientRect();
+        const row = node.closest('tr')!.getBoundingClientRect();
+        return name.top >= row.top && text.top >= name.bottom && text.bottom <= row.bottom;
+    })).toBe(true);
+    await expect.poll(() => vehicles.evaluateAll(rows => rows.length > 1 && rows.every(row => {
+        const badge = row.querySelector('.building_list_fms')!.getBoundingClientRect();
+        return row.getBoundingClientRect().height === 42 && badge.height === 42 && badge.width === 42;
+    }))).toBe(true);
+    await page.locator('.mw-sim-frame > .mw-tabs > .mw-tabbar > button').first().click();
+    const badges = assigned.locator('tbody .building_list_fms:visible');
+    await expect.poll(() => badges.evaluateAll(nodes => nodes.length > 1 && nodes.every(node => {
+        const box = node.getBoundingClientRect();
+        const row = node.closest('tr')!.getBoundingClientRect();
+        return row.height === 42 && box.width === 42 && box.height === 42 && Math.abs(box.top + 21 - row.top - row.height / 2) < 1;
+    }))).toBe(true);
 });

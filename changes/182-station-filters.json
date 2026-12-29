@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["Keep station filters in place when toggled, highlight active types and expose the selection to keyboard and screen reader users (#182)."]
+}

@@ -1,7 +1,7 @@
 // Accessible names (taken from v1). On the overview the map filter button, the mission search and sorting, and the
 // pictures of the top bar get names or are marked as decoration, and so do the mission cards' progress bars and state
-// pictures (cards.ts); in the mission window its progress, state and icons (mission.ts). Nothing visible changes, and a
-// name the game or another script set is never replaced (own.ts).
+// pictures (cards.ts); in the mission window its progress, state and icons (mission.ts). Station filters also get toggle
+// semantics and Space activation. Names set by the game or another script are preserved (own.ts).
 import type { Module } from '../../core/modules.ts';
 import { wordsFor } from '../../core/words.ts';
 import { startCardNames } from './cards.ts';
@@ -20,6 +20,18 @@ export const names: Module = {
     },
 };
 
+const stationFilter = '#btn-group-building-select > .building_selection';
+
+/** Keep native Enter and pointer activation. A link acting as a toggle also accepts Space. */
+function stationKey(event: KeyboardEvent) {
+    const link = event.target;
+    if (event.key !== ' ' || event.defaultPrevented || !event.isTrusted || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+        || !(link instanceof HTMLAnchorElement) || !link.matches(stationFilter + '[role="button"][href]')
+        || link.matches('.disabled,[aria-disabled=true]')) return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+}
+
 /**
  * Keeps the overview's names in place. Only the parts the names depend on are watched, never the map or the mission
  * list, which change all the time.
@@ -27,10 +39,11 @@ export const names: Module = {
  */
 export function startNames(doc: Document): () => void {
     const t = wordsFor(doc, 'names');
+    let stations: HTMLElement | null = null;
     let cards: HTMLElement | null | undefined;
     let listParent = doc.getElementById('map_outer')?.parentElement;
     let stopCards: (() => void) | null | undefined;
-    const stopNames = keepNames(doc, want => {
+    const stopNames = keepNames(doc, (want, overridden) => {
         const list = doc.getElementById('missions_outer');
         if (list !== cards) {
             stopCards?.();
@@ -39,16 +52,31 @@ export function startNames(doc: Document): () => void {
         }
         if (list?.parentElement) listParent = list.parentElement;
         controlNames(doc, t, want);
+        const group = doc.getElementById('btn-group-building-select');
+        if (group !== stations) {
+            stations?.removeEventListener('keydown', stationKey);
+            stations = group;
+            stations?.addEventListener('keydown', stationKey);
+        }
         // Only expose an unambiguous native toggle state. A game-provided state wins.
-        for (const filter of doc.querySelectorAll('#missions-panel-head .mission_selection:is(button, [role="button"])')) {
+        const filters = '#missions-panel-head .mission_selection:is(button, [role="button"]), '
+            + stationFilter + ':is(button, [role="button"], a[href]:not([role]))';
+        for (const filter of doc.querySelectorAll(filters)) {
             const active = filter.classList.contains('btn-success');
-            if (active !== filter.classList.contains('btn-danger')) want(filter, 'aria-pressed', String(active));
+            if (active === filter.classList.contains('btn-danger')) continue;
+            if (filter instanceof HTMLAnchorElement && filter.matches(stationFilter)) {
+                if (!filter.hasAttribute('role') && overridden(filter, 'role')) continue;
+                want(filter, 'role', 'button');
+            }
+            want(filter, 'aria-pressed', String(active));
         }
         const bar = doc.getElementById('col_navbar_holder');
         if (bar) barNames(doc, bar, t, want);
     }, observe => {
         observe(doc.getElementById('col_navbar_holder'));
         observe(doc.getElementById('missions-panel-head'));
+        observe(stations);
+        observe(doc.getElementById('building_panel_body'), false);
         // A replaced list gets a fresh card observer; its contents are watched separately.
         observe(listParent, false);
         // A map filter button the game adds later.
@@ -56,6 +84,7 @@ export function startNames(doc: Document): () => void {
         for (const button of doc.querySelectorAll('.map-filters-btn')) observe(button);
     });
     return () => {
+        stations?.removeEventListener('keydown', stationKey);
         stopNames();
         stopCards?.();
     };

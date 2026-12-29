@@ -72,3 +72,11 @@ for (const [width, theme] of [[1280, 'light'], [754, 'dark']] as const) {
         expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
     });
 }
+
+test('the native More link only occupies its own row in a vertical group list', async ({ page }) => {
+    await open(page, 1280, 'light');
+    await page.selectOption('#mw-layout', 'overview');
+    const footer = page.locator('#mw-area tr[data-mwa-footer]');
+    await expect(footer.getByRole('link', { name: 'More' })).toBeVisible();
+    expect(await footer.evaluate(row => row.clientHeight <= row.firstElementChild!.clientHeight + 1)).toBe(true);
+});

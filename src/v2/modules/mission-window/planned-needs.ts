@@ -18,10 +18,10 @@ export const plannedStyle = `
 .mw-planned-needs :is(td, th:not(:first-child)) { white-space:nowrap; padding-inline-start:6px; }
 .mw-planned-needs tbody th { font-weight:500; }
 .mw-planned-needs td:last-child { font-weight:700; }
-.mw-planned-needs [data-coverage=open] td:last-child { color:var(--lssr-error); }
+.mw-planned-needs [data-coverage=open] td:last-child { color:var(--lssr-error-text); }
 .mw-planned-needs [data-coverage=pending] td:last-child, .mw-planned-needs small { color:var(--lssr-warning-text); }
 .mw-planned-needs small { display:block; font-size:11px; }
-.mw-planned-needs [data-coverage=met] td:last-child, .mw-needs-met { color:var(--lssr-success); }
+.mw-planned-needs [data-coverage=met] td:last-child, .mw-needs-met { color:var(--lssr-success-text); }
 .mw-needs-met { padding-block:6px; font-weight:600; }
 .mw-planned-needs p { color:var(--lssr-muted); font-size:11px; margin:5px 0 0; }
 `;

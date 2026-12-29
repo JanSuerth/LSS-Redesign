@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["SimModus now counts patients in plain US mission summaries and updates the row and footer when the count changes (#113)."]
+}

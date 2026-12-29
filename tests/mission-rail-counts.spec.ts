@@ -36,10 +36,19 @@ test('SimModus rail follows requests, care and treatment without opening a nativ
         card.querySelector('.progress-bar')!.classList.add('progress-striped-inner-active');
     });
     await expect(patients).toHaveAccessibleName('Patienten mit offenem Bedarf · 15');
+    await patients.focus();
+    await page.setViewportSize({ width: 1280, height: 760 });
+    await expect(page.locator('#mw-area .mw-sim-left')).toBeFocused();
+    await page.setViewportSize({ width: 960, height: 760 });
+    await expect(patients).toBeFocused();
     await patients.press('Enter');
     await expect(page.locator('.mw-panel[data-panel=patients]')).toBeFocused();
     await expect(page.locator('.mw-sim-left')).toBeHidden();
     await expect(page.locator('[data-counter=patients]')).toHaveText('15');
+    await patients.focus();
+    await page.locator('.mission_patient').evaluateAll(nodes => nodes.forEach(node => node.remove()));
+    await expect(patients).toBeHidden();
+    await expect(care).toBeFocused();
     await page.selectOption('#mw-layout', 'native');
     await expect(rail).toHaveCount(0);
     expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
@@ -79,4 +88,31 @@ test('the editor rail uses the selected scenario and does not change the live co
     await expect(editor.locator('[data-rail=patients]')).toBeHidden();
     await expect(editor.locator('[data-rail=missing] b')).toHaveCount(0);
     await expect(page.locator('#mw-area [data-rail=patients] b')).toHaveText('16');
+});
+
+test('Help reveals its own tab and the narrow rail resets after widening', async ({ page }) => {
+    await page.goto(mission);
+    await page.selectOption('#mw-layout', 'sim');
+    const help = page.locator('#mw-area [data-rail=help]');
+    const left = page.locator('#mw-area .mw-sim-left');
+    await help.press('Enter');
+    await left.getByRole('tab', { name: 'Voraussetzungen' }).click();
+    await page.keyboard.press('Escape');
+    await expect(help).toBeFocused();
+    // Widening while the shortcut itself has focus must not activate a different tab.
+    await page.setViewportSize({ width: 1280, height: 760 });
+    const requirements = left.getByRole('tab', { name: 'Voraussetzungen' });
+    await expect(requirements).toBeFocused();
+    await expect(requirements).toHaveAttribute('aria-selected', 'true');
+    await page.setViewportSize({ width: 960, height: 760 });
+    await expect(help).toBeFocused();
+    await help.press('Enter');
+    await expect(left.locator('.mw-panel[data-panel=help]')).toBeVisible();
+    await expect(left.getByRole('tab', { name: 'Hilfe' })).toBeFocused();
+    await page.setViewportSize({ width: 1280, height: 760 });
+    await expect(help).toHaveAttribute('aria-expanded', 'false');
+    await page.setViewportSize({ width: 960, height: 760 });
+    await expect(left).toBeHidden();
+    await expect(help).toBeFocused();
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
 });
