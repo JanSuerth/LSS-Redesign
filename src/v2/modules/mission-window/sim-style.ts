@@ -249,8 +249,28 @@ ${fleet}[data-status=square] #mission-form tr.mw-columns > td[data-mw-column=veh
 ${fleet} #mission-form tr.mw-columns .mission_vehicle_label { font:600 14px/1.25 var(--lssr-font); }
 ${fleet} #mission-form tr.mw-columns .mission_building_label { font-size:14px; }
 ${fleet} #mission-form tr.mw-columns > td[data-mw-time]::before { font:600 13px var(--mw-mono); }
+${fleet} #mission-form tr.mw-columns > td[data-mw-column=station],
+${fleet} #mission-form tr.mw-columns > th[data-mw-column=station]:not(:has(a,button,input,select),[tabindex],[aria-sort]) { display:none; }
+${fleet} #mission-form tr.mw-columns[data-mw-station] { margin-top:29px; }
+${fleet} #mission-form tr.mw-columns > [data-mw-column=time] { align-items:end; }
+/* Bootstrap hides the normal link and repeats it under each vehicle in narrow windows. */
+@media (max-width:767px) {
+    ${fleet} #mission-form tr.mw-columns[data-mw-station] > td.hidden-xs[data-mw-distance]:not([hidden],[data-mw-filtered]) {
+        display:block !important; }
+    ${fleet} #mission-form tr.mw-columns > td[data-mw-column=vehicle] .visible-xs > .mission_building_label {
+        display:none !important; }
+}
+/* Use the game's station cell as the group heading. Keep the text fallback for layouts without that cell. */
+${fleet} #mission-form tr.mw-columns[data-mw-station]:has(> td[data-mw-distance]:not([data-mw-filtered],[hidden]))::before { content:""; }
+${fleet} #mission-form tr.mw-columns[data-mw-station] > td[data-mw-distance] {
+    display:block; position:absolute; inset:-29px 0 auto; height:29px; padding:6px 10px; box-sizing:border-box;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--lssr-muted);
+    font:400 11.5px/17px var(--lssr-font); letter-spacing:.045em; text-transform:uppercase; }
+${fleet} #mission-form tr.mw-columns[data-mw-station] > td[data-mw-distance] .mission_building_label {
+    display:inline; font:inherit; color:inherit; }
+${fleet} #mission-form tr.mw-columns[data-mw-station] > td[data-mw-distance]::after { content:attr(data-mw-distance); }
 ${fleet} #mission-form tr.mw-columns[data-mw-station]::before {
-    background:var(--lssr-surface-2); border-bottom:1px solid var(--lssr-line); box-sizing:border-box; font:400 11.5px/17px var(--lssr-font); }
+    top:-29px; height:29px; padding-block:6px; background:var(--lssr-surface-2); border-bottom:1px solid var(--lssr-line); box-sizing:border-box; font:400 11.5px/17px var(--lssr-font); }
 ${fleet} #mission-form tr:has(.vehicle_checkbox):hover { background:color-mix(in srgb,var(--lssr-text) 4%,transparent); }
 ${fleet} #mission-form tr.mw-columns > [data-mw-column=check] { align-self:stretch; padding:0; }
 ${fleet} #mission-form input.vehicle_checkbox { width:100%; height:100%; min-height:36px; border-radius:0; }

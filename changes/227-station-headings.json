@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["SimModus now shows the station above consecutive available vehicles instead of repeating it in each row. Vehicles on the road keep their own station heading and distance in the game's original order (#227)."]
+}

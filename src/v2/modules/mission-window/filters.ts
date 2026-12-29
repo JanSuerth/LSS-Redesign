@@ -306,7 +306,7 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text, s
         if (customColumns) {
             for (const row of target!.querySelectorAll<HTMLTableRowElement>('table[id^="vehicle_show_table_"] tr')) {
                 if (row.cells.length !== 5 || [...row.cells].some(cell => cell.colSpan !== 1)) continue;
-                row.classList.add('mw-columns');
+                if (!row.classList.contains('mw-columns')) row.classList.add('mw-columns');
                 for (const [i, cell] of [...row.cells].entries()) {
                     const key = availableColumns[i];
                     cell.style.setProperty('--mw-order', String(columns.indexOf(key)));
@@ -340,10 +340,16 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text, s
     }
     tools.addEventListener('input', schedule);
     target.addEventListener('change', schedule);
-    const observer = new MutationObserver(schedule);
+    // When the game hides a group leader, transfer its heading to the next visible row.
+    // Ignore style updates on individual cells, including our own column ordering.
+    const visibility = ['hidden', 'style', 'class'];
+    const observer = new MutationObserver(records => {
+        if (!fleet || records.some(({ attributeName, target }) =>
+            !attributeName || !visibility.includes(attributeName) || target instanceof HTMLTableRowElement)) schedule();
+    });
     observer.observe(target, { childList: true, subtree: true, characterData: !rules,
         attributeFilter: rules ? ['class'] : ['disabled', 'checked', 'data-distance', 'vehicle_type_id', 'vehicle_type', 'building',
-            'data-organization', 'data-organisation', 'organization', 'organisation'] });
+            'data-organization', 'data-organisation', 'organization', 'organisation', ...(fleet ? visibility : [])] });
     if (fleet) target.addEventListener('mw-picks', schedule);
     // The native panel tracks inserts and replacements as well as changes to the current notice.
     if (!rules) target.addEventListener('mw-needs', schedule);

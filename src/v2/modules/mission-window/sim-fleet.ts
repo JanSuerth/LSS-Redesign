@@ -73,6 +73,7 @@ export function simFleet(body: HTMLElement, tools: HTMLElement, search: HTMLInpu
     const loadState = new MutationObserver(changed);
     const labels = new WeakMap<HTMLInputElement, string | null>();
     let previous: string | undefined;
+    let previousLink: string | null = null;
     let group: Element | null;
     let count = 0;
     let loaded = 0;
@@ -109,13 +110,25 @@ export function simFleet(body: HTMLElement, tools: HTMLElement, search: HTMLInpu
             return;
         }
         count++;
-        const station = textOf(row.querySelector('.mission_building_label')) || row.getAttribute('building') || '';
-        if (station && (group !== row.parentElement || previous !== station)) {
-            const caption = stationCaption(station, km, format);
+        // The last cell also carries native notes, e.g. a staging area. Keep its link interactive.
+        const cell = row.cells.length === 5 ? row.cells[4] : undefined;
+        const link = cell?.querySelector('.mission_building_label') ?? row.querySelector('.mission_building_label');
+        const cellText = textOf(cell);
+        const station = cellText || textOf(link) || row.getAttribute('building') || '';
+        const href = link?.getAttribute('href') ?? null;
+        const caption = stationCaption(station, km, format);
+        // A vehicle on the road has its own origin even when the adjacent row shares its home station.
+        const mobile = textOf(row.querySelector('.building_list_fms')) === '1';
+        if (station && (mobile || group !== row.parentElement || previous !== caption || previousLink !== href)) {
             if (row.dataset.mwStation !== caption) row.dataset.mwStation = caption;
+            if (cell && cellText) {
+                const suffix = caption.slice(station.length);
+                if (cell.dataset.mwDistance !== suffix) cell.dataset.mwDistance = suffix;
+            } else cell?.removeAttribute('data-mw-distance');
         } else delete row.dataset.mwStation;
         group = row.parentElement;
-        previous = station;
+        previous = mobile ? undefined : caption;
+        previousLink = href;
     }
     return {
         begin, sync,
@@ -137,6 +150,7 @@ export function simFleet(body: HTMLElement, tools: HTMLElement, search: HTMLInpu
             search.removeEventListener('input', changed);
             for (const row of body.querySelectorAll('[data-mw-fit]')) row.removeAttribute('data-mw-fit');
             for (const row of body.querySelectorAll('[data-mw-station]')) row.removeAttribute('data-mw-station');
+            for (const cell of body.querySelectorAll('[data-mw-distance]')) cell.removeAttribute('data-mw-distance');
             for (const box of body.querySelectorAll<HTMLInputElement>('input[type=checkbox]')) {
                 const label = labels.get(box);
                 if (label === null) box.removeAttribute('aria-label');
