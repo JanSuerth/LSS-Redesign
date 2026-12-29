@@ -51,6 +51,84 @@ export function revealVehicles(body: HTMLElement) {
     return stop;
 }
 
+// Keep Bootstrap's tab list and handlers in place. Only change how the links wrap.
+function categoryStrip(tabs: HTMLElement, t: Text) {
+    const button = tabs.ownerDocument.createElement('button');
+    button.type = 'button';
+    button.className = 'mw-categories';
+    button.hidden = true;
+    button.title = t('option.expandCategories');
+    button.setAttribute('aria-label', button.title);
+    button.setAttribute('aria-controls', tabs.id);
+    button.setAttribute('aria-expanded', 'false');
+    tabs.before(button);
+    let frame = 0;
+    function measure() {
+        frame = 0;
+        if (tabs.clientWidth && button.getAttribute('aria-expanded') === 'true') return;
+        // Count the space the toggle itself would give back.
+        const fits = !tabs.clientWidth || tabs.scrollWidth <= tabs.clientWidth + button.offsetWidth + 1;
+        if (fits && tabs.ownerDocument.activeElement === button) {
+            (tabs.querySelector<HTMLElement>('li.active a') ?? tabs.querySelector('a'))?.focus({ preventScroll: true });
+        }
+        button.hidden = fits;
+    }
+    function schedule() {
+        if (!frame) frame = requestAnimationFrame(measure);
+    }
+    // Category text and web fonts can change the content width without resizing the strip.
+    const resize = new ResizeObserver(schedule);
+    function observe() {
+        resize.disconnect();
+        resize.observe(tabs);
+        for (const item of tabs.children) resize.observe(item);
+        schedule();
+    }
+    const items = new MutationObserver(observe);
+    items.observe(tabs, { childList: true });
+    observe();
+    const close = (link: HTMLElement | null) => {
+        button.setAttribute('aria-expanded', 'false');
+        schedule();
+        if (!link) return;
+        const box = link.getBoundingClientRect();
+        const strip = tabs.getBoundingClientRect();
+        if (box.left < strip.left || box.right > strip.right) tabs.scrollLeft += box.left - strip.left;
+    };
+    button.onclick = () => {
+        if (button.getAttribute('aria-expanded') === 'true') close(tabs.querySelector('li.active a'));
+        else {
+            button.focus({ preventScroll: true });
+            button.setAttribute('aria-expanded', 'true');
+        }
+    };
+    const choose = (event: MouseEvent) => {
+        const link = (event.target as Element).closest<HTMLElement>('a');
+        if (link && button.getAttribute('aria-expanded') === 'true') close(link);
+    };
+    const escape = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape' || button.getAttribute('aria-expanded') !== 'true') return;
+        event.preventDefault();
+        event.stopPropagation();
+        close(tabs.querySelector('li.active a'));
+        button.focus();
+    };
+    tabs.addEventListener('click', choose);
+    tabs.addEventListener('keydown', escape);
+    button.onkeydown = escape;
+    return {
+        tabs,
+        dispose() {
+            cancelAnimationFrame(frame);
+            resize.disconnect();
+            items.disconnect();
+            tabs.removeEventListener('click', choose);
+            tabs.removeEventListener('keydown', escape);
+            button.remove();
+        },
+    };
+}
+
 /** Use our own attributes for filtering. Native tab classes, form state and sorting stay intact. */
 export function filters(doc: Document, body: HTMLElement, item: Item, t: Text, store: Store, layout: string) {
     const rules = item.panel === 'aao';
@@ -142,6 +220,7 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text, s
     }
     body.toggleAttribute('data-mw-no-search', !enabled('search'));
     if (tools.childElementCount) body.prepend(tools);
+    let strip: ReturnType<typeof categoryStrip> | undefined;
     const fleet = item.simMode && matching && selected ? simFleet(body, tools, search, matching, selected, t) : null;
     let frame = 0;
     function apply() {
@@ -167,6 +246,11 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text, s
             body.toggleAttribute('data-mw-many', total > 48);
             if (item.simMode) body.dispatchEvent(new CustomEvent('mw-rule-counts', { detail: { matching, total, shown, pending: total > 0 && pending === total } }));
             return;
+        }
+        const tabs = body.querySelector<HTMLElement>('#tabs');
+        if (tabs !== strip?.tabs) {
+            strip?.dispose();
+            strip = tabs ? categoryStrip(tabs, t) : undefined;
         }
         const types = new Set<number>();
         const notice = doc.getElementById('missing_text');
@@ -268,6 +352,7 @@ export function filters(doc: Document, body: HTMLElement, item: Item, t: Text, s
         tools.removeEventListener('input', resetRules);
         target.removeEventListener('mw-picks', schedule);
         target.removeEventListener('mw-needs', schedule);
+        strip?.dispose();
         fleet?.dispose();
         for (const heading of headings) heading.removeAttribute('aria-level');
         for (const text of headers) text.remove();

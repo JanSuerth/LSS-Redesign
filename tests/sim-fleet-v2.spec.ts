@@ -272,3 +272,48 @@ test('native AAO checkbox changes followed by a counter text update refresh pick
     await expect(box).toBeVisible();
     expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
 });
+
+test('expand crowded vehicle categories without replacing tabs or activating them on Escape', async ({ page }) => {
+    await page.setViewportSize({ width: 960, height: 720 });
+    await page.goto('https://game.test/missions/1?kind=own&lang=en&vehicleTable&gameFrame');
+    const strip = page.locator('#tabs');
+    const toggle = page.getByRole('button', { name: 'Show all vehicle categories' });
+    const last = strip.getByRole('tab').last();
+    const original = await last.elementHandle();
+    for (const layout of ['native', 'sim', 'overview']) {
+        await page.selectOption('#mw-layout', layout);
+        await toggle.press('Enter');
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        expect(await strip.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+        await last.press('Escape');
+        await expect(toggle).toBeFocused();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await toggle.click();
+        await last.click();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(last).toBeInViewport();
+        expect(await last.evaluate((el, node) => el === node, original)).toBe(true);
+    }
+    expect(await page.evaluate(() => window.__categorySwitches)).toBe(3);
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});
+
+test('the category toggle follows live changes and hands focus to the selected tab when the strip fits', async ({ page }) => {
+    await page.setViewportSize({ width: 960, height: 720 });
+    await page.goto('https://game.test/missions/1?kind=own&lang=en&vehicleTable&gameFrame');
+    const strip = page.locator('#tabs');
+    const toggle = page.locator('.mw-categories');
+    await toggle.focus();
+    await strip.evaluate(el => [...el.children].slice(2).forEach(item => item.remove()));
+    await expect(toggle).toBeHidden();
+    await expect(strip.locator('.active a')).toBeFocused();
+    await strip.evaluate(el => { el.querySelector('a')!.textContent = 'Long category '.repeat(15); });
+    await expect(toggle).toBeVisible();
+    await strip.evaluate(el => el.replaceWith(el.cloneNode(true)));
+    await expect(toggle).toHaveCount(1);
+    await toggle.click();
+    await expect(strip).toHaveCSS('flex-wrap', 'wrap');
+    await strip.locator('a').first().press('Escape');
+    await expect(toggle).toBeFocused();
+    expect(await page.evaluate(() => window.__nativeActions)).toBe(0);
+});

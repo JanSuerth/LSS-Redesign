@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["Expand a crowded vehicle category strip to see all categories. Choosing a category brings it back into view in the compact strip (#227)."]
+}

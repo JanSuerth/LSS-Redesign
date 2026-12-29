@@ -301,6 +301,7 @@ missionWindow:
     simMode: "SimModus-bediening"
     openActions: "Openstaande acties"
     vehicleMatch: "Passend"
+    expandCategories: "Alle voertuigcategorieën tonen"
     expandRules: "Alle inzetregels tonen"
     match: "Alleen beschikbaar"
     search: "Zoeken"

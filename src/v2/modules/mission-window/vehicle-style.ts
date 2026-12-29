@@ -1,5 +1,6 @@
 const vehicles = '.mw-stage:not([data-sim-mode]) #mw-area .mw-live[data-panel=vehicles]';
 const form = `${vehicles} #mission-form`;
+const expanded = '.mw-stage #mw-area .mw-live[data-panel=vehicles] :is(#mission-form,[data-field=filters]) button.mw-categories[aria-expanded=true] + #tabs';
 const table = `${form} table[id^=vehicle_show_table_]`;
 
 export const vehicleStyle = `
@@ -45,6 +46,31 @@ export const vehicleStyle = `
     border-color:var(--lssr-primary); font-weight:700; background:var(--lssr-surface); }
 #mw-area .mw-live[data-panel=vehicles] #tabs > li > a:is(:hover,:focus-visible) {
     background:var(--lssr-surface-3); color:var(--lssr-text); outline-offset:-2px; }
+#mw-area .mw-categories {
+    float:right; width:32px; height:32px; padding:0; border:0; border-inline-start:1px solid var(--lssr-line);
+    background:var(--lssr-surface-3); color:var(--lssr-text); cursor:pointer; }
+@media (max-width:1023px), (max-height:700px) {
+    ${form} .mw-categories { height:28px; }
+}
+#mw-area .mw-categories::before {
+    content:""; display:block; width:8px; height:8px; margin:-3px auto 0;
+    border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); }
+#mw-area .mw-categories[aria-expanded=true]::before { transform:rotate(225deg); margin:3px auto 0; }
+#mw-area .mw-categories:is(:hover,[aria-expanded=true]) { background:var(--lssr-primary); color:var(--lssr-on-primary); }
+#mw-area .mw-categories:focus-visible { outline:2px solid currentColor; outline-offset:-3px; }
+${expanded} {
+    flex-wrap:wrap; gap:4px; padding:5px; max-height:min(34vh,248px); overflow:auto;
+    background:var(--lssr-surface-2); scroll-padding:0; }
+${expanded}::before, ${expanded}::after { display:none; }
+${expanded} > li { flex:1 1 auto; min-width:0; max-width:100%; }
+${expanded} > li > a {
+    display:flex; align-items:center; justify-content:center; text-align:center; height:100%;
+    white-space:normal; overflow-wrap:anywhere; min-height:28px; padding:4px 8px; border:1px solid var(--lssr-line);
+    border-radius:var(--lssr-radius); background:var(--lssr-surface); color:var(--lssr-text); }
+${expanded} > li.active > a {
+    background:var(--lssr-primary); color:var(--lssr-on-primary); border-color:var(--lssr-primary); font-weight:700; box-shadow:none; }
+${expanded} > li > a:is(:hover,:focus-visible) {
+    outline:2px solid currentColor; outline-offset:-2px; }
 #mw-area #mission-form table[id^=vehicle_show_table_] { border-collapse:collapse; width:100%; margin:0; }
 #mw-area #mission-form table[id^=vehicle_show_table_] :is(th,td) {
     padding:4px 6px; border:0; border-bottom:1px solid var(--lssr-line); vertical-align:middle; text-align:left; }
@@ -84,7 +110,8 @@ ${form} #tabs > li > a {
     display:flex; align-items:center; min-height:32px; border:0; padding:4px 9px;
     color:var(--mw-muted); font-weight:500;
 }
-${form} #tabs > li.active > a { color:var(--lssr-text); background:var(--lssr-surface); }
+${form} #tabs > li.active > a { color:var(--lssr-text); background:var(--lssr-surface);
+    box-shadow:inset 0 -3px color-mix(in srgb,var(--lssr-primary) 65%,var(--lssr-text)); }
 ${form} #tabs > li > a:is(:hover,:focus-visible) { color:var(--lssr-text); }
 ${form} .mission_vehicle_search_input { min-height:var(--mw-control); border-radius:0; font:12px var(--lssr-font); }
 ${table} th {
