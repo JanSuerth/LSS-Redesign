@@ -1,0 +1,4 @@
+{
+  "component": "layout",
+  "changelog": ["Overview: keep building and POI actions together in narrower station panels when there is room for both labels (#182)."]
+}

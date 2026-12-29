@@ -310,3 +310,29 @@ test('a press on a native control in the SimModus list still reaches the game on
     await page.getByRole('button', { name: 'Native mission control' }).click();
     expect(await page.evaluate(() => window.__nativeActions)).toBe(1);
 });
+
+test('a wrapped station header keeps both creation links together at laptop width', async ({ page }) => {
+    await page.setViewportSize({ width: 960, height: 720 });
+    await page.goto('https://game.test/?lang=de');
+    const head = page.locator('#building_panel_heading');
+    await page.addStyleTag({ content: '.btn-group::before, .btn-group::after { display: table; content: " "; }' });
+    await head.evaluate(node => {
+        node.classList.add('panel-heading', 'big_map_window_head');
+        node.innerHTML = `<div id="building-list-header-title">Gebäude</div>
+            <div id="building-list-header-buttons" class="btn-group header-is-wrapped" style="order:3">
+                <a class="btn btn-xs btn-default" href="#new">Neues Gebäude bauen</a>
+                <a class="btn btn-xs btn-default" href="#poi">Neuen POI platzieren</a>
+            </div>
+            <div id="building-list-header-search" class="flex-row"><input class="search-station-input" aria-label="Suche"></div>`;
+    });
+    const links = head.getByRole('link');
+    const [building, poi] = await links.evaluateAll(nodes => nodes.map(node => {
+        const { top, height } = node.getBoundingClientRect();
+        return { top, height, clipped: node.scrollWidth > node.clientWidth };
+    }));
+    expect(poi.top).toBe(building.top);
+    for (const link of [building, poi]) {
+        expect(link.height).toBeGreaterThanOrEqual(24);
+        expect(link.clipped).toBe(false);
+    }
+});

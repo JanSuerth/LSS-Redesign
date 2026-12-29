@@ -142,7 +142,12 @@ ${heads} > :is(.btn-group.pull-right, .flex-row) { order: 2; margin-inline-start
 body[data-lssr-skin] #radio_panel_heading > .flex-row { flex: 1; align-items: center; }
 body[data-lssr-skin] #building_panel_heading > #building-list-header-title { flex: 1 1 auto; }
 body[data-lssr-skin] #building-list-header-buttons { display: flex; flex-wrap: wrap; gap: 4px; }
-body[data-lssr-skin] #building-list-header-buttons > .btn { float: none; margin: 0; }
+/* Bootstrap's clearfix would occupy two extra slots in this flex row. */
+body[data-lssr-skin] #building-list-header-buttons::before,
+body[data-lssr-skin] #building-list-header-buttons::after { content: none; }
+body[data-lssr-skin] #building-list-header-buttons > .btn { float: none; margin: 0; min-height: 24px; }
+body[data-lssr-skin] #building-list-header-buttons.header-is-wrapped > .btn-xs {
+    padding: 3px; font-size: 12px; line-height: 16px; }
 body[data-lssr-skin] #building-list-header-search { flex: 0 1 150px; }
 body[data-lssr-skin] #building-list-header-search .search-station-input { float: none; width: 100%; min-width: 80px; margin: 0; }
 
