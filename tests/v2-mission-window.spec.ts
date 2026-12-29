@@ -183,7 +183,7 @@ test('tab indicators count live patients and only replies received while hidden'
     await expect(badge).toHaveCount(0);
 });
 
-test('SimDispatcher status stays the same size and centered when a vehicle row grows', async ({ page }) => {
+test('SimDispatcher status fills the row without widening when a vehicle row grows', async ({ page }) => {
     await page.goto(origin + '/missions/1?kind=own&lang=en&vehicleTable');
     await page.selectOption('#mw-layout', 'sim');
     const row = page.locator('#mission-form tbody tr').first();
@@ -192,7 +192,7 @@ test('SimDispatcher status stays the same size and centered when a vehicle row g
         await expect.poll(() => row.evaluate(el => {
             const badge = el.querySelector('.building_list_fms')!.getBoundingClientRect();
             const box = el.getBoundingClientRect();
-            return Math.max(Math.abs(32 - badge.height), Math.abs(32 - badge.width),
+            return Math.max(Math.abs(box.height - badge.height), Math.abs(42 - badge.width),
                 Math.abs(box.top + box.height / 2 - badge.top - badge.height / 2));
         })).toBeLessThan(1);
     }

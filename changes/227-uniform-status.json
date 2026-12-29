@@ -1,4 +1,4 @@
 {
   "component": "layout",
-  "changelog": ["Square status indicators now keep the same size for available and assigned vehicles, even when a vehicle name wraps (#227, #228)."]
+  "changelog": ["In Overview and SimModus, vehicle status indicators fill the row at a fixed width of 42 pixels. SimModus fits a second line for roll-off containers in the standard vehicle row (#227, #228)."]
 }

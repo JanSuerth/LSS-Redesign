@@ -98,14 +98,14 @@ ${row} > [data-mwa-column=station] .short-name { min-width:0; }
 ${units}[data-status=square] .mw-unit-source tr[data-mwa-group] > [data-mwa-column=station] .short-name {
     white-space:normal; text-wrap:balance;
 }
-/* A long owner name can enlarge the square FMS 5 badge until it squeezes the name even further. */
+/* Leave room for the owner next to a request to speak. */
 ${units}[data-view=compact][data-status=square] .mw-unit-source tr[data-mwa-group=requests] > [data-mwa-column=owner] {
     min-width:6em;
 }
 /* Allow the same room for short column headings as for the values below. */
 ${units}[data-view=compact][data-status=square] .mw-unit-source tr[data-mwa-group] > th { padding-inline:2px; }
 ${units}[data-view=compact][data-status=square] .mw-unit-source tr[data-mwa-group] > td:not([data-mwa-column=status]) {
-    padding-inline:2px; line-height:1.25;
+    padding:2px; line-height:1.25;
 }
 ${row} > :is([data-mwa-column=eta],[data-mwa-column=crew]) { font-family:var(--mw-mono); }
 ${row} > [data-mwa-column=vehicle] small { color:var(--mw-muted); }

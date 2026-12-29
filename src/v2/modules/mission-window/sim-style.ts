@@ -240,8 +240,12 @@ ${fleet} #mission-form tbody tr.mw-columns { min-height:42px; box-shadow:inset 0
 ${fleet} #mission-form tr.mw-columns > td { min-height:0; border:0; background:transparent; }
 ${fleet} #mission-form tr.mw-columns > [data-mw-column=status] { flex-basis:var(--mw-fms,42px); align-self:stretch; }
 ${fleet}[data-status=square] #mission-form tr.mw-columns > [data-mw-column=status] :is(.building_list_fms,span,label) {
-    width:var(--mw-fms); height:var(--mw-fms); display:grid; place-items:center; margin:0; border-radius:0;
+    width:var(--mw-fms); height:100%; display:grid; place-items:center; margin:0; border-radius:0;
     font:700 20px/1 var(--lssr-font); }
+/* Leave two lines for a roll-off container and its carrier without growing the row. */
+${fleet}[data-status=square] #mission-form tr.mw-columns > td[data-mw-column=vehicle] {
+    padding-block:0; line-height:17px; }
+${fleet}[data-status=square] #mission-form tr.mw-columns > td[data-mw-column=vehicle] label { margin-block:0; }
 ${fleet} #mission-form tr.mw-columns .mission_vehicle_label { font:600 14px/1.25 var(--lssr-font); }
 ${fleet} #mission-form tr.mw-columns .mission_building_label { font-size:14px; }
 ${fleet} #mission-form tr.mw-columns > td[data-mw-time]::before { font:600 13px var(--mw-mono); }
@@ -334,7 +338,7 @@ ${units} .mw-unit-heading[data-field=requests][data-active] { color:var(--lssr-e
 }
 ${units} .mw-unit-source tr[data-mwa-group] {
     grid-template-columns:var(--mwa-sim-track);
-    min-height:42px; border-bottom:1px solid var(--lssr-line); background:var(--lssr-surface) !important; }
+    min-height:42px; box-shadow:inset 0 -1px var(--lssr-line); background:var(--lssr-surface) !important; }
 ${units} .mw-unit-source tr.tablesorter-headerRow { min-height:30px; }
 ${units} .mw-unit-source tr[data-mwa-group] > * { padding:4px 8px; font-size:14px; border:0; background:transparent !important; }
 ${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=status] { grid-column:status; align-self:stretch; padding:0 !important; width:auto !important; min-width:0 !important; }
@@ -348,7 +352,7 @@ ${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=owner] { grid-col
 ${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=actions] { grid-column:actions; justify-self:end; }
 ${units} .mw-unit-source tr.tablesorter-headerRow > * { font:500 12.5px var(--lssr-font); color:var(--lssr-text); }
 ${units}[data-status=square] .mw-unit-source tr[data-mwa-group] > [data-mwa-column=status] .building_list_fms {
-    display:grid !important; place-items:center; width:var(--mw-fms); height:var(--mw-fms); margin:0; border-radius:0; font:700 20px/1 var(--lssr-font); }
+    display:grid !important; place-items:center; width:var(--mw-fms); height:100%; margin:0; border-radius:0; font:700 20px/1 var(--lssr-font); }
 ${units} .mw-unit-source tr[data-mwa-group=requests] { background:color-mix(in srgb,var(--lssr-error) 16%,var(--lssr-surface)) !important; }
 ${units} .building_list_fms_5 { outline:0; }
 ${units} td[data-mw-time] { font-size:0 !important; }
