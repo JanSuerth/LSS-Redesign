@@ -22,7 +22,8 @@ test('square vehicle statuses do not squeeze other columns or stay enlarged afte
                 width: badge.closest('td')!.clientWidth,
                 columns: [...row.cells].map(cell => cell.clientWidth),
                 fits: [...row.cells].every(cell => !cell.clientWidth || cell.scrollWidth <= cell.clientWidth + 1),
-                square: height > 0 && Math.abs(rect.width - height) < 1 && Math.abs(rect.height - height) < 1,
+                square: height >= 32 && rect.width === 32 && rect.height === 32
+                    && Math.abs(rect.top + 16 - row.getBoundingClientRect().top - height / 2) < 1,
             };
         });
         return {
@@ -56,4 +57,14 @@ test('square vehicle statuses do not squeeze other columns or stay enlarged afte
             return box.left >= left - 1 && box.right <= right + 1;
         });
     })).toBe(true);
+
+    await resize(1280);
+    await page.selectOption('#mw-layout', 'sim');
+    await page.locator('.mw-sim-frame > .mw-tabs > .mw-tabbar > button').first().click();
+    const badges = assigned.locator('tbody .building_list_fms:visible');
+    await expect.poll(() => badges.evaluateAll(nodes => nodes.length > 1 && nodes.every(node => {
+        const box = node.getBoundingClientRect();
+        const row = node.closest('tr')!.getBoundingClientRect();
+        return box.width === 32 && box.height === 32 && Math.abs(box.top + 16 - row.top - row.height / 2) < 1;
+    }))).toBe(true);
 });

@@ -183,7 +183,7 @@ test('tab indicators count live patients and only replies received while hidden'
     await expect(badge).toHaveCount(0);
 });
 
-test('SimDispatcher status remains square at the full row height, including wrapped rows', async ({ page }) => {
+test('SimDispatcher status stays the same size and centered when a vehicle row grows', async ({ page }) => {
     await page.goto(origin + '/missions/1?kind=own&lang=en&vehicleTable');
     await page.selectOption('#mw-layout', 'sim');
     const row = page.locator('#mission-form tbody tr').first();
@@ -191,8 +191,9 @@ test('SimDispatcher status remains square at the full row height, including wrap
         await row.evaluate((node, n) => { (node as HTMLElement).style.height = n + 'px'; }, size);
         await expect.poll(() => row.evaluate(el => {
             const badge = el.querySelector('.building_list_fms')!.getBoundingClientRect();
-            const height = el.getBoundingClientRect().height;
-            return Math.max(Math.abs(height - badge.height), Math.abs(height - badge.width));
+            const box = el.getBoundingClientRect();
+            return Math.max(Math.abs(32 - badge.height), Math.abs(32 - badge.width),
+                Math.abs(box.top + box.height / 2 - badge.top - badge.height / 2));
         })).toBeLessThan(1);
     }
     await page.selectOption('#mw-layout', 'compact');
@@ -201,7 +202,6 @@ test('SimDispatcher status remains square at the full row height, including wrap
     await expect(row.locator('.building_list_fms').first()).toHaveCSS('border-radius', '3px');
     await page.selectOption('#mw-layout', 'native');
     await expect(row.locator('.building_list_fms').first()).toHaveCSS('border-radius', '3px');
-    expect(await row.evaluate(node => (node as HTMLElement).style.getPropertyValue('--mw-fms'))).toBe('');
 });
 
 test('scheduled header retains the game timer and switches to remaining work at zero', async ({ page }) => {

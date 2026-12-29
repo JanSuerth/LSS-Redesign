@@ -240,7 +240,7 @@ ${fleet} #mission-form tbody tr.mw-columns { min-height:42px; box-shadow:inset 0
 ${fleet} #mission-form tr.mw-columns > td { min-height:0; border:0; background:transparent; }
 ${fleet} #mission-form tr.mw-columns > [data-mw-column=status] { flex-basis:var(--mw-fms,42px); align-self:stretch; }
 ${fleet}[data-status=square] #mission-form tr.mw-columns > [data-mw-column=status] :is(.building_list_fms,span,label) {
-    width:100%; height:100%; display:grid; place-items:center; margin:0; border-radius:0;
+    width:var(--mw-fms); height:var(--mw-fms); display:grid; place-items:center; margin:0; border-radius:0;
     font:700 20px/1 var(--lssr-font); }
 ${fleet} #mission-form tr.mw-columns .mission_vehicle_label { font:600 14px/1.25 var(--lssr-font); }
 ${fleet} #mission-form tr.mw-columns .mission_building_label { font-size:14px; }
@@ -348,7 +348,7 @@ ${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=owner] { grid-col
 ${units} .mw-unit-source tr[data-mwa-group] > [data-mwa-column=actions] { grid-column:actions; justify-self:end; }
 ${units} .mw-unit-source tr.tablesorter-headerRow > * { font:500 12.5px var(--lssr-font); color:var(--lssr-text); }
 ${units}[data-status=square] .mw-unit-source tr[data-mwa-group] > [data-mwa-column=status] .building_list_fms {
-    display:grid !important; place-items:center; width:100% !important; height:100% !important; margin:0; border-radius:0; font:700 20px/1 var(--lssr-font); }
+    display:grid !important; place-items:center; width:var(--mw-fms); height:var(--mw-fms); margin:0; border-radius:0; font:700 20px/1 var(--lssr-font); }
 ${units} .mw-unit-source tr[data-mwa-group=requests] { background:color-mix(in srgb,var(--lssr-error) 16%,var(--lssr-surface)) !important; }
 ${units} .building_list_fms_5 { outline:0; }
 ${units} td[data-mw-time] { font-size:0 !important; }

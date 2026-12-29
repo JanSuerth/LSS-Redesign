@@ -59,7 +59,7 @@ body[data-lssr-skin=game] #mw-area .mw-units td a:not(.btn) {
     color:color-mix(in srgb,var(--lssr-link) 65%,var(--lssr-text)); text-decoration:underline; }
 .mw-units .mw-transfer:has(> tbody:empty) { display:none; }
 .mw-units[data-status=square] .mw-transfer .building_list_fms {
-    display:inline-grid; place-items:center; width:var(--lssr-size-control); height:var(--lssr-size-control);
+    display:inline-grid; place-items:center; width:var(--mw-fms); height:var(--mw-fms);
     border-radius:0; margin:0; padding:0; font-weight:700; }
 .mw-units .building_list_fms_5 { outline:2px solid var(--lssr-text); outline-offset:-2px; font-weight:700; }
 .mw-units :focus-visible { outline:2px solid var(--lssr-text); outline-offset:-2px; }

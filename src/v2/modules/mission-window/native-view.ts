@@ -5,6 +5,7 @@ const live = '.mw-stage:not([data-sim-mode]) #mw-area .mw-live';
 const status = `${live}[data-status=square] :is(#mission-form,.mw-unit-source) tbody td:has(.building_list_fms)`;
 
 export const nativeCss = `
+.mw-live[data-status=square] { --mw-fms:32px; }
 .mw-live { overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
 .mw-live .mw-suppressed, .mw-live [hidden] { display:none !important; }
 .mw-live summary { cursor:pointer; padding:4px; min-height:24px; }
@@ -40,8 +41,7 @@ export const nativeCss = `
 .mw-live #mission-form .mission_vehicle_search_input { width:100%; }
 .mw-live #mission-form tr:has(.vehicle_checkbox:checked) { background:var(--lssr-surface-3); }
 .mw-live[data-view=compact] #mission-form :is(td, th) { padding:2px 4px; }
-/* A taller row widens its square status, which would otherwise wrap its neighbours
-   even more. Keep text columns readable and let very narrow panels scroll locally. */
+/* Keep text columns readable and let very narrow panels scroll locally. */
 #mw-area .mw-live[data-status=square] #mission-form tr td:is(:has(.mission_vehicle_label),[class*="alarm_distance_"],:has(> .mission_building_label)) {
     min-width:6.5em; }
 #mw-area .mw-live[data-status=square] #mission-form tr td:has(.mission_vehicle_label) { min-width:8em; }
@@ -62,12 +62,13 @@ export const nativeCss = `
         min-width:max-content; }
 }
 #mw-area .mw-live[data-status=square] tr td:has(.building_list_fms) {
-    position:relative; padding:0 !important; min-width:var(--mw-fms,30px); width:var(--mw-fms,30px);
-    min-height:26px; align-self:stretch; vertical-align:middle; }
+    position:relative; padding:0 !important; min-width:var(--mw-fms); width:var(--mw-fms);
+    min-height:var(--mw-fms); align-self:stretch; vertical-align:middle; }
+#mw-area .mw-live[data-status=square] tr:not(.mw-columns,[data-mwa-group]) td:has(.building_list_fms) { height:var(--mw-fms); }
 #mw-area .mw-live[data-status=square] tr td:has(.building_list_fms) label { margin:0; position:static; }
 #mw-area .mw-live[data-status=square] tr td .building_list_fms {
     position:absolute; inset:50% auto auto 50%; transform:translate(-50%,-50%); display:grid; place-items:center;
-    width:var(--mw-fms,30px); height:var(--mw-fms,30px); border-radius:0; margin:0; padding:0; font-weight:700; }
+    box-sizing:border-box; width:var(--mw-fms); height:var(--mw-fms); border-radius:0; margin:0; padding:0; font-weight:700; }
 .mw-live [data-mw-arrival]::after { content:attr(data-mw-arrival); display:block; font-size:12px; font-weight:600;
     color:var(--lssr-info-text); white-space:normal; }
 .mw-live [data-mw-late]::after { color:var(--lssr-error-text); }
@@ -84,11 +85,11 @@ ${live}[data-panel=selection] .mw-selection .btn { border:0; min-height:24px; pa
 ${live} .mw-selection button:hover { background:var(--mw-tint-hover); }
 ${live} [data-mw-arrival]::after { font:600 11px/1.35 var(--mw-mono); }
 ${status} {
-    position:relative; width:var(--mw-fms,36px); min-width:var(--mw-fms,36px); padding:0 !important;
+    position:relative; width:var(--mw-fms); min-width:var(--mw-fms); padding:0 !important;
 }
 ${status} .building_list_fms {
-    position:absolute; inset:0 auto 0 0; transform:none; display:grid; place-items:center;
-    width:var(--mw-fms,36px); height:var(--mw-fms,36px); margin:0; padding:0; border-radius:0; font:700 19px/1 var(--mw-mono);
+    display:grid; place-items:center;
+    width:var(--mw-fms); height:var(--mw-fms); margin:0; padding:0; border-radius:0; font:700 19px/1 var(--mw-mono);
     box-shadow:inset 0 -1px var(--lssr-line);
 }
 `;
@@ -170,87 +171,5 @@ export function forecast(doc: Document, host: HTMLElement, t: Text, item: Item) 
             delete cell.dataset.mwTime;
             delete cell.dataset.mwLate;
         }
-    };
-}
-
-export function squareStatuses(body: HTMLElement) {
-    const rows = new Set<HTMLTableRowElement>();
-    const narrow = body.closest('.mw-stage[data-sim-mode]') ? undefined : matchMedia('(max-width:767px)');
-    // Assigned rows share the panel's scroll area through a display:contents wrapper.
-    const viewport = body.classList.contains('mw-units') ? body.parentElement! : body;
-    let panelWidth: number | undefined;
-    const pending = new Map<HTMLTableRowElement, string>();
-    let paint = 0;
-    // A wider badge can wrap a neighbouring cell and change its own row height.
-    // Apply the batch outside ResizeObserver delivery so the next measurement is not dropped.
-    function applyWidths() {
-        paint = 0;
-        for (const [row, dimension] of pending) row.style.setProperty('--mw-fms', dimension);
-        pending.clear();
-    }
-    let frame = 0;
-    // Narrow layouts can settle with taller rows and wider statuses. Start from
-    // the CSS fallback widths and request fresh measurements after a resize.
-    function resetWidths() {
-        pending.clear();
-        if (frame) return;
-        frame = requestAnimationFrame(() => {
-            frame = 0;
-            for (const row of rows) {
-                row.style.removeProperty('--mw-fms');
-                observer.unobserve(row);
-                observer.observe(row, { box: 'border-box' });
-            }
-        });
-    }
-    const observer = new ResizeObserver(entries => {
-        for (const entry of entries) {
-            if (entry.target === viewport) {
-                const width = entry.contentRect.width;
-                if (panelWidth !== undefined && panelWidth !== width) resetWidths();
-                panelWidth = width;
-                continue;
-            }
-            const row = entry.target as HTMLTableRowElement;
-            const size = entry.borderBoxSize[0]?.blockSize ?? entry.contentRect.height;
-            if (!size) continue;
-            const dimension = size + 'px';
-            if (frame || row.style.getPropertyValue('--mw-fms') === dimension) continue;
-            pending.set(row, dimension);
-            if (!paint) paint = requestAnimationFrame(applyWidths);
-        }
-    });
-    if (narrow) {
-        observer.observe(viewport);
-        narrow.addEventListener('change', resetWidths);
-    }
-    function sync() {
-        for (const row of rows) {
-            if (body.contains(row)) continue;
-            observer.unobserve(row);
-            row.style.removeProperty('--mw-fms');
-            pending.delete(row);
-            rows.delete(row);
-        }
-        for (const badge of body.querySelectorAll('.building_list_fms')) {
-            const row = badge.closest('tr');
-            if (!row || rows.has(row)) continue;
-            rows.add(row);
-            observer.observe(row, { box: 'border-box' });
-        }
-    }
-    const changes = new MutationObserver(records => {
-        if (records.some(record => [...record.addedNodes, ...record.removedNodes].some(node => node instanceof Element
-            && (node.matches('tr,.building_list_fms') || node.querySelector('.building_list_fms'))))) sync();
-    });
-    changes.observe(body, { childList: true, subtree: true });
-    sync();
-    return () => {
-        observer.disconnect();
-        changes.disconnect();
-        narrow?.removeEventListener('change', resetWidths);
-        cancelAnimationFrame(frame);
-        cancelAnimationFrame(paint);
-        for (const row of rows) row.style.removeProperty('--mw-fms');
     };
 }

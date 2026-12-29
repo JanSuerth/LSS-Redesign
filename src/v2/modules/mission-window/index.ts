@@ -6,7 +6,6 @@ import { simAao } from './sim-aao.ts';
 import { simHeader } from './sim-header.ts';
 import { lineIcon } from './icons.ts';
 import { missionClock } from './clock.ts';
-import { squareStatuses } from './native-view.ts';
 import { indicators } from './indicators.ts';
 import { styleDispatch } from './dispatch.ts';
 import type { Module } from '../../core/modules.ts';
@@ -181,9 +180,6 @@ function start(doc: Document) {
                 const body = native.content(item);
                 body.toggleAttribute('data-sim-mode', !!item.simMode);
                 if (item.simMode && item.panel === 'aao') afterMount.push(() => cleanup.push(simAao(body, t)));
-                if (body.dataset.status === 'square' && (item.panel === 'vehicles' || item.panel === 'assigned')) {
-                    afterMount.push(() => cleanup.push(squareStatuses(body)));
-                }
                 if (['info', 'help', 'requirements'].includes(item.panel)) catalog.push({ item, body });
                 if (item.panel === 'dispatch') cleanup.push(styleDispatch(doc, body, item, t));
                 if (item.panel === 'vehicles') afterMount.push(() => cleanup.push(revealVehicles(body)));

@@ -171,7 +171,6 @@ export function sampleVehicles(doc: Document, key: string, item: Item, count: nu
     for (let i = 1; i <= count; i++) {
         const row = body.insertRow();
         row.className = 'mw-columns';
-        row.style.setProperty('--mw-fms', '42px');
         const station = t('editor.sampleSource');
         if (item.simMode && i === 1) {
             row.dataset.mwStation = stationCaption(station, 1.2, new Intl.NumberFormat(languageOf(doc) || 'en').format);
@@ -206,7 +205,6 @@ export function sampleAssigned(doc: Document, key: string, item: Item, t: Text, 
     const table = element('table');
     const row = table.createTBody().insertRow();
     row.dataset.mwaGroup = key;
-    row.style.setProperty('--mw-fms', '42px');
     const status = key === 'requests' ? '5' : key === 'scene' ? '4' : '3';
     const values: Record<string, string> = {
         status, vehicle: t('editor.sampleVehicle', { n: status }), station: t('editor.sampleSource'),
