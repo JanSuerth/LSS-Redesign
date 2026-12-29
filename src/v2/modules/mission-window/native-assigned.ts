@@ -1,5 +1,5 @@
 import { crewMax } from '../sim/needs.ts';
-import { assignedGrid, decorateCrew, unitSummary, unitWarning } from './assigned-grid.ts';
+import { assignedGrid, decorateCrew, unitHeading, unitSummary, unitWarning } from './assigned-grid.ts';
 import { textOf } from '../sim/model.ts';
 import { titleCase } from './editor-fields.ts';
 import { forecast } from './native-view.ts';
@@ -33,8 +33,18 @@ export const assignedCss = `
     background:var(--lssr-surface); color:inherit; font:inherit; min-height:28px; padding:2px 6px; }
 .mw-units .mw-unit-heading { text-align:start; min-height:28px; border:0; padding:4px;
     background:var(--lssr-surface-2); color:inherit; cursor:pointer; font:inherit; font-weight:600; }
-.mw-units .mw-unit-heading::before { content:"▾ "; }
-.mw-units .mw-unit-heading[aria-expanded=false]::before { content:"▸ "; }
+.mw-units .mw-unit-heading { display:flex; align-items:center; gap:7px; }
+.mw-units .mw-unit-heading > span { min-width:0; overflow-wrap:anywhere; }
+.mw-units .mw-unit-heading > b {
+    padding:1px 6px; min-width:20px; border-radius:var(--lssr-radius); background:var(--lssr-surface-3);
+    color:var(--lssr-text); font:700 12px/16px var(--lssr-font); font-variant-numeric:tabular-nums;
+    text-align:center; text-transform:none; letter-spacing:normal; }
+.mw-units .mw-unit-heading > b:empty { display:none; }
+.mw-units .mw-unit-heading[data-field=requests] > b { background:var(--lssr-error); color:var(--lssr-on-error); }
+.mw-units .mw-unit-heading::after {
+    content:""; flex:none; margin:-3px 4px 0 auto; width:7px; height:7px; border:solid currentColor;
+    border-width:0 2px 2px 0; transform:rotate(45deg); }
+.mw-units .mw-unit-heading[aria-expanded=false]::after { transform:rotate(-45deg); margin-top:0; }
 .mw-units .mw-unit-heading[data-field=requests][data-active] { border-inline-start:4px solid var(--lssr-error); }
 .mw-units .mw-unit-source, .mw-units .mw-unit-source > table,
 .mw-units .mw-unit-source > table > :is(thead,tbody) { display:contents; }
@@ -111,6 +121,8 @@ interface Placement {
     open: boolean;
     label: string;
     count: number;
+    shown: number;
+    query: string;
 }
 
 // Keep DOM order for the game's sortable headers, delegated actions and live arrivals.
@@ -212,7 +224,7 @@ export function assignedPanels(doc: Document, t: Text, move: Move) {
         frame = 0;
         observer.disconnect();
         const active = new Set<string | HTMLTableRowElement>();
-        const rows: { row: HTMLTableRowElement; origin: Group; destination: Group; head: boolean }[] = [];
+        const rows: { row: HTMLTableRowElement; origin: Group; destination: Group; head: boolean; filtered?: boolean }[] = [];
         for (const group of ['driving', 'scene'] as const) {
             const table = source[group];
             if (!table) continue;
@@ -243,7 +255,10 @@ export function assignedPanels(doc: Document, t: Text, move: Move) {
             } else rows.push({ row, origin: original.group, destination: original.group, head: false });
         }
         for (const row of decorated) if (!row.isConnected) decorated.delete(row);
-        for (const place of placements.values()) place.count = 0;
+        for (const place of placements.values()) {
+            place.count = place.shown = 0;
+            place.query = place.filter.value.trim().toLowerCase();
+        }
         const requests = placements.get('requests');
         for (const entry of rows) {
             if (entry.head) continue;
@@ -258,7 +273,11 @@ export function assignedPanels(doc: Document, t: Text, move: Move) {
                 entry.destination = 'scene';
             }
             const group = placements.get(entry.destination);
-            if (group) group.count++;
+            if (group) {
+                group.count++;
+                entry.filtered = !!group.query && !textOf(row).toLowerCase().includes(group.query);
+                if (!entry.filtered) group.shown++;
+            }
             if (group?.target && origin !== entry.destination) {
                 if (!originals.has(row)) {
                     const anchor = doc.createComment('assigned vehicle');
@@ -275,18 +294,16 @@ export function assignedPanels(doc: Document, t: Text, move: Move) {
             group.filter.hidden = !source.scene && !source.driving;
             group.button.setAttribute('aria-expanded', String(group.open));
             group.button.toggleAttribute('data-active', !!group.count);
-            const title = group.count ? group.label + ' · ' + group.count : t('empty', { name: group.label });
-            if (title !== group.button.textContent) group.button.textContent = title;
+            const count = group.query ? t('native.unitMatches', { shown: group.shown, total: group.count }) : String(group.count);
+            unitHeading(group.button, group.count ? group.label : t('empty', { name: group.label }), group.count ? count : '');
         }
         let crew: number | undefined = 0;
-        for (const { row, origin, destination, head } of rows) {
+        for (const { row, origin, destination, head, filtered } of rows) {
             const place = placements.get(destination);
             if (!place) continue;
-            const query = place.filter.value.trim().toLowerCase();
-            const match = !query || head || textOf(row).toLowerCase().includes(query);
             row.dataset.mwaGroup = destination;
             row.style.setProperty('--mwa-order', String(place.rank + (head ? 1 : 2)));
-            row.toggleAttribute('data-mwa-hidden', !place.open || !!place.button.hidden || !match || (head && !place.count));
+            row.toggleAttribute('data-mwa-hidden', !place.open || !!place.button.hidden || filtered || (head && !place.shown));
             columnsFor(row, origin);
             decorated.add(row);
             if (!sim || head) continue;
@@ -341,7 +358,7 @@ export function assignedPanels(doc: Document, t: Text, move: Move) {
             button.hidden = !!item.hidden?.includes(key);
             const host = Object.assign(doc.createElement('div'), { className: 'mw-unit-source' });
             const group: Placement = { button, host, filter, item, rank: index * 4, open: !item.collapsed?.includes(key),
-                label: t('editor.label' + titleCase(key)), count: 0 };
+                label: t('editor.label' + titleCase(key)), count: 0, shown: 0, query: '' };
             button.style.order = String(group.rank);
             button.addEventListener('click', () => collapse(group));
             placements.set(key, group);

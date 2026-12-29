@@ -13,6 +13,13 @@ export function assignedGrid(root: HTMLElement, item: Item) {
     root.style.setProperty('--mwa-sim-track', visible.map(key => '[' + key + '] ' + tracks[key]).join(' '));
 }
 
+export function unitHeading(button: HTMLElement, label: string, count: string) {
+    if (!button.firstChild) button.append(button.ownerDocument.createElement('span'), button.ownerDocument.createElement('b'));
+    const [name, badge] = button.children;
+    if (name.textContent !== label) name.textContent = label;
+    if (badge.textContent !== count) badge.textContent = count;
+}
+
 export function unitSummary(doc: Document, t: Text, driving: number, scene: number, crew?: number) {
     const line = doc.createElement('div');
     line.className = 'mw-unit-summary';

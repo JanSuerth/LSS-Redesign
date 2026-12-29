@@ -675,6 +675,7 @@ missionWindow:
     loadedLimit: "{count} Fahrzeuge geladen · Weitere verfügbar"
     openPatients: "Patienten mit offenem Bedarf"
     patientJump: "Patienten anzeigen"
+    unitMatches: "{shown} von {total}"
     unitSearch: "Eingesetzte Fahrzeuge suchen"
     recall: "Fahrzeuge zurückalarmieren? {name}"
   settings:

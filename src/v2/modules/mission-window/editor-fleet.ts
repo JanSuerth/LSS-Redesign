@@ -1,7 +1,7 @@
 import { availableColumns, orderedKeys } from './options.ts';
 import { languageOf } from '../../core/words.ts';
 import { stationCaption } from './sim-fleet.ts';
-import { decorateCrew } from './assigned-grid.ts';
+import { decorateCrew, unitHeading } from './assigned-grid.ts';
 import { featureOn } from '../../core/modules.ts';
 import { storeFor } from '../../core/storage.ts';
 import { markSuggestion, selectionTable, suggestionGap } from './suggestion-view.ts';
@@ -198,7 +198,8 @@ export function sampleVehicles(doc: Document, key: string, item: Item, count: nu
 
 export function sampleAssigned(doc: Document, key: string, item: Item, t: Text, sim: boolean) {
     const { element } = previewElements(doc);
-    const heading = element('div', 'mw-unit-heading', t('editor.label' + titleCase(key)) + ' · 1');
+    const heading = element('div', 'mw-unit-heading');
+    unitHeading(heading, t('editor.label' + titleCase(key)), '1');
     heading.dataset.field = key;
     heading.toggleAttribute('data-active', key === 'requests');
     const source = element('div', 'mw-unit-source');
