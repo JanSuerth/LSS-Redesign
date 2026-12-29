@@ -36,6 +36,11 @@ test('SimModus rail follows requests, care and treatment without opening a nativ
         card.querySelector('.progress-bar')!.classList.add('progress-striped-inner-active');
     });
     await expect(patients).toHaveAccessibleName('Patienten mit offenem Bedarf · 15');
+    await patients.focus();
+    await page.setViewportSize({ width: 1280, height: 760 });
+    await expect(page.locator('#mw-area .mw-sim-left')).toBeFocused();
+    await page.setViewportSize({ width: 960, height: 760 });
+    await expect(patients).toBeFocused();
     await patients.press('Enter');
     await expect(page.locator('.mw-panel[data-panel=patients]')).toBeFocused();
     await expect(page.locator('.mw-sim-left')).toBeHidden();
@@ -89,6 +94,13 @@ test('Help reveals its own tab and the narrow rail resets after widening', async
     await help.press('Enter');
     await left.getByRole('tab', { name: 'Voraussetzungen' }).click();
     await page.keyboard.press('Escape');
+    await expect(help).toBeFocused();
+    // Widening while the shortcut itself has focus must not activate a different tab.
+    await page.setViewportSize({ width: 1280, height: 760 });
+    const requirements = left.getByRole('tab', { name: 'Voraussetzungen' });
+    await expect(requirements).toBeFocused();
+    await expect(requirements).toHaveAttribute('aria-selected', 'true');
+    await page.setViewportSize({ width: 960, height: 760 });
     await expect(help).toBeFocused();
     await help.press('Enter');
     await expect(left.locator('.mw-panel[data-panel=help]')).toBeVisible();

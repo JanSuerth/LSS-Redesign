@@ -256,6 +256,31 @@ export function simRail(frame: HTMLElement, left: HTMLElement, t: Text) {
         active = undefined;
         left.removeAttribute('data-open');
     };
+    const focusSection = (section: HTMLElement, activate: boolean) => {
+        // Custom layouts can nest tab groups. Activate only our own tab buttons.
+        let target = section;
+        for (let view: HTMLElement | null = section; view && view !== left; view = view.parentElement) {
+            if (!view.matches('[data-mw-path][role=tabpanel]')) continue;
+            const tab = view.parentElement?.querySelector<HTMLButtonElement>(
+                ':scope > .mw-tabbar > button[aria-controls="' + view.id + '"]');
+            if (!tab) continue;
+            if (activate && view.hidden) tab.click();
+            if (view.hidden) target = tab.parentElement!.querySelector<HTMLElement>('[aria-selected=true]') ?? tab;
+            else if (view === section) target = tab;
+        }
+        if (target === section && !section.hasAttribute('tabindex')) section.tabIndex = -1;
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: 'nearest' });
+    };
+    // Include shortcuts added by live counters. Resizing must not activate a different tab.
+    const focusColumn = (event: FocusEvent) => {
+        if (event.relatedTarget || rail.getClientRects().length || !left.getClientRects().length) return;
+        const button = event.target;
+        if (!(button instanceof HTMLButtonElement)) return;
+        opener = button;
+        const section = left.querySelector<HTMLElement>('.mw-panel[data-panel=' + button.dataset.rail + ']');
+        focusSection(section ?? left, false);
+    };
     for (const [panel, icon] of [['info', 'ⓘ'], ['missing', '✓'], ['help', '?'], ['care', '♟'], ['situation', '▥']]) {
         const section = left.querySelector<HTMLElement>('.mw-panel[data-panel=' + panel + ']');
         if (!section) continue;
@@ -274,19 +299,7 @@ export function simRail(frame: HTMLElement, left: HTMLElement, t: Text) {
             button.setAttribute('aria-expanded', 'true');
             left.setAttribute('data-open', '');
             resize.observe(rail);
-            // Custom layouts can nest tab groups. Activate only our own tab buttons.
-            let target = section;
-            for (let view: HTMLElement | null = section; view && view !== left; view = view.parentElement) {
-                if (!view.matches('[data-mw-path][role=tabpanel]')) continue;
-                const tab = view.parentElement?.querySelector<HTMLButtonElement>(
-                    ':scope > .mw-tabbar > button[aria-controls="' + view.id + '"]');
-                if (!tab) continue;
-                if (view.hidden) tab.click();
-                if (view === section) target = tab;
-            }
-            if (target === section && !section.hasAttribute('tabindex')) section.tabIndex = -1;
-            target.focus({ preventScroll: true });
-            target.scrollIntoView({ block: 'nearest' });
+            focusSection(section, true);
         };
         rail.append(button);
     }
@@ -294,7 +307,9 @@ export function simRail(frame: HTMLElement, left: HTMLElement, t: Text) {
     // choosing a new focus target. Keep the keyboard in the same part of the UI.
     const returnFocus = (event: FocusEvent) => {
         if (!event.relatedTarget && !left.getClientRects().length && rail.getClientRects().length) {
-            (opener ?? rail.querySelector('button'))?.focus({ preventScroll: true });
+            const target = opener && rail.contains(opener) && !opener.hidden
+                ? opener : rail.querySelector<HTMLButtonElement>('button:not([hidden]):enabled');
+            target?.focus({ preventScroll: true });
         }
     };
     const boundary = preview ? frame : doc;
@@ -309,11 +324,13 @@ export function simRail(frame: HTMLElement, left: HTMLElement, t: Text) {
         close();
     };
     frame.addEventListener('keydown', escape);
+    rail.addEventListener('focusout', focusColumn);
     left.addEventListener('focusout', returnFocus);
     boundary.addEventListener('pointerdown', outside);
     boundary.addEventListener('focusin', outside);
     return () => {
         resize.disconnect();
+        rail.removeEventListener('focusout', focusColumn);
         left.removeEventListener('focusout', returnFocus);
         boundary.removeEventListener('pointerdown', outside);
         boundary.removeEventListener('focusin', outside);
