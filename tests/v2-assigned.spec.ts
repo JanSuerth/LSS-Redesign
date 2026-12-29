@@ -6,16 +6,23 @@ import { fulfillFixture } from './read-fixture.ts';
 let script: string;
 test.beforeAll(async () => { script = await buildV2(); });
 
-test('dark assigned tables keep links readable and reserve space for sorting', async ({ context, page }) => {
-    await context.route('**/*', route => fulfillFixture(route, new URL(route.request().url()).pathname, { '/missions/1': 'mission.html' }));
-    await context.addInitScript(source => { window.unsafeWindow = window; new Function(source)(); }, script);
-    await page.goto('https://game.test/missions/1?kind=alliance&lang=en&unitTables&theme=dark');
-    const scan = await new AxeBuilder({ page }).include('#mission_vehicle_driving').include('#mission_vehicle_at_mission')
-        .withRules(['color-contrast']).analyze();
-    expect(scan.violations.flatMap(rule => rule.nodes.map(node => node.target))).toEqual([]);
-    const header = page.locator('#mission_vehicle_driving th.tablesorter-header:not(.sorter-false)').first();
-    expect(await header.evaluate(node => parseFloat(getComputedStyle(node).paddingInlineEnd))).toBeGreaterThanOrEqual(20);
-});
+for (const original of [false, true]) {
+    test(`dark assigned tables keep links readable and reserve sorting space in the ${original ? 'original' : 'default'} window`, async ({ context, page }) => {
+        await context.route('**/*', route => fulfillFixture(route, new URL(route.request().url()).pathname, { '/missions/1': 'mission.html' }));
+        await context.addInitScript(({ source, original }) => {
+            if (original) localStorage.setItem('lssr2:game.test:mission.original', 'true');
+            window.unsafeWindow = window;
+            new Function(source)();
+        }, { source: script, original });
+        await page.goto('https://game.test/missions/1?kind=alliance&lang=en&unitTables&theme=dark');
+        await expect(page.locator('#mw-area')).toHaveCount(original ? 0 : 1);
+        const scan = await new AxeBuilder({ page }).include('#mission_vehicle_driving').include('#mission_vehicle_at_mission')
+            .withRules(['color-contrast']).analyze();
+        expect(scan.violations.flatMap(rule => rule.nodes.map(node => node.target))).toEqual([]);
+        const header = page.locator('#mission_vehicle_driving th.tablesorter-header:not(.sorter-false)').first();
+        expect(await header.evaluate(node => parseFloat(getComputedStyle(node).paddingInlineEnd))).toBeGreaterThanOrEqual(20);
+    });
+}
 
 for (const framed of [false, true]) {
     test(`SimModus keeps assigned vehicles and live arrivals native ${framed ? 'in a frame' : 'standalone'}`, async ({ context, page }) => {
