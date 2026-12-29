@@ -312,7 +312,7 @@ test('a press on a native control in the SimModus list still reaches the game on
 });
 
 test('a wrapped station header keeps both creation links together at laptop width', async ({ page }) => {
-    await page.setViewportSize({ width: 960, height: 720 });
+    await page.setViewportSize({ width: 900, height: 690 });
     await page.goto('https://game.test/?lang=de');
     const head = page.locator('#building_panel_heading');
     await page.addStyleTag({ content: '.btn-group::before, .btn-group::after { display: table; content: " "; }' });
@@ -325,12 +325,21 @@ test('a wrapped station header keeps both creation links together at laptop widt
             </div>
             <div id="building-list-header-search" class="flex-row"><input class="search-station-input" aria-label="Suche"></div>`;
     });
-    const links = head.getByRole('link');
+    await page.locator('#lssr-desktop .lssr-edit').click();
+    const grip = page.locator('.lssr-stack[data-active=buildings] > .lssr-handle');
+    await expect.poll(async () => {
+        const handle = (await grip.boundingBox())!;
+        const title = (await head.locator('#building-list-header-title').boundingBox())!;
+        return Math.abs(handle.y + handle.height / 2 - title.y - title.height / 2);
+    }).toBeLessThan(2);
+    const links = head.locator('a');
     const [building, poi] = await links.evaluateAll(nodes => nodes.map(node => {
         const { top, height } = node.getBoundingClientRect();
         return { top, height, clipped: node.scrollWidth > node.clientWidth };
     }));
     expect(poi.top).toBe(building.top);
+    const handle = (await grip.boundingBox())!;
+    expect(building.top).toBeGreaterThanOrEqual(handle.y + handle.height);
     for (const link of [building, poi]) {
         expect(link.height).toBeGreaterThanOrEqual(24);
         expect(link.clipped).toBe(false);

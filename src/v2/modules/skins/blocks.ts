@@ -146,6 +146,14 @@ body[data-lssr-skin] #building-list-header-buttons { display: flex; flex-wrap: w
 body[data-lssr-skin] #building-list-header-buttons::before,
 body[data-lssr-skin] #building-list-header-buttons::after { content: none; }
 body[data-lssr-skin] #building-list-header-buttons > .btn { float: none; margin: 0; min-height: 24px; }
+@container (width < 340px) {
+    /* Only the title row needs the 28px reserved for the desktop grip. Keep it clear even without a search box. */
+    #lssr-desktop .lssr-stack:not([data-stacked]) .lssr-headed:has(> #building-list-header-buttons.header-is-wrapped)
+        > #building-list-header-title { min-height: 24px; align-content: center; }
+    #lssr-desktop .lssr-stack:not([data-stacked]) .lssr-headed:has(> #building-list-header-title)
+        > #building-list-header-buttons.header-is-wrapped {
+        order: 3; margin-left: -28px; flex-basis: calc(100% + 28px); max-width: calc(100% + 28px); }
+}
 body[data-lssr-skin] #building-list-header-buttons.header-is-wrapped > .btn-xs {
     padding: 3px; font-size: 12px; line-height: 16px; }
 body[data-lssr-skin] #building-list-header-search { flex: 0 1 150px; }
